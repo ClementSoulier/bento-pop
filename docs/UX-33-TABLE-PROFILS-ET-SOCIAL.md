@@ -1,0 +1,392 @@
+# Chantier 33 · La table, les profils et le social, refaits
+
+> Spécification écrite le 28 novembre 2026, à partir du dossier de la refonte
+> versé dans [`docs/design-v2/`](./design-v2/LISEZMOI.md), l'export du 28
+> octobre, et du code de `feat/ux-32-composer` (`d6b0b33`, la PR #119). Le canevas
+> en ligne ne s'ouvre pas depuis la session de développement : l'export fait
+> foi, tant que Clément ne signale pas d'évolution du canevas. Lectures seules
+> en production ; ce chantier n'y écrit rien et n'a besoin d'aucune migration.
+>
+> **Arbitrages rendus le 28 novembre 2026 par Clément**, en QCM, D1 à D3 (§16),
+> chaque fois l'option recommandée : **la pastille « Recherche » de Trouver reste
+> une étiquette décorative** ; **les comptes à plusieurs bentos gardent leur bande
+> et leur liste**, au dessin du design ; **la carte d'un épisode prend le dessin
+> du design et garde son contenu**. D4 à D20 sont prises par la spécification.
+>
+> **26 écrans, et 2 du 32** : `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, plus
+> `u04` et `u06`, « Mon profil » après une publication, que le 32 a renvoyés ici
+> (sa D4). Même sortie store unique que tous les chantiers, qui attend la refonte
+> entière (D25 du 29) : rien ne part vers les téléphones à la fusion.
+
+---
+
+## 1. Ce que le design demande
+
+Lu dans `docs/design-v2/` : le guide (`design-system/README.md`), les composants
+`Post`, `PostHeader`, `ActionBar`, `ProfileHeader`, `Achievements`, `Achievement`,
+`WhyEntry`, `WhyField`, `Comment`, `CommentComposer`, `AccountRow`, `Bento`, leur
+dessin dans `code-source/src/index.jsx` et `bundle.css`, et les 28 écrans et leurs
+arbres (`ecrans/ecrans.json`). Les PNG font 804 × 1 748 pixels pour un iPhone 17
+Pro de 402 × 874 points : un facteur 2 exact, 62 points de zone sûre en haut, 34 en
+bas.
+
+### 1.1 La table et Trouver
+
+- **La table** (`t01`, `t03`) sort du jaune : le fond `bg-app`, la `TopBar` de
+  marque (le logo seul), les `Tabs` « Tout le monde » et « Abonnements », puis les
+  posts. Un **`Post`** : son en-tête (`PostHeader`, avatar de 44, le pseudo, « Léa
+  · il y a 4 semaines »), le plateau en densité `feed`, l'`ActionBar` (le cœur et
+  son nombre, la bulle et le sien, ou « Commenter »). Rien entre deux posts qu'un
+  espace de 22 points. L'en-tête et les onglets restent en haut au défilement
+  (`t02`).
+- **Un épisode du podcast** (`t02`) : un `PostHeader` « Bento Pop - Podcast »,
+  sans arobase, puis une carte au fond `wasabi-300`, contour encre de 2, rayon
+  20, et la pastille « S2 · E4 » d'un `Sticker` jaune. La maquette ne dessine rien
+  d'autre (D3).
+- **Trouver** (`t04`) : la `TopBar` large, « Trouve un bento. » et la pastille
+  « Recherche » (D1) ; `SearchField` ; « On retrouve souvent » et ses `Chip` de
+  suggestion, chacune avec le nombre de bentos qui la portent. Une recherche
+  (`t05`, `t06`) donne « Comptes » et « Dans les bentos », des `AccountRow` avec
+  « Voir », la seconde avec l'item en commun et sa catégorie.
+- **Hors connexion** (`t07`) : la barre d'état peinte en encre, le `Banner`
+  « Pas de connexion » dans le flux, qui pousse l'écran de 36 points.
+
+### 1.2 Les profils
+
+- **Mon profil** (`r01`, `r02`) : la `TopBar` sans titre, le crayon (« Modifier le
+  profil ») et la roue (« Réglages ») ; le **`ProfileHeader`** : l'avatar de 96, le
+  pseudo, « publié le 28 oct. 2026 », les nombres (abonnés, visites, mêmes goûts),
+  « Modifier » et « Partager » ; le plateau `feed` ; l'`ActionBar`. Plus bas,
+  « Pourquoi ces choix » (une carte, Popy « intello », « Écrire mes pourquoi »),
+  puis « Succès » (`Achievements`, des médailles de 68). Au défilement, la barre
+  prend le pseudo pour titre et un filet.
+- **Sans bento publié** (`r03`) : l'avatar, le pseudo, `StatusPill` « Pas encore
+  publié », « Reprendre mon bento ».
+- **Le profil d'un autre** (`r04`, `r05`) : le retour, « Options pour @lea.cine » ;
+  le nom avant la date, ses réseaux en icônes ; « Abonné » et « Partager » ; ses
+  pourquoi en `WhyEntry` (la vignette, la catégorie, le titre, « la citation »,
+  le menu) ; ses succès. Vu par un compte sans bento (`r06`) : « Compose le tien ».
+- **Options, blocage, signalement** (`r07` à `r09`) : un `ActionSheet` (« Signaler
+  ce bento », « Signaler @lea.cine », « Bloquer @lea.cine » en danger,
+  « Annuler ») ; un `Dialog` Popy « énervé », « Bloquer cet utilisateur ? » ; une
+  `Sheet` pleine, « Signaler le bento de @lea.cine », six `RadioRow`, « Un détail,
+  si tu veux », « Envoyer ».
+- **Les listes** (`r10` à `r13`) : « Ils ont les mêmes goûts » et l'item en
+  commun ; « Abonnés » et « Abonnements » en `Tabs` ; « Retirer » sur la ligne ;
+  **« Accepter » et « Refuser » sur la ligne**, sous « 2 demandes ».
+- **Une demande d'abonnement** (`r14`, `r15`) : « Demandé », le toast « Demande
+  envoyée à @mika.lit », puis « Annuler la demande » dans un `ActionSheet`.
+- **Après une publication** (`u04`, `u06`) : « Mon profil » poussé depuis le
+  composer, « bento publié le 28 octobre 2026 », puis « Partager » qui passe à
+  « Préparation… » le temps de l'image.
+
+### 1.3 Commentaires et pourquoi
+
+- **Les commentaires** (`s01` à `s03`) : une `Sheet` de 82 % sur la page, « Commentaires »,
+  les `Comment` (avatar de 36, le pseudo, la date, le texte, le menu) ; au pied,
+  le `CommentComposer` (« Ajoute un commentaire… », « Envoyer »), ou une
+  `PromptCard` : « Publie ton bento pour commenter. » ou « Garde ton compte pour
+  commenter. ».
+- **Écrire ses pourquoi** (`s04`) : une `Sheet` pleine, « Tes pourquoi », un
+  `WhyField` par case (la vignette, la catégorie, le titre, « Pourquoi ce
+  choix ? »), « Enregistrer ».
+
+### 1.4 Le plateau en densité `feed`
+
+`feed` est le dessin par défaut du `Bento` : contour 2, marge 8, écart 6, rayon 28,
+ombre 5, comme `compose`, mais la grande case en 16/9 au lieu de 2/1. Ses cases
+sont celles du composer : mêmes titres (28, 20, 15), sous-titres, crédits et puces.
+Sur 370 points de large, le plateau mesure 485 points, mesurés sur `t01`. La
+densité `mini` est définie par le dossier mais **aucun écran ne l'emploie** (D6).
+
+## 2. Ce que le code dit
+
+- **La table** : `app/(tabs)/table.tsx`, 536 lignes, `src/components/feed/` (`FeedPost`,
+  `FeedPostHeader`, `FeedLabel`, `FeedEpisodePost` de 247 lignes, `FeedPostSkeleton`,
+  `layout.ts`, `ribbon.ts`), l'`ActionBar` de `components/social` (215), `SegmentPills`.
+  `YellowBg`, Extenda et Bungee en dur, `BentoGrid`. Deux pages infinies (`loadFeedPage`,
+  `loadFollowingPage`), les épisodes mêlés par `interleaveFeed`, le filtre gardé par
+  `useTableFilter`. Tests : `feed`, `feed-merge`, `episodes`, `social`, `layout`, `ribbon`.
+- **Trouver** : `app/(tabs)/search.tsx`, 614 lignes, huit composants locaux, un champ
+  maison, `TopChip` « RECHERCHE » (une vue sans rôle). `searchBentos`, `loadSharedItems`,
+  `splitResults`, dans `lib/search.ts`, testés.
+- **La page d'un compte** : `app/u/[pseudo].tsx`, 1 539 lignes, seize composants locaux,
+  dont son en-tête, la pastille « Mêmes goûts », la bande des bentos, « Ses autres
+  bentos » en `FeedPost`, la barre d'actions et le menu « Options ». L'onglet Profil
+  (`app/(tabs)/profile.tsx`, 116 lignes) la rend en mode `tab`. La boîte tient sans
+  défiler par `publicBentoScale` (`components/bento/public-layout.ts`, 263 lignes).
+  Trois `Alert.alert`.
+- **Les options, le blocage, le signalement** : le menu de la page (l'ancien
+  `ActionSheet`), un `Alert.alert` de confirmation, `useBlocked` (file hors ligne,
+  `set_block`) ; `app/report.tsx`, 262 lignes, ses six motifs (`REPORT_REASONS`), déjà
+  ceux de la maquette mot pour mot. **La liste des comptes bloqués existe** dans
+  `app/settings.tsx`, la section « Comptes bloqués » et « Débloquer » (D4).
+- **Les listes** : `app/matches/[bentoId].tsx` (317), `app/follows/[userId].tsx` (500).
+  « Accepter » et « Refuser » sont **sous** la ligne d'une demande ; « Retirer » à côté,
+  confirmé par `Alert.alert`. Réponses optimistes, `useFollowsRefresh`.
+- **Les commentaires** : `app/comments/[bentoId].tsx`, 623 lignes, une route modale au
+  fond `#fbf3de` en dur, pages inversées, 280 caractères, `commentGate`. **Les
+  pourquoi** : `WhySection` (239) sur la page, `app/whys/[bentoId].tsx` (333), 120
+  caractères. **Les succès** : `AchievementSection` (122), `medalGrid`.
+- **Le bandeau hors connexion** : `src/components/OfflineBanner.tsx`, une bande rouge en
+  surimpression, sa place réservée par `useOfflineInset`.
+- **Le design system** a déjà `Avatar`, `Tabs`, `SearchField`, `Chip`, `SectionHeader`,
+  `TopBar`, `StatusPill`, `Banner`, `ActionSheet`, `Dialog`, `Sheet`, `SheetFooter`,
+  `PromptCard`, `Toast`, `RadioRow`, `List`, `TextField`, `Skeleton`, `EmptyState`. Il
+  lui manque `Post`, `PostHeader`, `ActionBar`, `ProfileHeader`, `Achievements`,
+  `Achievement`, `WhyEntry`, `WhyField`, `Comment`, `CommentComposer`, `AccountRow`,
+  et la densité `feed`. L'avatar d'un compte se tire déjà de son Popy (`popyKeyFor`,
+  `popyTint`), comme dans la barre d'onglets.
+- **Deux tests lisent les sources** : `font-scaling.test.ts` (les textes de la page
+  publique, des matchs, de l'onglet Profil, « 2 grilles ») et `accessibilite.test.ts`
+  (rôles, libellés, sections des réglages). Leurs seuils se réécrivent avec les écrans
+  (D19), comme au 32.
+
+## 3. Le périmètre
+
+- **Les 26 écrans et `u04`, `u06`**, sur le dessin du dossier, et le bandeau hors
+  connexion, qui change partout (D9).
+- **La logique ne bouge pas** (D5) : les requêtes, les pages, les curseurs, le filtre
+  des bloqués, les réponses optimistes, les gardes des commentaires, les limites de
+  saisie, les règles des visites. Seul le dessin change, comme au 32 (sa D16).
+- **Le nouveau bento sur La table et les profils** : `BentoGrid`, `Tile`, `EmptyTile` et
+  `BentoBoxSkeleton` partent avec leur dernier emploi (D17).
+- **La page web ne bouge pas** (D1 du 32) : la passe web reste pour après la sortie.
+
+## 4. Les composants sociaux (D6, D18)
+
+Dans `src/design/social/`, aux mesures de `bundle.css`, leurs règles pures et testées
+à part, une page `social` au catalogue.
+
+- **`Post`** : `PostHeader`, `Bento` en `feed`, `ActionBar`, en colonne d'écart 10. Le
+  post est un seul élément pour le lecteur d'écran, le cœur et la bulle à côté, comme
+  aujourd'hui (`feedAccessibilityLabel`).
+- **`PostHeader`** : avatar de 44, le pseudo en 600 16/20, « Léa · il y a 4 semaines »
+  en 400 13/18 secondaire, hauteur minimale 44.
+- **`ActionBar`** : hauteur 44, le cœur et la bulle en 26, 600 15/20 en chiffres
+  tabulaires ; aimé, le cœur plein en `like` ; « Commenter » sans nombre ; le nombre
+  masqué quand le propriétaire l'a choisi (`showLikes`). Les libellés : « J'aime,
+  12 », « Commentaires, 3 », le singulier compris.
+- **`ProfileHeader`** : en colonne centrée d'écart 10, l'avatar de 96, le pseudo en
+  Fredoka 600 22/28, « nom · date » en 400 14/20, les réseaux en `IconButton` de 36,
+  les nombres (valeur 600 18/24, libellé 400 13/18, séparés d'un filet, un lien
+  souligné), deux boutons `md` côte à côte.
+- **`Achievements`, `Achievement`** : trois colonnes, écart 16 × 8 ; une médaille de 68,
+  fond `-300`, contour 2, ombre `pop-sm`, le libellé 600 13/16 sur 12 caractères.
+- **`WhyEntry`** : la vignette de 44 (`Thumb`, initiale Extenda 22), `Tag` « plain »,
+  le titre 600 16/22, « la citation » 400 16/22, le menu de 44 « Options pour le
+  pourquoi de Inception », absent sur son propre profil.
+- **`WhyField`** : l'en-tête (vignette de 40, `Tag`, titre) et un `TextField` sans
+  libellé visible, « Pourquoi ce choix ? », son libellé accessible la case.
+- **`Comment`** : avatar de 36, le pseudo 600 15/20 et la date 400 13/18 sur la même
+  ligne de base, le texte 400 16/22, le menu de 44.
+- **`CommentComposer`** : le champ en pilule de 46, contour 1,5 `border-strong`,
+  « Envoyer » `primary md`. Le texte saisi s'écrit en `text-primary`, la maquette le
+  laissant en tertiaire par une règle CSS qui ne vise que l'exemple.
+- **`AccountRow`** : avatar de **48**, comme le code du dossier et ses PNG (le guide
+  dit 44) ; le pseudo 600 16/22 coupé d'une ellipse, le nom ou l'item en commun 400
+  14/19, sa catégorie en `Tag` « plain » ; des boutons `sm` sur la ligne, ou un
+  chevron.
+- **`Bento` en `feed`**, ajoutée aux règles du plateau à côté de `compose` et `share`.
+
+## 5. La table (D3, D10, D15)
+
+- **`t01` à `t03`** : la `TopBar` de marque, les `Tabs`, la liste des `Post`, collés en
+  haut au défilement. « Abonnements » garde son état vide et son invitation.
+- **Le chargement** en `Skeleton` « post », **l'erreur** et **le pied** « C'est tout
+  pour l'instant » au gabarit du guide, leurs textes d'aujourd'hui (D10).
+- **Un épisode** (D3) : le `PostHeader` « Bento Pop - Podcast », puis la carte du design,
+  fond `wasabi-300`, contour encre de 2, rayon 20, la pastille « S2 · E4 », qui garde
+  ce que montre la carte d'aujourd'hui : la vignette, le titre, la durée, le lien vers
+  l'épisode, son rôle de lien et `isAllowedOpenUrl`. Sa hauteur suit son contenu.
+- **Une petite case** ne fait pas passer son titre sous la puce (D15) : la règle du 32
+  (D7) s'applique au `feed`, le PNG `t01` montrant le chevauchement que le 32 a
+  retiré.
+
+## 6. Trouver (D1, D9)
+
+- **`t04` à `t06`** : la `TopBar` large, la pastille « Recherche », **étiquette
+  décorative**, cachée aux lecteurs d'écran, sans rôle (D1) ; `SearchField` ; les
+  suggestions en `Chip`, « 2 bentos » dit avec le nombre ; « Comptes » et « Dans les
+  bentos » en `AccountRow` avec « Voir ». Une suggestion touchée remplit le champ.
+- **L'état sans résultat et l'erreur** au gabarit du guide, leurs textes d'aujourd'hui,
+  « Recherche indisponible. Vérifie ta connexion. » et « Réessayer » compris (D10).
+- **`t07`, le bandeau hors connexion** (D9) : le `Banner` « offline » du design, la barre
+  d'état peinte en encre, dans le flux, qui pousse l'écran ; il remplace la bande rouge
+  partout, sa réserve (`useOfflineInset`) et son annonce gardées.
+
+## 7. Les profils (D2, D7, D8, D16)
+
+- **`r01` à `r06`, `u04`, `u06`** : la page d'un compte et l'onglet Profil, sur un fond
+  clair, sous la barre d'onglets (D7) : `TopBar`, `ProfileHeader`, le plateau `feed`,
+  l'`ActionBar`, « Pourquoi ces choix », « Succès ». **L'avatar est entier** (D8).
+- **Les nombres** (D16) : « abonnés », lien vers la liste, quand les abonnements sont
+  ouverts ; « visites » si le compte les affiche ; « mêmes goûts », lien vers `r10`, dès
+  un compte en commun, bloqués retirés. Accordés au nombre : « 1 abonné », « 1
+  visite », « 1 même goût ». La date garde ses deux formes d'aujourd'hui.
+- **Les boutons** : sur son profil, « Modifier » (le composer) et « Partager » ; chez un
+  autre, « S'abonner », « Abonné » ou « Demandé », et « Partager » ; sans bento publié,
+  « Compose le tien ». « Partager » passe à « Préparation… » le temps de l'image (`u06`).
+- **Un compte à plusieurs bentos** (D2) : la bande de ses bentos en `Chip` sous les deux
+  boutons, « Bento principal » puis ses éditions et ses autres bentos ; « Ses autres
+  bentos » en `Post`, densité `feed`, sous les succès, chargés par page comme
+  aujourd'hui.
+- **« Pourquoi ces choix »** : sur son profil sans pourquoi, la carte de `r02` ; avec,
+  ses `WhyEntry` sans menu et « Modifier » ; chez un autre, ses `WhyEntry` avec menu,
+  « Masqué par l'équipe » gardé.
+- **Sans bento publié** (`r03`) : `StatusPill` « Pas encore publié » et « Reprendre mon
+  bento ».
+- **Le partage** ne change pas : `ShareCard` hors de l'écran, capturée au toucher (32).
+
+## 8. Options, blocage, signalement (D4, D11, D12)
+
+- **Les options** (`r07`) : l'`ActionSheet` du design, « Signaler ce bento », « Signaler
+  @lea.cine », « Bloquer @lea.cine » en danger, ou « Débloquer @lea.cine » pour un
+  compte déjà bloqué.
+- **Bloquer** (`r08`) : le `Dialog` du design, son texte mot pour mot, qui renvoie aux
+  réglages, où la liste existe (D4) ; puis le toast et le retour d'aujourd'hui.
+- **Signaler** (`r09`, D12) : une `Sheet` pleine, pour un bento, un compte, un
+  commentaire ou un pourquoi, son titre selon la cible (« Signaler le bento de
+  @lea.cine », « Signaler @lea.cine », « Signaler ce commentaire », « Signaler ce
+  pourquoi ») ; les six motifs en `RadioRow`, le détail en `TextField` multiligne,
+  « Envoyer » actif dès un motif ; puis la feuille se ferme sur le toast « Merci.
+  L'équipe regarde ton signalement sous 24 heures. ».
+- **Plus aucun `Alert.alert`** dans les écrans du 33 (D11).
+
+## 9. Mêmes goûts, abonnés et demandes (D11)
+
+- **`r10`** : la `TopBar` large, « Ils ont les mêmes goûts », « que ce bento » ou « que
+  toi » ; une `AccountRow` par compte, l'item en commun et sa catégorie, le chevron.
+- **`r11` à `r13`** : la `TopBar`, `@pseudo`, les `Tabs` « Abonnés » et « Abonnements »
+  avec leurs nombres ; « Retirer » sur la ligne, confirmé par un `Dialog` (D11) ; en
+  tête de ses abonnés, « 2 demandes », **« Accepter » et « Refuser » sur la ligne**,
+  puis un filet et « Abonnés ». Les réponses restent optimistes.
+- **`r14`, `r15`** : « Demandé », le toast « Demande envoyée à @mika.lit » ; un toucher
+  sur « Demandé » ouvre l'`ActionSheet` « Annuler la demande », sur « Abonné » celui
+  de « Ne plus suivre @mika.lit », sans `Dialog` ensuite, comme aujourd'hui.
+
+## 10. Commentaires et pourquoi (D13, D14)
+
+- **Des feuilles sur la page** (D13), comme la recherche d'une case au 32 : une route
+  transparente qui rend la `Sheet` du design, `large` pour les commentaires, `full`
+  pour les pourquoi et le signalement. Le retour d'Android et le geste ferment.
+- **Les commentaires** (`s01` à `s03`) : les `Comment`, « Voir les précédents », le menu
+  d'un commentaire (« Supprimer », confirmé par un `Dialog`, « Signaler ce
+  commentaire », « Bloquer @x ») ; au pied, le `CommentComposer` au-dessus du clavier,
+  ou la `PromptCard` de l'étape à franchir, dans l'ordre d'aujourd'hui (le bento
+  d'abord). 280 caractères, le compteur sous 30, l'erreur sous le champ.
+- **Les pourquoi** (`s04`, D14) : un `WhyField` par case remplie, **les six**, le lieu
+  compris, que la maquette oublie ; 120 caractères, le compteur sous 20 ; seules les
+  modifications partent ; une erreur sous son champ ; « Enregistrer » actif dès une
+  modification.
+
+## 11. Ce que le 33 ne fait pas
+
+- **Les réglages, Notifs, le compte et le profil à modifier** (34), la liste des comptes
+  bloqués comprise, que le 34 dessine.
+- **La densité `mini`** (D6) : aucun écran ne l'emploie.
+- **La page web et l'aperçu de lien** (D1 du 32).
+- **Le jaune d'avant** reste sur les écrans du 34 jusqu'à lui, avec `YellowBg`,
+  `StampButton` et `TopChip`.
+
+## 12. Tests
+
+- **Les règles pures** des nouveaux composants, sans `react-native`, testées sous
+  `node:test` : les mesures du `feed`, les nombres d'un profil et leurs accords, les
+  libellés de l'`ActionBar`, d'un post et d'une ligne de compte, la grille des succès.
+- **La logique** garde ses tests ; aucun ne change de sens.
+- **`font-scaling.test.ts` et `accessibilite.test.ts`** se réécrivent avec les écrans
+  (D19) : leurs seuils suivent les écrans passés au `Text` du design.
+- **Le catalogue** montre chaque composant social, ses états, à 100, 130 et 200 %.
+
+## 13. Recette
+
+Au simulateur iPhone 17 Pro, au simulateur iPhone SE et à l'émulateur Pixel 8, sur la
+pile locale, avec des comptes qui s'abonnent, commentent, écrivent leurs pourquoi, ont
+des succès et plusieurs bentos.
+
+- **Les 26 écrans et `u04`, `u06` contre leur PNG**, à 100 % au 17 Pro, en tolérant la
+  police du système (D14 du 30) et les écarts écrits ici ; à 130 et au-delà de 200 %,
+  jusqu'à l'iPhone SE, rien de coupé.
+- **Les parcours** : un fil qui se charge, se rafraîchit et se termine, épisodes
+  compris ; une recherche par pseudo et par titre ; s'abonner, une demande, l'annuler,
+  l'accepter, la refuser, retirer un abonné ; aimer, commenter, supprimer ; écrire ses
+  pourquoi ; signaler chaque cible ; bloquer puis débloquer depuis les réglages.
+- **Les états** : chargement, vide, erreur, hors connexion ; un compte sans bento ; un
+  compte à plusieurs bentos ; un pourquoi masqué.
+- **Les lecteurs d'écran** : les arbres relus aux deux plateformes, dans l'ordre de
+  lecture ; la pastille « Recherche » tue.
+- **Les autres écrans**, le composer, la recherche d'une case, Notifs, les réglages et
+  les crédits, contre une copie de `main` : identiques au pixel, hors le bandeau hors
+  connexion (D9).
+- **La CI rejouée en local**.
+- **La part du 29** : les retours haptiques du cœur et de l'abonnement ressentis ; la
+  voix sur La table, les profils et les feuilles.
+
+## 14. Les lots
+
+1. **Les composants sociaux** : `Post`, `PostHeader`, `ActionBar`, `ProfileHeader`,
+   `Achievements`, `Achievement`, `WhyEntry`, `WhyField`, `Comment`, `CommentComposer`,
+   `AccountRow`, la densité `feed`, la page au catalogue. Aucun écran ne change.
+2. **La table** : `t01` à `t03`, l'épisode, ses états.
+3. **Trouver et le bandeau hors connexion** : `t04` à `t07`.
+4. **Les profils** : `r01` à `r06`, `u04`, `u06`, la bande et la liste des bentos, les
+   pourquoi et les succès.
+5. **Options, listes et demandes** : `r07` à `r15`, la feuille de signalement.
+6. **Commentaires et pourquoi** : `s01` à `s04`.
+7. **La recette** du §13, les retraits (D17), la roadmap et la part du 29.
+
+Comme au 32, un compte rendu à la fin de chaque lot, et le feu vert de Clément avant
+le suivant.
+
+## 15. Definition of Done
+
+| # | Point | État |
+| --- | --- | --- |
+| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | ⬜ |
+| 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ⬜ |
+| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | ⬜ |
+| 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ⬜ |
+| 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ⬜ |
+| 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ⬜ |
+| 7 | Le bandeau hors connexion du design partout (D9) | ⬜ |
+| 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | ⬜ |
+| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | ⬜ |
+| 10 | Les autres écrans inchangés au pixel, hors le bandeau | ⬜ |
+| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | ⬜ |
+| 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
+
+## 16. Décisions
+
+| # | Décision | Pourquoi |
+| --- | --- | --- |
+| **D1** | **La pastille « Recherche » reste une étiquette décorative**, cachée aux lecteurs d'écran, sans rôle | Rendue par Clément en QCM, l'option recommandée. C'est déjà le cas aujourd'hui (`TopChip`, une vue). Un bouton de 32 points sans action serait annoncé pour rien ; la même règle vaudra pour « Notifications » au 34 |
+| **D2** | **Les comptes à plusieurs bentos gardent leur bande et leur liste** : la bande en `Chip` sous les boutons de l'en-tête, « Ses autres bentos » en `Post` sous les succès | Rendue par Clément en QCM, l'option recommandée. La maquette ne dessine qu'un compte à un bento ; le 21 (D1, D2) veut les autres bentos en entier. Au 24/10, aucun compte de production n'en avait plus d'un |
+| **D3** | **La carte d'un épisode prend le dessin du design et garde son contenu** : fond `wasabi-300`, contour, « S2 · E4 », plus la vignette, le titre, la durée et le lien | Rendue par Clément en QCM, l'option recommandée. `t02` ne dessine que le fond et la pastille ; sans titre, un épisode ne se reconnaît qu'à son numéro |
+| **D4** | Le message de blocage garde « depuis tes réglages » | La liste « Comptes bloqués » existe dans `app/settings.tsx`, avec « Débloquer » ; le point que la roadmap laissait à trancher tient à la maquette, qui ne dessine pas les réglages réels. Le 34 la dessine |
+| **D5** | La logique ne bouge pas ; seul le dessin change | « Aucune fonctionnalité ne change » (le dossier), comme la D16 du 32. Elle est testée et le fruit de recettes |
+| **D6** | `feed` partout ; `mini` n'est pas construite | Aucun des 75 écrans n'emploie `mini`, et D2 garde les autres bentos en `Post` |
+| **D7** | Les profils sous la barre d'onglets, `u04` et `u06` compris ; les listes, les feuilles et le signalement sans elle | La D4 du 31. `u04` et `u06` la masquent, mais ce sont les mêmes profils |
+| **D8** | L'avatar de l'en-tête entier, le reste aux positions du PNG | La maquette le rogne de 18 points sous une barre opaque, un effet du canevas : l'aperçu de `ProfileHeader` le montre entier |
+| **D9** | Le `Banner` « offline » du design remplace la bande rouge, partout, dans le flux | `t07` ; le `Banner` est fait pour pousser l'écran (le guide). Il garde la réserve de place et l'annonce d'aujourd'hui. Il change aussi les écrans du 34, comme le 31 a changé la barre partout |
+| **D10** | Les états que la maquette ne dessine pas suivent le guide : `Skeleton`, `EmptyState`, une erreur en place ; leurs textes d'aujourd'hui | Chargement, vide et erreur n'ont aucun écran au 33 ; le guide en donne les gabarits |
+| **D11** | Plus d'`Alert.alert` : « Bloquer », « Retirer » et « Supprimer » en `Dialog` ; « Annuler la demande » et « Ne plus suivre » en `ActionSheet`, sans `Dialog` ensuite | `r08`, `r15` ; le README de `Dialog` cite « retirer ». Comme la D10 du 32 pour les demandes |
+| **D12** | Une seule feuille de signalement pour un bento, un compte, un commentaire et un pourquoi, son titre selon la cible ; le merci en toast | `r09` ne dessine que le bento. Les six motifs d'aujourd'hui sont déjà ceux de la maquette. Le toast sortait sous une modale iOS ; la feuille se rend dans la page (D13) |
+| **D13** | Commentaires, pourquoi et signalement en `Sheet` sur la page, par une route transparente | La D9 du 32 pour la recherche d'une case, éprouvée : `s01` à `s04` et `r09` sont des feuilles |
+| **D14** | Les pourquoi : six champs, le compteur et « Masqué par l'équipe » gardés | `s04` oublie le lieu et le compteur ; la limite de 120 caractères est en base |
+| **D15** | Dans une petite case, le titre ne passe pas sous la puce | La D7 du 32 ; le PNG `t01` montre le chevauchement que le 32 a retiré |
+| **D16** | Les nombres d'un profil : abonnés si les abonnements sont ouverts, visites si affichées, mêmes goûts dès un compte en commun ; accordés au nombre | Les règles d'aujourd'hui (8, 20, 23) ; la maquette écrit « 1 mêmes goûts » |
+| **D17** | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills`, `FeedPost` et ses voisins, `OfflineBanner` partent avec leur dernier emploi ; `TilePulse` reste au composer ; le relais mobile de `PALETTES` part, son paquet reste pour la landing | La D13 du 30 : une primitive part avec son dernier emploi. `YellowBg`, `StampButton`, `TopChip` restent pour le 34 |
+| **D18** | L'avatar d'un compte se tire de son Popy (`popyKeyFor`, `popyTint`), partout | Déjà le cas de la barre d'onglets ; une seule source |
+| **D19** | `font-scaling.test.ts` et `accessibilite.test.ts` se réécrivent avec les écrans | Leurs seuils comptent les textes d'aujourd'hui ; les écrans passent au `Text` du design. Comme au 32 |
+| **D20** | `AccountRow` à 48, le texte saisi d'un commentaire en `text-primary` | Le code du dossier et ses PNG posent 48 ; la règle qui laisse le texte en tertiaire ne vise que l'exemple |
+
+## 17. Suivis
+
+- **Le 34 dessine la liste des comptes bloqués** dans ses réglages (D4), et la pastille
+  « Notifications » suit D1.
+- **L'écriture inclusive du `Dialog` de blocage** (« cet utilisateur », « Il ») : le
+  guide la demande, la maquette ne la suit pas ; à revoir avec Rob, le texte restant
+  celui de la maquette jusque-là.
+- **Une passe web après la sortie** (D1 du 32).
+- **La licence d'Extenda** pour une app mobile : Clément (tâche 12 ter).
