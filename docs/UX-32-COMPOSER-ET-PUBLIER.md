@@ -20,7 +20,7 @@
 > sortie store unique que tous les chantiers, qui attend la refonte entière (D25
 > du 29) : rien ne part vers les téléphones à la fusion.
 >
-> **Fait et recetté le 28 novembre 2026**, six lots, sur `feat/ux-32-composer` (§13) ; DoD 12
+> **Fait et recetté le 28 novembre 2026**, six lots, sur `feat/ux-32-composer`, PR #119 (§13) ; DoD 12
 > sur 12 (§14). Une décision prise à l'implémentation, D19 : l'image partagée tient dans ses
 > zones sûres.
 
