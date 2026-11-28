@@ -19,6 +19,10 @@
 > d'aujourd'hui ; `u04` et `u06` sont ce profil, et viennent avec lui. Même
 > sortie store unique que tous les chantiers, qui attend la refonte entière (D25
 > du 29) : rien ne part vers les téléphones à la fusion.
+>
+> **Fait et recetté le 28 novembre 2026**, six lots, sur `feat/ux-32-composer` (§13) ; DoD 12
+> sur 12 (§14). Une décision prise à l'implémentation, D19 : l'image partagée tient dans ses
+> zones sûres.
 
 ---
 
@@ -586,6 +590,49 @@ Comme au 31, un compte rendu à la fin de chaque lot, et le feu vert de Clément
   le web, qui reste un lien.
 - **La CI rejouée en local** : lint, typage, tests (mobile 1 196) et builds, 22 tâches sur 22 ; e2e vert.
 
+### 13.6 Lot 6 · fait le 28 novembre 2026
+
+- **Les autres écrans au pixel** (§12), contre `main` (`6d5fce1`, le 31 fusionné), copiée hors du
+  dépôt et servie par le même Metro, sur les mêmes builds, aux trois appareils, deux séries de
+  chaque côté : La table, Trouver, Notifs, le profil, les réglages, les crédits, la page d'un compte
+  et celle d'une édition sont identiques. Restent les écarts que la base a aussi d'une série à
+  l'autre (« il y a 27 min » ; le composer au Pixel, ses photos), et 1 482 pixels faibles, aucun
+  franc, dans les photos de deux affiches de la page de l'édition : leur décodage, que partage
+  l'image partagée qui les demande plus grandes. Seul le composer change, comme voulu.
+- **Le parcours de bout en bout, un compte neuf** au 17 Pro, l'app réinstallée : l'accueil en trois
+  écrans, `c01`, la recherche (`c02`), six cases par « Au menu », une proposition (`c05`, puis la
+  demande de notifications et la boîte du système), la case en attente (`c06`), le bento complet qui
+  célèbre une fois, « Publier dès la validation », le pseudo (`u01`, « Libre », « 7 / 20 »), « Bientôt
+  en ligne » et son toast posé au-dessus de « Garde ton bento » (`u02`, sans confettis : rien n'est
+  encore en ligne) ; la proposition validée en base, le bento publié par la base, ses notifications
+  (item validé, bento publié, deux succès), le composer « En ligne » (`u05`), la case validée sans
+  sablier. Puis une seconde proposition refusée : la case se vide, « Compléter (1 restant) », la
+  notification du refus. Puis un second bento, une édition de trois cases : l'accord des éditions
+  (`u03`) au toucher de sa puce, trois cases, la publication qui célèbre une fois pendant que la page
+  arrive, « Bento publié. Partage-le ! ». Enfin le rappel (`c08`), en quittant pour le profil une
+  édition de six cases prête et jamais publiée.
+- **Le mouvement réduit**, au 17 Pro : ni confettis au bento complet ni à la publication d'une
+  édition de deux cases, comptés image par image ; le seul avertissement est celui de Reanimated,
+  propre au développement.
+- **Les états d'erreur** au Pixel 8, l'API locale coupée (`kong` arrêté) : une case choisie qui ne
+  s'écrit pas garde son item d'avant, « La case n'a pas pu être enregistrée. Réessaie. » ; la recherche
+  tombe en « Erreur réseau ». En mode avion, l'ancien bandeau « Pas de connexion » (le nouveau vient au
+  33, §10) pousse l'écran et le rend au retour du réseau, mesuré (le titre de 294 à 227).
+- **Une notification de validation** simulée au 17 Pro (`simctl push`), app en arrière-plan, le
+  composer resté sur une édition : le toucher ouvre « Mon bento », celui de la case, la case validée à
+  sa place.
+- **Les lecteurs d'écran**, relus à l'arbre tout au long du parcours au 17 Pro (composer, recherche,
+  demandes, pseudo, notifications) et au Pixel 8 (composer) : l'ordre suit l'écran, chaque case dit sa
+  catégorie ou sa question puis son item, une case vide « Ajouter : » et ce qu'elle attend, une
+  demande est seule à l'écran. L'image partagée, hors de l'écran, est cachée aux lecteurs.
+- **La part du 29**, versée à `UX-29-RECETTE-DE-SORTIE.md` : 32-a (l'image partagée dans une vraie
+  story) en passe E ; les retours haptiques du 32 en 3-a ; la notification de validation sur le
+  composer refait en 17-a ; le composer, la recherche, les demandes et le pseudo à la voix en 11-a.
+- **Hors du 32, relevé en passant** : deux éditions de recette du chantier 13 n'ont qu'une case et
+  aucune, en dessous des 2 à 6 que dessine le plateau (D6) ; leur puce s'ouvre sur un plateau vide. Le
+  back-office n'en crée pas de telles.
+- **La CI rejouée en local** sur l'arbre du lot 6 : verte (cf. point 12).
+
 ## 14. Definition of Done
 
 | # | Point | État |
@@ -598,10 +645,10 @@ Comme au 31, un compte rendu à la fin de chaque lot, et le feu vert de Clément
 | 6 | Les quatre demandes en `AskSheet`, une à la fois, dans l'ordre ; plus aucun `Alert.alert` dans les écrans du 32 | ✅ lot 4 : la proposition, le rappel, « Garde ton bento » et l'accord des éditions, dans l'ordre ; `Alert.alert` sorti du composer, de la recherche et du pseudo |
 | 7 | Une célébration par événement, aucune de trop ; le mouvement réduit respecté | ✅ lot 2 : le bento complet, filmé ; lot 4 : la publication, sur la feuille ou sur la page, une fois |
 | 8 | L'image partagée capturée pour de bon, ses zones sûres mesurées, une édition et un long pseudo compris | ✅ lot 5 : capturée au 17 Pro, au SE et au Pixel 8, six cases, une édition de trois et un pseudo de 20 caractères, le contenu entre 123 et 1 619 |
-| 9 | Les lecteurs d'écran en français, les cases annoncées en entier | 🟡 lot 2 : le composer, à l'arbre, aux deux plateformes ; lot 3 : la recherche ; lot 4 : les demandes, seules dans l'arbre, et le pseudo, l'en-tête vide de `TopBar` retiré |
-| 10 | Les autres écrans inchangés au pixel | 🟡 lot 2 : `p03`, le plateau, les boutons, la maintenance ; le reste au lot 6 |
-| 11 | Bungee, Extenda hors de l'image, `YellowBg` et `StampButton` sortis des fichiers du 32 ; `ProgressBar`, `ItemTile`, `ShareImage`, `account/keep-offer` retirés | 🟡 lot 2 : le composer sorti, `ProgressBar` et `compose-layout.ts` retirés ; lot 3 : la recherche sortie, `ItemTile` et `SuggestionSkeleton` retirés ; lot 4 : le pseudo sorti, `account/keep-offer` retiré ; lot 5 : `ShareImage` et `share-layout.ts` retirés, Bungee hors de l'image |
-| 12 | Les tests de règles verts, la CI rejouée en local, verte | 🟡 verte à chaque lot, à rejouer au dernier |
+| 9 | Les lecteurs d'écran en français, les cases annoncées en entier | ✅ lot 2 : le composer, à l'arbre, aux deux plateformes ; lot 3 : la recherche ; lot 4 : les demandes, seules dans l'arbre, et le pseudo, l'en-tête vide de `TopBar` retiré ; lot 6 : le parcours entier, aux deux plateformes ; la voix à 11-a du 29 |
+| 10 | Les autres écrans inchangés au pixel | ✅ lot 2 : `p03`, le plateau, les boutons, la maintenance ; lot 6 : La table, Trouver, Notifs, le profil, les réglages, les crédits, la page d'un compte et d'une édition, contre `main`, aux trois appareils |
+| 11 | Bungee, Extenda hors de l'image, `YellowBg` et `StampButton` sortis des fichiers du 32 ; `ProgressBar`, `ItemTile`, `ShareImage`, `account/keep-offer` retirés | ✅ lot 2 : le composer sorti, `ProgressBar` et `compose-layout.ts` retirés ; lot 3 : la recherche sortie, `ItemTile` et `SuggestionSkeleton` retirés ; lot 4 : le pseudo sorti, `account/keep-offer` retiré ; lot 5 : `ShareImage` et `share-layout.ts` retirés, Bungee hors de l'image ; lot 6 : relu, ces noms ne restent dans les fichiers du 32 qu'en commentaire, Extenda servant l'image |
+| 12 | Les tests de règles verts, la CI rejouée en local, verte | ✅ verte à chaque lot, et sur l'arbre du lot 6 |
 
 ## 15. Décisions
 
