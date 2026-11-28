@@ -1550,6 +1550,32 @@ ailleurs et durablement, avec le même `project_id` et les mêmes ports
 `supabase stop --workdir <dossier>`, qui garde le volume de la base, et
 `supabase start --workdir <dossier>` : les données de la recette d'avant sont là.
 
+### Récupérer l'image partagée, et la lire en sRGB
+
+L'image du partage (chantier 32, lot 5) se reprend telle que l'app l'a capturée,
+sans passer par la feuille du système. Sur iOS, dans le conteneur de l'app :
+`xcrun simctl get_app_container <appareil> com.bentopop.mobile data`, puis le
+plus récent de `tmp/ReactNative/*.jpg`. Sur Android : le plus récent de
+`adb shell run-as com.bentopop.mobile ls -t cache` nommé
+`ReactNative-snapshot-image…jpg`, sorti par `adb exec-out run-as
+com.bentopop.mobile cat cache/<fichier>`. Elle mesure 1 080 × 1 920 points à la
+densité de l'écran : 3 240 × 5 760 au 17 Pro, 2 160 × 3 840 au SE, 2 835 × 5 040
+au Pixel 8. Le JPEG d'iOS porte un profil **Display P3** : lu sans lui, le jaune
+`yolk-500` sort à (231, 172, 72) au lieu de (242, 168, 42) et passe pour faux.
+Appliquer le profil avant de mesurer (`ImageCms.profileToProfile` de Pillow) ;
+celui d'Android est sRGB. La feuille du système se ferme d'un toucher au-dessus
+d'elle, pas sur « dismiss popup », que VoiceOver liste mais qui ne fait rien.
+
+### L'émulateur perd son DNS au bout d'un jour
+
+Des affiches absentes de l'image partagée sur Android, au lot 5 du chantier 32,
+venaient de l'émulateur : `Glide` journalisait « Unable to resolve host
+image.tmdb.org », alors que `adb shell ping 8.8.8.8` répondait. Le résolveur de
+l'émulateur (`10.0.2.3`) était tombé, l'émulateur tournant depuis la veille. Le
+relancer avec un DNS posé, `emulator -avd Pixel_8 -dns-server 1.1.1.1,8.8.8.8`,
+puis reposer `adb reverse` (Metro, la pile locale). Avant de croire à un défaut
+d'image sur Android, `adb shell ping -c1 image.tmdb.org`.
+
 ## 5. Après la recette
 
 ```bash

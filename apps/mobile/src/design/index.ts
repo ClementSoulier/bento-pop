@@ -30,6 +30,7 @@ export {
 } from './bento/ItemCard';
 export { Progress, type ProgressProps } from './bento/Progress';
 export { ProposeRow, type ProposeRowProps } from './bento/ProposeRow';
+export { ShareCard, type ShareCardProps } from './bento/ShareCard';
 export { Tag, type TagProps } from './bento/Tag';
 export { Chip, type ChipProps } from './actions/Chip';
 export { IconButton, type IconButtonProps } from './actions/IconButton';
@@ -86,7 +87,7 @@ export { TabBar, type TabBarProps, type TabKey } from './structure/TabBar';
 export { TABS, tabAccessibilityLabel, tabBarHeight, visibleTabs } from './structure/tab-items';
 export { Tabs, type TabsItem, type TabsProps } from './structure/Tabs';
 export { TopBar, type TopBarAction, type TopBarProps } from './structure/TopBar';
-export { Text, type TextProps } from './Text';
+export { FixedFontScale, Text, useFontScale, type TextProps } from './Text';
 export { ThemeProvider, THEMES, useTheme, type Scheme, type Theme } from './theme';
 export type { ColorToken, PaletteToken } from './tokens';
 export {

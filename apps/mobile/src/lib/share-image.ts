@@ -76,11 +76,11 @@ export async function shareBentoImage(
       await preloadImages(imageUrls);
     }
     // 2. Petit délai pour laisser le layout/paint final se faire (police
-    //    Extenda offscreen + nouvelles images chargées). Cf. fix
-    //    `top: -10000` → `opacity: 0` pour ShareImage.
+    //    Extenda offscreen + nouvelles images chargées). L'image est
+    //    déplacée par `translateX`, jamais transparente, cf. `ShareCard`.
     await new Promise((resolve) => setTimeout(resolve, 80));
     // JPEG et non PNG. `captureRef` rastérise à la densité de l'écran :
-    // `ShareImage` mesure 1080 × 1920 points, donc 3240 × 5760 pixels sur un
+    // `ShareCard` mesure 1080 × 1920 points, donc 3240 × 5760 pixels sur un
     // appareil @3x. En PNG cela donne un fichier de 27 Mo, mesuré sur
     // simulateur, que l'utilisateur envoie tel quel dans une messagerie.
     //
@@ -94,7 +94,7 @@ export async function shareBentoImage(
     // résolution inchangée. Contrôlé à la loupe sur les bords noirs sur
     // jaune et le texte blanc sur rouge, là où le JPEG salit d'habitude :
     // aucun artefact visible. Descendre la résolution demanderait de
-    // repenser `ShareImage`, qui est composé en points et non en pixels.
+    // repenser `ShareCard`, qui est composée en points et non en pixels.
     const uri = await captureRef(ref, {
       format: 'jpg',
       quality: 0.95,

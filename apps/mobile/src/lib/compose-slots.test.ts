@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { CaseSet } from './case-set';
 import { MAIN_CASE_SET } from './case-set';
-import { composerSlots, fillsBento } from './compose-slots';
+import { MAIN_CASES } from '@bento-pop/supabase-mobile/bento';
+import { composerSlots, fillsBento, sharedSlots } from './compose-slots';
 
 const QUESTION: CaseSet = {
   id: 12,
@@ -110,5 +111,31 @@ describe('remplir la dernière case (D13)', () => {
 
   it('compte les cases d’une édition, pas les six du bento principal', () => {
     assert.equal(fillsBento([QUESTION, TWO], { rec6_1: { title: 'Ponyo' } }, 'rec6_2'), true);
+  });
+});
+
+describe('les cases de l’image partagée', () => {
+  it('reprend les cases publiées, sans aucune à remplir', () => {
+    const slots = sharedSlots(MAIN_CASES, { film: { title: 'Ponyo ' } });
+    assert.equal(slots.length, 6);
+    assert.deepEqual(
+      slots.filter((slot) => slot.next),
+      [],
+    );
+    assert.equal(slots[0]?.item?.title, 'Ponyo');
+    assert.equal(slots[1]?.item, null);
+  });
+
+  it('colore une case d’édition par son tampon, faute de type', () => {
+    const [film, idole] = sharedSlots(
+      [
+        { key: 'rec6_1', prompt: 'Le film que tu reverrais ce soir', stamp: 'FILM', gender: 'm' },
+        { key: 'rec6_2', prompt: 'Ton idole d’ado', stamp: 'ARTISTE', gender: 'f' },
+      ],
+      {},
+    );
+    assert.equal(film?.category, 'film');
+    assert.equal(film?.question, true);
+    assert.equal(idole?.category, 'artist');
   });
 });

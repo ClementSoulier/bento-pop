@@ -1,8 +1,8 @@
 import { CATEGORY_META } from '@bento-pop/supabase-mobile/bento';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import type { CategoryKey } from '@/supabase/types';
 import { Icon } from '../Icon';
-import { Text } from '../Text';
+import { Text, useFontScale } from '../Text';
 import { useTheme } from '../theme';
 import { tagType } from './bento-rules';
 import { CATEGORY_STYLES } from './categories';
@@ -29,11 +29,11 @@ export type TagProps = {
  */
 export function Tag({ category, variant = 'media', label, icon, fontSize, fontScale }: TagProps) {
   const { colors, palette, radius } = useTheme();
-  const window = useWindowDimensions();
+  const systemScale = useFontScale();
   const style = category ? CATEGORY_STYLES[category] : null;
   const tint = style ? colors[style.color] : palette['yolk-300'];
   const text = label ?? (category ? CATEGORY_META[category].stamp : '');
-  const type = tagType(fontScale ?? window.fontScale);
+  const type = tagType(fontScale ?? systemScale);
   const size = fontSize ?? type.fontSize;
   const ratio = size / type.fontSize;
   const textStyle = {

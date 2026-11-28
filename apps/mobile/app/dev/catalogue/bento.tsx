@@ -10,6 +10,7 @@ import {
   ItemGridSkeleton,
   Progress,
   ProposeRow,
+  ShareCard,
   StatusPill,
   Tag,
   Text,
@@ -263,6 +264,21 @@ export default function BentoCatalogue() {
       <Specimen name="Bento, image partagée">
         <SharePlate />
       </Specimen>
+      <Specimen name="ShareCard">
+        <ShareCardPreview>
+          <ShareCard pseudo="theo.pixel" slots={FULL} address="bento-pop.com/u/theo.pixel" />
+        </ShareCardPreview>
+      </Specimen>
+      <Specimen name="ShareCard, édition de trois cases et pseudo de 20">
+        <ShareCardPreview>
+          <ShareCard
+            pseudo="dark_hifus.officiel1"
+            slots={edition(3, [ITEMS.ponyo!, ITEMS.office!, ITEMS.pontNeuf!])}
+            editionTitle="Les œuvres qui ont marqué 2026"
+            address="bento-pop.com/u/dark_hifus.officiel1/oeuvres-qui-ont-marque-2026"
+          />
+        </ShareCardPreview>
+      </Specimen>
       <Specimen name="Bento, sombre">
         <ThemeProvider scheme="dark">
           <DarkPanel />
@@ -366,6 +382,19 @@ function SharePlate() {
         }}
       >
         <Bento slots={FULL} density="share" mode="view" width={SHARE_WIDTH} />
+      </View>
+    </View>
+  );
+}
+
+/** L'image entière, au quart, telle qu'elle sera capturée. */
+const CARD_SCALE = 0.28;
+
+function ShareCardPreview({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ width: 1080 * CARD_SCALE, height: 1920 * CARD_SCALE, overflow: 'hidden' }}>
+      <View style={{ transform: [{ scale: CARD_SCALE }], transformOrigin: 'left top' }}>
+        {children}
       </View>
     </View>
   );

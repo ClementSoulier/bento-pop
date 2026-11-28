@@ -548,21 +548,59 @@ Comme au 31, un compte rendu à la fin de chaque lot, et le feu vert de Clément
   au build de la landing, la machine chargée par le banc de recette (charge moyenne de 12) ; la même suite
   passe sur GitHub pour `main`.
 
+### 13.5 Lot 5 · fait le 28 novembre 2026
+
+- **`ShareCard`** (`src/design/bento/ShareCard.tsx`) remplace `ShareImage`, retiré avec `share-layout.ts` et
+  son test : 1 080 × 1 920, le jaune `yolk-500` et ses pois `yolk-300` tous les 40, le logo de 76 et Popy
+  « content » de 120 penchée de 8, l'autocollant, le pseudo en Extenda de 104, le plateau `share` de 960,
+  l'icône d'app de 104, l'adresse et « Compose le tien sur Mon Bento Pop ». Ses mesures et ce qui tient dans
+  les zones sûres sont des règles pures, testées (`share-card-rules.ts`). La page d'un compte la rend hors de
+  l'écran, cachée aux lecteurs d'écran, et la capture comme avant (`shareBentoImage`) ; ses cases viennent du
+  bento publié (`sharedSlots`), de 2 à 6, couleur lue sur le tampon d'une case d'édition.
+- **Les zones sûres d'abord** (D19) : le dossier laisse son pied descendre à 1 705, 85 sous la limite des 300 du
+  bas. Les rangées du plateau rendent 3 % de leur hauteur (`shareHeightScale`, 0,97), sa largeur, ses marges et
+  tout le reste à la lettre : mesuré sur les captures, tout le contenu tient entre 123 et 1 619, aux deux
+  plateformes, pour six, trois cases et un pseudo de 20 caractères.
+- **À la lettre ailleurs**, mesuré contre `u07` sur la capture du 17 Pro ramenée à 1 080 : logo de 143 à 217
+  (144 sur la maquette), Popy de 124 à 236 (123), le pseudo de 345 à 438 (343 à 439), le haut du plateau à 474
+  (473), le fond à (242, 169, 42) pour (242, 168, 42), une fois le profil Display P3 du JPEG appliqué.
+  L'autocollant suit le PNG, 30 de haut et non les 64 du CSS (D19 du 30).
+- **L'autocollant** dit le titre de l'édition, « La semaine du film qui pique », et rapetisse au besoin pour
+  tenir sur une ligne (`shareStickerType`, mesuré par la table de Fredoka). **Le pseudo** tient sur une
+  ligne : « @mika.lit.vingtcaract » passe de 104 à la taille qui tient dans 960 (`shareHandleType`, Extenda
+  mesuré sans crénage), son interligne gardé : le plateau ne bouge pas d'un pixel. **L'adresse** est celle
+  du bento partagé, son nom compris (« bento-pop.com/u/theo.pixel/rec-trois ») ; Fredoka en minuscules
+  n'ayant pas de table, une copie invisible la mesure et elle rapetisse si elle déborde.
+- **Figée à la police par défaut** (D14) : `Text` apprend `fixed`, et `FixedFontScale` fige tout ce que la
+  carte contient, cases comprises (`useFontScale`, que lisent aussi `BentoTile` et `Tag`). Au Pixel 8, la
+  capture à 200 % est identique au pixel à celle de 100 % ; au SE à la plus grande taille d'iOS, seules les
+  photos diffèrent de la capture du 17 Pro, rééchantillonnées depuis une capture @2x.
+- **Un défaut du lot 1 trouvé et corrigé** : l'interligne des titres en `share` (0,93 em) passe sous les
+  capitales accentuées de la police des cases (0,94 em) ; iOS coupait tout le circonflexe, « LA QUETE ». Le
+  titre d'une case réserve désormais la place de ses accents, comme Extenda au chantier 11, sans rien
+  déplacer : les lettres restent de 1 337 à 1 377 sur la capture.
+- **Au catalogue** : la carte entière au quart, avec le contenu de la maquette, puis une édition de trois cases
+  et un pseudo de 20 caractères. Le titre « How To Train Your Dragon » y perd sa troisième ligne au lieu de
+  passer sous la puce, comme le veut D7.
+- **Pas éprouvé à ce lot** : l'image dans une vraie story Instagram ou TikTok (part du 29), et le partage depuis
+  le web, qui reste un lien.
+- **La CI rejouée en local** : lint, typage, tests (mobile 1 196) et builds, 22 tâches sur 22 ; e2e vert.
+
 ## 14. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `c01` à `c10`, `u01`, `u05`, `u07` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lot 2 : `c01`, `c06`, `c07`, `c08`, `c09`, `u05` ; lot 3 : `c02`, `c03`, `c04`, `c10` ; lot 4 : `c05`, `u01` ; reste `u07` |
+| 1 | `c01` à `c10`, `u01`, `u05`, `u07` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | ✅ lot 2 : `c01`, `c06`, `c07`, `c08`, `c09`, `u05` ; lot 3 : `c02`, `c03`, `c04`, `c10` ; lot 4 : `c05`, `u01` ; lot 5 : `u07`, aux zones sûres près (D19), figée à toute taille |
 | 2 | Les feuilles de `u02` et `u03` identiques aux leurs, sur le profil d'aujourd'hui ; `m01` entière | ✅ lot 2 : `m01`, avec l'écart voulu de D8 ; lot 4 : les feuilles de `u02` et `u03` sur la page publique d'aujourd'hui |
 | 3 | Chaque case prend la couleur et la puce de sa catégorie, par clé ou par type ; de 2 à 6 cases ; la question sur une case d'édition remplie | ✅ lot 1 au catalogue, lot 2 sur de vrais écrans et de vraies éditions |
 | 4 | Rien ne se chevauche dans une case ; le crédit photo toujours là | ✅ lot 1 au catalogue, lot 2 sur de vraies affiches, grands textes compris |
 | 5 | Le parcours de bout en bout, compte neuf, second bento et édition, inchangé dans sa logique | ✅ lot 2 : de l'installation neuve au bento complet, éditions créées et remplies ; lot 3 : choisir, remplacer une case expliquée, vider, annuler, proposer ; lot 4 : un compte neuf publié par le pseudo, une édition publiée depuis le composer |
 | 6 | Les quatre demandes en `AskSheet`, une à la fois, dans l'ordre ; plus aucun `Alert.alert` dans les écrans du 32 | ✅ lot 4 : la proposition, le rappel, « Garde ton bento » et l'accord des éditions, dans l'ordre ; `Alert.alert` sorti du composer, de la recherche et du pseudo |
 | 7 | Une célébration par événement, aucune de trop ; le mouvement réduit respecté | ✅ lot 2 : le bento complet, filmé ; lot 4 : la publication, sur la feuille ou sur la page, une fois |
-| 8 | L'image partagée capturée pour de bon, ses zones sûres mesurées, une édition et un long pseudo compris | ⬜ |
+| 8 | L'image partagée capturée pour de bon, ses zones sûres mesurées, une édition et un long pseudo compris | ✅ lot 5 : capturée au 17 Pro, au SE et au Pixel 8, six cases, une édition de trois et un pseudo de 20 caractères, le contenu entre 123 et 1 619 |
 | 9 | Les lecteurs d'écran en français, les cases annoncées en entier | 🟡 lot 2 : le composer, à l'arbre, aux deux plateformes ; lot 3 : la recherche ; lot 4 : les demandes, seules dans l'arbre, et le pseudo, l'en-tête vide de `TopBar` retiré |
 | 10 | Les autres écrans inchangés au pixel | 🟡 lot 2 : `p03`, le plateau, les boutons, la maintenance ; le reste au lot 6 |
-| 11 | Bungee, Extenda hors de l'image, `YellowBg` et `StampButton` sortis des fichiers du 32 ; `ProgressBar`, `ItemTile`, `ShareImage`, `account/keep-offer` retirés | 🟡 lot 2 : le composer sorti, `ProgressBar` et `compose-layout.ts` retirés ; lot 3 : la recherche sortie, `ItemTile` et `SuggestionSkeleton` retirés ; lot 4 : le pseudo sorti, `account/keep-offer` retiré ; reste `ShareImage` |
+| 11 | Bungee, Extenda hors de l'image, `YellowBg` et `StampButton` sortis des fichiers du 32 ; `ProgressBar`, `ItemTile`, `ShareImage`, `account/keep-offer` retirés | 🟡 lot 2 : le composer sorti, `ProgressBar` et `compose-layout.ts` retirés ; lot 3 : la recherche sortie, `ItemTile` et `SuggestionSkeleton` retirés ; lot 4 : le pseudo sorti, `account/keep-offer` retiré ; lot 5 : `ShareImage` et `share-layout.ts` retirés, Bungee hors de l'image |
 | 12 | Les tests de règles verts, la CI rejouée en local, verte | 🟡 verte à chaque lot, à rejouer au dernier |
 
 ## 15. Décisions
@@ -587,6 +625,7 @@ Comme au 31, un compte rendu à la fin de chaque lot, et le feu vert de Clément
 | **D16** | La logique du composer et de la recherche ne bouge pas ; seul leur dessin change | « Aucune fonctionnalité ne change » (le dossier). `composeCta` et ses voisins sont testés, et le fruit de recettes |
 | **D17** | Bungee, Extenda hors de l'image, `YellowBg` et `StampButton` sortent des fichiers du 32 ; `ProgressBar`, `ItemTile`, `SuggestionSkeleton`, `ShareImage`, `share-layout.ts`, `compose-layout.ts` et `account/keep-offer` sont retirés ; `search/layout.ts` perd ce qui ne sert plus ; `Tile`, `BentoGrid`, `EmptyTile`, `TilePulse` et `BentoBoxSkeleton` restent pour le 33 | La D13 du 30 : une primitive part avec son dernier emploi |
 | **D18** | Les retours haptiques du composer et de la recherche passent à `haptics.ts` du design | La D11 du 30 : les écrans les adoptent avec leur chantier |
+| **D19** | L'image partagée tient dans ses zones sûres : les rangées du plateau rendent 3 % de leur hauteur, la largeur et tout le reste restent ceux du dossier | Le dossier pose le contenu entre 120 et 1 620 (README de `ShareCard`) mais laisse son pied descendre à 1 705, sous les boutons d'Instagram et de TikTok. Rétrécir le plateau l'aurait décalé des marges du logo et du pseudo ; raccourcir ses rangées ne se voit pas. Arbitré à l'implémentation, le 28 novembre 2026 |
 
 ## 16. Suivis
 

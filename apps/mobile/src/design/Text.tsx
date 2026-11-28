@@ -1,3 +1,4 @@
+import { createContext, useContext, type ReactNode } from 'react';
 import {
   Text as NativeText,
   useWindowDimensions,
@@ -14,7 +15,29 @@ export type TextProps = NativeTextProps & {
   color?: ColorToken;
   /** La graisse d'un état (l'onglet courant passe à 600) ; la taille reste celle du style. */
   weight?: TextWeight;
+  /**
+   * À la taille par défaut, quelle que soit celle du système : seulement sur
+   * l'image partagée, qui sort la même pour tout le monde (D14 du 32).
+   */
+  fixed?: boolean;
 };
+
+const FixedScale = createContext(false);
+
+/**
+ * Tout ce qu'il contient s'écrit à la taille par défaut, les cases du plateau
+ * comprises : l'image partagée (D14 du 32) est composée en points pour
+ * 1 080 × 1 920 et ne peut pas suivre la police de la personne qui partage.
+ */
+export function FixedFontScale({ children }: { children: ReactNode }) {
+  return <FixedScale.Provider value>{children}</FixedScale.Provider>;
+}
+
+/** La taille du texte du système, ou 1 sous `FixedFontScale`. */
+export function useFontScale(): number {
+  const { fontScale } = useWindowDimensions();
+  return useContext(FixedScale) ? 1 : fontScale;
+}
 
 /**
  * Le seul texte du design system v2 (chantier 30, D8) : la police, la taille,
@@ -30,11 +53,13 @@ export function Text({
   variant = 'body',
   color = 'text-primary',
   weight,
+  fixed,
   style,
   ...props
 }: TextProps) {
-  const { fontScale } = useWindowDimensions();
+  const systemScale = useFontScale();
   const { colors } = useTheme();
+  const fontScale = fixed ? 1 : systemScale;
   return (
     <NativeText
       {...props}

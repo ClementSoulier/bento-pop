@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import Svg, {
@@ -19,10 +18,11 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
+import { extendaAccentRoom } from '@/lib/display-title';
 import type { CategoryKey } from '@/supabase/types';
 import { Icon } from '../Icon';
 import { PopShadow } from '../PopShadow';
-import { Text } from '../Text';
+import { Text, useFontScale } from '../Text';
 import { useTheme } from '../theme';
 import {
   TILE_RATIO,
@@ -105,7 +105,7 @@ function EmptyTile({
   minHeight,
 }: BentoTileProps) {
   const { colors, border, palette } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useFontScale();
   const measures = tileMeasures(size, density);
   const text = label ?? (category ? CATEGORY_META[category].label : '');
   const { compact, plus, gap } = emptyTileContent({
@@ -212,9 +212,9 @@ function FilledTile({
   width: givenWidth,
 }: BentoTileProps & { item: BentoTileItem }) {
   const { colors, palette } = useTheme();
-  const window = useWindowDimensions();
+  const systemScale = useFontScale();
   const share = density === 'share';
-  const fontScale = share ? 1 : window.fontScale;
+  const fontScale = share ? 1 : systemScale;
   const pixelRatio = Platform.OS === 'android' && !share ? PixelRatio.get() : undefined;
   const measures = tileMeasures(size, density);
   const style = category ? CATEGORY_STYLES[category] : null;
@@ -269,6 +269,11 @@ function FilledTile({
   });
 
   const ink = hasImage ? colors['text-on-media'] : palette['nori-900'];
+  const accentRoom = extendaAccentRoom(
+    item.title,
+    fit.title.fontSize,
+    Platform.OS === 'android' ? PixelRatio.get() : undefined,
+  );
   const content = (
     <>
       {hasImage ? (
@@ -349,6 +354,13 @@ function FilledTile({
           style={[
             fit.title,
             {
+              // L'interligne du plateau `share` (0,93 em) passe sous les capitales
+              // accentuées de la police des cases (0,94 em) : iOS coupait tout le
+              // circonflexe de « LA QUÊTE » sur l'image partagée (lot 5 du 32),
+              // comme celui de « BOÎTE » en Extenda au chantier 11. Même réserve,
+              // qui ne déplace rien.
+              paddingTop: accentRoom,
+              marginTop: -accentRoom,
               color: ink,
               transform: [
                 {

@@ -20,8 +20,8 @@
  * dans le composer d'un petit téléphone, son texte grossit moins : cf.
  * `tileTextScale`.
  *
- * L'image de partage ne suit pas du tout la police système : elle passe
- * `allowFontScaling={false}` à la grille, cf. `ShareImage`.
+ * L'image de partage ne suit pas du tout la police système : tout ce
+ * qu'elle contient s'écrit sous `FixedFontScale`, cf. `ShareCard`.
  */
 export const TILE_MAX_FONT_MULTIPLIER = 1.2;
 
