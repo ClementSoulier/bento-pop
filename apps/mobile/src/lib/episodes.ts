@@ -299,6 +299,15 @@ export function episodeLabelTitle(kind: FeedEpisode['kind']): string {
   return kind === 'show' ? 'Bento Pop · Émission' : 'Bento Pop · Podcast';
 }
 
+/**
+ * L'auteur d'un épisode dans l'en-tête du design (chantier 33, D3), comme `t02` :
+ * « Bento Pop - Podcast ». Le point médian sépare déjà l'auteur de la date sur la
+ * ligne du dessous ; le lecteur d'écran garde `episodeLabelTitle`.
+ */
+export function episodeAuthor(kind: FeedEpisode['kind']): string {
+  return kind === 'show' ? 'Bento Pop - Émission' : 'Bento Pop - Podcast';
+}
+
 const PLATFORM_NAMES: Record<EpisodePlatform, string> = {
   youtube: 'YouTube',
   spotify: 'Spotify',

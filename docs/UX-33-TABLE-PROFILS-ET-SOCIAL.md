@@ -12,6 +12,8 @@
 > une étiquette décorative** ; **les comptes à plusieurs bentos gardent leur bande
 > et leur liste**, au dessin du design ; **la carte d'un épisode prend le dessin
 > du design et garde son contenu**. D4 à D20 sont prises par la spécification.
+> **Le 29 novembre, au lot 2**, D21 : **les étiquettes d'un post restent, dans le
+> `Sticker` du design**, l'option recommandée.
 >
 > **26 écrans, et 2 du 32** : `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, plus
 > `u04` et `u06`, « Mon profil » après une publication, que le 32 a renvoyés ici
@@ -384,21 +386,66 @@ le suivant.
 - **La CI rejouée en local** : lint, typage, tests (mobile 1 210) et builds, 22 tâches sur 22 ; e2e
   vert.
 
+### 14.2 Lot 2 · fait le 29 novembre 2026
+
+- **La table au design** (`app/(tabs)/table.tsx`), sa logique intacte (D5) : la `TopBar` de marque et
+  les `Tabs`, hors de la liste, restent en haut au défilement (`t02`) ; les bentos en `Post`
+  (`TablePost`), leur auteur et son Popy (D18), le plateau en `feed`, l'`ActionBar` du design ; les
+  épisodes en carte du design (`EpisodePost`, D3) ; 22 entre deux posts, 12 sous les onglets, 16 de
+  marge. Le cœur et la bulle sortent de l'ancienne barre dans `useBentoActions`, que la page d'un
+  compte garde jusqu'au lot 4. `FeedEpisodePost` et `FeedPostSkeleton` partent avec leur dernier
+  emploi (D17) ; `FeedPost` et son en-tête restent pour « Ses autres bentos ».
+- **Les étiquettes d'un post** (D21, rendue par Clément en QCM) : « Invité », le titre d'une édition,
+  « Coup de cœur », dans le `Sticker` du design au coin du plateau, une seule, dans l'ordre
+  d'aujourd'hui. Droites : penchée, « La semaine du film qui pique » descendait de son bout gauche
+  sur la question de la grande case à l'iPhone SE ; droite, elle s'arrête 5 points au-dessus, mesuré
+  au pixel. Au-delà de 130 %, une longue édition finit par des points de suspension, comme un long
+  titre dans une case, le lecteur d'écran la lisant entière.
+- **La carte d'un épisode** (D3) : « Bento Pop - Podcast » en en-tête, comme `t02`
+  (`episodeAuthor`, le lecteur d'écran gardant « Bento Pop · Podcast ») ; fond `wasabi-300`, contour
+  2, rayon 20, la pastille « S2 · E4 » d'un `Sticker` jaune droit de 28 de haut (`compact`) ; la
+  vignette, la durée, le titre sur trois lignes et où mène le tap, gardés ; ni émoji ni glyphe à la
+  place d'une vignette absente, une icône.
+- **Les états** au gabarit du guide (D10), leurs textes d'aujourd'hui : deux `Skeleton` « post » au
+  chargement ; l'erreur en `EmptyState`, Popy gêné, « Réessayer », éprouvée au Pixel 8 pile débranchée
+  (une minute, le temps des nouvelles tentatives) puis rebranchée ; « La table est vide » ;
+  « Abonnements » vide, « Trouver des comptes » ; le pied « C'est tout pour l'instant » en note.
+- **Contre `t01`**, au 17 Pro : le logo, les onglets, leur filet, l'avatar, le pseudo, la date et le
+  haut du plateau tombent à leur place. Les libellés des onglets restent en 15 et non 16, comme
+  `Tabs` le fait depuis le 30. Le fil réel défilé : les éditions et leur question, un bento à six
+  cases, la barre sous chacun.
+- **Aux grandes tailles** : à 135 % et au-delà de 200 % à l'iPhone SE, à 1,3 et 2,0 au Pixel 8, rien ne
+  se coupe en son milieu ni ne se chevauche ; les onglets défilent, comme `Tabs` le prévoit.
+- **Les lecteurs d'écran**, à l'arbre, aux deux plateformes, dans l'ordre : le logo « Bento Pop »,
+  « Tout le monde, onglet 1 sur 2 », chaque post lu en entier, édition comprise (« Bento de @bento43,
+  publié il y a 18 h. Édition « Le duel du samedi ». … »), puis « J'aime, 0 » et « Commenter » ; un
+  épisode en lien, son titre, sa durée et sa date.
+- **Vus en passant, la logique d'avant** : hors connexion au lancement, le profil ne se lit pas et les
+  onglets n'apparaissent qu'au lancement suivant ; la feuille « Ton bento est prêt » du 32 s'ouvre
+  aussi sur La table. Rien de neuf, rien de changé ici.
+- **Aucun autre écran ne change**, contre les captures du lot 1 (`492d401`), deux séries de la tête,
+  aux trois appareils : le composer, Trouver, Notifs, le profil, les réglages, les crédits, la page
+  d'un compte et une édition tombent sur les leurs, au bruit connu près ; Notifs ne diffère que par
+  ses heures relatives, « il y a 10 h » devenu « il y a 19 h ». Le `Sticker` et le `Post` touchés
+  ne changent que La table et le catalogue.
+- **La CI rejouée en local** sur l'arbre du lot 2, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 217, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | ⬜ |
+| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lot 2 : `t01` à `t03` ; restent `t04` à `t07`, les profils, les feuilles |
 | 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 200 % |
-| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | ⬜ |
+| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | 🟡 lot 2 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides |
 | 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ⬜ |
 | 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ⬜ |
-| 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ⬜ |
+| 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ✅ lot 2 |
 | 7 | Le bandeau hors connexion du design partout (D9) | ⬜ |
 | 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | ⬜ |
-| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | ⬜ |
+| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lot 2 : La table, à l'arbre, aux deux plateformes |
 | 10 | Les autres écrans inchangés au pixel, hors le bandeau | ⬜ |
-| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | ⬜ |
+| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lot 2 : La table sortie de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton` retirés |
 | 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
 
 ## 16. Décisions
@@ -425,6 +472,7 @@ le suivant.
 | **D18** | L'avatar d'un compte se tire de son Popy (`popyKeyFor`, `popyTint`), partout | Déjà le cas de la barre d'onglets ; une seule source |
 | **D19** | `font-scaling.test.ts` et `accessibilite.test.ts` se réécrivent avec les écrans | Leurs seuils comptent les textes d'aujourd'hui ; les écrans passent au `Text` du design. Comme au 32 |
 | **D20** | `AccountRow` à 48, le texte saisi d'un commentaire en `text-primary` | Le code du dossier et ses PNG posent 48 ; la règle qui laisse le texte en tertiaire ne vise que l'exemple |
+| **D21** | **Les étiquettes d'un post restent, dans le `Sticker` du design**, au coin du plateau, droites : « Invité » en encre, le titre d'une édition en jaune, « Coup de cœur » en riz, une seule, dans l'ordre d'aujourd'hui (`stickerFor`) ; le cadre épaissi part | Rendue par Clément en QCM le 29 novembre, l'option recommandée. La maquette n'en dessine aucune ; « Invité » est la seule information qu'un lecteur ne peut déduire de rien. En production : 32 bentos publiés, 3 coups de cœur, aucun invité ni aucune édition. Droites et non penchées : une longue édition descendait sinon sur la question de la grande case, à l'iPhone SE |
 
 ## 17. Suivis
 
@@ -435,6 +483,7 @@ le suivant.
   celui de la maquette jusque-là.
 - **Une passe web après la sortie** (D1 du 32).
 - **La licence d'Extenda** pour une app mobile : Clément (tâche 12 ter).
-- **« Can't perform a React state update on a component that hasn't mounted yet »**, vue une fois au
-  Pixel 8 au démarrage à froid (lot 1), jamais reproduite : à guetter dans les séries des lots
-  suivants, et à remonter à sa source si elle revient.
+- **« Can't perform a React state update on a component that hasn't mounted yet »**, vue au Pixel 8
+  au démarrage à froid (lot 1) : sa source est connue, `useLinking.native.js:127` d'expo-router
+  (`url.then`), relevée au lot 1 du 31 et au lot 2 du 32 ; une course au lancement, pas une
+  régression des lots. Elle couvre le bas des captures du Pixel : la masquer dans les comparaisons.

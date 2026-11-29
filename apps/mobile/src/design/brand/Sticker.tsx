@@ -11,6 +11,8 @@ export type StickerProps = {
   tone?: 'ink' | 'yolk' | 'rice';
   /** En degrés, de -6 à 6 ; -3 par défaut. */
   tilt?: number;
+  /** 28 de haut au lieu de 32 : la pastille d'un épisode, comme `t02` (chantier 33). */
+  compact?: boolean;
 };
 
 const RADIUS = 10;
@@ -25,7 +27,7 @@ const RADIUS = 10;
  * reste d'un moment de marque, elle s'arrête à 130 % : au-delà, posée sur le
  * plateau de l'accueil, elle couvrait les « + » (lot 3 du 31).
  */
-export function Sticker({ label, tone = 'ink', tilt = -3 }: StickerProps) {
+export function Sticker({ label, tone = 'ink', tilt = -3, compact }: StickerProps) {
   const { palette, type } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { fontSize, lineHeight } = scaledType(
@@ -38,7 +40,7 @@ export function Sticker({ label, tone = 'ink', tilt = -3 }: StickerProps) {
   const face = (
     <View
       style={{
-        minHeight: 32,
+        minHeight: compact ? 28 : 32,
         paddingHorizontal: 14,
         paddingVertical: 4,
         borderRadius: RADIUS,

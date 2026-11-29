@@ -17,6 +17,8 @@ import {
   type BentoSlot,
   type BentoTileItem,
 } from '@/design';
+import { EpisodePost } from '@/components/feed';
+import type { FeedEpisode } from '@/lib/episodes';
 import { actionBarModel, type BentoSocial } from '@/lib/social';
 
 /** Une image du bundle, le temps du catalogue : la Popy « content » en guise de photo. */
@@ -90,6 +92,33 @@ const bar = (over: Partial<BentoSocial> = {}, isOwn = false) =>
 
 const noop = () => {};
 
+/** Les trois étiquettes de La table (D21) : invité, une édition, coup de cœur. */
+const STICKERS = [
+  { label: 'Invité', tone: 'ink' },
+  { label: 'Le duel du samedi', tone: 'yolk' },
+  { label: 'Coup de cœur', tone: 'rice' },
+] as const;
+
+/** Une horloge figée, pour une date relative qui ne bouge pas d'une capture à l'autre. */
+const NOW = Date.parse('2026-11-29T12:00:00Z');
+
+/** L'épisode de `t02` : saison 2, épisode 4, la vignette en Popy le temps du catalogue. */
+const EPISODE: FeedEpisode = {
+  key: 'episode:podcast:catalogue',
+  id: 'catalogue',
+  kind: 'podcast',
+  slug: 'catalogue',
+  title: 'Les films qui nous ont fait pleurer, et ceux qui nous ont fait rire',
+  publishedAt: '2026-11-28T13:00:00.000Z',
+  publishedAtMs: Date.parse('2026-11-28T13:00:00.000Z'),
+  season: 2,
+  episodeNumber: 4,
+  durationSeconds: 3 * 3600 + 12 * 60,
+  thumbnailUrl: IMAGE,
+  platform: 'spotify',
+  openUrl: 'https://open.spotify.com/',
+};
+
 /**
  * `bentopop://dev/catalogue/social` : les composants sociaux du chantier 33, aux
  * contenus des aperçus du dossier (`components/<Nom>/preview.html`), pour les y
@@ -131,6 +160,37 @@ export default function SocialCatalogue() {
           bubble={bar({}, true).bubble}
           onComment={noop}
         />
+      </Specimen>
+      <Specimen name="Post, étiquettes">
+        <View style={{ gap: 22 }}>
+          {STICKERS.map((sticker) => (
+            <Post
+              key={sticker.label}
+              handle="@lea.cine"
+              name="Léa"
+              time="il y a 4 semaines"
+              mood="content"
+              color="yolk"
+              slots={slots(LEA)}
+              sticker={sticker}
+              accessibilityLabel={`Bento de @lea.cine, ${sticker.label}.`}
+              onPress={noop}
+              heart={bar().heart}
+              bubble={bar().bubble}
+              onLike={noop}
+              onComment={noop}
+            />
+          ))}
+        </View>
+      </Specimen>
+      <Specimen name="Épisode">
+        <View style={{ gap: 22 }}>
+          <EpisodePost episode={EPISODE} now={NOW} />
+          <EpisodePost
+            episode={{ ...EPISODE, kind: 'show', platform: 'youtube', thumbnailUrl: null }}
+            now={NOW}
+          />
+        </View>
       </Specimen>
       <Specimen name="ActionBar">
         <View style={{ gap: 6 }}>

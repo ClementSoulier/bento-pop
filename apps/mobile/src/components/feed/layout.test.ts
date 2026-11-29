@@ -12,6 +12,8 @@ import {
   feedBoxWidth,
   feedScale,
   feedSideInset,
+  tablePlateWidth,
+  tableSideInset,
 } from './layout';
 
 /** Largeurs de fenêtre réelles, en points. */
@@ -190,5 +192,24 @@ describe('feedScale', () => {
     const post = HEADER + GAP + DESIGN_HEIGHT * feedScale(IPHONE_15) + MARGIN;
     assert.ok(post < USABLE, `le post déborde : ${post} pt pour ${USABLE} pt`);
     assert.ok(USABLE - post > 40, `pas assez de suivant visible : ${USABLE - post} pt`);
+  });
+});
+
+describe('le plateau de La table au design (chantier 33)', () => {
+  it('prend l’écran moins ses deux marges de 16, comme t01 : 370 sur 402', () => {
+    assert.equal(tablePlateWidth(402), 370);
+    assert.equal(tableSideInset(402), 16);
+    assert.equal(tablePlateWidth(SE), 343);
+    assert.equal(tableSideInset(SE), 16);
+  });
+
+  it('se plafonne et se centre sur tablette', () => {
+    assert.equal(tablePlateWidth(TABLETTE), MAX_BOX_WIDTH);
+    assert.equal(tableSideInset(TABLETTE), (TABLETTE - MAX_BOX_WIDTH) / 2);
+  });
+
+  it('ne passe jamais sous son plancher, ni sous une marge nulle', () => {
+    assert.equal(tablePlateWidth(0), MIN_BOX_WIDTH);
+    assert.equal(tableSideInset(0), 0);
   });
 });

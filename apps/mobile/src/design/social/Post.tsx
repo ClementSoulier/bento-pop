@@ -3,6 +3,7 @@ import type { ActionPill } from '@/lib/social';
 import { Bento, type BentoSlot } from '../bento/Bento';
 import { Avatar, type PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
+import { Sticker, type StickerProps } from '../brand/Sticker';
 import { Text, useFontScale } from '../Text';
 import { resizedTextStyle } from '../type';
 import { ActionBar } from './ActionBar';
@@ -52,6 +53,11 @@ export type PostProps = PostAuthor & {
   slots: readonly BentoSlot[];
   /** La largeur du plateau, quand l'écran la connaît. */
   width?: number;
+  /**
+   * L'étiquette au coin du plateau, « Invité », une édition, « Coup de cœur »
+   * (D21 du chantier 33) : le lecteur d'écran la lit dans le libellé du post.
+   */
+  sticker?: { label: string; tone: NonNullable<StickerProps['tone']> } | null;
   /** Ce que lit le lecteur d'écran du post entier, cf. `feedAccessibilityLabel`. */
   accessibilityLabel: string;
   /** Ouvrir le bento. Sans lui, le post se lit sans se toucher. */
@@ -72,6 +78,7 @@ export type PostProps = PostAuthor & {
 export function Post({
   slots,
   width,
+  sticker,
   accessibilityLabel,
   onPress,
   heart,
@@ -88,7 +95,22 @@ export function Post({
       style={{ gap: 10 }}
     >
       <PostHeader {...author} />
-      <Bento slots={slots} density="feed" mode="view" width={width} />
+      <View>
+        <Bento slots={slots} density="feed" mode="view" width={width} />
+        {/* Après le plateau : il passe dessus aux deux plateformes, sans `zIndex`.
+            Droite et 14 au-dessus : penchée, une longue édition (« La semaine du
+            film qui pique ») descendait de son bout gauche sur la question de la
+            grande case, posée 20 sous le haut du plateau, à l'iPhone SE ; ainsi
+            elle s'arrête à 18, et ne monte pas plus haut que la date. */}
+        {sticker ? (
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', top: -14, right: -6, maxWidth: '75%' }}
+          >
+            <Sticker label={sticker.label} tone={sticker.tone} tilt={0} />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
   return (

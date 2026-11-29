@@ -1,9 +1,16 @@
+export { EpisodePost } from './EpisodePost';
 export { FeedPost } from './FeedPost';
-export { FeedEpisodePost } from './FeedEpisodePost';
-export { FEATURED_RIBBON, GUEST_RIBBON, ribbonFor, type FeedRibbon } from './ribbon';
+export {
+  FEATURED_RIBBON,
+  GUEST_RIBBON,
+  ribbonFor,
+  stickerFor,
+  type FeedRibbon,
+  type FeedSticker,
+} from './ribbon';
 export { FeedLabel } from './FeedLabel';
 export { FeedPostHeader } from './FeedPostHeader';
-export { FeedPostSkeleton } from './FeedPostSkeleton';
+export { TablePost } from './TablePost';
 export {
   ACTIONS_HEIGHT,
   ACTION_BAR,
@@ -15,7 +22,10 @@ export {
   MAX_BOX_WIDTH,
   POST_GAP,
   RIBBON_OFFSET,
+  TABLE_MARGIN,
   feedBoxWidth,
   feedScale,
   feedSideInset,
+  tablePlateWidth,
+  tableSideInset,
 } from './layout';

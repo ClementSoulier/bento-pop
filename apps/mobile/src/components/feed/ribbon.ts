@@ -76,3 +76,23 @@ export function ribbonFor(
   if (bento.isFeatured) return FEATURED_RIBBON;
   return null;
 }
+
+/** L'étiquette d'un post dans le `Sticker` du design : son texte, et sa teinte. */
+export type FeedSticker = { label: string; tone: 'ink' | 'yolk' | 'rice' };
+
+/**
+ * La même étiquette que `ribbonFor`, au même ordre, dans le `Sticker` du design
+ * (D21 du chantier 33, rendue par Clément) : « Invité » en encre, comme son ruban
+ * noir et jaune ; l'édition en jaune, comme le sien ; « Coup de cœur » en riz, la
+ * troisième teinte du `Sticker`, pour que les trois ne se confondent pas.
+ */
+export function stickerFor(
+  bento: Parameters<typeof ribbonFor>[0],
+  options?: Parameters<typeof ribbonFor>[1],
+): FeedSticker | null {
+  const ribbon = ribbonFor(bento, options);
+  if (!ribbon) return null;
+  if (ribbon === GUEST_RIBBON) return { label: ribbon.label, tone: 'ink' };
+  if (ribbon === FEATURED_RIBBON) return { label: ribbon.label, tone: 'rice' };
+  return { label: ribbon.label, tone: 'yolk' };
+}

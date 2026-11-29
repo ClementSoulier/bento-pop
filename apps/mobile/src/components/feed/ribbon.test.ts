@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { FEATURED_RIBBON, GUEST_RIBBON, ribbonFor , editionRibbon} from './ribbon';
+import { FEATURED_RIBBON, GUEST_RIBBON, editionRibbon, ribbonFor, stickerFor } from './ribbon';
 
 describe('ribbonFor', () => {
   it('ne pose rien sur un bento ordinaire', () => {
@@ -91,5 +91,33 @@ describe('l’étiquette d’une édition', () => {
     const r = editionRibbon('Semaine 38');
     assert.equal(r.color, '#fbbf24');
     assert.equal(r.textColor, '#0a0a0a');
+  });
+});
+
+describe('stickerFor', () => {
+  it('ne pose rien sur un bento ordinaire', () => {
+    assert.equal(stickerFor({ isGuest: false, isFeatured: false }), null);
+  });
+
+  it('garde l’ordre des rubans, chacun dans sa teinte du Sticker (D21 du 33)', () => {
+    assert.deepEqual(stickerFor({ isGuest: true, isFeatured: true, editionTitle: 'Semaine 38' }), {
+      label: 'Invité',
+      tone: 'ink',
+    });
+    assert.deepEqual(stickerFor({ isGuest: false, isFeatured: true, editionTitle: 'Semaine 38' }), {
+      label: 'Semaine 38',
+      tone: 'yolk',
+    });
+    assert.deepEqual(stickerFor({ isGuest: false, isFeatured: true }), {
+      label: 'Coup de cœur',
+      tone: 'rice',
+    });
+  });
+
+  it('tait l’édition dans la liste d’un compte, comme le ruban', () => {
+    assert.deepEqual(
+      stickerFor({ isGuest: false, isFeatured: true, editionTitle: 'Semaine 38' }, { edition: false }),
+      { label: 'Coup de cœur', tone: 'rice' },
+    );
   });
 });

@@ -1,36 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { bentoRoute } from '@/lib/bento-address';
 import {
-  ActivityIndicator,
   FlatList,
-  Image,
-  PixelRatio,
   Platform,
-  Pressable,
   RefreshControl,
-  Text,
   View,
   useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import logo from '@bento-pop/brand/assets/logo/bento-pop.png';
-import {
-  FeedEpisodePost,
-  FeedPost,
-  FeedPostSkeleton,
-  feedBoxWidth,
-  feedScale,
-  feedSideInset,
-} from '@/components/feed';
-import {
-  CONTENT_MAX_FONT_MULTIPLIER,
-  CONTROL_MAX_FONT_MULTIPLIER,
-  TITLE_MAX_FONT_MULTIPLIER,
-  scaledType,
-} from '@/components/bento/font-scaling';
-import { INK_MUTED, Sticker, YellowBg } from '@/components/primitives';
+import { EpisodePost, TablePost, tablePlateWidth, tableSideInset } from '@/components/feed';
+import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
+import { EmptyState, Screen, Skeleton, Spinner, Tabs, Text, TopBar, useTheme } from '@/design';
+import { isBlockedAccount } from '@/lib/blocked-accounts';
 import { EPISODES_GRACE_MS, episodesQueryOptions, type FeedEpisode } from '@/lib/episodes';
 import {
   FEED_QUERY_KEY,
@@ -41,37 +24,42 @@ import {
   type FeedCursor,
 } from '@/lib/feed';
 import { interleaveFeed, type FeedItem } from '@/lib/feed-merge';
-import { extendaAccentRoom } from '@/lib/display-title';
 import { LANDING_URL } from '@/lib/landing-url';
-import { SegmentPills } from '@/components/follows/SegmentPills';
-import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
 import { useBlocked } from '@/state/blocked';
-import { useTableFilter, type TableFilter } from '@/state/table-filter';
-import { isBlockedAccount } from '@/lib/blocked-accounts';
+import { useTableFilter } from '@/state/table-filter';
 import { supabase } from '@/supabase/client';
 
 /** Une référence stable tant que la landing n'a rien rendu, pour `useMemo`. */
 const NO_EPISODES: FeedEpisode[] = [];
+
+/** Rien entre deux posts qu'un espace de 22, comme le dossier (`t02`). */
+const POST_GAP = 22;
+
+/** Le haut de la liste, sous les onglets, comme `t01`. */
+const LIST_TOP = 12;
 
 /**
  * Onglet « La table » : le fil des bentos publiés, du plus récent au plus
  * ancien, coups de cœur compris et distingués sur place, et les épisodes de
  * l'émission et du podcast, chacun à sa date parmi eux.
  *
- * Cf. `docs/UX-02-FIL-LA-TABLE.md` et `docs/UX-19-EPISODES-LA-TABLE.md`.
+ * Cf. `docs/UX-02-FIL-LA-TABLE.md`, `docs/UX-19-EPISODES-LA-TABLE.md`, et pour son
+ * dessin `docs/UX-33-TABLE-PROFILS-ET-SOCIAL.md` (lot 2) : `t01` à `t03`, la barre
+ * de marque et les onglets restés en haut, les `Post` du design, sa logique
+ * inchangée (D5).
  *
  * `FlatList` et non `ScrollView` : le défilement infini a besoin
- * d'`onEndReached`, et un post fait environ 614 pt, donc monter les 26
- * bentos publiés d'un coup représenterait près de deux mille vues natives.
+ * d'`onEndReached`, et un post fait plus de 500 pt, donc monter les bentos
+ * publiés d'un coup représenterait près de deux mille vues natives.
  */
 export default function TableTab() {
   const { width } = useWindowDimensions();
-  const boxWidth = feedBoxWidth(width);
-  const sideInset = feedSideInset(width);
-  const scale = feedScale(width);
+  const { colors } = useTheme();
+  const plateWidth = tablePlateWidth(width);
+  const sideInset = tableSideInset(width);
 
   // Chantier 23 (D1, D7) : « Tout le monde » ou « Abonnements », pour qui a
-  // un profil ; sans lui, « La table » reste celle d'avant, au pixel près.
+  // un profil ; sans lui, la barre de marque seule.
   const followsOn = useFollowsEnabled();
   const { viewerId, hasProfile } = useViewer();
   const chosen = useTableFilter((s) => s.filter);
@@ -120,13 +108,13 @@ export default function TableTab() {
   );
 
   // Les épisodes viennent de la landing, d'un bloc. En panne, elle laisse le
-  // fil sans épisode et sans message (D9) : l'erreur se lit comme une liste
-  // vide, et la prochaine requête les redemandera.
+  // fil sans épisode et sans message (D9 du 19) : l'erreur se lit comme une
+  // liste vide, et la prochaine requête les redemandera.
   const episodesQuery = useQuery(episodesQueryOptions(fetch, LANDING_URL));
   const episodes = episodesQuery.data ?? NO_EPISODES;
   const bentosLoaded = data !== undefined;
   // Les épisodes ne sont pas un compte : « Abonnements » ne les attend pas
-  // et ne les montre pas (D7).
+  // et ne les montre pas (D7 du 23).
   const episodesWaitOver = useGrace(
     bentosLoaded,
     following || episodesQuery.status !== 'pending',
@@ -147,19 +135,11 @@ export default function TableTab() {
   const renderItem = useCallback(
     ({ item }: { item: FeedItem }) =>
       item.type === 'bento' ? (
-        <FeedPost
-          bento={item.bento}
-          width={boxWidth}
-          sideInset={sideInset}
-          scale={scale}
-          onPress={() =>
-            router.push(bentoRoute(item.bento.pseudo, item.bento.slug, item.bento.isPrimary))
-          }
-        />
+        <TablePost bento={item.bento} width={plateWidth} />
       ) : (
-        <FeedEpisodePost episode={item.episode} width={boxWidth} sideInset={sideInset} />
+        <EpisodePost episode={item.episode} />
       ),
-    [boxWidth, sideInset, scale],
+    [plateWidth],
   );
 
   const refetchEpisodes = episodesQuery.refetch;
@@ -172,69 +152,99 @@ export default function TableTab() {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
+  // Le filet de la barre, quand le fil défile dessous et qu'aucun onglet ne le
+  // porte déjà. React ne rend rien tant que la valeur ne change pas.
+  const [scrolled, setScrolled] = useState(false);
+  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setScrolled(event.nativeEvent.contentOffset.y > 0);
+  }, []);
+
   return (
-    <YellowBg>
-      {/* `edges={['top']}` : la barre d'onglets occupe déjà la zone sûre du
-          bas. Sans cette restriction, la marge de sécurité s'ajoute par
-          dessus et laisse une bande jaune morte entre le dernier post et la
-          barre. Même réglage que le composer. */}
-      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.key}
-          renderItem={renderItem}
-          // La barre d'onglets est un frère de l'écran, pas un calque
-          // par-dessus : la liste s'arrête déjà au-dessus d'elle. Il ne reste
-          // à réserver que de quoi ne pas coller le pied de liste au bord.
-          contentContainerStyle={{ paddingBottom: 32 }}
-          ListHeaderComponent={
-            <Header
-              sideInset={sideInset}
-              filter={showFilter ? { value: following ? 'following' : 'all', onChange: setFilter } : null}
+    <Screen>
+      {/* Hors de la liste : la barre de marque et les onglets restent en haut au
+          défilement, comme `t02`. */}
+      <TopBar variant="brand" border={!showFilter && scrolled}>
+        {showFilter ? (
+          <Tabs
+            items={['Tout le monde', 'Abonnements']}
+            value={following ? 1 : 0}
+            onChange={(index) => setFilter(index === 1 ? 'following' : 'all')}
+          />
+        ) : null}
+      </TopBar>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.key}
+        renderItem={renderItem}
+        ItemSeparatorComponent={PostGap}
+        // La barre d'onglets est un frère de l'écran, pas un calque par-dessus :
+        // la liste s'arrête déjà au-dessus d'elle. Il ne reste à réserver que de
+        // quoi ne pas coller le pied de liste au bord. Des marges et non une
+        // largeur, cf. `feedSideInset`.
+        contentContainerStyle={{
+          paddingTop: LIST_TOP,
+          paddingBottom: 32,
+          paddingHorizontal: sideInset,
+        }}
+        ListEmptyComponent={
+          isLoading || waitingForEpisodes ? (
+            <Loading />
+          ) : isError ? (
+            <EmptyState
+              mood="gene"
+              title="Oups, ça coince"
+              message="On n'arrive pas à charger les bentos. Vérifie ta connexion et réessaie."
+              action="Réessayer"
+              actionVariant="secondary"
+              onAction={() => void refetch()}
             />
-          }
-          ListEmptyComponent={
-            isLoading || waitingForEpisodes ? (
-              <Loading sideInset={sideInset} scale={scale} />
-            ) : isError ? (
-              <ErrorState onRetry={() => void refetch()} />
-            ) : following ? (
-              <FollowingEmpty followsSomeone={(viewerSummary.data?.following ?? 0) > 0} />
-            ) : (
-              <EmptyState />
-            )
-          }
-          ListFooterComponent={
-            <Footer
-              loadingMore={isFetchingNextPage}
-              exhausted={!hasNextPage && bentos.length > PAGE_SIZE}
+          ) : following ? (
+            <FollowingEmpty followsSomeone={(viewerSummary.data?.following ?? 0) > 0} />
+          ) : (
+            <EmptyState
+              title="La table est vide"
+              message="Sois le premier à dresser la tienne."
+              action="Composer mon bento"
+              onAction={() => router.replace('/(tabs)/compose')}
             />
-          }
-          onEndReached={onEndReached}
-          onEndReachedThreshold={0.6}
-          refreshControl={
-            <RefreshControl
-              // `isFetching` couvre aussi le chargement de page suivante :
-              // sans l'exclure, l'indicateur de rafraîchissement apparaîtrait
-              // en haut à chaque fois qu'on atteint le bas.
-              refreshing={isFetching && !isLoading && !isFetchingNextPage}
-              onRefresh={refresh}
-              tintColor="#0a0a0a"
-            />
-          }
-          // Un post occupe presque un écran : en monter deux d'avance suffit,
-          // et `windowSize` à 3 borne à environ quatre posts vivants.
-          initialNumToRender={2}
-          maxToRenderPerBatch={2}
-          windowSize={3}
-          // Android seulement : sur iOS, cette option laisse des cellules
-          // blanches sur les listes à cellules hautes, ce qui est exactement
-          // notre cas.
-          removeClippedSubviews={Platform.OS === 'android'}
-        />
-      </SafeAreaView>
-    </YellowBg>
+          )
+        }
+        ListFooterComponent={
+          <Footer
+            loadingMore={isFetchingNextPage}
+            exhausted={!hasNextPage && bentos.length > PAGE_SIZE}
+          />
+        }
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.6}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        refreshControl={
+          <RefreshControl
+            // `isFetching` couvre aussi le chargement de page suivante :
+            // sans l'exclure, l'indicateur de rafraîchissement apparaîtrait
+            // en haut à chaque fois qu'on atteint le bas.
+            refreshing={isFetching && !isLoading && !isFetchingNextPage}
+            onRefresh={refresh}
+            tintColor={colors['text-primary']}
+          />
+        }
+        // Un post occupe presque un écran : en monter deux d'avance suffit,
+        // et `windowSize` à 3 borne à environ quatre posts vivants.
+        initialNumToRender={2}
+        maxToRenderPerBatch={2}
+        windowSize={3}
+        // Android seulement : sur iOS, cette option laisse des cellules
+        // blanches sur les listes à cellules hautes, ce qui est exactement
+        // notre cas.
+        removeClippedSubviews={Platform.OS === 'android'}
+      />
+    </Screen>
   );
+}
+
+function PostGap() {
+  return <View style={{ height: POST_GAP }} />;
 }
 
 /**
@@ -243,7 +253,7 @@ export default function TableTab() {
  * Le fil attend ainsi les épisodes une fois ses bentos arrivés, au plus
  * `EPISODES_GRACE_MS` : arrivés après, ils pousseraient vers le bas un fil
  * déjà affiché, l'épisode le plus récent se plaçant souvent en tête. Une
- * landing lente ou en panne ne retient pas le fil davantage (D9, D14).
+ * landing lente ou en panne ne retient pas le fil davantage (D9, D14 du 19).
  */
 function useGrace(armed: boolean, settled: boolean, ms: number): boolean {
   const [expired, setExpired] = useState(false);
@@ -256,129 +266,32 @@ function useGrace(armed: boolean, settled: boolean, ms: number): boolean {
 }
 
 /**
- * Logo seul, puis le titre. Pas de chip « LA TABLE » : la barre d'onglets
- * indique déjà la section active, le doublon avait déjà été écarté sur
- * l'écran précédent.
- *
- * Sous le titre, pour qui a un profil, le filtre du chantier 23 (D1) : sans
- * lui, l'en-tête ne bouge pas d'un point.
+ * Deux squelettes de post plutôt qu'un indicateur centré (D10) : la hauteur de
+ * l'écran ne saute pas à l'arrivée des données, et l'on voit la forme de ce qui
+ * arrive.
  */
-function Header({
-  sideInset,
-  filter,
-}: {
-  sideInset: number;
-  filter: { value: TableFilter; onChange: (value: TableFilter) => void } | null;
-}) {
-  const { fontScale } = useWindowDimensions();
+function Loading() {
   return (
-    <View style={{ paddingBottom: 18, paddingHorizontal: sideInset }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 8 }}>
-        <Image source={logo} style={{ height: 28, width: 130 }} resizeMode="contain" />
-      </View>
-      <View style={{ paddingTop: 14 }}>
-        {/* La police système appliquée par l'écran : Android ne plafonne pas la
-            hauteur de ligne, cf. `fontScaleFor`. */}
-        <Text
-          accessibilityRole="header"
-          allowFontScaling={false}
-          style={{
-            fontFamily: 'Extenda',
-            // 1,4 et non le plafond des titres : réglé et recetté ainsi au
-            // chantier 2. Hauteur de ligne supérieure à la police : Extenda a
-            // des jambages généreux, et l'inverse (présent ailleurs dans
-            // l'app) rogne les glyphes dès que la taille système augmente.
-            ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 28, 30),
-            letterSpacing: 1,
-            textTransform: 'uppercase',
-          }}
-        >
-          {'Tout le monde\nà table.'}
-        </Text>
-      </View>
-      {filter ? (
-        <View style={{ paddingTop: 14 }}>
-          <SegmentPills
-            value={filter.value}
-            onChange={filter.onChange}
-            options={[
-              { value: 'all', label: 'Tout le monde' },
-              { value: 'following', label: 'Abonnements' },
-            ]}
-          />
-        </View>
-      ) : null}
+    <View style={{ gap: POST_GAP }}>
+      <Skeleton kind="post" />
+      <Skeleton kind="post" />
     </View>
   );
 }
 
 /**
- * Deux squelettes de post plutôt qu'un indicateur centré : la hauteur de
- * l'écran ne saute pas à l'arrivée des données, et l'utilisateur voit la
- * forme de ce qui arrive.
+ * « Abonnements » vide (D7 du 23) : on ne suit encore personne, et « Trouver »
+ * y mène ; ou les comptes suivis n'ont encore rien publié.
  */
-function Loading({ sideInset, scale }: { sideInset: number; scale: number }) {
-  return (
-    <View>
-      <FeedPostSkeleton sideInset={sideInset} scale={scale} />
-      <FeedPostSkeleton sideInset={sideInset} scale={scale} />
-    </View>
-  );
-}
-
-/**
- * Seul vrai état vide : aucun bento publié en base. N'arrive que sur une
- * base fraîche, l'ancien écran l'affichait dès qu'aucun bento n'était curé.
- */
-function EmptyState() {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 }}>
-      <Sticker color="#0a0a0a" textColor="#fbbf24" rotation={4} size={12}>
-        La table est vide
-      </Sticker>
-      <Text
-        allowFontScaling={false}
-        // Android : passer à la ligne entre deux mots, jamais au milieu.
-        textBreakStrategy="simple"
-        style={{
-          marginTop: 16,
-          fontFamily: 'Extenda',
-          ...scaledType(fontScale, TITLE_MAX_FONT_MULTIPLIER, 24, 26),
-          textAlign: 'center',
-          letterSpacing: 1,
-          textTransform: 'uppercase',
-        }}
-      >
-        {'Sois le premier\nà dresser la tienne'}
-      </Text>
-      <Pressable
-        onPress={() => router.replace('/(tabs)/compose')}
-        accessibilityRole="button"
-        accessibilityLabel="Composer mon bento"
-        style={{
-          marginTop: 20,
-          backgroundColor: '#0a0a0a',
-          borderRadius: 999,
-          paddingVertical: 12,
-          paddingHorizontal: 24,
-        }}
-      >
-        <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={CONTROL_MAX_FONT_MULTIPLIER}
-          style={{
-            fontFamily: 'Bungee',
-            fontSize: 12,
-            letterSpacing: 1,
-            color: '#fbbf24',
-            textTransform: 'uppercase',
-          }}
-        >
-          Composer mon bento
-        </Text>
-      </Pressable>
-    </View>
+function FollowingEmpty({ followsSomeone }: { followsSomeone: boolean }) {
+  return followsSomeone ? (
+    <EmptyState title="Les comptes que tu suis n’ont encore rien publié." />
+  ) : (
+    <EmptyState
+      title="Tu ne suis encore personne."
+      action="Trouver des comptes"
+      onAction={() => router.navigate('/(tabs)/search')}
+    />
   );
 }
 
@@ -387,150 +300,22 @@ function EmptyState() {
  * bloqué. Le message final n'apparaît qu'au-delà d'une page, sinon il
  * s'afficherait sous les deux ou trois premiers bentos d'une base neuve.
  */
-/**
- * « Abonnements » vide (D7) : on ne suit encore personne, et « Trouver » y
- * mène ; ou les comptes suivis n'ont encore rien publié.
- */
-function FollowingEmpty({ followsSomeone }: { followsSomeone: boolean }) {
-  const { fontScale } = useWindowDimensions();
-  const title = followsSomeone
-    ? 'Les comptes que tu suis n’ont encore rien publié.'
-    : 'Tu ne suis encore personne.';
-  const type = scaledType(fontScale, TITLE_MAX_FONT_MULTIPLIER, 22, 24);
-  // Le « É » d'Extenda monte au-dessus de son ascendante : sans cette réserve,
-  // prise sur la marge, iOS le rogne. Cf. `extendaAccentRoom`.
-  const accentRoom = extendaAccentRoom(
-    title,
-    type.fontSize,
-    Platform.OS === 'android' ? PixelRatio.get() : undefined,
-  );
-  return (
-    <View style={{ alignItems: 'center', paddingTop: 48 - accentRoom, paddingHorizontal: 32 }}>
-      <Text
-        allowFontScaling={false}
-        textBreakStrategy="simple"
-        style={{
-          paddingTop: accentRoom,
-          fontFamily: 'Extenda',
-          ...type,
-          textAlign: 'center',
-          letterSpacing: 1,
-          textTransform: 'uppercase',
-        }}
-      >
-        {title}
-      </Text>
-      {followsSomeone ? null : (
-        <Pressable
-          onPress={() => router.navigate('/(tabs)/search')}
-          accessibilityRole="button"
-          accessibilityLabel="Trouver des comptes à suivre"
-          style={{
-            marginTop: 16,
-            backgroundColor: '#0a0a0a',
-            borderRadius: 999,
-            paddingVertical: 10,
-            paddingHorizontal: 22,
-          }}
-        >
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={CONTROL_MAX_FONT_MULTIPLIER}
-            style={{
-              fontFamily: 'Bungee',
-              fontSize: 12,
-              letterSpacing: 1,
-              color: '#fbbf24',
-              textTransform: 'uppercase',
-            }}
-          >
-            Trouver des comptes
-          </Text>
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
 function Footer({ loadingMore, exhausted }: { loadingMore: boolean; exhausted: boolean }) {
-  const { fontScale } = useWindowDimensions();
   if (loadingMore) {
     return (
       <View style={{ paddingVertical: 20, alignItems: 'center' }}>
-        <ActivityIndicator size="small" color="#0a0a0a" />
+        <Spinner />
       </View>
     );
   }
   if (!exhausted) return null;
   return (
-    <View style={{ paddingVertical: 8, paddingHorizontal: 32 }}>
-      <Text
-        allowFontScaling={false}
-        style={{
-          ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 13, 19),
-          color: INK_MUTED,
-          textAlign: 'center',
-        }}
-      >
-        C&apos;est tout pour l&apos;instant. À toi de jouer.
-      </Text>
-    </View>
-  );
-}
-
-function ErrorState({ onRetry }: { onRetry: () => void }) {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <View style={{ alignItems: 'center', paddingTop: 48, paddingHorizontal: 32 }}>
-      <Text
-        allowFontScaling={false}
-        textBreakStrategy="simple"
-        style={{
-          fontFamily: 'Extenda',
-          ...scaledType(fontScale, TITLE_MAX_FONT_MULTIPLIER, 22, 24),
-          textAlign: 'center',
-          letterSpacing: 1,
-        }}
-      >
-        Oups, ça coince
-      </Text>
-      <Text
-        allowFontScaling={false}
-        style={{
-          marginTop: 8,
-          ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 13, 19),
-          color: 'rgba(10,10,10,0.65)',
-          textAlign: 'center',
-        }}
-      >
-        On n&apos;arrive pas à charger les bentos. Vérifie ta connexion et réessaie.
-      </Text>
-      <Pressable
-        onPress={onRetry}
-        accessibilityRole="button"
-        accessibilityLabel="Réessayer le chargement"
-        style={{
-          marginTop: 16,
-          backgroundColor: '#0a0a0a',
-          borderRadius: 999,
-          paddingVertical: 10,
-          paddingHorizontal: 22,
-        }}
-      >
-        <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={CONTROL_MAX_FONT_MULTIPLIER}
-          style={{
-            fontFamily: 'Bungee',
-            fontSize: 12,
-            letterSpacing: 1,
-            color: '#fbbf24',
-            textTransform: 'uppercase',
-          }}
-        >
-          Réessayer
-        </Text>
-      </Pressable>
-    </View>
+    <Text
+      variant="footnote"
+      color="text-secondary"
+      style={{ paddingTop: POST_GAP, paddingHorizontal: 16, textAlign: 'center' }}
+    >
+      C&apos;est tout pour l&apos;instant. À toi de jouer.
+    </Text>
   );
 }

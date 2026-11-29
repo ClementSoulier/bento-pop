@@ -139,3 +139,24 @@ export function feedSideInset(windowWidth: number): number {
   // rattrape mal une fois rendue.
   return Math.max(0, (windowWidth - feedBoxWidth(windowWidth)) / 2);
 }
+
+/** La marge d'écran du design, 16 de chaque côté : le plateau de `t01` fait 370 sur 402. */
+export const TABLE_MARGIN = 16;
+
+/**
+ * La largeur du plateau d'un post de La table au design (chantier 33) : l'écran
+ * moins ses deux marges, comme `t01`, plafonnée sur tablette comme la boîte
+ * d'avant, et jamais sous son plancher, `useWindowDimensions` pouvant rendre 0
+ * à la première image.
+ */
+export function tablePlateWidth(windowWidth: number): number {
+  return Math.max(MIN_BOX_WIDTH, Math.min(windowWidth - TABLE_MARGIN * 2, MAX_BOX_WIDTH));
+}
+
+/**
+ * La marge de chaque côté d'un post de La table : 16, davantage sur tablette, pour
+ * le centrer. Une marge et non une largeur, pour la raison de `feedSideInset`.
+ */
+export function tableSideInset(windowWidth: number): number {
+  return Math.max(0, (windowWidth - tablePlateWidth(windowWidth)) / 2);
+}

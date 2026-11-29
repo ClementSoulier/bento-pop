@@ -20,8 +20,9 @@ type BentoBoxSkeletonProps = {
 /**
  * Squelette d'une boîte bento, aux dimensions exactes de `BentoGrid`.
  *
- * Extrait de `FeedPostSkeleton` pour servir aussi la page publique : une seule
- * source de proportions, comme pour `GRID_GEOMETRY`. Les hauteurs de rangée,
+ * Extrait de l'ancien squelette de La table, parti au chantier 33 avec elle, pour
+ * servir aussi la page publique : une seule source de proportions, comme pour
+ * `GRID_GEOMETRY`. Les hauteurs de rangée,
  * les écarts et l'arrondi du cadre viennent des mêmes constantes et de la même
  * fonction que la grille ; recopiés, ils divergeraient à la première retouche
  * du design, et l'arrivée des données ferait sauter la page.

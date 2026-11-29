@@ -1,15 +1,10 @@
-import { useEffect } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { CONTROL_MAX_FONT_MULTIPLIER, fontScaleFor } from '@/components/bento/font-scaling';
 import { ACTION_BAR, actionBarHeight } from '@/components/feed/layout';
-import { stampShadow, useToast } from '@/components/primitives';
-import { failureFeedback, tapFeedback } from '@/lib/haptics';
-import { actionBarModel, socialErrorMessage, type ActionPill } from '@/lib/social';
-import { useAppStatus } from '@/state/app-status';
-import { useSession } from '@/state/session';
-import { requestSocial, useSocial } from '@/state/social';
+import { stampShadow } from '@/components/primitives';
+import type { ActionPill } from '@/lib/social';
+import { useBentoActions } from './use-bento-actions';
 
 const INK = '#0a0a0a';
 const RED = '#e63946';
@@ -20,42 +15,8 @@ const BUBBLE =
   'M4 5.5C4 4.1 5.1 3 6.5 3h11C18.9 3 20 4.1 20 5.5v8c0 1.4-1.1 2.5-2.5 2.5H11l-4.5 4v-4C5.1 16 4 14.9 4 13.5z';
 
 /**
- * Le cœur et la bulle d'un bento, chantier 22 (§5.1), et ce qu'ils font.
- *
- * Les nombres se demandent en groupe, à la montée (`requestSocial`), après le
- * fil ou la page : le premier écran ne les attend pas (D16).
- */
-function useActions(bentoId: string, ownerId: string | null, compact: boolean) {
-  const userId = useSession((s) => s.user?.id ?? null);
-  const social = useSocial((s) => s.byId[bentoId]);
-  const toggleLike = useSocial((s) => s.toggleLike);
-  // Fermé sans nouvelle version (D15). Sans configuration lue, ouvert : la
-  // base refuse de toute façon ce qu'elle refuse.
-  const commentsEnabled = useAppStatus((s) => s.config?.commentsEnabled ?? true);
-  const showToast = useToast((s) => s.show);
-
-  useEffect(() => {
-    requestSocial(bentoId);
-  }, [bentoId]);
-
-  const isOwn = ownerId !== null && ownerId === userId;
-  const model = actionBarModel(social, { isOwn, compact });
-
-  const onLike = async () => {
-    tapFeedback();
-    const { error } = await toggleLike(bentoId);
-    if (error) {
-      failureFeedback();
-      showToast(socialErrorMessage(error), { variant: 'danger' });
-    }
-  };
-  const onComment = () => router.push({ pathname: '/comments/[bentoId]', params: { bentoId } });
-
-  return { heart: model.heart, bubble: commentsEnabled ? model.bubble : null, onLike, onComment };
-}
-
-/**
- * Sous un post du fil, et de « Ses autres bentos ».
+ * Sous un post de « Ses autres bentos », jusqu'au lot 4 du chantier 33 ; La table
+ * a pris l'`ActionBar` du design au lot 2.
  *
  * **À côté du post, pas dedans** : le post est un seul élément accessible
  * dont les descendants sont masqués (`FeedPost`), un cœur à l'intérieur
@@ -67,7 +28,7 @@ function useActions(bentoId: string, ownerId: string | null, compact: boolean) {
  */
 export function ActionBar({ bentoId, ownerId }: { bentoId: string; ownerId: string | null }) {
   const { fontScale } = useWindowDimensions();
-  const { heart, bubble, onLike, onComment } = useActions(bentoId, ownerId, false);
+  const { heart, bubble, onLike, onComment } = useBentoActions(bentoId, ownerId);
   return (
     <View
       style={{
@@ -106,7 +67,7 @@ export function HeaderActions({
   bandHeight: number;
 }) {
   const { fontScale } = useWindowDimensions();
-  const { heart, bubble, onLike, onComment } = useActions(bentoId, ownerId, true);
+  const { heart, bubble, onLike, onComment } = useBentoActions(bentoId, ownerId, true);
   const pillHeight = actionBarHeight(fontScale) - ACTION_BAR.marginTop;
   const top = bandTop + (bandHeight - pillHeight) / 2;
   return (
