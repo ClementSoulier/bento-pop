@@ -615,6 +615,8 @@ describe('toute l’app', () => {
       'src/design/inputs/CodeField.tsx',
       'src/design/inputs/SearchField.tsx',
       'src/design/inputs/TextField.tsx',
+      // La barre d'un commentaire (chantier 33), à la police des champs.
+      'src/design/social/Comment.tsx',
     ]);
     for (const path of fields.filter((p) => !p.endsWith('CodeField.tsx'))) {
       const source = readFileSync(join(APP_ROOT, path), 'utf8');
@@ -624,7 +626,12 @@ describe('toute l’app', () => {
     assert.ok(users.length >= 8, `${users.length} composants`);
     for (const path of users) {
       const source = readFileSync(join(APP_ROOT, path), 'utf8');
-      assert.match(source, /import \{ (FixedFontScale, )?Text(, useFontScale)? \} from '\.\.\/Text';/, path);
+      // `../Text` dans une famille, `./Text` à la racine du design (`useWidest`).
+      assert.match(
+        source,
+        /import \{ (FixedFontScale, )?Text(, useFontScale)? \} from '\.\.?\/Text';/,
+        path,
+      );
       assert.doesNotMatch(source, /import \{[^}]*\bText\b[^}]*\} from 'react-native'/, path);
     }
   });

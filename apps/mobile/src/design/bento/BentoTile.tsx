@@ -2,13 +2,7 @@ import { CATEGORY_META } from '@bento-pop/supabase-mobile/bento';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import {
-  PixelRatio,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, {
   Circle,
   Defs,

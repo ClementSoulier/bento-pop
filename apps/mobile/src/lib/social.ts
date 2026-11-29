@@ -99,6 +99,8 @@ export function formatCount(n: number): string {
 export type ActionPill = {
   /** Ce que la pastille affiche. */
   text: string;
+  /** Le nombre lui-même : la barre du design (chantier 33) n'écrit rien à zéro sous le cœur. */
+  count: number;
   /** Ce que le lecteur d'écran dit. */
   accessibilityLabel: string;
   /** Faux sur son propre bento : le nombre se lit, le cœur ne se touche pas. */
@@ -130,12 +132,14 @@ export function actionBarModel(
     heart = isOwn
       ? {
           text: n > 0 ? formatCount(n) : compact ? '' : '0',
+          count: n,
           accessibilityLabel: n === 1 ? "1 j'aime" : `${n} j'aime`,
           pressable: false,
           active: false,
         }
       : {
           text: n > 0 ? formatCount(n) : compact ? '' : "J'aime",
+          count: n,
           accessibilityLabel: `J'aime, ${n}`,
           pressable: true,
           active: social.liked,
@@ -147,6 +151,7 @@ export function actionBarModel(
     const n = social.comments;
     bubble = {
       text: n > 0 ? formatCount(n) : compact ? '' : 'Commenter',
+      count: n,
       accessibilityLabel: n > 0 ? `Commentaires, ${n}` : 'Commenter',
       pressable: true,
       active: false,

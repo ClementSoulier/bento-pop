@@ -44,6 +44,8 @@ export type ButtonProps = {
   disabled?: boolean;
   /** Ce que le bouton provoque, quand son libellé ne le dit pas, pour le lecteur d'écran. */
   accessibilityHint?: string;
+  /** Ce que lit le lecteur d'écran quand le libellé ne suffit pas seul : « Accepter @tomkun ». */
+  accessibilityLabel?: string;
   /** La place du bouton dans l'écran (marges, alignement), jamais son dessin. */
   style?: StyleProp<ViewStyle>;
 };
@@ -85,6 +87,7 @@ export function Button({
   loading,
   disabled,
   accessibilityHint,
+  accessibilityLabel,
   style,
 }: ButtonProps) {
   const { colors, palette, border, radius, shadow } = useTheme();
@@ -135,7 +138,7 @@ export function Button({
   const pressable = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={a11y.state}
       accessibilityValue={a11y.value}

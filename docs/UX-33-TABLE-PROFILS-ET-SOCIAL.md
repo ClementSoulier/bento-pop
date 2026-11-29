@@ -339,12 +339,57 @@ des succès et plusieurs bentos.
 Comme au 32, un compte rendu à la fin de chaque lot, et le feu vert de Clément avant
 le suivant.
 
+### 14.1 Lot 1 · fait le 29 novembre 2026
+
+- **Les composants sociaux** dans `src/design/social/` : `Post` et `PostHeader`, `ActionBar`,
+  `ProfileHeader`, `Achievements` et `Achievement`, `WhyEntry` et `WhyField` (`Why.tsx`),
+  `Comment` et `CommentComposer`, `AccountRow` ; `Thumb`, la vignette d'un item, dans la famille
+  du bento. Leurs règles pures, testées (`social-rules.ts`) : les textes de la barre, les nombres
+  d'un profil et leurs accords (D16), ce que lit le lecteur d'écran d'une ligne, d'un
+  commentaire, d'un pourquoi.
+- **La densité `feed`** dans les règles du plateau : celle du composer, la grande case en 16/9 ;
+  485 points de haut sur 370, comme `t01`, testé.
+- **La logique reste** (D5) : l'`ActionBar` rend le modèle d'aujourd'hui (`actionBarModel`), ses
+  libellés lus compris ; le modèle gagne seulement le nombre lui-même (`count`), pour n'écrire
+  rien sous un cœur à zéro et « Commenter » tant que personne n'a commenté. `ProfileHeader` reçoit
+  ses deux boutons en données, pour en mesurer les libellés.
+- **Le socle gagne trois choses** : `Button` un libellé lu facultatif (« Accepter @tomkun ») ;
+  `resizedTextStyle`, pour les tailles que le guide ne nomme pas (16/20, 14/19, 14/20), qui
+  grandissent comme leur style voisin ; `useWidest`, la largeur du plus long texte mesurée à
+  l'écran, comme `Display`.
+- **Contre les aperçus du dossier**, à l'échelle 1 au 17 Pro (`?only=`) : les onze composants à
+  leur place, à quelques points près, les photos mises à part (Popy au catalogue). Écarts voulus :
+  « 1 même goût » (D16), le texte saisi d'un commentaire en `text-primary` (D20). Trois corrections
+  pour coller au dossier : le champ du commentaire en 16 et 46 de haut, « Premier abonné » sur deux
+  lignes (`12ch`, le « 0 » de Fredoka SemiBold valant 0,572 em), l'item en commun d'une ligne de
+  compte qui passe à la ligne plutôt que d'être coupé.
+- **Aux grandes tailles, aucun mot coupé** (D24 du 30), mesuré au SE au-delà de 200 % et au Pixel 8
+  à 200 % : les deux boutons de l'en-tête passent l'un sous l'autre (« Partag / er »), un nombre
+  passe sur deux lignes (« même / goût »), « Accepter » et « Refuser » passent sous la ligne au lieu
+  d'écraser le pseudo, « Envoyer » sous le champ (« commenta / ire… »), les succès sur deux colonnes
+  (« Défriche / ur »). Des règles pures décident (`achievementColumns`, `buttonsStack`,
+  `composerStacks`) d'après les largeurs mesurées. À la taille par défaut, au SE comme au 17 Pro,
+  tout reste côte à côte, comme le dessin.
+- **Au catalogue**, la page `Social` : les contenus des aperçus, puis les états des écrans (le sien,
+  le partage qui se prépare, un pourquoi masqué, un champ presque plein, une ligne de recherche).
+- **Aucun écran ne change**, prouvé au pixel contre la tête du 32 (`d6b0b33`), copiée hors du dépôt
+  et servie par le même Metro, aux trois appareils, deux séries de chaque côté : la première série
+  de la tête est identique à la seconde de la base, à un pixel faible près et au bruit connu des
+  photos du composer au Pixel.
+- **Une erreur vue une fois, non reproduite** : « Can't perform a React state update on a component
+  that hasn't mounted yet », en bas de tous les écrans de la seconde série de la tête au Pixel 8,
+  levée dès le premier démarrage à froid. Ni les trois autres séries, ni trois démarrages à froid de
+  plus, ni une série rejouée console écoutée ne l'ont montrée, et aucun fichier de ces écrans n'a
+  changé de comportement. Notée au §17, à guetter aux lots suivants.
+- **La CI rejouée en local** : lint, typage, tests (mobile 1 210) et builds, 22 tâches sur 22 ; e2e
+  vert.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
 | 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | ⬜ |
-| 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ⬜ |
+| 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 200 % |
 | 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | ⬜ |
 | 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ⬜ |
 | 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ⬜ |
@@ -390,3 +435,6 @@ le suivant.
   celui de la maquette jusque-là.
 - **Une passe web après la sortie** (D1 du 32).
 - **La licence d'Extenda** pour une app mobile : Clément (tâche 12 ter).
+- **« Can't perform a React state update on a component that hasn't mounted yet »**, vue une fois au
+  Pixel 8 au démarrage à froid (lot 1), jamais reproduite : à guetter dans les séries des lots
+  suivants, et à remonter à sa source si elle revient.

@@ -49,6 +49,22 @@ export function reachesWrapScale(fontScale: number): boolean {
 }
 
 /**
+ * La taille et la hauteur de ligne d'un texte que le guide ne nomme pas (le pseudo
+ * d'un post en 16/20, le nom d'une ligne de compte en 14/19), qui grandissent avec
+ * la taille du système comme leur style voisin, au même plafond. À poser par-dessus
+ * ce style, dont elles gardent la police et la graisse.
+ */
+export function resizedTextStyle(
+  variant: TextVariant,
+  fontScale: number,
+  fontSize: number,
+  lineHeight: number,
+): { fontSize: number; lineHeight: number } {
+  const cap = CATEGORY_MAX_FONT_MULTIPLIER[categoryOf(variant)];
+  return scaledType(fontScale, cap, fontSize, lineHeight);
+}
+
+/**
  * La part de sa taille que garde une affiche dont le mot le plus long, mesuré
  * à la taille du style, ne tiendrait pas dans sa largeur (D24) : juste assez
  * pour qu'il tienne, au millième en dessous, jamais plus que sa taille.
