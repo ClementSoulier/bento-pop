@@ -1,0 +1,519 @@
+-- Contrôles de la base de la boutique (docs/BOUTIQUE.md, lot 1).
+--
+-- À rejouer sur un Supabase LOCAL de la landing, migrations du dépôt
+-- appliquées. Tout se passe dans une transaction annulée à la fin : le script
+-- ne laisse rien derrière lui (sauf l'avance de la séquence des numéros, qui
+-- n'est jamais annulée par Postgres) et se relance autant de fois qu'on veut.
+--
+--   docker exec -i supabase_db_<project_id> \
+--     psql -U postgres -d postgres -q < supabase/scripts/check-shop.sql
+--
+-- Chaque ligne « ok » est un comportement tenu, chaque « KO » un défaut. Le
+-- décompte final doit annoncer zéro manqué. Il construit ses propres données :
+-- après un `supabase db reset`, la base locale est vide.
+--
+-- La réservation concurrente du dernier exemplaire se contrôle à part, avec
+-- deux connexions : `supabase/scripts/check-shop-concurrence.sh`.
+
+begin;
+
+create temporary table shop_check (ok boolean not null, label text not null);
+grant all on shop_check to public;
+
+create function pg_temp.chk(p_ok boolean, p_label text, p_detail text default null)
+returns void language plpgsql as $$
+begin
+  insert into shop_check values (coalesce(p_ok, false), p_label);
+  if coalesce(p_ok, false) then
+    raise notice 'ok  %', p_label;
+  else
+    raise notice 'KO  %  (%)', p_label, coalesce(p_detail, 'null');
+  end if;
+end;
+$$;
+
+do $$
+declare
+  v_admin   uuid := gen_random_uuid();
+  v_user    uuid := gen_random_uuid();
+  v_paris   date := (now() at time zone 'Europe/Paris')::date;
+  v_tshirt  uuid;
+  v_draft   uuid;
+  v_sticker uuid;
+  v_s       uuid;
+  v_m       uuid;
+  v_l       uuid;
+  v_tu      uuid;
+  v_draft_v uuid;
+  v_ev_ok   uuid;
+  v_ev_near uuid;
+  v_ev_edge uuid;
+  v_ev_off  uuid;
+  r         jsonb;
+  r2        jsonb;
+  v_o1      uuid;
+  v_o2      uuid;
+  v_o3      uuid;
+  v_n       int;
+  v_n2      int;
+  v_txt     text;
+  v_seq     bigint;
+  v_called  boolean;
+  v_err     text;
+begin
+  -- ── Données ─────────────────────────────────────────────────────────
+  -- Un t-shirt publié (S : 2, M : 1, L masquée : 5), un article en
+  -- brouillon, des stickers publiés (Taille unique : 50). Envoi à 5,90 €,
+  -- offert dès 50 €, retrait jusqu'à 3 jours avant.
+  insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at)
+  values (v_admin, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'admin-boutique@test.local', now(), now()),
+         (v_user, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'membre-boutique@test.local', now(), now());
+  delete from public.admin_users where user_id = v_user;
+  insert into public.admin_users (user_id, role) values (v_admin, 'admin') on conflict do nothing;
+
+  update public.shop_settings
+  set is_open = true, shipping_fee_cents = 590, free_shipping_from_cents = 5000, pickup_cutoff_days = 3;
+
+  insert into public.shop_products (slug, name, price_cents, status, display_order)
+  values ('t-shirt-popy-test', 'T-shirt Popy', 2500, 'published', 1) returning id into v_tshirt;
+  insert into public.shop_products (slug, name, price_cents, status)
+  values ('brouillon-test', 'Brouillon', 1000, 'draft') returning id into v_draft;
+  insert into public.shop_products (slug, name, price_cents, status, display_order)
+  values ('stickers-test', 'Stickers', 300, 'published', 2) returning id into v_sticker;
+
+  insert into public.shop_variants (product_id, label, stock, display_order)
+  values (v_tshirt, 'S', 2, 1) returning id into v_s;
+  insert into public.shop_variants (product_id, label, stock, display_order)
+  values (v_tshirt, 'M', 1, 2) returning id into v_m;
+  insert into public.shop_variants (product_id, label, stock, display_order, archived)
+  values (v_tshirt, 'L', 5, 3, true) returning id into v_l;
+  insert into public.shop_variants (product_id, label, stock)
+  values (v_sticker, 'Taille unique', 50) returning id into v_tu;
+  insert into public.shop_variants (product_id, label, stock)
+  values (v_draft, 'Taille unique', 10) returning id into v_draft_v;
+
+  insert into public.shop_product_images (product_id, url, width, height, display_order)
+  values (v_tshirt, 'https://exemple.test/2.webp', 1600, 1600, 2),
+         (v_tshirt, 'https://exemple.test/1.webp', 1600, 1600, 1);
+
+  insert into public.landing_events (date, title, place, stand, shop_pickup)
+  values (v_paris + 10, 'Salon test', 'Paris', 'B12', true) returning id into v_ev_ok;
+  insert into public.landing_events (date, title, place, shop_pickup)
+  values (v_paris + 1, 'Trop proche', 'Lyon', true) returning id into v_ev_near;
+  insert into public.landing_events (date, title, place, shop_pickup)
+  values (v_paris + 3, 'Pile à J-3', 'Lille', true) returning id into v_ev_edge;
+  insert into public.landing_events (date, title, place, shop_pickup)
+  values (v_paris + 10, 'Sans retrait', 'Nantes', false) returning id into v_ev_off;
+
+  -- ── 1. Lecture publique (anon) ──────────────────────────────────────
+  perform set_config('role', 'anon', true);
+  select count(*) into v_n from public.shop_products where slug like '%-test';
+  perform pg_temp.chk(v_n = 2, '1.1 anon voit les 2 fiches publiées, pas le brouillon', v_n::text);
+  select count(*) into v_n from public.shop_variants where product_id in (v_tshirt, v_sticker, v_draft);
+  perform pg_temp.chk(v_n = 3, '1.2 anon voit S, M et la taille unique, ni L masquée ni le brouillon', v_n::text);
+  select count(*) into v_n from public.shop_product_images where product_id = v_tshirt;
+  perform pg_temp.chk(v_n = 2, '1.3 anon voit les photos d''une fiche publiée', v_n::text);
+  select count(*) into v_n from public.shop_settings;
+  perform pg_temp.chk(v_n = 1, '1.4 anon lit les réglages', v_n::text);
+  begin
+    perform 1 from public.shop_orders limit 1;
+    perform pg_temp.chk(false, '1.5 anon ne lit pas les commandes', 'lecture acceptée');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '1.5 anon ne lit pas les commandes');
+  end;
+  begin
+    perform public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping');
+    perform pg_temp.chk(false, '1.6 anon n''appelle pas shop_reserve_order', 'appel accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '1.6 anon n''appelle pas shop_reserve_order');
+  end;
+  begin
+    update public.shop_variants set stock = 999 where id = v_tu;
+    get diagnostics v_n = row_count;
+    perform pg_temp.chk(v_n = 0, '1.7 anon ne change pas le stock', v_n::text);
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '1.7 anon ne change pas le stock');
+  end;
+
+  -- ── 2. Un membre connecté, non admin ────────────────────────────────
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select count(*) into v_n from public.shop_products where slug like '%-test';
+  perform pg_temp.chk(v_n = 2, '2.1 un non-admin ne voit pas le brouillon', v_n::text);
+  begin
+    insert into public.shop_products (slug, name, price_cents) values ('pirate-test', 'Pirate', 100);
+    perform pg_temp.chk(false, '2.2 un non-admin ne crée pas de fiche', 'insertion acceptée');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '2.2 un non-admin ne crée pas de fiche');
+  end;
+  begin
+    update public.shop_settings set is_open = false;
+    get diagnostics v_n = row_count;
+    perform pg_temp.chk(v_n = 0, '2.3 un non-admin ne ferme pas la boutique', v_n::text);
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '2.3 un non-admin ne ferme pas la boutique');
+  end;
+  begin
+    perform public.shop_mark_paid(gen_random_uuid(), 'cs_x', 'pi_x', 'x@test.local');
+    perform pg_temp.chk(false, '2.4 un non-admin n''appelle pas shop_mark_paid', 'appel accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '2.4 un non-admin n''appelle pas shop_mark_paid');
+  end;
+
+  -- ── 3. Réservation (service-role) ───────────────────────────────────
+  perform set_config('role', 'service_role', true);
+
+  r := public.shop_reserve_order(
+    jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1),
+                      jsonb_build_object('variant_id', v_s, 'quantity', 2)),
+    'shipping');
+  v_o1 := (r->>'order_id')::uuid;
+  perform pg_temp.chk((r->>'ok')::boolean, '3.1 panier S ×2 + stickers ×1 réservé', r::text);
+  perform pg_temp.chk((r->>'subtotal_cents')::int = 5300 and (r->>'shipping_cents')::int = 0
+                      and (r->>'total_cents')::int = 5300,
+                      '3.2 53 € d''articles : envoi offert dès 50 €', r::text);
+  perform pg_temp.chk((r->>'vat_cents')::int = 883, '3.3 TVA comprise = total / 6 arrondi (883)', r->>'vat_cents');
+  perform pg_temp.chk(r->>'number' ~ '^BP-[0-9]{4,}$', '3.4 numéro au format BP-0001', r->>'number');
+  perform pg_temp.chk(r->'lines'->0->>'product_name' = 'T-shirt Popy'
+                      and r->'lines'->1->>'product_name' = 'Stickers',
+                      '3.5 lignes dans l''ordre du catalogue', r->>'lines');
+  perform pg_temp.chk(r->'lines'->0->>'image_url' = 'https://exemple.test/1.webp'
+                      and r->'lines'->1->'image_url' = 'null'::jsonb,
+                      '3.6 première photo de la fiche, rien sans photo', r->>'lines');
+  select stock into v_n from public.shop_variants where id = v_s;
+  select stock into v_n2 from public.shop_variants where id = v_tu;
+  perform pg_temp.chk(v_n = 0 and v_n2 = 49, '3.7 stock décompté (S 2 → 0, stickers 50 → 49)', v_n || ' / ' || v_n2);
+  select count(*) into v_n from public.shop_orders where id = v_o1 and status = 'pending'
+    and expires_at = created_at + interval '31 minutes';
+  perform pg_temp.chk(v_n = 1, '3.8 commande en attente, expire 31 minutes après', v_n::text);
+
+  select count(*) into v_n from public.shop_orders;
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_s, 'quantity', 1)), 'shipping');
+  perform pg_temp.chk(r->>'error' = 'stock' and (r->'problems'->0->>'available')::int = 0,
+                      '3.9 S épuisée : refus « stock », disponible 0', r::text);
+  r := public.shop_reserve_order(
+    jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 2),
+                      jsonb_build_object('variant_id', v_m, 'quantity', 2)),
+    'shipping');
+  select stock into v_n2 from public.shop_variants where id = v_tu;
+  perform pg_temp.chk(r->>'error' = 'stock' and jsonb_array_length(r->'problems') = 1
+                      and (r->'problems'->0->>'available')::int = 1 and v_n2 = 49,
+                      '3.10 tout ou rien : M manque, les stickers ne sont pas décomptés', r::text || ' / ' || v_n2);
+  r := public.shop_reserve_order(
+    jsonb_build_array(jsonb_build_object('variant_id', v_l, 'quantity', 1),
+                      jsonb_build_object('variant_id', v_draft_v, 'quantity', 1),
+                      jsonb_build_object('variant_id', gen_random_uuid(), 'quantity', 1)),
+    'shipping');
+  perform pg_temp.chk(r->>'error' = 'stock' and jsonb_array_length(r->'problems') = 3
+                      and not exists (select 1 from jsonb_array_elements(r->'problems') p
+                                      where (p->>'available')::int <> 0),
+                      '3.11 variante masquée, fiche en brouillon, variante inconnue : disponibles 0', r::text);
+  select count(*) into v_n2 from public.shop_orders;
+  perform pg_temp.chk(v_n2 = v_n, '3.12 aucun refus ne crée de commande', v_n || ' → ' || v_n2);
+
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping');
+  v_o2 := (r->>'order_id')::uuid;
+  perform pg_temp.chk((r->>'shipping_cents')::int = 590 and (r->>'total_cents')::int = 890
+                      and (r->>'vat_cents')::int = 148,
+                      '3.13 3 € d''articles : forfait de 5,90 €, TVA sur le port comprise', r::text);
+
+  begin
+    perform public.shop_reserve_order(
+      jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 6),
+                        jsonb_build_object('variant_id', v_tu, 'quantity', 5)),
+      'shipping');
+    perform pg_temp.chk(false, '3.14 deux lignes de la même variante s''additionnent (11 > 10 refusé)', 'accepté');
+  exception when invalid_parameter_value then
+    perform pg_temp.chk(true, '3.14 deux lignes de la même variante s''additionnent (11 > 10 refusé)');
+  end;
+  begin
+    perform public.shop_reserve_order('[]'::jsonb, 'shipping');
+    perform pg_temp.chk(false, '3.15 panier vide refusé', 'accepté');
+  exception when invalid_parameter_value then
+    perform pg_temp.chk(true, '3.15 panier vide refusé');
+  end;
+  begin
+    perform public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 0)), 'shipping');
+    perform pg_temp.chk(false, '3.16 quantité 0 refusée', 'accepté');
+  exception when invalid_parameter_value then
+    perform pg_temp.chk(true, '3.16 quantité 0 refusée');
+  end;
+  begin
+    perform public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'drone');
+    perform pg_temp.chk(false, '3.17 mode de livraison inconnu refusé', 'accepté');
+  exception when invalid_parameter_value then
+    perform pg_temp.chk(true, '3.17 mode de livraison inconnu refusé');
+  end;
+  begin
+    perform public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping', v_ev_ok);
+    perform pg_temp.chk(false, '3.18 un envoi avec événement de retrait refusé', 'accepté');
+  exception when invalid_parameter_value then
+    perform pg_temp.chk(true, '3.18 un envoi avec événement de retrait refusé');
+  end;
+
+  -- ── 4. Retrait sur un événement ─────────────────────────────────────
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_m, 'quantity', 1)), 'pickup', v_ev_ok);
+  v_o3 := (r->>'order_id')::uuid;
+  perform pg_temp.chk((r->>'ok')::boolean and (r->>'shipping_cents')::int = 0
+                      and r->'pickup_snapshot'->>'title' = 'Salon test'
+                      and r->'pickup_snapshot'->>'stand' = 'B12',
+                      '4.1 retrait à J+10 : port nul, copie de l''événement', r::text);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'pickup', v_ev_edge);
+  perform pg_temp.chk((r->>'ok')::boolean, '4.2 retrait pile à J-3 accepté', r::text);
+  perform public.shop_release_order((r->>'order_id')::uuid);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'pickup', v_ev_near);
+  perform pg_temp.chk(r->>'error' = 'pickup_unavailable', '4.3 retrait à J+1 refusé (moins de 3 jours)', r::text);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'pickup', v_ev_off);
+  perform pg_temp.chk(r->>'error' = 'pickup_unavailable', '4.4 événement sans « Retrait boutique » refusé', r::text);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'pickup');
+  perform pg_temp.chk(r->>'error' = 'pickup_unavailable', '4.5 retrait sans événement refusé', r::text);
+
+  -- ── 5. Boutique fermée ──────────────────────────────────────────────
+  perform set_config('role', 'postgres', true);
+  update public.shop_settings set is_open = false;
+  perform set_config('role', 'service_role', true);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping');
+  perform pg_temp.chk(r->>'error' = 'closed', '5.1 boutique fermée : refus « closed »', r::text);
+  perform set_config('role', 'postgres', true);
+  update public.shop_settings set is_open = true;
+  perform set_config('role', 'service_role', true);
+
+  -- ── 6. Session, paiement, expiration ────────────────────────────────
+  perform pg_temp.chk(public.shop_attach_session(v_o1, 'cs_test_1'), '6.1 session notée sur la commande');
+  perform pg_temp.chk(not public.shop_attach_session(v_o1, 'cs_test_autre'), '6.2 une seconde session refusée');
+  perform pg_temp.chk(not public.shop_release_order(v_o1, 'cs_test_autre'),
+                      '6.3 l''expiration d''une autre session ne rend rien');
+
+  r := public.shop_mark_paid(v_o1, 'cs_test_1', 'pi_test_1', 'acheteur@test.local', 'Ada Test', '0600000000',
+                             '{"line1": "1 rue du Test", "postal_code": "75001", "city": "Paris", "country": "FR"}'::jsonb, true);
+  perform pg_temp.chk((r->>'changed')::boolean and (r->>'items')::int = 3 and not (r->>'shortage')::boolean,
+                      '6.4 paiement reçu : commande payée, 3 articles', r::text);
+  select count(*) into v_n from public.shop_orders where id = v_o1 and status = 'paid'
+    and paid_at is not null and email = 'acheteur@test.local' and terms_accepted_at is not null
+    and shipping_address->>'city' = 'Paris' and stripe_payment_intent_id = 'pi_test_1';
+  perform pg_temp.chk(v_n = 1, '6.5 acheteur, adresse, CGV et paiement enregistrés', v_n::text);
+  r := public.shop_mark_paid(v_o1, 'cs_test_1', 'pi_test_1', 'acheteur@test.local');
+  perform pg_temp.chk(not (r->>'changed')::boolean, '6.6 paiement rejoué : rien ne change', r::text);
+  perform pg_temp.chk(not public.shop_release_order(v_o1), '6.7 une commande payée n''est jamais rendue');
+  select stock into v_n from public.shop_variants where id = v_s;
+  perform pg_temp.chk(v_n = 0, '6.8 son stock reste décompté', v_n::text);
+
+  perform public.shop_attach_session(v_o3, 'cs_test_3');
+  r := public.shop_mark_paid(v_o3, 'cs_test_3', 'pi_test_3', 'retrait@test.local', 'Bob Test', null,
+                             '{"city": "Ailleurs"}'::jsonb, false);
+  select count(*) into v_n from public.shop_orders where id = v_o3 and status = 'paid'
+    and shipping_address is null and terms_accepted_at is null;
+  perform pg_temp.chk(v_n = 1, '6.9 retrait payé : aucune adresse gardée', v_n::text);
+
+  perform public.shop_attach_session(v_o2, 'cs_test_2');
+  perform pg_temp.chk(public.shop_release_order(v_o2, 'cs_test_2'), '6.10 session expirée : commande rendue');
+  select stock into v_n from public.shop_variants where id = v_tu;
+  perform pg_temp.chk(v_n = 49, '6.11 son stock revient (stickers 48 → 49)', v_n::text);
+  perform pg_temp.chk(not public.shop_release_order(v_o2, 'cs_test_2'), '6.12 expiration rejouée : rien ne change');
+  select stock into v_n from public.shop_variants where id = v_tu;
+  perform pg_temp.chk(v_n = 49, '6.13 le stock n''est rendu qu''une fois', v_n::text);
+
+  -- ── 7. Ménage et paiement en retard ─────────────────────────────────
+  -- Une commande restée sans session depuis deux heures est rendue à la
+  -- réservation suivante ; une commande avec session, jamais.
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 4)), 'shipping');
+  v_o2 := (r->>'order_id')::uuid;
+  r2 := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping');
+  perform public.shop_attach_session((r2->>'order_id')::uuid, 'cs_test_vieille');
+  perform set_config('role', 'postgres', true);
+  update public.shop_orders set created_at = now() - interval '2 hours'
+  where id in (v_o2, (r2->>'order_id')::uuid);
+  perform set_config('role', 'service_role', true);
+  perform public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping');
+  select status into v_txt from public.shop_orders where id = v_o2;
+  perform pg_temp.chk(v_txt = 'expired', '7.1 sans session depuis 2 h : rendue au passage suivant', v_txt);
+  select status into v_txt from public.shop_orders where id = (r2->>'order_id')::uuid;
+  perform pg_temp.chk(v_txt = 'pending', '7.2 avec session : jamais rendue par le ménage', v_txt);
+
+  -- Le webhook du paiement arrive après le ménage : la commande est payée
+  -- quand même, et son stock repris.
+  select stock into v_n from public.shop_variants where id = v_tu;
+  r := public.shop_mark_paid(v_o2, 'cs_test_retard', 'pi_test_retard', 'retard@test.local');
+  select stock into v_n2 from public.shop_variants where id = v_tu;
+  perform pg_temp.chk((r->>'changed')::boolean and not (r->>'shortage')::boolean and v_n2 = v_n - 4,
+                      '7.3 payée après le ménage : stock repris (' || v_n || ' → ' || v_n2 || ')', r::text);
+
+  -- Même cas, mais le stock a été revendu entre-temps : jamais sous zéro,
+  -- et `shortage` prévient l'équipe.
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_m, 'quantity', 1)), 'shipping');
+  perform pg_temp.chk(r->>'error' = 'stock', '7.4 M est épuisée (le retrait l''a prise)', r::text);
+  perform set_config('role', 'postgres', true);
+  update public.shop_variants set stock = 1 where id = v_m;
+  perform set_config('role', 'service_role', true);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_m, 'quantity', 1)), 'shipping');
+  v_o2 := (r->>'order_id')::uuid;
+  perform public.shop_release_order(v_o2);
+  perform set_config('role', 'postgres', true);
+  update public.shop_variants set stock = 0 where id = v_m;
+  perform set_config('role', 'service_role', true);
+  r := public.shop_mark_paid(v_o2, 'cs_test_m', 'pi_test_m', 'm@test.local');
+  select stock into v_n from public.shop_variants where id = v_m;
+  perform pg_temp.chk((r->>'changed')::boolean and (r->>'shortage')::boolean and v_n = 0,
+                      '7.5 payée sur stock revendu : « shortage », stock à 0 et pas en dessous', r::text || ' / ' || v_n);
+
+  -- ── 8. Remboursements ───────────────────────────────────────────────
+  r := public.shop_record_refund('pi_test_1', 1000);
+  perform pg_temp.chk((r->>'changed')::boolean and not (r->>'full')::boolean,
+                      '8.1 remboursement partiel : 10 € notés, statut inchangé', r::text);
+  r := public.shop_record_refund('pi_test_1', 1000);
+  perform pg_temp.chk(not (r->>'changed')::boolean, '8.2 remboursement rejoué : rien ne change', r::text);
+  r := public.shop_record_refund('pi_test_1', 500);
+  perform pg_temp.chk(not (r->>'changed')::boolean, '8.3 un événement en retard ne fait pas reculer le montant', r::text);
+  r := public.shop_record_refund('pi_test_1', 99999);
+  select status || ' ' || refunded_cents into v_txt from public.shop_orders where id = v_o1;
+  perform pg_temp.chk((r->>'full')::boolean and v_txt = 'refunded 5300',
+                      '8.4 remboursement total : « remboursée », plafonné au total', v_txt);
+  r := public.shop_record_refund('pi_inconnu', 100);
+  perform pg_temp.chk(not (r->>'changed')::boolean, '8.5 paiement inconnu : rien ne change', r::text);
+
+  -- ── 9. Le back-office (admin connecté) ──────────────────────────────
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select count(*) into v_n from public.shop_orders where id in (v_o1, v_o3);
+  perform pg_temp.chk(v_n = 2, '9.1 l''admin lit les commandes', v_n::text);
+  select count(*) into v_n from public.shop_order_items where order_id = v_o3;
+  perform pg_temp.chk(v_n = 1, '9.2 l''admin lit les lignes', v_n::text);
+  select count(*) into v_n from public.shop_products where id = v_draft;
+  perform pg_temp.chk(v_n = 1, '9.3 l''admin voit le brouillon', v_n::text);
+
+  update public.shop_orders set status = 'ready' where id = v_o3;
+  select ready_at is not null into v_called from public.shop_orders where id = v_o3;
+  perform pg_temp.chk(v_called, '9.4 payée → prête au retrait, date posée');
+  update public.shop_orders set status = 'handed' where id = v_o3;
+  update public.shop_orders set status = 'ready' where id = v_o3;
+  select handed_at is null and status = 'ready' into v_called from public.shop_orders where id = v_o3;
+  perform pg_temp.chk(v_called, '9.5 remise annulée d''un cran : date effacée');
+
+  -- Une commande d'envoi payée, pour l'expédition.
+  perform set_config('role', 'service_role', true);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping');
+  v_o2 := (r->>'order_id')::uuid;
+  perform public.shop_mark_paid(v_o2, 'cs_test_envoi', 'pi_test_envoi', 'envoi@test.local');
+  perform set_config('role', 'authenticated', true);
+
+  begin
+    update public.shop_orders set status = 'ready' where id = v_o2;
+    perform pg_temp.chk(false, '9.6 un envoi ne passe pas « prête au retrait »', 'accepté');
+  exception when check_violation then
+    perform pg_temp.chk(true, '9.6 un envoi ne passe pas « prête au retrait »');
+  end;
+  update public.shop_orders set status = 'shipped', tracking_number = '6A12345678901' where id = v_o2;
+  select shipped_at is not null and tracking_number = '6A12345678901' into v_called
+  from public.shop_orders where id = v_o2;
+  perform pg_temp.chk(v_called, '9.7 payée → expédiée avec suivi, date posée');
+  begin
+    update public.shop_orders set status = 'refunded' where id = v_o2;
+    perform pg_temp.chk(false, '9.8 le BO ne marque pas « remboursée » (seul Stripe le fait)', 'accepté');
+  exception when check_violation then
+    perform pg_temp.chk(true, '9.8 le BO ne marque pas « remboursée » (seul Stripe le fait)');
+  end;
+  begin
+    update public.shop_orders set email = 'pirate@test.local' where id = v_o2;
+    perform pg_temp.chk(false, '9.9 le BO ne change pas l''acheteur', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '9.9 le BO ne change pas l''acheteur');
+  end;
+  begin
+    update public.shop_orders set total_cents = 1, subtotal_cents = 1 where id = v_o2;
+    perform pg_temp.chk(false, '9.10 le BO ne change pas les montants', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '9.10 le BO ne change pas les montants');
+  end;
+  begin
+    insert into public.shop_orders (delivery, subtotal_cents, shipping_cents, total_cents, vat_cents, expires_at)
+    values ('shipping', 100, 0, 100, 17, now());
+    perform pg_temp.chk(false, '9.11 le BO ne crée pas de commande', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '9.11 le BO ne crée pas de commande');
+  end;
+  begin
+    delete from public.shop_orders where id = v_o2;
+    perform pg_temp.chk(false, '9.12 le BO n''efface pas de commande', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '9.12 le BO n''efface pas de commande');
+  end;
+  select count(*) into v_n from public.shop_orders where status = 'pending' and id = (r2->>'order_id')::uuid;
+  begin
+    update public.shop_orders set status = 'paid' where id = (r2->>'order_id')::uuid;
+    perform pg_temp.chk(false, '9.13 le BO ne marque pas « payée » une commande en attente', 'accepté');
+  exception when check_violation then
+    perform pg_temp.chk(v_n = 1, '9.13 le BO ne marque pas « payée » une commande en attente');
+  end;
+  update public.shop_variants set stock = 7 where id = v_tu and stock = (select stock from public.shop_variants where id = v_tu);
+  get diagnostics v_n = row_count;
+  perform pg_temp.chk(v_n = 1, '9.14 l''admin corrige le stock sous condition de l''ancienne valeur', v_n::text);
+  update public.landing_events set shop_pickup = false where id = v_ev_ok;
+  get diagnostics v_n = row_count;
+  perform pg_temp.chk(v_n = 1, '9.15 l''admin coche ou décoche « Retrait boutique »', v_n::text);
+
+  -- Le non-admin connecté ne lit aucune commande.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.shop_orders;
+  perform pg_temp.chk(v_n = 0, '9.16 un non-admin ne lit aucune commande', v_n::text);
+  update public.shop_orders set status = 'paid' where id = v_o2;
+  get diagnostics v_n = row_count;
+  perform pg_temp.chk(v_n = 0, '9.17 un non-admin ne change aucun statut', v_n::text);
+
+  -- ── 10. Garde côté serveur, contraintes, numéros ────────────────────
+  perform set_config('role', 'service_role', true);
+  begin
+    update public.shop_orders set status = 'paid' where id = v_o1;
+    perform pg_temp.chk(false, '10.1 une commande remboursée le reste', 'accepté');
+  exception when check_violation then
+    perform pg_temp.chk(true, '10.1 une commande remboursée le reste');
+  end;
+  begin
+    update public.shop_orders set status = 'shipped' where id = v_o3;
+    perform pg_temp.chk(false, '10.2 un retrait ne passe pas « expédiée »', 'accepté');
+  exception when check_violation then
+    perform pg_temp.chk(true, '10.2 un retrait ne passe pas « expédiée »');
+  end;
+
+  perform set_config('role', 'postgres', true);
+  begin
+    insert into public.shop_products (slug, name, price_cents) values ('Pas Un Slug', 'X', 100);
+    perform pg_temp.chk(false, '10.3 slug en minuscules et tirets seulement', 'accepté');
+  exception when check_violation then
+    perform pg_temp.chk(true, '10.3 slug en minuscules et tirets seulement');
+  end;
+  begin
+    insert into public.shop_variants (product_id, label) values (v_tshirt, 'm');
+    perform pg_temp.chk(false, '10.4 deux variantes visibles « M » et « m » refusées', 'accepté');
+  exception when unique_violation then
+    perform pg_temp.chk(true, '10.4 deux variantes visibles « M » et « m » refusées');
+  end;
+  begin
+    update public.shop_variants set stock = -1 where id = v_tu;
+    perform pg_temp.chk(false, '10.5 stock négatif refusé', 'accepté');
+  exception when check_violation then
+    perform pg_temp.chk(true, '10.5 stock négatif refusé');
+  end;
+
+  select last_value, is_called into v_seq, v_called from public.shop_order_number_seq;
+  perform setval('public.shop_order_number_seq', 9999, true);
+  v_txt := public.shop_next_order_number();
+  perform setval('public.shop_order_number_seq', greatest(v_seq, 1), v_called);
+  perform pg_temp.chk(v_txt = 'BP-10000', '10.6 après BP-9999 vient BP-10000, jamais tronqué', v_txt);
+
+  perform set_config('role', 'anon', true);
+  begin
+    v_txt := public.shop_next_order_number();
+    perform pg_temp.chk(false, '10.7 anon ne tire pas de numéro', v_txt);
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '10.7 anon ne tire pas de numéro');
+  end;
+  perform set_config('role', 'postgres', true);
+end;
+$$;
+
+select format('%s contrôles, %s manqués', count(*), count(*) filter (where not ok)) as bilan
+from shop_check;
+
+rollback;

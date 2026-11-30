@@ -1,0 +1,207 @@
+# Boutique de bento-pop.com
+
+Spécification de la boutique de la landing, de son catalogue et de ses commandes dans le back-office, avec un paiement par Stripe. Arbitrée le 30/11/2026 en deux séries de questions.
+
+> **Statut au 30/11/2026 : lot 1 (la base) fait et éprouvé en local** (§13), sur la branche `feat/boutique`. Restent les lots 2 à 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
+
+## 1. Le besoin
+
+Vendre le merch Bento Pop (t-shirts, tote bags, stickers, posters) sur `bento-pop.com/boutique`. Les articles, les prix, les photos et le stock se gèrent dans le back-office, sans développeur. L'équipe prépare et poste les colis, ou les remet sur un événement de l'agenda.
+
+Non demandé en V1 : produits numériques, billets, précommandes, comptes clients, codes promo (cf. §11).
+
+## 2. Contraintes vérifiées le 30/11/2026
+
+- **Tarifs Stripe** : pas d'abonnement. Une commission par paiement : 1,5 % + 0,25 € pour une carte européenne standard, plus pour les cartes premium, professionnelles ou hors EEE. Stripe garde ses frais quand une commande est remboursée. Les factures jointes à un paiement Checkout coûtent 0,4 % du total, plafonné à 2 $ par facture (non retenues, D12).
+- **Session Checkout** : son expiration (`expires_at`) se règle entre 30 minutes et 24 heures après sa création (24 heures par défaut). À l'expiration, Stripe envoie l'événement `checkout.session.expired`, que Stripe propose lui-même pour remettre en stock ce qui était réservé.
+- **CGV dans Checkout** : `consent_collection[terms_of_service] = required` ajoute une case que l'acheteur doit cocher avant de payer. Il faut avoir renseigné l'adresse des CGV dans les réglages publics du compte Stripe. La session garde ensuite `consent.terms_of_service = accepted`.
+- **Frais de port dans Checkout hébergé** : les options de livraison sont fixées à la création de la session. Le calcul dynamique selon l'adresse n'existe que pour le Checkout intégré. La documentation ne dit pas si une option « retrait » dispense de l'adresse quand la collecte est activée. Le mode de livraison se choisit donc avant Stripe (D8).
+- **Resend** (cf. [NEWSLETTER-ENVOI.md](./NEWSLETTER-ENVOI.md), §2) : les 3 domaines du plan gratuit sont pris (`auth.`, `moderation.` et `news.`). Les mails classiques sont limités à 100 par jour pour tout le compte, codes de connexion de l'app compris, et refusés au-delà.
+- **Liventure SAS** est assujettie à la TVA (FR25992458091, page Mentions légales).
+- **Médiateur de la consommation** : obligatoire pour toute vente à des particuliers. Son coût est entièrement à la charge du professionnel et varie selon le médiateur (aucune grille officielle). Le médiateur doit être référencé par la CECMC.
+- **REP textile** : toute entreprise qui met des textiles sur le marché français adhère à Refashion et reçoit un identifiant unique (IDU), obligatoire depuis 2022 et renouvelé chaque année. Reste à savoir si Liventure est « metteur en marché » pour des t-shirts achetés vierges puis imprimés : à vérifier avec Refashion (§9).
+
+Sources : [tarifs Stripe France](https://stripe.com/fr/pricing), [frais des remboursements](https://support.stripe.com/questions/understanding-fees-for-refunded-payments), [factures après paiement](https://support.stripe.com/questions/pricing-for-post-payment-invoices-for-one-time-purchases-via-checkout-and-payment-links), [stock limité et expiration](https://docs.stripe.com/payments/checkout/managing-limited-inventory), [CGV dans Checkout](https://docs.stripe.com/payments/checkout/customization/policies), [options de livraison](https://docs.stripe.com/payments/checkout/custom-shipping-options), [médiation de la consommation](https://entreprendre.service-public.gouv.fr/vosdroits/F33338), [Refashion, IDU](https://faq.refashion.fr/hc/fr/sections/7649901218205-D%C3%A9claration-Contribution-IDU).
+
+## 3. Décisions
+
+| N° | Décision |
+| --- | --- |
+| D1 | **Merch physique seulement** (arbitré). Le numérique et les billets viendront plus tard sans refaire la base : un produit a déjà un type implicite, « physique ». |
+| D2 | **Stripe Checkout hébergé** (arbitré) : le serveur de la landing crée la session et redirige vers `checkout.stripe.com`, aux couleurs de Bento Pop (logo, jaune, rouge), puis l'acheteur revient sur bento-pop.com. Aucune donnée de carte ne passe chez nous, et aucune clé Stripe n'est exposée au navigateur. |
+| D3 | **Le catalogue vit seulement dans Supabase.** Les lignes de la session passent en `price_data` (nom, photo, prix TTC lus en base au moment du paiement). Aucun produit n'est créé chez Stripe, donc rien à synchroniser. |
+| D4 | **SDK officiel `stripe`** (MIT), côté serveur de la landing uniquement, version d'API épinglée. C'est le seul choix de cette spec qui n'a pas été arbitré : contrairement à Resend (D15 de la newsletter), l'API de Stripe attend des formulaires imbriqués, et le SDK apporte les types, la vérification de signature et les clés d'idempotence. |
+| D5 | **Fiche produit et variantes** (arbitré) : une fiche (« T-shirt Popy ») avec ses variantes (S à XXL), chacune avec son stock saisi au BO. Un article sans taille a une seule variante, « Taille unique ». Le prix TTC est porté par la fiche, le même pour toutes les variantes. Une variante à 0 s'affiche « Épuisé ». Dès qu'il en reste 3 ou moins, elle affiche « Plus que 3 », « Plus que 2 »… |
+| D6 | **Description rédigée avec l'éditeur du blog**, réduit aux paragraphes, au gras, à l'italique, aux listes et aux liens. La landing la rend avec le moteur de rendu du blog (`lib/blog/document.ts`). **Photos** : jusqu'à 6 par fiche, recadrées en carré (WebP, 1600 px), dans un bucket public `shop-media`. La première sert de couverture et de photo dans Stripe. La landing les sert par `next/image`. |
+| D7 | **Panier dans le navigateur** (`localStorage`) : une liste de variantes et de quantités, 10 exemplaires au plus par variante. Le serveur relit les prix, le stock et les frais de port à chaque affichage du panier et au paiement. Il ne fait jamais confiance au prix envoyé par le navigateur. |
+| D8 | **Livraison en France métropolitaine** (arbitré), Corse comprise (`allowed_countries: ['FR']`, qui doit exclure les DOM et Monaco : contrôlé au lot 4, §10). Un **forfait unique** et un **seuil de gratuité** facultatif, tous deux réglés au BO, ainsi que le délai affiché (« Expédié sous 5 jours ouvrés »). Le mode de livraison (envoi ou retrait) se choisit **au panier, avant Stripe**. Pour un envoi, la session collecte l'adresse et porte le forfait. Pour un retrait, elle ne demande pas d'adresse et le port vaut 0. |
+| D9 | **Retrait lié à l'agenda** (arbitré) : la fiche d'un événement au BO prend une case « Retrait boutique ». Le panier propose « Retrait à <événement>, <date> » tant que l'événement a lieu au moins 3 jours plus tard (délai réglable). La commande garde une copie du titre, de la date et du lieu au cas où l'événement serait modifié ou supprimé. |
+| D10 | **Stock réservé 30 minutes** (arbitré). Au clic sur « Payer », une fonction en base crée la commande « en attente de paiement » et décompte le stock de chaque ligne, **le tout ou rien**, dans une seule transaction. Si une ligne manque de stock, rien n'est retenu et le panier dit quoi retirer. La session Stripe expire 31 minutes après la commande (Stripe exige au moins 30 minutes après la création de la session, qui naît un peu après), et `checkout.session.expired` rend le stock. Une commande restée sans session Stripe (appel perdu) est rendue au bout d'une heure, à la réservation suivante. Une session payée n'est jamais rendue. Si son paiement arrive quand même après ce ménage (webhook retardé de plus d'une heure), la commande est payée, son stock repris sans descendre sous zéro, et Discord prévient l'équipe d'un manque possible. |
+| D11 | **Webhook** `POST https://bento-pop.com/api/boutique/stripe`, sur la landing (qui a déjà la clé de service). La signature est vérifiée. Il traite trois événements : `checkout.session.completed` avec `payment_status = paid` fait passer la commande à « payée » et prévient Discord ; `checkout.session.expired` rend le stock ; `charge.refunded` enregistre le montant remboursé. Toutes les écritures sont conditionnelles et chaque fonction dit si elle a changé quelque chose : un événement livré deux fois ne change rien et ne prévient Discord qu'une fois. Pas de table des événements reçus, contrairement à la newsletter, dont les compteurs s'incrémentent. |
+| D12 | **Mails à l'acheteur** (arbitré) : Stripe envoie le reçu (gratuit, à activer dans les réglages). Quand l'équipe marque la commande « expédiée » au BO avec le numéro de suivi, un mail part par Resend avec le lien La Poste. Pour un retrait, le mail part au passage à « prête au retrait » (événement, date, lieu, stand, numéro de commande à présenter). Expéditeur `Bento Pop <boutique@news.bento-pop.com>`, puisque les 3 domaines du plan gratuit sont pris, et réponses vers `contact@bento-pop.com`. Chaque mail compte dans les 100 du jour. Pas de facture Stripe (0,4 %). |
+| D13 | **Statuts d'une commande** : en attente de paiement, expirée, payée (à préparer), expédiée ou prête au retrait, remise (retrait seulement), remboursée. Seul le BO fait passer une commande de « payée » à la suite. Un remboursement se fait dans le tableau de bord Stripe (lien depuis la commande au BO). Le stock n'est pas rendu tout seul après un remboursement, puisqu'on ne sait pas si l'article est revenu : l'équipe corrige le stock à la main. |
+| D14 | **Numéro de commande** lisible, `BP-0001`, tiré d'une séquence en base, repris dans les mails, le BO et la description du paiement chez Stripe. |
+| D15 | **TVA** : prix saisis TTC, TVA à 20 % calculée sur le total (articles et port) et stockée sur chaque commande pour la comptabilité. Stripe Tax n'est pas utilisé (payant, inutile pour la France seule). L'affichage de la TVA sur le reçu Stripe est à contrôler au lot 4 (§10). |
+| D16 | **Moyens de paiement** : carte, Apple Pay et Google Pay, réglés dans le tableau de bord. Les moyens à paiement différé (prélèvement, virement) sont désactivés, et le webhook ne valide qu'un `payment_status = paid`. |
+| D17 | **Discord** : « 🛍️ Commande BP-0042 : 3 articles, 54,80 €, envoi » ou « …, retrait à Japan Expo ». Jamais de nom ni d'adresse, comme pour la newsletter. Variable `BOUTIQUE_DISCORD_WEBHOOK_URL`, facultative. |
+| D18 | **Boutique ouverte ou fermée** au BO : fermée, les pages restent visibles mais le panier affiche « La boutique fait une pause » et la création de session est refusée. Le lien « Boutique » de la nav apparaît dès qu'un article est publié. |
+| D19 | **Pages publiques rendues à chaque requête**, comme `/emissions`, pour que le stock affiché soit juste. SEO : `Product` en JSON-LD (prix, disponibilité), Open Graph avec la première photo, sitemap. |
+| D20 | **Variables runtime seulement** sur Coolify, jamais en Build Variable, et rien en `NEXT_PUBLIC_`. La landing porte les clés Stripe. Le BO n'appelle jamais Stripe en V1 : il n'a que la clé Resend de la boutique. |
+
+## 4. Données
+
+Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase de la landing (`supabase.bento-pop.com`, **pas** « My Bento Pop »). Types dans `packages/supabase/src/database.types.ts`, avec les retours des fonctions (`ShopReserveResult`, `ShopMarkPaidResult`, `ShopRecordRefundResult`).
+
+**`shop_products`** : `id`, `slug` unique (minuscules, chiffres et tirets), `name`, `description` (jsonb, D6), `price_cents` (int, TTC, de 0,01 à 1 000 €), `status` (`draft`, `published`, `archived`), `display_order`, `seo_description`, `created_at`, `updated_at`.
+
+**`shop_product_images`** : `product_id` (cascade), `url`, `alt`, `width`, `height`, `display_order`.
+
+**`shop_variants`** : `id`, `product_id` (cascade), `label` (« M », « Taille unique », unique sans tenir compte de la casse parmi les variantes visibles), `stock` (int, ≥ 0), `archived`, `display_order`. Une variante déjà commandée ne s'efface pas : elle se masque (`archived`). Le BO écrit le stock **sous condition de l'ancienne valeur** (`update … where id = … and stock = <lu>`), pour ne pas écraser une réservation faite entre l'ouverture du formulaire et l'enregistrement.
+
+**`shop_orders`** :
+
+| Colonne | Type | Rôle |
+| --- | --- | --- |
+| `id` | uuid | Clé |
+| `number` | text, unique | `BP-0001` (D14) |
+| `status` | text | D13 |
+| `delivery` | text | `shipping` ou `pickup` |
+| `pickup_event_id` | uuid, null si supprimé | Événement de retrait |
+| `pickup_snapshot` | jsonb | Titre, date, lieu, stand au moment de la commande |
+| `email`, `name`, `phone` | text | Repris de Stripe au paiement |
+| `shipping_address` | jsonb | Adresse donnée à Stripe (envoi seulement) |
+| `subtotal_cents`, `shipping_cents`, `total_cents`, `vat_cents` | int | Montants TTC et TVA (D15) |
+| `refunded_cents` | int | Total remboursé (`charge.refunded`) |
+| `stripe_session_id` | text, unique | Session Checkout |
+| `stripe_payment_intent_id` | text | Paiement, pour le lien vers le tableau de bord |
+| `terms_accepted_at` | timestamptz | Case des CGV cochée (D2, §2) |
+| `tracking_number` | text | Suivi La Poste |
+| `paid_at`, `shipped_at`, `ready_at`, `handed_at`, `expires_at` | timestamptz | Étapes |
+| `created_at`, `updated_at` | | Traces |
+
+**`shop_order_items`** : `order_id` (cascade), `variant_id` et `product_id` (mis à null si supprimés), `product_name`, `variant_label`, `unit_price_cents`, `quantity`. Une copie qui ne bouge plus, même si la fiche change.
+
+**`shop_settings`** (une ligne) : `is_open` (fermée à la création), `shipping_fee_cents`, `free_shipping_from_cents` (facultatif), `shipping_delay_label`, `pickup_cutoff_days` (3).
+
+**`landing_events`** prend `shop_pickup boolean default false`.
+
+**Bucket `shop-media`** : public en lecture, écriture admin.
+
+**RLS et droits** : lecture anonyme des fiches publiées, de leurs photos et de leurs variantes visibles (stock compris) et des réglages. Le catalogue s'écrit par les admins (`is_admin()`). Les commandes et leurs lignes se lisent par les admins seulement. Le BO **ne crée ni n'efface** de commande, et ne peut changer que `status` et `tracking_number` (droits par colonne).
+
+**Garde des statuts** (déclencheur `shop_orders_guard`) : le BO fait passer une commande de « payée » à « expédiée » (envoi) ou « prête au retrait » (retrait), puis « remise », et peut revenir d'un cran sur un clic de trop. Les dates d'étape se posent et s'effacent toutes seules. « Payée », « expirée » et « remboursée » ne passent que par les fonctions de la landing. Une commande remboursée le reste.
+
+**Fonctions de la landing**, réservées au service-role, toutes rejouables :
+
+| Fonction | Appelée par | Rôle |
+| --- | --- | --- |
+| `shop_reserve_order(lignes, mode, événement)` | `POST /api/boutique/checkout` | D10. Rend la commande et ses lignes au prix de la base, ou `closed`, `pickup_unavailable`, `stock` avec les variantes en cause |
+| `shop_attach_session(commande, session)` | idem, après Stripe | Note la session sur la commande en attente |
+| `shop_release_order(commande, session)` | Stripe refuse ; `checkout.session.expired` | Commande expirée, stock rendu, une seule fois |
+| `shop_mark_paid(commande, session, paiement, acheteur…)` | `checkout.session.completed` | Commande payée ; `shortage` si son stock avait été rendu et revendu |
+| `shop_record_refund(paiement, total remboursé)` | `charge.refunded` | Montant remboursé, jamais en recul ; « remboursée » quand tout l'est |
+
+## 5. Pages publiques
+
+- **`/boutique`** : la grille des articles publiés (photo, nom, prix, « Épuisé »), dans l'habillage Bento Pop (cases crème, contours épais, ombre stamp).
+- **`/boutique/[slug]`** : photos, description, choix de la taille, quantité, « Ajouter au panier ».
+- **`/boutique/panier`** : les lignes (quantité modifiable, retrait), le choix « Envoi en France métropolitaine, X € » ou « Retrait à <événement> », le récapitulatif (articles, port, total TTC dont TVA), le délai, le rappel du droit de rétractation et le lien vers les CGV, puis « Payer » qui appelle `POST /api/boutique/checkout` et redirige vers Stripe.
+- **`/boutique/merci?session_id=…`** : « Commande BP-0042 confirmée, le reçu part à l'adresse donnée à Stripe », lue côté serveur. Le panier est vidé. Un retour par « Annuler » ramène au panier, intact.
+- **`/cgv`**, lien dans le pied de page à côté des mentions légales.
+- **Nav** : « Boutique » après « Blog » (D18).
+
+## 6. Écrans du BO
+
+- Entrée **« Boutique »** de la barre latérale.
+- **`/boutique`** : les fiches (photo, nom, prix, stock total, statut), réordonnables, et « Nouvel article ».
+- **`/boutique/[id]`** : nom, slug, prix TTC, description, photos (envoi, recadrage, ordre, texte alternatif), variantes (libellé, stock, ordre), statut, aperçu sur la landing.
+- **`/boutique/commandes`** : onglets « À préparer », « Expédiées et retirées », « Toutes ». Un filtre par événement de retrait.
+- **`/boutique/commandes/[id]`** : articles, montants, acheteur, adresse ou événement. Selon le cas, « Marquer expédiée » (numéro de suivi, puis mail), « Prête au retrait » (mail) ou « Remise ». Lien « Voir dans Stripe ».
+- **`/boutique/retraits/[eventId]`** : la liste imprimable des colis d'un événement (numéro, nom, articles, case « remis »).
+- **`/boutique/reglages`** : ouverte ou fermée, forfait de port, seuil de gratuité, délai affiché, délai de clôture du retrait.
+- **`/events`** : la case « Retrait boutique » sur chaque événement.
+
+## 7. Les flux
+
+**Payer.**
+
+1. Le panier envoie ses lignes et son mode de livraison à `POST /api/boutique/checkout`, limité en fréquence comme l'inscription à la newsletter.
+2. Le serveur vérifie que la boutique est ouverte et que l'événement de retrait est encore proposé. Il appelle `shop_reserve_order` (D10), qui rend le numéro, les montants et les lignes au prix de la base.
+3. Il crée la session Checkout : `mode: payment`, `locale: fr`, lignes en `price_data`, `expires_at` repris de la commande (31 minutes), `consent_collection.terms_of_service: required`, `metadata.order_id`, `client_reference_id` (le numéro). Pour un envoi, il ajoute `shipping_address_collection` (FR) et une option de port. Il enregistre l'identifiant de la session sur la commande (`shop_attach_session`), puis répond par l'adresse de Stripe.
+4. Si Stripe refuse, la commande est rendue tout de suite (`shop_release_order`) et le panier affiche l'erreur.
+
+**Webhook** (D11) :
+
+- `checkout.session.completed`, payé : la commande, retrouvée par `metadata.order_id`, passe à « payée » (écriture conditionnelle), avec l'acheteur, l'adresse, l'acceptation des CGV et le paiement. Puis le message Discord, après la réponse (`after()`), avec un avertissement si `shortage`.
+- `checkout.session.expired` : la commande passe d'« en attente » à « expirée » et son stock revient.
+- `charge.refunded` : `refunded_cents` mis à jour. La commande passe à « remboursée » quand tout est remboursé.
+
+**Expédier.** Au BO, « Marquer expédiée » enregistre le suivi et la date, puis envoie le mail par Resend. Si Resend échoue, la commande reste expédiée et le BO propose « Renvoyer le mail ».
+
+## 8. Lots
+
+Chaque lot est recetté en local. Les lots 4 et 5 le sont contre le **mode test de Stripe** (clés de test, cartes de test, `stripe listen` pour faire suivre les webhooks vers la landing locale), et contre Mailpit pour les mails.
+
+1. **Base** (fait le 30/11/2026, §13) : migration, fonctions de réservation et de paiement, types partagés (`packages/supabase`). Éprouvée sur une base locale : réservation tout ou rien, deux réservations concurrentes du dernier exemplaire, rejouabilité de chaque fonction, RLS d'un non-admin.
+2. **Catalogue au BO** : fiches, photos, variantes, stock, réglages, case « Retrait boutique » des événements.
+3. **Vitrine** (landing) : `/boutique`, fiche, panier, nav, SEO, sitemap. Le bouton « Payer » reste inactif tant que `STRIPE_SECRET_KEY` est absente. Ce lot peut donc partir en production avant les suivants.
+4. **Paiement** (landing) : création de session, webhook, page de remerciement, Discord, et les contrôles du §10. **Demande le compte Stripe en mode test.**
+5. **Commandes au BO** : listes, détail, expédition, retrait, mails Resend, liste des colis par événement.
+6. **Pages légales et recette d'ensemble** : `/cgv` (brouillon à faire relire), mise à jour des pages Confidentialité (commandes, durée de conservation, Stripe) et Mentions légales, pied de page. Puis lint, typage, tests, builds, e2e.
+
+## 9. À régler hors du code, avant l'ouverture
+
+- **CGV** : le brouillon du lot 6 est à faire relire (comptable ou juriste). Il couvre l'identité de Liventure SAS, les prix TTC, le port, les délais, le droit de rétractation de 14 jours avec le formulaire type, les garanties légales et le médiateur.
+- **Médiateur de la consommation** : en choisir un référencé par la CECMC, sur devis. C'est une obligation légale avec un coût annuel, pas un choix technique.
+- **Refashion** : vérifier si Liventure doit adhérer pour des t-shirts imprimés, selon le fournisseur des t-shirts vierges. Si oui, afficher l'IDU dans les CGV.
+- **Comptabilité** : avec le comptable, l'export Stripe suffit-il pour les ventes, et faut-il une facture sur demande ?
+- **Le stock de départ**, les photos, les prix, le forfait de port et le délai d'expédition.
+
+## 10. À contrôler en mode test (lot 4)
+
+- Une session sans collecte d'adresse pour un retrait (D8).
+- Le reçu Stripe en français : TVA affichée ou non. Si elle doit l'être, un taux manuel « inclus » (gratuit) se pose sur les lignes.
+- La case des CGV et le libellé du bouton final de Stripe en français, à faire valider avec les CGV.
+- Une clé restreinte suffit-elle à créer des sessions en `price_data` ? Si non, prendre la clé secrète.
+- Apple Pay et Google Pay sur la page hébergée.
+- L'adresse : `FR` seul refuse-t-il bien les DOM et Monaco ?
+
+## 11. Hors V1
+
+Produits numériques, billets d'événements, précommandes et ventes limitées dans le temps, codes promo (natifs chez Stripe avec `allow_promotion_codes`, à ouvrir facilement), bloc « Boutique » sur la home, envoi hors de France métropolitaine, factures, comptes clients et historique de commandes, export comptable depuis le BO, achat dans l'app Mon Bento Pop.
+
+## 12. Mise en service, par Clément, guidé pas à pas
+
+1. **Stripe** : ouvrir le compte au nom de Liventure SAS (identité, IBAN). Le mode test est disponible tout de suite, la vérification ne bloque que les vrais paiements.
+2. **Stripe, Branding** : logo, icône, couleur de marque `#fbbf24`, couleur d'accent `#e63946`.
+3. **Stripe, Public details** : nom « Bento Pop », mail de support `contact@bento-pop.com`, adresse des CGV `https://bento-pop.com/cgv`, libellé du relevé bancaire « BENTO POP ».
+4. **Stripe, Customer emails** : reçus des paiements réussis et des remboursements.
+5. **Stripe, Payment methods** : carte, Apple Pay, Google Pay. Rien à paiement différé.
+6. **Stripe, Webhooks** : point d'accès `https://bento-pop.com/api/boutique/stripe` avec `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`. Copier son secret.
+7. **Stripe, API keys** : une clé restreinte `boutique-landing` (ou la clé secrète, cf. §10).
+8. **Resend** : une clé « sending access » limitée à `news.bento-pop.com`, nommée `boutique-bo`.
+9. **Coolify**, en **runtime** :
+   - app **landing** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BOUTIQUE_DISCORD_WEBHOOK_URL` (facultative) ;
+   - app **back-office** : `RESEND_BOUTIQUE_API_KEY`.
+10. Jouer la migration dans le Studio de `supabase.bento-pop.com` (base de la landing et du BO, pas « My Bento Pop »).
+11. Fusionner : la landing se redéploie seule, le BO à la main.
+12. Première commande réelle par l'équipe (envoi et retrait), remboursée ensuite depuis Stripe. Les frais de ce paiement test restent chez Stripe (§2).
+
+## 13. Recette du lot 1 (30/11/2026)
+
+Sur une pile Supabase locale à part (`project_id` `bento-pop-boutique`, API 55521, base 55522, image Postgres 17.6.1.167), montée depuis `~/.cache/bento-recette/boutique/sb/`, pour ne gêner aucune autre session.
+
+- **Migration** : appliquée deux fois de suite sans erreur, puis toute la chaîne rejouée sur une base vierge (`supabase db reset`). `supabase db lint` (plpgsql_check) : aucune erreur.
+- **`supabase/scripts/check-shop.sql`** : 82 contrôles, 0 manqué. Il couvre la lecture anonyme (fiches publiées, ni brouillon ni variante masquée, aucune commande), le non-admin connecté, la réservation (tout ou rien, prix de la base, port forfaitaire et offert, TVA, ordre du catalogue, refus sans rien écrire), le retrait (J+10, pile à J-3, trop proche, événement sans retrait), la boutique fermée, la session, le paiement et son rejeu, l'expiration et son rejeu, le ménage, le paiement après ménage avec et sans stock, les remboursements (partiel, rejoué, dans le désordre, total), le BO (lecture, étapes et retours d'un cran, refus de « remboursée », de « payée », des montants, de l'acheteur, de la création et de l'effacement), les contraintes et la numérotation après BP-9999. Le script annule tout à la fin.
+- **`supabase/scripts/check-shop-concurrence.sh`** : deux connexions se disputent le dernier exemplaire. 4 contrôles, 0 manqué : la seconde attend le verrou de la première (2 s), puis repart avec un refus « stock ».
+- **Les contrôles savent échouer** : sur la base locale, la lecture des commandes ouverte à anon, la garde des statuts retirée et la remise en stock sans condition de session ont donné 9 contrôles manqués. Sans le verrou des variantes, la seconde réservation tombe sur la contrainte de stock au lieu d'un refus propre : 1 manqué. Tout est revenu à 0 en rejouant la migration.
+- **Qualité** : lint, typage et tests du monorepo verts (admin 299, landing 258, app 1 149). Au premier passage, un test de l'app qui mesure un délai réseau a échoué sous la charge de turbo (417 ms), et le typage d'admin et de quiz-wheel a échoué faute de `next-env.d.ts` dans le worktree neuf. Les deux sont passés une fois relancés, sans rien changer.
+
+Pour rejouer :
+
+```bash
+supabase start -x studio,logflare,vector,imgproxy,edge-runtime,realtime,mailpit,supavisor --workdir ~/.cache/bento-recette/boutique/sb
+docker exec -i supabase_db_bento-pop-boutique psql -U postgres -d postgres -q < supabase/scripts/check-shop.sql
+supabase/scripts/check-shop-concurrence.sh supabase_db_bento-pop-boutique
+supabase stop --no-backup --workdir ~/.cache/bento-recette/boutique/sb
+```
