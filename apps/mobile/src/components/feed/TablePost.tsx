@@ -12,7 +12,7 @@ import {
   type FeedLabelFor,
 } from '@/lib/feed';
 import { relativeDate } from '@/lib/relative-date';
-import { stickerFor } from './ribbon';
+import { stickerFor } from './sticker';
 
 type TablePostProps = {
   bento: FeedBento;
@@ -30,7 +30,7 @@ type TablePostProps = {
 /**
  * Un bento au dessin du design (chantier 33) : le `Post`, son auteur et son Popy
  * (D18), le plateau en `feed`, la barre d'actions, et l'étiquette d'aujourd'hui
- * dans le `Sticker` du design (D21). La logique est celle de `FeedPost` (D5) : le
+ * dans le `Sticker` du design (D21). La logique est celle du post d'avant (D5) : le
  * même libellé lu, la même page ouverte, le même cœur et la même bulle
  * (`useBentoActions`). Dans la liste d'un compte, l'en-tête dit le bento (son
  * édition, ou « Bento principal ») et l'étiquette tait l'édition, déjà dite.

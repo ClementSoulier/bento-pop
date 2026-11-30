@@ -101,7 +101,8 @@ répétition, nouvelle build. Le numéro de build suit tout seul
 Cinquante-quatre points, rassemblés le 27 octobre depuis la roadmap et les
 vingt-six spécifications, puis dédoublonnés, deux de plus versés par le 30
 le 30 octobre (30-a, 30-b), trois par le 31 le 5 novembre (31-a à 31-c) et un par
-le 32 le 28 novembre (32-a) :
+le 32 le 28 novembre (32-a) ; le 33 n'en ajoute aucun le 30 novembre, ses écrans se
+relisant dans des points existants :
 un contrôle demandé par
 plusieurs chantiers n'a qu'une ligne, numérotée au chantier qui en tient la
 version la plus complète. Chaque point dit d'où il vient : *versé*, listé par
@@ -161,7 +162,11 @@ en 3-a, le gris de la barre refaite en 11-c, la barre, le bandeau, l'accueil
 et la mise à jour requise en 11-a. Le 32 a versé la sienne le 28 novembre :
 32-a en passe E, l'image partagée dans une vraie story ; ses retours haptiques
 en 3-a ; la notification de validation sur le composer refait en 17-a ; le
-composer, la recherche, les demandes et le pseudo en 11-a.
+composer, la recherche, les demandes et le pseudo en 11-a. Le 33 a versé la sienne
+le 30 novembre : ses retours haptiques en 3-a ; le fil refait en 2-a et 2-b ; le
+bandeau hors connexion du design en 2-c ; la ligne de date, la case Créateur vide et
+l'onglet Profil refaits en 8-e, 13-a et 21-d ; La table, Trouver, les profils, les
+listes et les feuilles en 11-a.
 
 ### Passe A · Avant d'installer, puis au premier lancement
 
@@ -196,11 +201,13 @@ Sur chaque téléphone, dans cet ordre. Les deux premiers points supposent la ve
   - Prérequis : P1 ; une carte SIM avec données ; la route des épisodes, en service depuis le 24/10.
   - Gestes : En 4G, Wi-Fi coupé, après une installation neuve : ouvrir « La table », défiler jusqu'aux épisodes et à leurs vignettes ; ouvrir la page d'un bento ; revenir sur l'onglet.
   - Attendu : Premier post peint en moins de 1,2 s, cache vide, en 4G ; les vignettes de YouTube et du site, de 78 à 166 ko, arrivent ; le fil n'attend pas les épisodes plus d'une seconde (D14 du 19) ; second passage sans requête d'image ; la page d'un bento sans attente (45 à 48 ms au p50 en filaire, le gain sur réseau mobile « extrapolé »).
+  - **Versé par le 33 le 30 novembre : le fil et la page d'un compte sont refaits (`Post`, le plateau en `feed`, la carte d'un épisode du design), leurs requêtes inchangées (D5 du 33) ; les mesures ci-dessus se reprennent sur eux.**
   - Sources : RM:1242-1243 ; UX-02:586-593 ; UX-19:466-469, UX-19:733 ; UX-07:1225-1226, UX-07:1465
 - **2-c · Passer hors ligne en cours d'usage.** Les deux, iPhone surtout. Spec seule (2) ; implicite sur iPhone (6, 7, 11) : le simulateur iOS n'a pas de mode avion.
   - Prérequis : P1
   - Gestes : En défilant « La table », passer en mode avion ; dans « Trouver », lancer une recherche ; ouvrir la page d'un bento, puis rétablir le réseau et taper « Réessayer » ; sur iPhone, ouvrir hors ligne la modale de recherche d'une case.
   - Attendu : Fil : « échec propre, pas d'écran blanc, la liste déjà chargée reste affichée » ; « Trouver » : « le message d'erreur et le bouton « Réessayer » » ; page : « Connexion perdue » et un bouton, « sans attendre », puis la page se remplit ; le bandeau « Pas de connexion » ne recouvre aucun contrôle ; dans la modale, feuille native d'iOS, le bandeau ne se voit pas, ce que le 11 assume.
+  - **Versé par le 33 le 30 novembre (D9 du 33) : le bandeau est le `Banner` « offline » du design, une bande d'encre, la barre d'état peinte en encre au-dessus, qui pousse l'écran au lieu de le recouvrir, sur tous les écrans ; il s'annonce toujours. Vu à l'émulateur en mode avion, à 1,0 et 2,0, jamais sur un iPhone, que le simulateur ne met pas hors ligne.**
   - Sources : UX-02:771-772 ; UX-06:775 ; UX-07:1067-1069, UX-07:1110-1112, UX-07:1178-1179 ; UX-11:325-327, UX-11:560-564
 
 ### Passe B · Seul, sur chaque téléphone
@@ -215,28 +222,33 @@ Après les parcours du §5, ce que seul un vrai téléphone montre : l'haptique,
   - **Versé par le 30 le 30 octobre (D11, D23 du 30) : les écrans refaits aux 31 à 34 adoptent les cinq retours du design, une sélection légère (un onglet, une puce, un interrupteur), un impact moyen (le cœur), « succès » (une publication, un code validé), « avertissement » (l'ouverture d'une confirmation destructive) et « erreur » (un code faux), chacun joué une fois par l'écran ; les attendus ci-dessus se relisent avec eux. Appelés au simulateur et à l'émulateur sans erreur, jamais sentis.**
   - **Versé par le 31 le 5 novembre (D13 du 31) : une sélection légère à chaque changement d'onglet, une seule fois, et rien en retouchant l'onglet courant. Appelée sans erreur, jamais sentie.**
   - **Versé par le 32 le 28 novembre (D13, D18 du 32) : dans la recherche d'une case, une sélection légère au toucher d'un item, « succès » à la case enregistrée, « avertissement » à l'ouverture de la confirmation qui efface un pourquoi, « erreur » à un échec d'écriture ; au sixième item, un seul « succès », celui de la célébration et de ses confettis, et non deux ; un « succès » à la publication, avec ses confettis ; « erreur » quand la publication échoue au pseudo. Chacun une fois par événement, aucun à une relance, à une annulation ni à un remplacement. Appelés au simulateur et à l'émulateur, comptés dans le code, jamais sentis.**
+  - **Versé par le 33 le 30 novembre (lot 7 du 33) : l'impact moyen du cœur à chaque appui, dans La table et sur la page d'un compte, « erreur » si l'écriture échoue ; une sélection légère au toucher d'une puce de « Trouver », au changement d'onglet de La table et des abonnés, rien en retouchant l'onglet courant, et au toucher d'un onglet de la barre que porte la page d'un compte ; « avertissement » à l'ouverture de « Bloquer », de « Retirer » et de « Supprimer ». « Suivre » ne joue rien, comme avant, le guide ne lui en donnant aucun. Les gestes ci-dessus s'y ajoutent : aimer puis retirer son cœur, changer d'onglet, bloquer, retirer un abonné, supprimer son commentaire. Appelés au simulateur et à l'émulateur, comptés dans le code, jamais sentis.**
   - Sources : RM:148, RM:216, RM:427-428, RM:1353, RM:1354 ; UX-03:55, UX-03:604-613, UX-03:929, UX-03:1009, UX-03:1052-1053 ; UX-06:440-442, UX-06:770-771, UX-06:921-923 ; UX-11:411, UX-11:676-678 ; DEP:163
 - **2-a · Fluidité de « La table » en build de production.** Les deux. Versé.
   - Prérequis : P1 : au simulateur et en build de débogage, « ni l'un ni l'autre ne prouve quoi que ce soit ». Des bentos d'édition dans le fil pour la part du 13 (D15).
   - Gestes : Dérouler « La table » d'un bout à l'autre, deux fois ; sur Android, en défilement rapide ; avec des bentos d'édition, des boîtes de tailles différentes qui se succèdent (13). Mesurer si possible, `dumpsys gfxinfo` contre une app système, comme au §12.2 du 2.
   - Attendu : « pas de saccade perceptible, pas de cellule blanche persistante » ; « pas de cellule blanche visible plus d'une image » ; mémoire « stable, pas de croissance monotone ». Repère : 62,5 % de trames saccadées à l'émulateur en build de débogage, 1,3 % pour le témoin.
   - **La part des éditions passe en G, après le plancher (D15).**
+  - **Versé par le 33 le 30 novembre : le fil est refait, chaque bento en `Post` du design et son plateau en `feed`, les épisodes en carte du design ; la fluidité se mesure sur lui. Le repère ci-dessus vient du fil d'avant.**
   - Sources : RM:149-150, RM:215, RM:242, RM:402-404, RM:1352, RM:1354-1355 ; UX-02:586-593, UX-02:792-793, UX-02:924, UX-02:926-958 ; UX-11:414, UX-11:685-687 ; UX-13:979 ; DEP:161-162
 - **8-e · La ligne de date et son compteur sur iPhone SE, en grand texte.** iOS (SE). Versé.
   - Prérequis : P1 ; un vrai iPhone SE.
   - Gestes : Sur un vrai iPhone SE, taille du texte au maximum, ouvrir la page d'un bento qui a des visites.
   - Attendu : Non écrit : la ligne n'a été vue qu'à la taille par défaut, où elle « tient en rétrécissant d'environ 5 % ».
+  - **Versé par le 33 le 30 novembre : la ligne est celle du `ProfileHeader` du design, sous le nom, qui passe à la ligne au lieu de rétrécir ; vue au simulateur SE à 135 % et au-delà de 200 %, rien de coupé. Reste à la voir en main.**
   - Sources : RM:1265-1266 ; UX-08:656-657. Peut-être déjà vue au simulateur
 - **13-a · « CRÉATEUR DE CONTENU » dans le fil sur iPhone SE.** iOS (SE). Versé par la ligne 29 du tableau, absent du §29.
   - Prérequis : P1 ; un post dont la case Créateur s'affiche vide, seul cas où l'intitulé se montre dans le fil (D20).
   - Gestes : Sur un vrai iPhone SE, dans « La table », regarder l'intitulé « CRÉATEUR DE CONTENU » dans la rangée à trois d'un bento principal.
   - Attendu : « coupé ou non » : « au calcul il déborde dans le fil sur iPhone SE », à 96 % de sa ligne, et « aucun écran ne l'a confirmé ».
   - **Décidé le 27 octobre (D20) : sur un vrai SE seulement si un bento de production a une case Créateur masquée ; sinon au simulateur SE, sur une pile locale, une case masquée posée exprès.**
+  - **Versé par le 33 le 30 novembre : le fil refait n'écrit plus rien dans une case vide, un cadre pointillé sans texte (`BentoTile` en lecture), que le libellé lu du post omet ; l'intitulé ne peut plus déborder. Le point tombe, sauf à voir ce cadre en main.**
   - Sources : RM:242 ; UX-13:982-983 ; REC:1541-1544 ; `packages/supabase-mobile/src/bento.ts:363-366`
 - **21-d · L'onglet Profil sur un vrai iPhone SE.** iOS (SE). Versé.
   - Prérequis : P1 ; un vrai iPhone SE.
   - Gestes : Sur un vrai iPhone SE, l'onglet Profil d'un compte publié, au repos puis en défilant.
   - Attendu : « à juger en main » : la boîte à son plancher, sa moitié basse, 172 points, sous les boutons au repos, la page qui défile ; deux pistes à trancher.
+  - **Versé par le 33 le 30 novembre (D8 du 33, `r01`) : l'onglet Profil est la page d'un compte refaite, qui défile, l'en-tête puis le plateau en `feed` ; la boîte et son plancher sont partis, les deux pistes avec eux. Reste à juger en main l'en-tête et le haut du plateau au repos.**
   - Sources : RM:1199-1201 ; UX-21:771-775, UX-21:902-906
 - **11-c · Le gris des onglets inactifs, à valider par la direction artistique.** Les deux. Spec seule.
   - Prérequis : P1 ; Rob.
@@ -473,6 +485,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (30) sur les écrans refaits aux 31 à 34 : une confirmation dans sa boîte de dialogue, une feuille, une notification reçue app ouverte, un toast ;
     (31) les onglets l'un après l'autre, avec et sans nouveautés ; le bandeau de mise à jour ; les trois écrans de l'accueil ; la mise à jour requise ;
     (32) le composer refait, case par case, une case d'édition remplie ; la recherche d'une case, son champ, ses résultats, « Proposer » ; une demande (« Garde ton bento », l'accord des éditions, le rappel) ; le pseudo et sa vérification ;
+    (33) La table refaite, post par post, un épisode, un bento d'édition ; Trouver, son champ, une puce, une ligne de résultat ; la page d'un compte de haut en bas, la sienne et celle d'un autre, sa barre d'onglets ; les options, « Bloquer », la feuille de signalement ; les mêmes goûts ; les abonnés, leurs onglets, une demande, « Retirer » ; les commentaires, un commentaire masqué, le champ ; « Tes pourquoi » ;
     (1) la page web dans Safari d'iPhone.
   - Attendu : (11) l'ordre de lecture suit l'écran, « Case Film » s'annonce avant son contenu, un toast se dit tout seul, la perte et le retour de connexion s'annoncent, chaque élément tapable dit son rôle, « aucun libellé ne s'annonce en anglais » (D18) ;
     (3) la grille atteinte en balayant vers la droite, le nombre de propositions annoncé, le toast annoncé ;
@@ -490,6 +503,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (30) le focus reste dans la boîte de dialogue et dans la feuille, l'action qui engage d'abord, « Annuler » en dernier ; le geste d'échappement (deux doigts en Z sur iPhone) ou le retour d'Android ferme la feuille et annule la boîte de dialogue ; la notification se dit toute seule, avec « Ouvrir » et « Fermer » parmi ses actions ; le toast se dit poliment, sans prendre le focus. Relu à l'arbre au simulateur et à l'émulateur aux lots 4 et 5 du 30, jamais entendu ;
     (31) chaque onglet dit son nom et « onglet n sur 5 », ou sur 4 quand Notifs est coupé ; le bandeau se lit le premier, « Nouvelle version dispo », « Mettre à jour », « Fermer » ; « Étape 2 sur 3 » et 67 %, jamais plus de 100 % ; le bento vide en un seul arrêt, ses six catégories dans l'ordre, ses autocollants tus ; l'affiche d'une traite, « Une boîte. Six envies. » ; les deux liens des règles atteints un à un. Relu à l'arbre, jamais entendu ;
     (32) chaque case remplie dit sa catégorie ou sa question, puis son titre et son sous-titre, une case vide « Ajouter : » et ce qu'elle attend ; dans la recherche, chaque affiche en un arrêt, en bouton, titre et sous-titre, le nombre de résultats n'étant pas annoncé ; une demande est seule à l'écran pour le lecteur, ses deux choix en boutons, le retour d'Android la ferme sans répondre ; « On vérifie… », « Libre » ou le refus se disent d'eux-mêmes, le compteur dans l'indice du champ ; l'image partagée, hors de l'écran, n'est jamais atteinte. Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 6 du 32, jamais entendu ;
+    (33) le logo « Bento Pop », puis « Tout le monde, onglet 1 sur 2 » ; chaque post lu d'une traite, édition comprise, « Bento de @…, publié il y a 18 h. Édition « … ». », ses cases remplies dans l'ordre, puis « J'aime, 0 » et « Commenter » ; un épisode en lien, son titre, sa durée et sa date ; dans Trouver, « Trouve un bento. » en titre, la pastille « Recherche » et « Voir » tus (D1), chaque puce « Chercher …, présent dans 5 bentos », chaque ligne « Voir le bento de @… » ; sur la page d'un compte, la barre du haut d'abord, puis le nom et la date en toutes lettres, « Léa, bento publié le 28 septembre 2026 », les nombres, les boutons, le plateau, les pourquoi et leur menu après eux, les succès ; la feuille de signalement dit son titre, ses six motifs, son champ, « Envoyer » inactif avant un motif ; chaque ligne des mêmes goûts dit le bento et tous ses items ; les onglets des abonnés leur nombre et leur rang ; chaque commentaire d'une traite, son auteur en lien avant lui, son menu après ; les six champs des pourquoi nommés par leur case, « Pourquoi Lieu, Japon ». Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 6 du 33, jamais entendu ;
     (1) « chaque case annoncée avec sa catégorie et son titre ».
   - **Corrigé le 27 octobre (D18) : sur iOS, VoiceOver lisait en anglais les mots que React Native compose, « checkbox, unchecked », « radio button », « busy », même sur un iPhone en français. Relu sur une build Release corrigée, la case des conditions s'annonce « non coché » sur un bouton, cf. §8 ; la voix elle-même reste à entendre ici.**
   - Sources : RM:148-149, RM:1183-1188, RM:1211-1214, RM:1231-1235, RM:1328-1330, RM:1353, RM:1354-1355 ; UX-01:538 ; UX-02:394-406, UX-02:790-791 ; UX-03:437-449, UX-03:1054-1055 ; UX-11:306-309, UX-11:412, UX-11:528-550, UX-11:679-684 ; UX-12:607-609, UX-12:617-618, UX-12:716-717 ; UX-19:213-215, UX-19:609-613, UX-19:646-649, UX-19:710 ; UX-20:445-447, UX-20:459-463, UX-20:584 ; UX-21:765-769, UX-21:859-862 ; UX-22:289-290, UX-22:600-601, UX-22:731-732 ; UX-23:475-476, UX-23:558 ; UX-24:116, UX-24:357-358, UX-24:438 ; UX-25:57-59, UX-25:241, UX-25:307 ; UX-27:72-73, UX-27:225 ; UX-28:599-601 ; REC:995-997 ; ROLES:108-110, ROLES:517
@@ -949,7 +963,7 @@ sont en ligne depuis la fusion, servis par bento-pop.com le 27 octobre à
 | 12 | VoiceOver ne lit plus aucun mot anglais de React Native (D18) | ✅ le 27 octobre, relu au simulateur ; la voix à la recette (11-a) |
 | 13 | L'âge minimum fixé (D23) | ✅ le 27 octobre, 15 ans |
 | 14 | Les textes légaux justes, l'âge minimum compris (D14) | ✅ le 27 octobre, en ligne depuis la fusion, le soir même |
-| 15 | La refonte visuelle faite et recettée, chantiers 30 à 34 (D25) | 🟡 ajoutée le 28 octobre ; le 30 fait et recetté le 30 octobre, le 31 le 5 novembre, leurs parts versées au §4 ; les 32 à 34 à faire |
+| 15 | La refonte visuelle faite et recettée, chantiers 30 à 34 (D25) | 🟡 ajoutée le 28 octobre ; le 30 fait et recetté le 30 octobre, le 31 le 5 novembre, le 32 le 28 novembre, le 33 le 30 novembre, leurs parts versées au §4 ; le 34 à faire |
 
 ---
 

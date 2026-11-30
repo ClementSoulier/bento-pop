@@ -17,6 +17,8 @@
 > prise par la spécification : **la page d'un compte porte elle-même la barre
 > d'onglets**, sans qu'aucune route ne bouge.
 >
+> **Fait et recetté du 29 au 30 novembre**, sept lots (§14), DoD 12 sur 12 (§15).
+>
 > **26 écrans, et 2 du 32** : `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, plus
 > `u04` et `u06`, « Mon profil » après une publication, que le 32 a renvoyés ici
 > (sa D4). Même sortie store unique que tous les chantiers, qui attend la refonte
@@ -628,11 +630,77 @@ le suivant.
 - **La CI rejouée en local** sur l'arbre du lot 6, sans cache : verte, lint et typage 8 sur 8, tests
   (mobile 1 224, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
 
+### 14.7 Lot 7 · fait le 30 novembre 2026
+
+- **Les retraits** (D17) : vingt-neuf fichiers partent avec leur dernier emploi, trouvés par une
+  analyse des imports depuis les écrans, export par export (les index des dossiers gardaient vivant
+  ce que plus rien n'affichait). L'ancienne grille, `BentoGrid`, `Tile`, `EmptyTile` et
+  `BentoBoxSkeleton`, avec ses règles (`tile-text`, `tile-title`, `tile-pending`, `geometry`,
+  `cases`, `categories`) ; le modèle de l'ancienne page publique (`public-layout`) ; le fil d'avant,
+  `FeedPost`, `FeedPostHeader`, `FeedLabel`, et sa barre, l'ancienne `ActionBar` ; l'ancien
+  `ActionSheet` ; `SegmentPills` ; le `Sticker` des primitives (D21) ; `TabIcons`, `PageTitle` et
+  `Pagination`, que la D15 du 31 gardait pour les 32 et 33 ; le relais mobile de `PALETTES`, son
+  paquet restant pour la landing. Restent `TilePulse` au composer, `YellowBg`, `StampButton` et
+  `TopChip` pour le 34, et `OfflineBanner`, refait sur le `Banner` du design au lot 3.
+- **Ce qui en survivait** : la donnée d'une case, `TileData`, quitte le composant pour
+  `lib/tile-data.ts`, avec `BentoItems` ; `ribbon.ts` devient `sticker.ts`, sans les rubans, sa règle
+  de priorité gardée et testée ; `feed/layout.ts` ne garde que la largeur du plateau de La table ; le
+  plafond des cases d'avant, `TILE_MAX_FONT_MULTIPLIER`, part ; `paletteKeyForItem` se prend au
+  paquet.
+- **Les tests** (D19) : ceux des modules retirés partent avec eux, de 1 224 à 1 089 côté mobile ;
+  `font-scaling.test.ts` perd les cases d'avant et ses seuils d'Extenda (3 à 1) et de ses capitales
+  (10 à 5, et 6 à 3 pour celles qui portent des accents), ne restent que les écrans du 34 ;
+  `box-layouts.test.ts` garde la table des dispositions, que la page web et l'aperçu d'un lien
+  dessinent toujours, les nombres de l'ancienne grille écrits en clair.
+- **Un défaut trouvé et corrigé, les retours haptiques** : les écrans du 33 jouaient encore ceux
+  d'avant, un impact léger sur le cœur et sur une puce de Trouver, rien sur les onglets, alors qu'un
+  écran refait adopte ceux du guide avec son chantier (D11 du 30) : l'impact moyen du cœur à chaque
+  appui, « erreur » si l'écriture échoue, une sélection légère sur une puce de Trouver et au
+  changement d'onglet de La table et des abonnés, rien en retouchant l'onglet courant.
+  `tapFeedback` et `failureFeedback` partent avec leur dernier emploi. « Suivre » ne joue rien, comme
+  avant, le guide ne lui en donnant aucun (§17).
+- **DoD 11** : plus aucun écran du 33 n'emploie Bungee, Extenda hors des cases, `YellowBg`,
+  `StampButton` ni `TopChip` ; seuls les écrans du 34 les gardent.
+- **La recette d'ensemble** (§13), sur l'arbre final et la pile locale. **Les parcours** au 17 Pro :
+  La table rafraîchie puis déroulée jusqu'à « C'est tout pour l'instant », épisodes compris ;
+  Trouver par pseudo (« Voir le bento de @lea.cine, Léa ») et par titre (trois lignes « … qui a
+  Breaking Bad dans sa case série ») ; aimer puis retirer son cœur sur le bento de @lea.cine,
+  « J'aime, 4 » passé à 5 puis revenu, la ligne écrite puis effacée en base ; signaler @lea.cine
+  puis un de ses pourquoi, les deux signalements enregistrés avec leur motif, le merci en toast ;
+  bloquer depuis la page, puis débloquer depuis les réglages. Les lots 2 à 6 avaient joué le reste,
+  s'abonner, demander, annuler, accepter, refuser, retirer, commenter, supprimer, écrire ses
+  pourquoi, signaler un bento et un commentaire. La base locale rendue à son état.
+- **Les arbres relus d'un trait** aux deux plateformes, sur les neuf écrans du 33 (La table,
+  Trouver, le profil, la page d'un compte, les mêmes goûts, les abonnés, les commentaires, « Tes
+  pourquoi », le signalement) : en français, aucun contrôle sans nom. Au Pixel ne ressortent que
+  la croix de l'avertissement LogBox du développement et le « busy » d'un chargement, l'émulateur
+  étant réglé en anglais.
+- **Les écrans du 33 contre le lot 6**, trois séries de la tête aux trois appareils, la dernière
+  sur l'arbre final : identiques au pixel, hors une heure relative de Notifs et 41 pixels pâles au
+  composer. Dans les deux premières, la deuxième rangée du plateau de @lea.cine avait au Pixel un
+  pixel de moins ; l'écart va et vient d'une série à l'autre sur le même code, et la page ouverte
+  directement est identique au pixel, écran entier, à celle de l'arbre du lot 6 servi à nouveau :
+  il tient à ce que la série a ouvert avant elle, pas au code.
+- **Les autres écrans**, contre la base du 33, la tête du 32 (`d6b0b33` ; la PR #119 n'étant pas
+  fusionnée, `main` n'a pas le 32), servie depuis une copie, deux séries de chaque côté aux trois
+  appareils : le composer, la recherche d'une case, Notifs, les réglages et les crédits identiques
+  au pixel, barre d'onglets comprise. Seuls changent l'écran resté sous la feuille de recherche,
+  une page d'un compte refaite par le 33, qui teinte le voile et le clavier translucide, la feuille
+  elle-même identique ; et l'avertissement LogBox du démarrage à froid au Pixel, dans une série de
+  la base (§17). Hors connexion, le bandeau (D9) n'est pas repris ici, vu au lot 3.
+- **La part du 29** (`UX-29-RECETTE-DE-SORTIE.md`) : aucun point nouveau ; les retours haptiques en
+  3-a ; le fil refait en 2-a et 2-b ; le bandeau du design en 2-c ; la ligne de date en 8-e ; la
+  case Créateur vide, un cadre sans texte qui ne peut plus déborder, en 13-a ; l'onglet Profil
+  refait en 21-d ; la voix de La table, de Trouver, des profils, des listes et des feuilles en
+  11-a. Sa ligne de la refonte tient le 32 et le 33 faits.
+- **La CI rejouée en local** sur l'arbre du lot 7, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 089, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | ✅ lots 2 à 6 : les 26 écrans et `u04`, `u06`, à 3 points au plus de leur PNG, tenus au SE au-delà de 200 % et au Pixel 8 à 2,0 ; la recette d'ensemble au lot 7 |
+| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | ✅ lots 2 à 7 : les 26 écrans et `u04`, `u06`, à 3 points au plus de leur PNG, tenus au SE au-delà de 200 % et au Pixel 8 à 2,0 ; au lot 7, l'arbre final identique au pixel à celui du lot 6, aux trois appareils |
 | 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 200 % |
 | 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | ✅ lots 2 à 6 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides ; la recherche ; la page d'un compte, ses visites, ses mêmes goûts, ses abonnés, son partage, ses pourquoi, ses succès et ses autres bentos ; les abonnements, les demandes, le retrait, le blocage et le signalement ; les commentaires, leurs étapes, leur menu, et l'écriture des pourquoi |
 | 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ✅ lot 5 (`r13`) |
@@ -640,10 +708,10 @@ le suivant.
 | 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ✅ lot 2 |
 | 7 | Le bandeau hors connexion du design partout (D9) | ✅ lot 3 : à la racine, réservé par `Screen`, `YellowBg` et les modèles |
 | 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | ✅ lots 5 et 6 : plus aucun `Alert.alert` dans la page d'un compte, les abonnés et les commentaires ; une seule feuille pour les quatre cibles |
-| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 à 6 : La table, Trouver, les profils, les listes, le signalement, les commentaires et les pourquoi, à l'arbre, aux deux plateformes ; la relecture d'ensemble au lot 7 |
-| 10 | Les autres écrans inchangés au pixel, hors le bandeau | 🟡 lots 2 à 6 : chaque lot contre le précédent, aux trois appareils ; la recette d'ensemble au lot 7 |
-| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lots 2 à 4 : La table, Trouver et les profils sortis de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton`, `SEARCH_ICON_BOX`, `SearchIcon` retirés, la bande rouge remplacée |
-| 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
+| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | ✅ lots 2 à 7 : La table, Trouver, les profils, les listes, le signalement, les commentaires et les pourquoi, à l'arbre, aux deux plateformes ; au lot 7, les neuf écrans relus d'un trait, en français, aucun contrôle sans nom |
+| 10 | Les autres écrans inchangés au pixel, hors le bandeau | ✅ lots 2 à 7 : chaque lot contre le précédent, aux trois appareils ; au lot 7, le composer, la recherche d'une case, Notifs, les réglages et les crédits identiques au pixel à la base du 33, la tête du 32 |
+| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | ✅ lots 2 à 7 : les écrans du 33 sortis de `YellowBg`, d'Extenda et de Bungee ; au lot 7, vingt-neuf fichiers retirés, ces six-là compris, avec le fil, la barre et la feuille d'avant (D17) |
+| 12 | Les tests de règles verts, la CI rejouée en local, verte | ✅ lots 1 à 7, chaque lot sur son arbre ; au lot 7, lint et typage 8 sur 8, tests (mobile 1 089, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65 |
 
 ## 16. Décisions
 
@@ -665,7 +733,7 @@ le suivant.
 | **D14** | Les pourquoi : six champs, le compteur et « Masqué par l'équipe » gardés | `s04` oublie le lieu et le compteur ; la limite de 120 caractères est en base |
 | **D15** | Dans une petite case, le titre ne passe pas sous la puce | La D7 du 32 ; le PNG `t01` montre le chevauchement que le 32 a retiré |
 | **D16** | Les nombres d'un profil : abonnés si les abonnements sont ouverts, visites si affichées, mêmes goûts dès un compte en commun ; accordés au nombre | Les règles d'aujourd'hui (8, 20, 23) ; la maquette écrit « 1 mêmes goûts » |
-| **D17** | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills`, `FeedPost` et ses voisins, `OfflineBanner` partent avec leur dernier emploi ; `TilePulse` reste au composer ; le relais mobile de `PALETTES` part, son paquet reste pour la landing | La D13 du 30 : une primitive part avec son dernier emploi. `YellowBg`, `StampButton`, `TopChip` restent pour le 34 |
+| **D17** | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills`, `FeedPost` et ses voisins, `OfflineBanner` partent avec leur dernier emploi ; `TilePulse` reste au composer ; le relais mobile de `PALETTES` part, son paquet reste pour la landing. Au lot 7, partent avec eux `TabIcons`, `PageTitle` et `Pagination` (D15 du 31), le `Sticker` des primitives (D21), `tapFeedback` et `failureFeedback` ; `OfflineBanner`, refait au lot 3 sur le `Banner` du design, reste | La D13 du 30 : une primitive part avec son dernier emploi. `YellowBg`, `StampButton`, `TopChip` restent pour le 34 |
 | **D18** | L'avatar d'un compte se tire de son Popy (`popyKeyFor`, `popyTint`), partout | Déjà le cas de la barre d'onglets ; une seule source |
 | **D19** | `font-scaling.test.ts` et `accessibilite.test.ts` se réécrivent avec les écrans | Leurs seuils comptent les textes d'aujourd'hui ; les écrans passent au `Text` du design. Comme au 32 |
 | **D20** | `AccountRow` à 48, le texte saisi d'un commentaire en `text-primary` | Le code du dossier et ses PNG posent 48 ; la règle qui laisse le texte en tertiaire ne vise que l'exemple |
@@ -680,6 +748,9 @@ le suivant.
   guide la demande, la maquette ne la suit pas ; à revoir avec Rob, le texte restant
   celui de la maquette jusque-là.
 - **Une passe web après la sortie** (D1 du 32).
+- **Un retour haptique pour « Suivre »** : le guide n'en donne aucun, et le bouton n'en
+  jouait pas avant ; il n'en joue toujours pas (lot 7). À voir avec Rob, si l'on veut
+  sentir un abonnement.
 - **La licence d'Extenda** pour une app mobile : Clément (tâche 12 ter).
 - **« Can't perform a React state update on a component that hasn't mounted yet »**, vue au Pixel 8
   au démarrage à froid (lot 1) : sa source est connue, `useLinking.native.js:127` d'expo-router

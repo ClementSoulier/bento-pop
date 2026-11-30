@@ -1,34 +1,17 @@
 /**
  * Plafonds de la police système, et ce qu'il faut pour qu'ils tiennent.
  *
- * Aucun import de `react-native` : le modèle de la page publique et le test
- * des plafonds lisent ce module sous `node:test`.
+ * Aucun import de `react-native` : les règles du design (`bento-rules.ts`) et
+ * le test des plafonds lisent ce module sous `node:test`.
  */
-
-/**
- * Plafond de grossissement dans les cases du bento, `Tile` et `EmptyTile` : le
- * fil, le composer, la page publique et l'écran de mécanique les partagent.
- *
- * Une case a la hauteur que la grille lui donne. Ses textes ne peuvent pas la
- * faire grandir, seulement déborder : sans plafond, à la plus grande taille
- * système, le titre recouvrait la case et l'étiquette « SÉRIE » passait sur le
- * titre. 1,2 et non 1,4, mesuré à la plus grande taille (chantier 7, lot 3) :
- * à 1,4, l'étiquette « SON » touchait le titre sur un iPhone SE, et iOS
- * coupait « MERRY / -GO- » sur un 17 Pro. C'est aussi le plafond des libellés
- * de boutons de la page publique, pour la même raison : un texte dans une
- * hauteur qu'il ne décide pas. Là où la case est trop basse pour l'atteindre,
- * dans le composer d'un petit téléphone, son texte grossit moins : cf.
- * `tileTextScale`.
- *
- * L'image de partage ne suit pas du tout la police système : tout ce
- * qu'elle contient s'écrit sous `FixedFontScale`, cf. `ShareCard`.
- */
-export const TILE_MAX_FONT_MULTIPLIER = 1.2;
 
 /*
- * Les trois autres plafonds de l'app (chantier 11, `docs/UX-11-ACCESSIBILITE-POLISH.md`
+ * Les plafonds de l'app (chantier 11, `docs/UX-11-ACCESSIBILITE-POLISH.md`
  * §5.1). Tout texte de l'app en porte un, ou fige sa police : c'est ce que vérifie
- * `font-scaling.test.ts`, sur tous les fichiers.
+ * `font-scaling.test.ts`, sur tous les fichiers. Celui des cases de l'ancienne
+ * grille, 1,2, est parti avec elles au chantier 33 : les cases du design
+ * suivent leurs propres règles, et l'image de partage fige sa police
+ * (`FixedFontScale`, cf. `ShareCard`).
  *
  * Sans eux, à la plus grande taille d'accessibilité d'iOS, l'accueil d'un
  * iPhone 17 Pro poussait son bouton hors de l'écran, sans défilement pour le

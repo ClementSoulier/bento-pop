@@ -5,7 +5,7 @@ import {
   paletteKeyForItem,
 } from '@bento-pop/supabase-mobile/bento';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BentoItems } from '@/components/bento';
+import type { BentoItems } from './tile-data';
 import type { Database } from '@/supabase/types';
 import { PSEUDO_REGEX, escapeLikePattern, pickExactPseudo } from './pseudo-match';
 import type { BentoWhys, PublicWhy } from './whys';

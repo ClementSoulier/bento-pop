@@ -12,7 +12,6 @@ import {
   boxTileTextWidth,
   boxTileWidth,
 } from '@bento-pop/supabase-mobile/bento';
-import { GRID_GEOMETRY, GRID_WIDTH } from './geometry';
 
 /**
  * La table des dispositions, verrouillée.
@@ -25,6 +24,14 @@ import { GRID_GEOMETRY, GRID_WIDTH } from './geometry';
  */
 
 const COMPTES = [2, 3, 4, 5, 6] as const;
+
+/**
+ * La géométrie de la grille de l'app, `geometry.ts`, partie avec elle au
+ * chantier 33 (D17) : l'app dessine désormais le plateau du design, mais la
+ * page web et l'aperçu d'un lien dessinent toujours la boîte à ces nombres, que
+ * la table doit garder.
+ */
+const GRILLE = { H_FILM: 220, H_MID: 134, H_SM: 100, GAP: 10, PAD: 14, BORDER: 5, WIDTH: 361 };
 
 describe('table des dispositions', () => {
   it('couvre 2 à 6 cases, et rien d’autre', () => {
@@ -90,9 +97,9 @@ describe('le bento principal ne bouge pas', () => {
    */
   it('reprend les hauteurs de rangée de l’existant', () => {
     assert.deepEqual(boxRowHeights(6), [
-      GRID_GEOMETRY.H_FILM,
-      GRID_GEOMETRY.H_MID,
-      GRID_GEOMETRY.H_SM,
+      GRILLE.H_FILM,
+      GRILLE.H_MID,
+      GRILLE.H_SM,
     ]);
     assert.deepEqual(boxRowHeights(6), [220, 134, 100]);
   });
@@ -118,14 +125,14 @@ describe('le bento principal ne bouge pas', () => {
 });
 
 describe('géométrie dérivée', () => {
-  it('accorde la largeur intérieure avec la géométrie de l’app', () => {
-    const interieur = GRID_WIDTH - (GRID_GEOMETRY.PAD + GRID_GEOMETRY.BORDER) * 2;
+  it('accorde la largeur intérieure avec la géométrie d’origine', () => {
+    const interieur = GRILLE.WIDTH - (GRILLE.PAD + GRILLE.BORDER) * 2;
     assert.equal(BOX_INNER_WIDTH, interieur);
   });
 
-  it('accorde la hauteur intérieure avec la géométrie de l’app', () => {
-    const rows = GRID_GEOMETRY.H_FILM + GRID_GEOMETRY.H_MID + GRID_GEOMETRY.H_SM;
-    assert.equal(BOX_INNER_HEIGHT, rows + GRID_GEOMETRY.GAP * 2);
+  it('accorde la hauteur intérieure avec la géométrie d’origine', () => {
+    const rows = GRILLE.H_FILM + GRILLE.H_MID + GRILLE.H_SM;
+    assert.equal(BOX_INNER_HEIGHT, rows + GRILLE.GAP * 2);
   });
 
   it('rend les trois largeurs de case connues', () => {

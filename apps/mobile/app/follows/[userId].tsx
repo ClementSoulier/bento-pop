@@ -32,7 +32,7 @@ import {
   type FollowCursor,
   type FollowEntry,
 } from '@/lib/follows';
-import { warningFeedback } from '@/lib/haptics';
+import { selectionFeedback, warningFeedback } from '@/lib/haptics';
 import { useBlocked } from '@/state/blocked';
 import { supabase } from '@/supabase/client';
 
@@ -108,7 +108,12 @@ export default function FollowsScreen() {
           { label: 'Abonnements', count: summary?.following },
         ]}
         value={active === 'followers' ? 0 : 1}
-        onChange={(index) => setActive(index === 0 ? 'followers' : 'following')}
+        onChange={(index) => {
+          // Une sélection légère au changement d'onglet, rien en retouchant le
+          // courant (le guide, comme la barre d'onglets au 31).
+          if (index !== (active === 'followers' ? 0 : 1)) selectionFeedback();
+          setActive(index === 0 ? 'followers' : 'following');
+        }}
       />
       <FlatList
         data={entries}

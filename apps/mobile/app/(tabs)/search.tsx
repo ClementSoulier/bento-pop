@@ -15,7 +15,7 @@ import {
   popyTint,
 } from '@/design';
 import { bentoRoute } from '@/lib/bento-address';
-import { tapFeedback } from '@/lib/haptics';
+import { selectionFeedback } from '@/lib/haptics';
 import {
   isEmpty,
   isSearchable,
@@ -98,7 +98,7 @@ export default function SearchTab() {
   });
 
   const onPickSuggestion = (item: SharedItem) => {
-    tapFeedback();
+    selectionFeedback();
     // On remplit la barre au lieu de sauter aux résultats : voir le texte
     // apparaître enseigne le geste, et laisse la possibilité de le modifier.
     // `sharedItemQuery` et non `item.title` : la barre doit porter ce que la

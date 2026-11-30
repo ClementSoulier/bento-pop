@@ -11,9 +11,9 @@ import { NATURAL_LINE_EM, fontScaleFor, naturalLineHeight, scaledType } from './
  *
  * Un plafond oublié ne casse rien à la taille par défaut : il ne se voit qu'à
  * la plus grande police, sur un réglage que personne n'a pendant le
- * développement. Et le modèle de la page publique ne tient que si l'écran pose
- * les plafonds qu'il suppose et garde sur une ligne ce qu'il compte pour une
- * ligne (`public-layout.ts`). Rien, à l'exécution, ne signale un écart.
+ * développement. Rien, à l'exécution, ne signale un écart. Les cases de
+ * l'ancienne grille, `Tile` et `EmptyTile`, et leurs tests sont partis avec
+ * elles au chantier 33 (D17, D19).
  *
  * Ces tests lisent donc l'arbre syntaxique des fichiers, comme le ferait une
  * règle de lint, et échouent avec le numéro de ligne du texte en faute.
@@ -133,9 +133,6 @@ function lineHeightsLeftToPlatform<T extends Tag>(texts: T[]): T[] {
 }
 
 const SCREEN = 'app/u/[pseudo].tsx';
-const TILE = 'src/components/bento/Tile.tsx';
-const EMPTY_TILE = 'src/components/bento/EmptyTile.tsx';
-const GRID = 'src/components/bento/BentoGrid.tsx';
 const SHARE_CARD = 'src/design/bento/ShareCard.tsx';
 const MATCHES = 'app/matches/[bentoId].tsx';
 
@@ -307,132 +304,11 @@ describe('réglages et onglet Profil', () => {
   }
 });
 
-describe('cases du bento', () => {
-  const tileTexts = tagsNamed(parse(TILE), 'Text');
-  const emptyTileTexts = tagsNamed(parse(EMPTY_TILE), 'Text');
-
-  it('trouve les textes des cases', () => {
-    // Cinq et non plus six depuis le 17 septembre 2026 : « En attente » n'est
-    // plus un texte, la pastille d'un item en attente est un sablier dessiné,
-    // qui ne suit pas la police, cf. `tile-pending.ts`.
-    assert.ok(tileTexts.length >= 5, `Tile : ${tileTexts.length} textes`);
-    assert.ok(emptyTileTexts.length >= 3, `EmptyTile : ${emptyTileTexts.length} textes`);
-  });
-
-  it('plafonne chaque texte au plafond des cases et le laisse figer par la grille', () => {
-    const wrong = [...tileTexts, ...emptyTileTexts].filter(
-      (t) =>
-        !fixed(t) &&
-        (t.attributes.get('allowFontScaling') !== 'allowFontScaling' ||
-          t.attributes.get('maxFontSizeMultiplier') !== 'TILE_MAX_FONT_MULTIPLIER'),
-    );
-    assert.equal(wrong.length, 0, `mal plafonné : ${linesOf(wrong)}`);
-  });
-
-  it('ne laisse jamais la plateforme agrandir une hauteur de ligne', () => {
-    const wrong = lineHeightsLeftToPlatform([...tileTexts, ...emptyTileTexts]);
-    assert.equal(wrong.length, 0, `hauteur de ligne laissée à la plateforme : ${linesOf(wrong)}`);
-  });
-
-  /**
-   * L'étiquette, le titre et le sous-titre : les textes dont la hauteur décide
-   * de la place restante dans la case, cf. `tile-text.ts`. « En attente » en
-   * était un jusqu'au 17 septembre 2026 ; la pastille ne porte plus de texte et
-   * ne prend plus de place au texte, cf. `tile-pending.ts`.
-   */
-  it('applique à ses textes la police que la case permet, figée quand la grille le demande', () => {
-    const scaled = tileTexts.filter((t) => /\btextScale\b/.test(t.styleSource));
-    assert.equal(scaled.length, 3, `textes à l’échelle de la case : ${linesOf(scaled)}`);
-    // `tileTextLayout` ou `tileTextScale` : le premier étend le second au
-    // nombre de lignes de l'étiquette, pour la question d'une édition
-    // (proposition A, 16 septembre 2026), et rend exactement le second pour une
-    // étiquette d'une ligne, ce que `tile-text.test.ts` vérifie sur toutes les
-    // tailles, échelles et polices. La règle de ce test ne change pas.
-    const wrong = scaled.filter(
-      (t) =>
-        !fixed(t) ||
-        !/\btileText(?:Scale|Layout)\(/.test(t.styleSource) ||
-        !/\ballowFontScaling\s*\?/.test(t.styleSource) ||
-        !/\blineHeight\b/.test(t.styleSource),
-    );
-    assert.equal(wrong.length, 0, `mal mis à l’échelle : ${linesOf(wrong)}`);
-  });
-
-  /**
-   * Le libellé d'une case vide, composer et consultation : sa hauteur décide
-   * de la place autour du cercle, cf. `emptyTileLabelScale`.
-   */
-  it('applique au libellé d’une case vide la police que la case permet, sur deux lignes au plus', () => {
-    const labels = emptyTileTexts.filter((t) => /\blabelScale\b/.test(t.styleSource));
-    assert.equal(labels.length, 2, `libellés : ${linesOf(labels)}`);
-    const wrong = labels.filter(
-      (t) =>
-        !fixed(t) ||
-        !/\bemptyTileLabelScale\(/.test(t.styleSource) ||
-        !/\ballowFontScaling\s*\?/.test(t.styleSource) ||
-        !/\blineHeight\b/.test(t.styleSource) ||
-        t.attributes.get('numberOfLines') !== 'labelFit.numberOfLines' ||
-        t.attributes.get('adjustsFontSizeToFit') !== 'labelFit.adjustsFontSizeToFit',
-    );
-    assert.equal(wrong.length, 0, `mal mis à l’échelle : ${linesOf(wrong)}`);
-  });
-
-  it('ne coupe jamais un titre au milieu d’un mot', () => {
-    const [title] = tileTexts.filter((t) => /\bconf\.title\b/.test(t.styleSource));
-    // Un mot seul sur une ligne qui rétrécit, plusieurs mots sur deux : cf. `tile-title.ts`.
-    assert.equal(title?.attributes.get('numberOfLines'), 'titleFit.numberOfLines');
-    assert.equal(title?.attributes.get('adjustsFontSizeToFit'), 'titleFit.adjustsFontSizeToFit');
-    // Et un premier mot trop large fait rétrécir le titre, dans la largeur de la case,
-    // à la police qu'Android arrondit au pixel.
-    assert.match(title?.styleSource ?? '', /\btileTitleScale\([^)]*\bwidth\b/);
-    assert.match(title?.styleSource ?? '', /Platform\.OS === 'android' \? PixelRatio\.get\(\)/);
-    // Android : coupure entre les mots et après un trait d'union seulement.
-    assert.equal(title?.attributes.get('textBreakStrategy'), 'simple');
-    assert.equal(title?.attributes.get('android_hyphenationFrequency'), 'normal');
-  });
-
-  it('reçoit de la grille la largeur de chaque case', () => {
-    const [tile] = tagsNamed(parse(GRID), 'Tile');
-    assert.match(String(tile?.attributes.get('width')), /\bgridTileWidth\(/);
-  });
-
-  /** Sans largeur, un titre ne mesure rien et son premier mot se coupe. */
-  it('donne à chaque grille de l’app la largeur de sa boîte', () => {
-    const files = readdirSync(APP_ROOT, { recursive: true, encoding: 'utf8' }).filter(
-      (path) =>
-        /^(app|src)\//.test(path) && path.endsWith('.tsx') && !path.includes('node_modules'),
-    );
-    const grids = files.flatMap((path) =>
-      tagsNamed(parse(path), 'BentoGrid').map((tag) => ({ path, tag })),
-    );
-    // Le fil d'avant, `FeedPost`, que plus rien n'affiche et que le lot 7 du
-    // chantier 33 retire (D17). L'écran de mécanique, le composer et l'image de
-    // partage ont quitté cette grille pour le `Bento` du design aux chantiers 31
-    // et 32, La table et la page d'un compte aux lots 2 et 4 du 33.
-    assert.equal(grids.length, 1, grids.map(({ path }) => path).join(', '));
-    const missing = grids.filter(({ tag }) => !tag.attributes.has('width'));
-    assert.deepEqual(
-      missing.map(({ path, tag }) => `${path}, ligne ${tag.line}`),
-      [],
-    );
-  });
-
-  it('reçoit de la grille le réglage de police, case remplie comme case vide', () => {
-    const grid = parse(GRID);
-    for (const tag of ['Tile', 'EmptyTile']) {
-      const [element, ...others] = tagsNamed(grid, tag);
-      assert.equal(others.length, 0, `un seul ${tag}`);
-      assert.equal(element?.attributes.get('allowFontScaling'), 'allowFontScaling', tag);
-    }
-  });
-});
-
 /** Les plafonds nommés de l'app, cf. `font-scaling.ts`. */
 const CAPS = new Set([
   'CONTENT_MAX_FONT_MULTIPLIER',
   'CONTROL_MAX_FONT_MULTIPLIER',
   'TITLE_MAX_FONT_MULTIPLIER',
-  'TILE_MAX_FONT_MULTIPLIER',
 ]);
 
 type AppText = Tag & {
@@ -616,8 +492,9 @@ describe('toute l’app', () => {
    * vue, et la dessine en Extenda, plus large : elle perdait la moitié de son
    * dernier point dans l'étiquette d'un post, et tout ce point dans « Rien
    * pour … » (recette des textes d'Android, 24 octobre 2026). Un texte en
-   * Extenda qui compte ses lignes rétrécit donc pour y tenir, ou affiche un
-   * titre coupé par l'app, sur une ellipse qu'elle mesure, `fittedTitle`.
+   * Extenda qui compte ses lignes rétrécit donc pour y tenir. Le titre d'une
+   * case de l'ancienne grille, coupé par l'app sur une ellipse qu'elle mesurait
+   * (`fittedTitle`), est parti avec elle au lot 7 du chantier 33.
    */
   it('ne laisse jamais la plateforme tronquer un texte en Extenda', () => {
     const extenda = texts.filter(
@@ -625,29 +502,17 @@ describe('toute l’app', () => {
         /fontFamily:\s*'Extenda'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
         t.attributes.has('numberOfLines'),
     );
-    // Les crédits, les titres de case et de l'étiquette d'un post. La vignette
-    // de la recherche et l'image de partage sont sorties au chantier 32
-    // (`ItemCard`, `ShareCard`, dont le pseudo se mesure par `shareHandleType`),
-    // « Trouver » au lot 3 du 33, la page d'un compte au lot 4, les mêmes goûts et
-    // les abonnés au lot 5, qui passent au `Text` du design (D19).
-    assert.ok(extenda.length >= 3, `${extenda.length} textes : ${where(extenda)}`);
-    const truncated = extenda.filter(
-      (t) => t.attributes.get('adjustsFontSizeToFit') !== true && !/\bfittedTitle\(/.test(shown(t)),
-    );
+    // Les crédits, un écran du 34. La vignette de la recherche et l'image de
+    // partage sont sorties au chantier 32 (`ItemCard`, `ShareCard`, dont le
+    // pseudo se mesure par `shareHandleType`), « Trouver » au lot 3 du 33, la
+    // page d'un compte au lot 4, les mêmes goûts et les abonnés au lot 5, qui
+    // passent au `Text` du design (D19) ; les titres de case et l'étiquette d'un
+    // post au lot 7, avec `Tile` et `FeedLabel` (D17).
+    assert.ok(extenda.length >= 1, `${extenda.length} textes : ${where(extenda)}`);
+    const truncated = extenda.filter((t) => t.attributes.get('adjustsFontSizeToFit') !== true);
     assert.equal(truncated.length, 0, `tronqué par la plateforme : ${where(truncated)}`);
   });
 });
-
-/** Ce que le texte affiche, constantes du composant résolues : `{shownTitle}` renvoie à son calcul. */
-function shown(t: AppText): string {
-  return t.children
-    .map((child) =>
-      ts.isJsxExpression(child) && child.expression
-        ? resolvedSource(child.expression, child)
-        : child.getText(),
-    )
-    .join('\n');
-}
 
 /**
  * Les déclarations de premier niveau d'un fichier, et les entrées de ses
@@ -771,10 +636,13 @@ describe('les accents d’Extenda', () => {
   it('trouve les titres en Extenda et en capitales, feuilles de style comprises', () => {
     // Le pseudo de la page d'un compte et « @… » de l'onglet Profil sont passés
     // au `Text` du design au lot 4 du 33, le titre et les pseudos des mêmes goûts
-    // et des abonnés au lot 5 (D19).
-    assert.ok(titles.length >= 10, `${titles.length} titres : ${where(titles)}`);
-    // Composer, case, tuile de recherche, crédits, accueil, en-têtes de section.
-    assert.ok(exposed.length >= 6, `${exposed.length} titres à accents : ${where(exposed)}`);
+    // et des abonnés au lot 5 (D19) ; les titres de case, l'étiquette d'un post et
+    // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Restent ceux des
+    // écrans du 34 : les crédits, les réglages, Notifs, le profil à modifier et
+    // les en-têtes du compte.
+    assert.ok(titles.length >= 5, `${titles.length} titres : ${where(titles)}`);
+    // Les crédits, les réglages et les en-têtes du compte.
+    assert.ok(exposed.length >= 3, `${exposed.length} titres à accents : ${where(exposed)}`);
   });
 
   it('réserve la place des accents de tout titre qui peut en porter', () => {

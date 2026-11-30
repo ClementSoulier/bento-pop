@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
 
 /**
- * Retour tactile : celui du parcours de composition, et les cinq du design
- * system v2 (chantier 30, D11), que les écrans adoptent avec leur chantier,
- * du 31 au 34.
+ * Retour tactile : les cinq du design system v2 (chantier 30, D11), que les
+ * écrans adoptent avec leur chantier, du 31 au 34. Ceux d'avant, l'impact
+ * léger d'une tuile et l'erreur d'une écriture, sont partis avec leur dernier
+ * emploi au chantier 33.
  *
  * Une façade plutôt que des appels directs à `expo-haptics`, pour trois
  * raisons :
@@ -32,16 +33,6 @@ import * as Haptics from 'expo-haptics';
 const safely = (run: () => Promise<void>) => {
   void run().catch(() => {});
 };
-
-/** Tap sur une tuile de résultat ou de proposition. Discret. */
-export function tapFeedback() {
-  safely(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-}
-
-/** Une écriture a échoué. */
-export function failureFeedback() {
-  safely(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
-}
 
 // Les cinq retours du design system v2, d'après le README du dossier de la
 // refonte (« Mouvement et retours haptiques »).

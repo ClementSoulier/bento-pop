@@ -24,6 +24,7 @@ import {
   type FeedCursor,
 } from '@/lib/feed';
 import { interleaveFeed, type FeedItem } from '@/lib/feed-merge';
+import { selectionFeedback } from '@/lib/haptics';
 import { LANDING_URL } from '@/lib/landing-url';
 import { useBlocked } from '@/state/blocked';
 import { useTableFilter } from '@/state/table-filter';
@@ -168,7 +169,12 @@ export default function TableTab() {
           <Tabs
             items={['Tout le monde', 'Abonnements']}
             value={following ? 1 : 0}
-            onChange={(index) => setFilter(index === 1 ? 'following' : 'all')}
+            onChange={(index) => {
+              // Une sélection légère au changement d'onglet, rien en retouchant
+              // le courant (le guide, comme la barre d'onglets au 31).
+              if (index !== (following ? 1 : 0)) selectionFeedback();
+              setFilter(index === 1 ? 'following' : 'all');
+            }}
           />
         ) : null}
       </TopBar>

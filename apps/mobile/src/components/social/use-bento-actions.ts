@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { useToast } from '@/components/primitives';
-import { failureFeedback, tapFeedback } from '@/lib/haptics';
+import { errorFeedback, likeFeedback } from '@/lib/haptics';
 import { actionBarModel, socialErrorMessage } from '@/lib/social';
 import { useAppStatus } from '@/state/app-status';
 import { useSession } from '@/state/session';
@@ -32,10 +32,10 @@ export function useBentoActions(bentoId: string, ownerId: string | null, compact
   const model = actionBarModel(social, { isOwn, compact });
 
   const onLike = async () => {
-    tapFeedback();
+    likeFeedback();
     const { error } = await toggleLike(bentoId);
     if (error) {
-      failureFeedback();
+      errorFeedback();
       showToast(socialErrorMessage(error), { variant: 'danger' });
     }
   };

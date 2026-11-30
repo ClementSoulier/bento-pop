@@ -5,7 +5,7 @@ import {
   paletteKeyForItem,
 } from '@bento-pop/supabase-mobile/bento';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BentoItems } from '@/components/bento';
+import type { BentoItems } from './tile-data';
 import type { Database } from '@/supabase/types';
 import { relativeDate } from './relative-date';
 
@@ -44,7 +44,7 @@ export const FEED_QUERY_KEY = ['feed'] as const;
 export const PAGE_SIZE = 8;
 
 /**
- * Les champs demandés sont exactement ceux que `Tile` rend. `year`,
+ * Les champs demandés sont exactement ceux qu'une case rend (`BentoTile`). `year`,
  * `external_source` et `external_id` sont volontairement absents : ils
  * n'apparaissent nulle part dans le fil et alourdiraient chaque page.
  */
@@ -168,7 +168,7 @@ export type FeedPage = {
  *   sans rien apprendre.
  *
  * Une case isolée manquante n'écarte pas la ligne : la case est simplement
- * absente de `slots`, et `BentoGrid` y rend une `EmptyTile`. C'est ce qui
+ * absente de `slots`, et le plateau y rend une case vide. C'est ce qui
  * arrive quand un item est `pending`, la RLS le masquant à tout le monde sauf
  * à son auteur.
  */
@@ -275,7 +275,7 @@ export function feedAccessibilityLabel(
   // (chantier 21).
   const lead = labelFor === 'bento' ? accountBentoTitle(bento) : `Bento de @${bento.pseudo}`;
   const parts = [when ? `${lead}, publié ${when}.` : `${lead}.`];
-  // Même priorité qu'à l'écran, cf. `ribbonFor` : « invité » d'abord, parce que
+  // Même priorité qu'à l'écran, cf. `stickerFor` : « invité » d'abord, parce que
   // c'est la seule information qu'un lecteur ne peut déduire de rien d'autre,
   // puis l'édition, qui dit pourquoi la boîte n'a pas les six cases. Dans la
   // liste d'un compte, l'édition est déjà le titre : elle n'est pas redite.

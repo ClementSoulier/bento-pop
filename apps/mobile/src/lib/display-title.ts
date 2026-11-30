@@ -29,16 +29,22 @@
  */
 
 import { extendaTextWidth } from '@/components/bento/extenda-metrics';
-import { TITLE_ROUNDING_SLACK } from '@/components/bento/tile-title';
+
+/**
+ * Retiré à la ligne avant de mesurer : un mot qui la remplirait exactement ne
+ * tiendrait qu'au gré des arrondis de la plateforme. Un dixième de point ne se
+ * voit pas.
+ */
+const TITLE_ROUNDING_SLACK = 0.1;
 
 /**
  * Facteur à appliquer à la police d'un titre pour que son mot le plus large
  * tienne dans `lineWidth`. Vaut 1 s'il y tient déjà : un titre qui tenait à la
  * taille par défaut ne bouge pas d'un point.
  *
- * Même mesure que les titres de case, `tileTitleScale` : largeur des glyphes
- * d'Extenda, sans crénage, espacement des lettres à part, et taille arrondie au
- * pixel supérieur sur Android (`pixelRatio`).
+ * Même mesure que les titres de l'ancienne case, retirée au chantier 33 :
+ * largeur des glyphes d'Extenda, sans crénage, espacement des lettres à part, et
+ * taille arrondie au pixel supérieur sur Android (`pixelRatio`).
  */
 export function displayTitleScale(
   title: string,

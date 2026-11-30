@@ -173,7 +173,7 @@ describe('éléments tapables', () => {
    * stamp, son retour à l'appui et son grisé désactivé, et se présentait donc
    * comme actif alors qu'il était inerte. Rien à l'exécution ne le signale : le
    * style part, l'app tourne. La seule trace possible est dans le source, d'où
-   * ce garde-fou. Cf. `StampButton.tsx` et `FeedPost.tsx`.
+   * ce garde-fou. Cf. `StampButton.tsx`.
    */
   it('ne confie pas son style à une fonction de pressed', () => {
     const fn = pressables.filter((t) => {

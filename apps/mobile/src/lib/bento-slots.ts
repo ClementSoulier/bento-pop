@@ -1,6 +1,6 @@
 import { paletteKeyForItem } from '@bento-pop/supabase-mobile/bento';
 import { MAIN_CASE_SET } from './case-set';
-import type { TileData } from '@/components/bento/Tile';
+import type { TileData } from './tile-data';
 
 /**
  * Les cases d'un bento, de la forme rendue par PostgREST à celle du store.

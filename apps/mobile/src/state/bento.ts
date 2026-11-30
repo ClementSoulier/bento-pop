@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { OwnBento } from '@/lib/own-bento';
-import type { TileData } from '@/components/bento/Tile';
+import type { TileData } from '@/lib/tile-data';
 import { MAIN_CASE_SET, type CaseSet, sameCaseSet } from '@/lib/case-set';
 
 /**
