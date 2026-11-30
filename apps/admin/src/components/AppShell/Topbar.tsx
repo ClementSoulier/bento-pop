@@ -8,7 +8,7 @@ type TopbarProps = {
 
 export function Topbar({ crumbs, title, actions }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-admin-border bg-admin-surface px-7 py-4">
+    <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-admin-border bg-admin-surface px-7 py-4 print:hidden">
       <div className="min-w-0">
         <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-admin-muted">
           {crumbs}

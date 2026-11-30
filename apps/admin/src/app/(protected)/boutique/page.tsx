@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function ShopPage() {
   const supabase = await createServerClient();
 
-  const [productsRes, variantsRes, imagesRes, settingsRes] = await Promise.all([
+  const [productsRes, variantsRes, imagesRes, settingsRes, toPrepareRes] = await Promise.all([
     supabase
       .from('shop_products')
       .select('id, slug, name, price_cents, status, display_order')
@@ -23,7 +23,9 @@ export default async function ShopPage() {
       .select('product_id, url, display_order')
       .order('display_order', { ascending: true }),
     supabase.from('shop_settings').select('is_open').eq('id', 'singleton').maybeSingle(),
+    supabase.from('shop_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid'),
   ]);
+  const toPrepare = toPrepareRes.count ?? 0;
 
   // Le client typé du BO rend `never` pour ces tables (cf. les autres pages) : on nomme les formes lues.
   type ProductRow = { id: string; slug: string; name: string; price_cents: number; status: ShopProductStatus };
@@ -65,6 +67,14 @@ export default async function ShopPage() {
       title="Boutique"
       actions={
         <>
+          <Link href="/boutique/commandes" className="admin-btn">
+            Commandes
+            {toPrepare > 0 ? (
+              <span className="rounded-full bg-bento-yellow px-1.5 py-px font-mono text-[10px] font-semibold text-admin-ink">
+                {toPrepare} à préparer
+              </span>
+            ) : null}
+          </Link>
           <Link href="/boutique/reglages" className="admin-btn">
             <SettingsIcon />
             Réglages

@@ -2,7 +2,7 @@
 
 Spécification de la boutique de la landing, de son catalogue et de ses commandes dans le back-office, avec un paiement par Stripe. Arbitrée le 30/11/2026 en deux séries de questions.
 
-> **Statut au 30/11/2026 : lots 1 (la base), 2 (le catalogue au BO) et 3 (la vitrine) faits et recettés en local** (§13 à §15), sur la branche `feat/boutique`. Restent les lots 4 à 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
+> **Statut au 30/11/2026 : lots 1 (la base), 2 (le catalogue au BO), 3 (la vitrine) et 5 (les commandes au BO) faits et recettés en local** (§13 à §16), sur la branche `feat/boutique`. Restent le lot 4 (le paiement, qui attend le compte Stripe) et le lot 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
 
 ## 1. Le besoin
 
@@ -75,8 +75,9 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 | `stripe_session_id` | text, unique | Session Checkout |
 | `stripe_payment_intent_id` | text | Paiement, pour le lien vers le tableau de bord |
 | `terms_accepted_at` | timestamptz | Case des CGV cochée (D2, §2) |
-| `tracking_number` | text | Suivi La Poste |
+| `tracking_number` | text | Suivi La Poste, effacé si l'expédition est annulée |
 | `paid_at`, `shipped_at`, `ready_at`, `handed_at`, `expires_at` | timestamptz | Étapes |
+| `mail_sent_at`, `mail_error` | timestamptz, text | Le mail de l'étape « expédiée » ou « prête au retrait » : parti, ou l'erreur de Resend (lot 5) |
 | `created_at`, `updated_at` | | Traces |
 
 **`shop_order_items`** : `order_id` (cascade), `variant_id` et `product_id` (mis à null si supprimés), `product_name`, `variant_label`, `unit_price_cents`, `quantity`. Une copie qui ne bouge plus, même si la fiche change.
@@ -89,7 +90,7 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 
 **RLS et droits** : lecture anonyme des fiches publiées, de leurs photos et de leurs variantes visibles (stock compris) et des réglages. Le catalogue s'écrit par les admins (`is_admin()`). Les commandes et leurs lignes se lisent par les admins seulement. Le BO **ne crée ni n'efface** de commande, et ne peut changer que `status` et `tracking_number` (droits par colonne).
 
-**Garde des statuts** (déclencheur `shop_orders_guard`) : le BO fait passer une commande de « payée » à « expédiée » (envoi) ou « prête au retrait » (retrait), puis « remise », et peut revenir d'un cran sur un clic de trop. Les dates d'étape se posent et s'effacent toutes seules. « Payée », « expirée » et « remboursée » ne passent que par les fonctions de la landing. Une commande remboursée le reste.
+**Garde des statuts** (déclencheur `shop_orders_guard`) : le BO fait passer une commande de « payée » à « expédiée » (envoi) ou « prête au retrait » (retrait), puis « remise », et peut revenir d'un cran sur un clic de trop. Les dates d'étape se posent et s'effacent toutes seules ; une expédition annulée oublie aussi son numéro de suivi. L'état du mail (`mail_sent_at`, `mail_error`) repart de zéro quand la commande quitte « payée » ou y revient, et reste noté entre « prête au retrait » et « remise ». « Payée », « expirée » et « remboursée » ne passent que par les fonctions de la landing. Une commande remboursée le reste. Le BO peut écrire `status`, `tracking_number`, `mail_sent_at` et `mail_error`, rien d'autre.
 
 **Fonctions de la landing**, réservées au service-role, toutes rejouables :
 
@@ -124,9 +125,9 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 - Entrée **« Boutique »** de la barre latérale, après Newsletter (lot 2).
 - **`/boutique`** (lot 2) : les fiches (couverture, nom, slug, prix, stock des variantes visibles ou « Épuisé », statut), filtres Tous, En ligne, Brouillons, Archivés, ordre changé par ↑ ↓ dans « Tous », « Réglages » et « Nouvel article ». Un bandeau rappelle quand la boutique est fermée.
 - **`/boutique/[id]`** et **`/boutique/nouveau`** (lot 2) : nom, slug suivi du nom tant qu'il n'est pas retouché, description (éditeur réduit de D6), photos (envoi recadré en carré, WebP de 1600 px dans `shop-media/products/`, texte alternatif obligatoire, ordre, la première en couverture), variantes (libellé, stock, visible, ordre, raccourcis « Tailles S à XXL » et « Taille unique »), statut (Brouillon, En ligne, Archivé), prix TTC saisi en euros (« 25 », « 25,90 », « 1 000 »), description SEO avec l'aperçu Google. Un article en ligne exige une photo et une variante visible. Une variante masquée faute de pouvoir être effacée est signalée. Les photos retirées sont effacées du bucket après l'enregistrement. « Supprimer » n'existe que pour un article jamais commandé, sinon le BO propose « Archivé ». Le lien « Voir sur le site » vise la page du lot 3.
-- **`/boutique/commandes`** : onglets « À préparer », « Expédiées et retirées », « Toutes ». Un filtre par événement de retrait.
-- **`/boutique/commandes/[id]`** : articles, montants, acheteur, adresse ou événement. Selon le cas, « Marquer expédiée » (numéro de suivi, puis mail), « Prête au retrait » (mail) ou « Remise ». Lien « Voir dans Stripe ».
-- **`/boutique/retraits/[eventId]`** : la liste imprimable des colis d'un événement (numéro, nom, articles, case « remis »).
+- **`/boutique/commandes`** (lot 5) : vues « À préparer » (de la plus ancienne à la plus récente), « Expédiées et retraits », « Remboursées », « Toutes », avec leur nombre ; les paniers en cours de paiement et abandonnés n'y figurent jamais. Raccourcis vers la liste des colis de chaque événement qui en a à remettre, filtre par événement. Une commande dont le mail n'est pas parti est signalée. La barre latérale compte les commandes à préparer, et la liste des articles y renvoie.
+- **`/boutique/commandes/[id]`** (lot 5) : articles (liés à leur fiche), montants (port, TVA, remboursé), adresse ou événement (avec un avertissement si l'événement a été supprimé), acheteur, paiement (date, CGV acceptées, « Voir dans Stripe »), suivi La Poste. Selon l'étape : « Marquer expédiée et prévenir l'acheteur » (numéro de suivi saisi, nettoyé, 8 à 30 lettres et chiffres), « Prête au retrait : prévenir l'acheteur », « Remise à l'acheteur », et le retour d'un cran après confirmation. L'état du mail de l'étape, et « Envoyer » ou « Renvoyer le mail ».
+- **`/boutique/retraits/[eventId]`** (lot 5) : la liste des colis d'un événement (numéro, nom, téléphone, articles, total, case « remis »), triée par nom, à imprimer (barre latérale et en-tête masqués) ou à tenir au stand sur le téléphone avec un bouton « Remise » par colis. Elle signale les colis encore à préparer, pour lesquels aucun mail n'est parti.
 - **`/boutique/reglages`** (lot 2) : ouverte ou fermée, forfait d'envoi (0 à 100 €, 0 = toujours offert), seuil de gratuité facultatif (refusé avec un forfait à 0), délai affiché, retrait proposé jusqu'à N jours avant (0 à 30), et le nombre d'événements à venir qui proposent le retrait.
 - **`/events`** (lot 2) : la case « Retrait boutique » dans la fiche d'un événement, et l'étiquette « Retrait boutique » dans la liste.
 
@@ -145,7 +146,9 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 - `checkout.session.expired` : la commande passe d'« en attente » à « expirée » et son stock revient.
 - `charge.refunded` : `refunded_cents` mis à jour. La commande passe à « remboursée » quand tout est remboursé.
 
-**Expédier.** Au BO, « Marquer expédiée » enregistre le suivi et la date, puis envoie le mail par Resend. Si Resend échoue, la commande reste expédiée et le BO propose « Renvoyer le mail ».
+**Expédier.** Au BO, « Marquer expédiée » enregistre le suivi et la date, puis envoie le mail par Resend. Si Resend échoue, la commande reste expédiée, l'erreur est notée dessus et le BO propose « Envoyer le mail ». Chaque étape est une écriture conditionnelle sur le statut attendu : une page restée ouverte, un second onglet ou un second admin ne font passer la commande qu'une fois et n'envoient qu'un mail.
+
+**Le lien de suivi La Poste** (`https://www.laposte.fr/outils/suivre-vos-envois?code=…`) : la page existe, mais un numéro inventé n'y est pas repris (le paramètre disparaît de l'adresse). Le mail donne donc toujours le numéro en clair. À contrôler avec le premier vrai colis.
 
 ## 8. Lots
 
@@ -155,7 +158,7 @@ Chaque lot est recetté en local. Les lots 4 et 5 le sont contre le **mode test 
 2. **Catalogue au BO** (fait le 30/11/2026, §14) : fiches, photos, variantes, stock, réglages, case « Retrait boutique » des événements.
 3. **Vitrine** (landing, fait le 30/11/2026, §15) : `/boutique`, fiche, panier, nav, SEO, sitemap. Le bouton « Payer » reste inactif tant que `STRIPE_SECRET_KEY` est absente. Ce lot peut donc partir en production avant les suivants, à un détail près : le lien « Conditions générales de vente » du panier mène à `/cgv`, qui n'existe qu'au lot 6.
 4. **Paiement** (landing) : création de session, webhook, page de remerciement, Discord, et les contrôles du §10. **Demande le compte Stripe en mode test.**
-5. **Commandes au BO** : listes, détail, expédition, retrait, mails Resend, liste des colis par événement.
+5. **Commandes au BO** (fait le 30/11/2026, §16) : listes, détail, expédition, retrait, mails Resend, liste des colis par événement.
 6. **Pages légales et recette d'ensemble** : `/cgv` (brouillon à faire relire), mise à jour des pages Confidentialité (commandes, durée de conservation, Stripe) et Mentions légales, pied de page. Puis lint, typage, tests, builds, e2e.
 
 ## 9. À régler hors du code, avant l'ouverture
@@ -235,3 +238,13 @@ Sur la même pile locale, avec la landing du worktree lancée par `~/.cache/bent
 - **Corrigé pendant la recette** : un `StampButton` inactif ressemblait à un bouton actif ; il est désormais terni et sans relief au survol (aucun autre écran de la landing n'en affiche d'inactif).
 - **E2e** (bouchon PostgREST, 8 tests de plus, 74 en tout) : grille sans le brouillon et lien de la nav, fiche avec JSON-LD et tailles, 404 d'une fiche inconnue ou en brouillon, panier hors index, relecture du panier (prix de la base et non du navigateur, variante inconnue, variante d'un brouillon, identifiant illisible), 400 et 503, boutique debout sans base, sitemap.
 - **Qualité** : lint, typage, tests (landing 271 dont 13 de la boutique ; admin 316 ; app 1 149), builds : les 22 tâches passent du premier coup.
+
+## 16. Recette du lot 5 (30/11/2026)
+
+Sur la même pile locale, avec le BO lancé par `admin.sh` (qui démarre aussi `faux-resend.mjs` sur le port 8798 : il garde chaque mail dans `mails/` et simule une panne par `/__panne?on=1`) et quatre commandes payées créées par les vraies fonctions de la base (`seed-commandes.sh` : un envoi, deux retraits sur un événement, un remboursement).
+
+- **Base** : `check-shop.sql` passe à 108 contrôles (section 12 : l'échec puis l'envoi du mail notés, une expédition annulée qui efface le mail et le numéro de suivi, une nouvelle expédition qui repart sans mail, le mail gardé sans changement d'étape et entre « prête au retrait » et « remise », le refus pour un non-admin) ; toute la chaîne rejouée sur une base vierge, concurrence 4 sur 4, plpgsql_check sans erreur.
+- **Écrans** : liste (3 à préparer, compteurs des vues, raccourci vers les 2 colis de l'événement, pastille de la barre latérale) ; numéro de suivi trop court refusé, puis « 6a 1234 5678 901 » enregistré en `6A12345678901` et le mail parti (expéditeur, réponse à, objet, numéro et lien de suivi, articles, total) ; « Prête au retrait » pendant une panne de Resend : la commande change d'étape, l'erreur s'affiche, « Envoyer le mail » après la panne le fait partir, et un seul mail est reçu ; liste des colis avec « Remise » au stand ; page restée ouverte après un changement fait ailleurs : refus avec « La commande a changé entre-temps » et aucun mail ; expédition annulée puis formulaire de suivi revenu. Le mail HTML s'affiche comme prévu (carte crème sur fond jaune).
+- **Corrigé pendant la recette** : une expédition annulée gardait son numéro de suivi, et une remise annulée faisait croire qu'aucun mail « prête au retrait » n'était parti. La garde de la base règle les deux.
+- **Journaux** : aucune erreur du serveur.
+- **Qualité** : lint, typage, tests (admin 326 dont 10 de plus pour les commandes et les mails ; landing 271), builds. Trois tests de l'app mobile qui mesurent des délais (`boot-session`) ont échoué pendant que tout tournait en parallèle ; relancés seuls, les 1 149 passent. Le lot ne touche pas l'app.

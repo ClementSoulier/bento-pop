@@ -663,6 +663,38 @@ begin
     perform pg_temp.chk(true, '11.19 anon n''appelle pas les fonctions du BO');
   end;
 
+  -- ── 12. Le mail de l'étape (lot 5) ──────────────────────────────────
+  -- v_o2 est la commande d'envoi expédiée au contrôle 9.7.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  update public.shop_orders set mail_error = 'Resend : 500' where id = v_o2;
+  get diagnostics v_n = row_count;
+  perform pg_temp.chk(v_n = 1, '12.1 le BO note l''échec du mail', v_n::text);
+  update public.shop_orders set mail_sent_at = now(), mail_error = null where id = v_o2;
+  select mail_sent_at is not null and mail_error is null into v_called from public.shop_orders where id = v_o2;
+  perform pg_temp.chk(v_called, '12.2 puis son envoi réussi');
+  update public.shop_orders set status = 'paid' where id = v_o2;
+  select mail_sent_at is null and mail_error is null and shipped_at is null and tracking_number is null into v_called
+  from public.shop_orders where id = v_o2;
+  perform pg_temp.chk(v_called, '12.3 annuler l''expédition efface le mail de l''étape et le numéro de suivi');
+  update public.shop_orders set status = 'shipped' where id = v_o2;
+  select mail_sent_at is null and shipped_at is not null into v_called from public.shop_orders where id = v_o2;
+  perform pg_temp.chk(v_called, '12.4 une nouvelle expédition repart sans mail envoyé');
+  update public.shop_orders set mail_sent_at = now(), tracking_number = '6A99999999999' where id = v_o2;
+  select mail_sent_at is not null into v_called from public.shop_orders where id = v_o2;
+  perform pg_temp.chk(v_called, '12.5 sans changement d''étape, le mail envoyé reste noté');
+  -- v_o3 est le retrait « prête au retrait » du contrôle 9.5 : son mail parti
+  -- reste noté quand il est remis, et quand on annule la remise.
+  update public.shop_orders set mail_sent_at = now() where id = v_o3;
+  update public.shop_orders set status = 'handed' where id = v_o3;
+  update public.shop_orders set status = 'ready' where id = v_o3;
+  select mail_sent_at is not null into v_called from public.shop_orders where id = v_o3;
+  perform pg_temp.chk(v_called, '12.6 remise puis annulation : le mail « prête au retrait » reste noté');
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+  update public.shop_orders set mail_error = 'pirate' where id = v_o2;
+  get diagnostics v_n = row_count;
+  perform pg_temp.chk(v_n = 0, '12.7 un non-admin ne touche pas au mail', v_n::text);
+
   perform set_config('role', 'postgres', true);
 end;
 $$;

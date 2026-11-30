@@ -222,6 +222,10 @@ create table if not exists public.shop_orders (
   shipped_at               timestamptz,
   ready_at                 timestamptz,
   handed_at                timestamptz,
+  -- Le mail de l'étape en cours (« expédiée », « prête au retrait ») : parti,
+  -- ou l'erreur de Resend pour proposer « Renvoyer le mail » (D12).
+  mail_sent_at             timestamptz,
+  mail_error               text check (char_length(mail_error) <= 500),
   expires_at               timestamptz not null,
   created_at               timestamptz not null default now(),
   updated_at               timestamptz not null default now(),
@@ -295,10 +299,18 @@ begin
       using errcode = 'check_violation';
   end if;
 
+  -- Le mail suivi est celui de l'étape d'expédition ou de retrait : il repart
+  -- de zéro quand on la quitte vers « payée » ou qu'on y entre depuis
+  -- « payée ». Entre « prête au retrait » et « remise », il reste noté.
+  if v_from = 'paid' or v_to = 'paid' then
+    new.mail_sent_at := null;
+    new.mail_error := null;
+  end if;
   if v_to = 'shipped' then new.shipped_at := now(); end if;
   if v_to = 'ready'   then new.ready_at   := now(); end if;
   if v_to = 'handed'  then new.handed_at  := now(); end if;
-  if v_from = 'shipped' and v_to = 'paid'  then new.shipped_at := null; end if;
+  -- Une expédition annulée oublie aussi son numéro de suivi : il se ressaisit.
+  if v_from = 'shipped' and v_to = 'paid'  then new.shipped_at := null; new.tracking_number := null; end if;
   if v_from = 'ready'   and v_to = 'paid'  then new.ready_at   := null; end if;
   if v_from = 'handed'  and v_to = 'ready' then new.handed_at  := null; end if;
   return new;
@@ -323,10 +335,11 @@ create policy "admins update shop orders" on public.shop_orders
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
--- Le BO ne crée ni n'efface de commande, et ne touche qu'au statut et au suivi.
+-- Le BO ne crée ni n'efface de commande, et ne touche qu'au statut, au suivi
+-- et à l'état du mail de l'étape.
 revoke all on public.shop_orders from anon;
 revoke insert, update, delete on public.shop_orders from authenticated;
-grant update (status, tracking_number) on public.shop_orders to authenticated;
+grant update (status, tracking_number, mail_sent_at, mail_error) on public.shop_orders to authenticated;
 
 -- ============================================================
 -- 7. Lignes d'une commande : une copie figée de la fiche au moment d'acheter

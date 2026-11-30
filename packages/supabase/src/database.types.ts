@@ -429,6 +429,9 @@ type ShopOrderFields = {
   shipped_at: string | null;
   ready_at: string | null;
   handed_at: string | null;
+  /** Le mail de l'étape en cours : parti, ou l'erreur de Resend (D12). */
+  mail_sent_at: string | null;
+  mail_error: string | null;
   expires_at: string;
   created_at: string;
   updated_at: string;
@@ -843,8 +846,8 @@ export type Database = {
         Row: ShopOrderFields;
         /** Jamais en direct : les commandes naissent par `shop_reserve_order`. */
         Insert: never;
-        /** Le BO ne change que le statut d'expédition et le suivi. */
-        Update: Partial<Pick<ShopOrderFields, 'status' | 'tracking_number'>>;
+        /** Le BO ne change que le statut d'expédition, le suivi et l'état du mail. */
+        Update: Partial<Pick<ShopOrderFields, 'status' | 'tracking_number' | 'mail_sent_at' | 'mail_error'>>;
         Relationships: [];
       };
       shop_order_items: {
