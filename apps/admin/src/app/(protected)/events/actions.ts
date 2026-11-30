@@ -20,9 +20,11 @@ const eventSchema = z.object({
   status: z.enum(['live', 'soon', 'done']),
   replay_url: z.string().trim().url('URL invalide').or(z.literal('')).optional(),
   display_order: z.coerce.number().int().min(0).default(0),
+  /** Le panier de la boutique propose le retrait sur cet événement (docs/BOUTIQUE.md, D9). */
+  shop_pickup: z.boolean().default(false),
 });
 
-export type EventFormPayload = z.infer<typeof eventSchema>;
+export type EventFormPayload = z.input<typeof eventSchema>;
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -48,6 +50,7 @@ export async function saveEvent(input: EventFormPayload): Promise<ActionResult> 
     status_label: STATUS_LABELS[status],
     replay_url: parsed.data.replay_url || null,
     display_order: parsed.data.display_order,
+    shop_pickup: parsed.data.shop_pickup,
   };
 
   const { error } = parsed.data.id

@@ -501,6 +501,38 @@ export type ShopRecordRefundResult =
   | { changed: false }
   | { changed: true; number: string; refunded_cents: number; full: boolean };
 
+/** Fiche envoyée par le BO à `shop_admin_save_product` (sans id : création). */
+export type ShopAdminProductInput = {
+  id?: string;
+  slug: string;
+  name: string;
+  description: Json;
+  price_cents: number;
+  status: ShopProductStatus;
+  seo_description: string;
+};
+
+export type ShopAdminImageInput = { url: string; alt: string; width: number; height: number };
+
+/**
+ * Variante envoyée par le BO. `expected_stock` : le stock lu à l'ouverture du
+ * formulaire. Le stock ne s'écrit que s'il a été changé, et refuse (BPST1) s'il
+ * a bougé en base depuis.
+ */
+export type ShopAdminVariantInput = {
+  id?: string;
+  label: string;
+  stock: number;
+  expected_stock?: number | null;
+  archived: boolean;
+};
+
+export type ShopAdminSaveResult = {
+  id: string;
+  /** Variantes retirées du formulaire mais déjà commandées : masquées. */
+  archived: string[];
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -871,6 +903,19 @@ export type Database = {
       shop_record_refund: {
         Args: { p_payment_intent_id: string; p_amount_refunded: number };
         Returns: ShopRecordRefundResult;
+      };
+      // Boutique : admins connectés (BO).
+      shop_admin_save_product: {
+        Args: {
+          p_product: ShopAdminProductInput;
+          p_images: ShopAdminImageInput[];
+          p_variants: ShopAdminVariantInput[];
+        };
+        Returns: ShopAdminSaveResult;
+      };
+      shop_admin_reorder_products: {
+        Args: { p_ids: string[] };
+        Returns: undefined;
       };
     };
     Enums: { [_ in never]: never };

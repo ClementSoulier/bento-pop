@@ -8,7 +8,7 @@ export default async function EventsPage() {
   const supabase = await createServerClient();
   const { data, error } = await supabase
     .from('landing_events')
-    .select('id, date, title, place, stand, status, status_label, replay_url, display_order')
+    .select('id, date, title, place, stand, status, status_label, replay_url, display_order, shop_pickup')
     .order('display_order', { ascending: true })
     .order('date', { ascending: true });
 

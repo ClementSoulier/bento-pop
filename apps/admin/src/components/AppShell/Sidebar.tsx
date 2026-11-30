@@ -16,6 +16,7 @@ import {
   PlayIcon,
   PollIcon,
   SettingsIcon,
+  ShopIcon,
   UsersIcon,
 } from '@/components/icons';
 import { signOut } from '@/lib/auth-actions';
@@ -43,6 +44,7 @@ const NAV = [
   { id: 'links',     href: '/links',    label: 'Liens & CTAs', Icon: LinkIcon },
   { id: 'team',      href: '/team',     label: 'Team',       Icon: UsersIcon },
   { id: 'newsletter', href: '/newsletter', label: 'Newsletter', Icon: MailIcon },
+  { id: 'boutique',  href: '/boutique', label: 'Boutique',   Icon: ShopIcon },
   { id: 'users',     href: '/utilisateurs', label: 'Utilisateurs (mobile)', Icon: UsersIcon },
   { id: 'bentos',    href: '/bentos',   label: 'Bentos (mobile)', Icon: DashboardIcon },
   { id: 'editions',  href: '/editions', label: 'Éditions (mobile)', Icon: CalendarIcon },

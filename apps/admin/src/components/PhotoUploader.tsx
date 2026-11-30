@@ -30,6 +30,12 @@ type PhotoUploaderProps = {
   modalLabel?: string;
   /** Tailles 'sm' (compact pour useFieldArray) ou 'md' (default). */
   size?: Size;
+  /** Libellé du bouton (default « Téléverser », ou « Remplacer » avec une photo). */
+  buttonLabel?: string;
+  /** Aperçu de la photo actuelle à gauche du bouton (default true). */
+  showPreview?: boolean;
+  /** Bouton inactif (plafond de photos atteint, par exemple). */
+  disabled?: boolean;
 };
 
 /** Hauteur de l'aperçu en px ; la largeur s'adapte au ratio. */
@@ -57,6 +63,9 @@ export function PhotoUploader({
   aspect = 1,
   modalLabel = 'Photo · cropping carré',
   size = 'md',
+  buttonLabel,
+  showPreview = true,
+  disabled = false,
 }: PhotoUploaderProps) {
   const previewHeight = PREVIEW_HEIGHT[size];
   const previewStyle = { height: previewHeight, width: Math.round(previewHeight * aspect) };
@@ -149,7 +158,7 @@ export function PhotoUploader({
         onChange={onFilePicked}
       />
       <div className="flex items-center gap-3">
-        {currentUrl ? (
+        {!showPreview ? null : currentUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={currentUrl}
@@ -168,9 +177,10 @@ export function PhotoUploader({
         <button
           type="button"
           className="admin-btn admin-btn-sm"
+          disabled={disabled}
           onClick={() => fileInputRef.current?.click()}
         >
-          {currentUrl ? 'Remplacer' : 'Téléverser'}
+          {buttonLabel ?? (currentUrl ? 'Remplacer' : 'Téléverser')}
         </button>
       </div>
       {error && !open ? <p className="mt-2 text-[12px] text-bento-red">{error}</p> : null}

@@ -60,6 +60,10 @@ declare
   v_seq     bigint;
   v_called  boolean;
   v_err     text;
+  v_p1      uuid;
+  v_p2      uuid;
+  v_x       uuid;
+  v_y       uuid;
 begin
   -- ── Données ─────────────────────────────────────────────────────────
   -- Un t-shirt publié (S : 2, M : 1, L masquée : 5), un article en
@@ -509,6 +513,156 @@ begin
   exception when insufficient_privilege then
     perform pg_temp.chk(true, '10.7 anon ne tire pas de numéro');
   end;
+
+  -- ── 11. Enregistrement d'une fiche au BO (lot 2) ────────────────────
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+
+  r := public.shop_admin_save_product(
+    jsonb_build_object('slug', 'tote-bag-test', 'name', 'Tote bag', 'price_cents', 1800, 'status', 'published',
+                       'description', '{"type":"doc","content":[]}'::jsonb, 'seo_description', ''),
+    jsonb_build_array(jsonb_build_object('url', 'https://exemple.test/a.webp', 'alt', 'Face', 'width', 1600, 'height', 1600),
+                      jsonb_build_object('url', 'https://exemple.test/b.webp', 'alt', 'Dos', 'width', 1600, 'height', 1600)),
+    jsonb_build_array(jsonb_build_object('label', 'Naturel', 'stock', 5, 'archived', false),
+                      jsonb_build_object('label', 'Noir', 'stock', 2, 'archived', false)));
+  v_p1 := (r->>'id')::uuid;
+  select string_agg(alt, ',' order by display_order) into v_txt from public.shop_product_images where product_id = v_p1;
+  perform pg_temp.chk(v_txt = 'Face,Dos', '11.1 fiche créée avec ses photos dans l''ordre', v_txt);
+  select string_agg(label || ':' || stock, ',' order by display_order) into v_txt
+  from public.shop_variants where product_id = v_p1;
+  perform pg_temp.chk(v_txt = 'Naturel:5,Noir:2', '11.2 et ses variantes dans l''ordre', v_txt);
+  select display_order into v_n from public.shop_products where id = v_p1;
+  select max(display_order) into v_n2 from public.shop_products;
+  perform pg_temp.chk(v_n = v_n2 and (select seo_description from public.shop_products where id = v_p1) is null,
+                      '11.3 nouvelle fiche rangée en dernier, description SEO vide = null', v_n || ' / ' || v_n2);
+  select id into v_x from public.shop_variants where product_id = v_p1 and label = 'Naturel';
+  select id into v_y from public.shop_variants where product_id = v_p1 and label = 'Noir';
+
+  -- Un panier réserve 2 « Naturel » pendant que la fiche est ouverte au BO.
+  perform set_config('role', 'service_role', true);
+  r := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_x, 'quantity', 2)), 'shipping');
+  perform set_config('role', 'authenticated', true);
+
+  r := public.shop_admin_save_product(
+    jsonb_build_object('id', v_p1, 'slug', 'tote-bag-test', 'name', 'Tote bag Popy', 'price_cents', 1900,
+                       'status', 'published', 'description', '{"type":"doc","content":[]}'::jsonb),
+    jsonb_build_array(jsonb_build_object('url', 'https://exemple.test/b.webp', 'alt', 'Dos', 'width', 1600, 'height', 1600)),
+    jsonb_build_array(jsonb_build_object('id', v_x, 'label', 'Naturel', 'stock', 5, 'expected_stock', 5, 'archived', false),
+                      jsonb_build_object('id', v_y, 'label', 'Noir', 'stock', 2, 'expected_stock', 2, 'archived', false)));
+  select stock into v_n from public.shop_variants where id = v_x;
+  select name || ' ' || price_cents into v_txt from public.shop_products where id = v_p1;
+  perform pg_temp.chk(v_n = 3 and v_txt = 'Tote bag Popy 1900',
+                      '11.4 stock laissé tel quel : la réservation reste (5 → 3), le reste s''enregistre', v_n || ' / ' || v_txt);
+  select count(*) into v_n from public.shop_product_images where product_id = v_p1;
+  perform pg_temp.chk(v_n = 1, '11.5 photos remplacées en bloc', v_n::text);
+
+  begin
+    perform public.shop_admin_save_product(
+      jsonb_build_object('id', v_p1, 'slug', 'tote-bag-test', 'name', 'Nom perdu', 'price_cents', 1900, 'status', 'published'),
+      '[]'::jsonb,
+      jsonb_build_array(jsonb_build_object('id', v_x, 'label', 'Naturel', 'stock', 10, 'expected_stock', 5, 'archived', false),
+                        jsonb_build_object('id', v_y, 'label', 'Noir', 'stock', 2, 'expected_stock', 2, 'archived', false)));
+    perform pg_temp.chk(false, '11.6 stock changé sur une valeur périmée : tout est refusé', 'accepté');
+  exception when sqlstate 'BPST1' then
+    get stacked diagnostics v_err = pg_exception_detail;
+    perform pg_temp.chk(v_err = 'Naturel', '11.6 stock changé sur une valeur périmée : tout est refusé', v_err);
+  end;
+  select name into v_txt from public.shop_products where id = v_p1;
+  select stock into v_n from public.shop_variants where id = v_x;
+  perform pg_temp.chk(v_txt = 'Tote bag Popy' and v_n = 3, '11.7 rien n''a bougé après le refus', v_txt || ' / ' || v_n);
+
+  r := public.shop_admin_save_product(
+    jsonb_build_object('id', v_p1, 'slug', 'tote-bag-test', 'name', 'Tote bag Popy', 'price_cents', 1900, 'status', 'published'),
+    '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('id', v_x, 'label', 'Naturel', 'stock', 10, 'expected_stock', 3, 'archived', false),
+                      jsonb_build_object('id', v_y, 'label', 'Noir', 'stock', 2, 'expected_stock', 2, 'archived', false)));
+  select stock into v_n from public.shop_variants where id = v_x;
+  perform pg_temp.chk(v_n = 10, '11.8 stock changé sur la valeur à jour : écrit (3 → 10)', v_n::text);
+
+  -- « Naturel » a été commandée (réservée), « Noir » jamais : retirées toutes
+  -- les deux du formulaire, la première se masque, la seconde s'efface.
+  r := public.shop_admin_save_product(
+    jsonb_build_object('id', v_p1, 'slug', 'tote-bag-test', 'name', 'Tote bag Popy', 'price_cents', 1900, 'status', 'published'),
+    '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('label', 'Écru', 'stock', 4, 'archived', false)));
+  select archived into v_called from public.shop_variants where id = v_x;
+  perform pg_temp.chk(v_called and r->'archived' = '["Naturel"]'::jsonb,
+                      '11.9 variante commandée retirée : masquée, et signalée', r::text);
+  select count(*) into v_n from public.shop_variants where id = v_y;
+  perform pg_temp.chk(v_n = 0, '11.10 variante jamais commandée retirée : effacée', v_n::text);
+  select count(*) into v_n from public.shop_variants where product_id = v_p1 and label = 'Écru' and stock = 4;
+  perform pg_temp.chk(v_n = 1, '11.11 nouvelle variante ajoutée', v_n::text);
+
+  -- Une variante d'une autre fiche glissée dans le formulaire n'est pas touchée.
+  r := public.shop_admin_save_product(
+    jsonb_build_object('id', v_p1, 'slug', 'tote-bag-test', 'name', 'Tote bag Popy', 'price_cents', 1900, 'status', 'published'),
+    '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('label', 'Écru', 'stock', 4, 'archived', false,
+                                         'id', (select id from public.shop_variants where product_id = v_p1 and label = 'Écru'),
+                                         'expected_stock', 4),
+                      jsonb_build_object('id', v_tu, 'label', 'Volée', 'stock', 0, 'expected_stock', 7, 'archived', false)));
+  select label || ':' || stock into v_txt from public.shop_variants where id = v_tu;
+  perform pg_temp.chk(v_txt = 'Taille unique:7', '11.12 variante d''une autre fiche : ignorée', v_txt);
+
+  begin
+    perform public.shop_admin_save_product(
+      jsonb_build_object('slug', 'stickers-test', 'name', 'Doublon', 'price_cents', 100, 'status', 'draft'),
+      '[]'::jsonb, jsonb_build_array(jsonb_build_object('label', 'TU', 'stock', 1)));
+    perform pg_temp.chk(false, '11.13 slug déjà pris refusé', 'accepté');
+  exception when unique_violation then
+    perform pg_temp.chk(true, '11.13 slug déjà pris refusé');
+  end;
+  begin
+    perform public.shop_admin_save_product(
+      jsonb_build_object('slug', 'sept-photos-test', 'name', 'Trop', 'price_cents', 100, 'status', 'draft'),
+      (select jsonb_agg(jsonb_build_object('url', 'https://exemple.test/' || g || '.webp', 'alt', 'x', 'width', 1, 'height', 1))
+       from generate_series(1, 7) g),
+      jsonb_build_array(jsonb_build_object('label', 'TU', 'stock', 1)));
+    perform pg_temp.chk(false, '11.14 sept photos refusées', 'accepté');
+  exception when invalid_parameter_value then
+    perform pg_temp.chk(true, '11.14 sept photos refusées');
+  end;
+  begin
+    perform public.shop_admin_save_product(
+      jsonb_build_object('slug', 'sans-variante-test', 'name', 'Vide', 'price_cents', 100, 'status', 'draft'),
+      '[]'::jsonb, '[]'::jsonb);
+    perform pg_temp.chk(false, '11.15 fiche sans variante refusée', 'accepté');
+  exception when invalid_parameter_value then
+    perform pg_temp.chk(true, '11.15 fiche sans variante refusée');
+  end;
+
+  r := public.shop_admin_save_product(
+    jsonb_build_object('slug', 'poster-test', 'name', 'Poster', 'price_cents', 1200, 'status', 'draft'),
+    '[]'::jsonb, jsonb_build_array(jsonb_build_object('label', 'A3', 'stock', 3)));
+  v_p2 := (r->>'id')::uuid;
+  perform public.shop_admin_reorder_products(array[v_p2, v_p1]);
+  select string_agg(slug, ',' order by display_order) into v_txt
+  from public.shop_products where id in (v_p1, v_p2);
+  perform pg_temp.chk(v_txt = 'poster-test,tote-bag-test', '11.16 réordonner les fiches', v_txt);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+  begin
+    perform public.shop_admin_save_product(
+      jsonb_build_object('slug', 'pirate-test', 'name', 'Pirate', 'price_cents', 100, 'status', 'draft'),
+      '[]'::jsonb, jsonb_build_array(jsonb_build_object('label', 'TU', 'stock', 1)));
+    perform pg_temp.chk(false, '11.17 un non-admin n''enregistre pas de fiche', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '11.17 un non-admin n''enregistre pas de fiche');
+  end;
+  begin
+    perform public.shop_admin_reorder_products(array[v_p1, v_p2]);
+    perform pg_temp.chk(false, '11.18 un non-admin ne réordonne pas', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '11.18 un non-admin ne réordonne pas');
+  end;
+  perform set_config('role', 'anon', true);
+  begin
+    perform public.shop_admin_reorder_products(array[v_p1, v_p2]);
+    perform pg_temp.chk(false, '11.19 anon n''appelle pas les fonctions du BO', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '11.19 anon n''appelle pas les fonctions du BO');
+  end;
+
   perform set_config('role', 'postgres', true);
 end;
 $$;

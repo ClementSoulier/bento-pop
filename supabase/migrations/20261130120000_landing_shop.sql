@@ -788,3 +788,165 @@ create policy "admins delete shop media"
   on storage.objects for delete
   to authenticated
   using (bucket_id = 'shop-media' and (select public.is_admin()));
+
+-- ============================================================
+-- 10. Fonctions du back-office (admins connectés)
+-- ============================================================
+-- Elles tournent avec les droits de l'admin (la RLS joue) et refusent tout
+-- autre compte d'emblée, pour un message clair.
+
+-- Enregistre une fiche, ses photos et ses variantes en une seule transaction.
+--
+--   p_product  : {"id"?, "slug", "name", "description", "price_cents",
+--                 "status", "seo_description"} ; sans id, la fiche est créée
+--                 en dernière position ;
+--   p_images   : [{"url", "alt", "width", "height"}, …], 6 au plus, remplacées
+--                 en bloc dans l'ordre reçu ;
+--   p_variants : [{"id"?, "label", "stock", "expected_stock"?, "archived"}, …],
+--                 de 1 à 20, dans l'ordre d'affichage.
+--
+-- Le stock d'une variante existante ne s'écrit que si le formulaire l'a changé
+-- (`stock` différent de `expected_stock`, la valeur lue à l'ouverture), et
+-- seulement s'il n'a pas bougé en base depuis : sinon tout est annulé avec
+-- l'erreur BPST1, les variantes en cause dans le détail. Un stock laissé tel
+-- quel garde la valeur de la base, réservations comprises.
+--
+-- Une variante retirée du formulaire s'efface si elle n'a jamais été
+-- commandée, et se masque sinon. Rend {"id", "archived": [libellés masqués]}.
+create or replace function public.shop_admin_save_product(
+  p_product  jsonb,
+  p_images   jsonb,
+  p_variants jsonb
+)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_id        uuid := nullif(p_product->>'id', '')::uuid;
+  v_conflicts text[];
+  v_archived  text[];
+  v_kept      uuid[];
+begin
+  if not coalesce((select public.is_admin()), false) then
+    raise exception 'shop_admin_save_product : réservé aux admins'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if jsonb_typeof(p_images) is distinct from 'array' or jsonb_array_length(p_images) > 6 then
+    raise exception 'shop_admin_save_product : 6 photos au plus'
+      using errcode = 'invalid_parameter_value';
+  end if;
+  if jsonb_typeof(p_variants) is distinct from 'array'
+     or jsonb_array_length(p_variants) not between 1 and 20 then
+    raise exception 'shop_admin_save_product : de 1 à 20 variantes'
+      using errcode = 'invalid_parameter_value';
+  end if;
+
+  if v_id is null then
+    insert into public.shop_products (slug, name, description, price_cents, status, seo_description, display_order)
+    values (
+      p_product->>'slug', p_product->>'name',
+      coalesce(p_product->'description', '{"type":"doc","content":[]}'::jsonb),
+      (p_product->>'price_cents')::integer, coalesce(p_product->>'status', 'draft'),
+      nullif(p_product->>'seo_description', ''),
+      coalesce((select max(display_order) + 1 from public.shop_products), 0))
+    returning id into v_id;
+  else
+    update public.shop_products
+    set slug            = p_product->>'slug',
+        name            = p_product->>'name',
+        description     = coalesce(p_product->'description', '{"type":"doc","content":[]}'::jsonb),
+        price_cents     = (p_product->>'price_cents')::integer,
+        status          = coalesce(p_product->>'status', 'draft'),
+        seo_description = nullif(p_product->>'seo_description', '')
+    where id = v_id;
+    if not found then
+      raise exception 'shop_admin_save_product : fiche introuvable' using errcode = 'no_data_found';
+    end if;
+  end if;
+
+  delete from public.shop_product_images where product_id = v_id;
+  insert into public.shop_product_images (product_id, url, alt, width, height, display_order)
+  select v_id, i->>'url', coalesce(i->>'alt', ''), (i->>'width')::integer,
+         (i->>'height')::integer, (o - 1)::integer
+  from jsonb_array_elements(p_images) with ordinality as t (i, o);
+
+  -- Le même verrou que la réservation : un panier et un enregistrement ne
+  -- se croisent jamais sur une variante.
+  perform 1 from public.shop_variants where product_id = v_id order by id for update;
+
+  select array_agg(v.label order by v.display_order, v.label)
+  into v_conflicts
+  from jsonb_array_elements(p_variants) s
+  join public.shop_variants v
+    on v.id = nullif(s->>'id', '')::uuid and v.product_id = v_id
+  where (s->>'stock')::integer is distinct from (s->>'expected_stock')::integer
+    and v.stock is distinct from (s->>'expected_stock')::integer;
+  if v_conflicts is not null then
+    raise exception 'shop_admin_save_product : stock modifié pendant l''édition'
+      using errcode = 'BPST1', detail = array_to_string(v_conflicts, ', ');
+  end if;
+
+  select coalesce(array_agg(nullif(s->>'id', '')::uuid), '{}')
+  into v_kept
+  from jsonb_array_elements(p_variants) s
+  where nullif(s->>'id', '') is not null;
+
+  -- Retirées du formulaire : masquées si commandées, effacées sinon.
+  with archived as (
+    update public.shop_variants v
+    set archived = true
+    where v.product_id = v_id and not (v.id = any (v_kept)) and not v.archived
+      and exists (select 1 from public.shop_order_items i where i.variant_id = v.id)
+    returning v.label
+  )
+  select array_agg(label order by label) into v_archived from archived;
+
+  delete from public.shop_variants v
+  where v.product_id = v_id and not (v.id = any (v_kept))
+    and not exists (select 1 from public.shop_order_items i where i.variant_id = v.id);
+
+  update public.shop_variants v
+  set label         = s.label,
+      archived      = s.archived,
+      display_order = s.position,
+      stock         = case when s.stock is distinct from s.expected then s.stock else v.stock end
+  from (select nullif(x->>'id', '')::uuid as id, x->>'label' as label,
+               coalesce((x->>'archived')::boolean, false) as archived,
+               (x->>'stock')::integer as stock, (x->>'expected_stock')::integer as expected,
+               (o - 1)::integer as position
+        from jsonb_array_elements(p_variants) with ordinality as t (x, o)) s
+  where v.id = s.id and v.product_id = v_id;
+
+  insert into public.shop_variants (product_id, label, stock, archived, display_order)
+  select v_id, x->>'label', (x->>'stock')::integer,
+         coalesce((x->>'archived')::boolean, false), (o - 1)::integer
+  from jsonb_array_elements(p_variants) with ordinality as t (x, o)
+  where nullif(x->>'id', '') is null;
+
+  return jsonb_build_object('id', v_id, 'archived', coalesce(to_jsonb(v_archived), '[]'::jsonb));
+end;
+$$;
+
+-- Range les fiches dans l'ordre donné (les autres gardent leur place après).
+create or replace function public.shop_admin_reorder_products(p_ids uuid[])
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not coalesce((select public.is_admin()), false) then
+    raise exception 'shop_admin_reorder_products : réservé aux admins'
+      using errcode = 'insufficient_privilege';
+  end if;
+  update public.shop_products p
+  set display_order = (o - 1)::integer
+  from unnest(p_ids) with ordinality as t (id, o)
+  where p.id = t.id;
+end;
+$$;
+
+revoke all on function public.shop_admin_save_product(jsonb, jsonb, jsonb) from public, anon;
+revoke all on function public.shop_admin_reorder_products(uuid[]) from public, anon;
+grant execute on function public.shop_admin_save_product(jsonb, jsonb, jsonb) to authenticated;
+grant execute on function public.shop_admin_reorder_products(uuid[]) to authenticated;

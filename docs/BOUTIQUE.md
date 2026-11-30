@@ -2,7 +2,7 @@
 
 Spécification de la boutique de la landing, de son catalogue et de ses commandes dans le back-office, avec un paiement par Stripe. Arbitrée le 30/11/2026 en deux séries de questions.
 
-> **Statut au 30/11/2026 : lot 1 (la base) fait et éprouvé en local** (§13), sur la branche `feat/boutique`. Restent les lots 2 à 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
+> **Statut au 30/11/2026 : lots 1 (la base) et 2 (le catalogue au BO) faits et recettés en local** (§13 et §14), sur la branche `feat/boutique`. Restent les lots 3 à 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
 
 ## 1. Le besoin
 
@@ -101,6 +101,13 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 | `shop_mark_paid(commande, session, paiement, acheteur…)` | `checkout.session.completed` | Commande payée ; `shortage` si son stock avait été rendu et revendu |
 | `shop_record_refund(paiement, total remboursé)` | `charge.refunded` | Montant remboursé, jamais en recul ; « remboursée » quand tout l'est |
 
+**Fonctions du back-office**, réservées aux admins connectés (elles tournent avec leurs droits, RLS comprise) :
+
+| Fonction | Rôle |
+| --- | --- |
+| `shop_admin_save_product(fiche, photos, variantes)` | Enregistre une fiche, ses photos (remplacées en bloc, 6 au plus) et ses variantes (1 à 20) **en une transaction**, sous le même verrou que la réservation. Le stock d'une variante ne s'écrit que s'il a été changé dans le formulaire (`stock` différent de `expected_stock`, la valeur lue à l'ouverture) et s'il n'a pas bougé depuis : sinon tout est annulé (erreur `BPST1`, variantes en cause dans le détail). Une variante retirée s'efface si elle n'a jamais été commandée, et se masque sinon. Une fiche créée se range en dernier |
+| `shop_admin_reorder_products(identifiants)` | Range les fiches dans l'ordre donné |
+
 ## 5. Pages publiques
 
 - **`/boutique`** : la grille des articles publiés (photo, nom, prix, « Épuisé »), dans l'habillage Bento Pop (cases crème, contours épais, ombre stamp).
@@ -112,14 +119,14 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 
 ## 6. Écrans du BO
 
-- Entrée **« Boutique »** de la barre latérale.
-- **`/boutique`** : les fiches (photo, nom, prix, stock total, statut), réordonnables, et « Nouvel article ».
-- **`/boutique/[id]`** : nom, slug, prix TTC, description, photos (envoi, recadrage, ordre, texte alternatif), variantes (libellé, stock, ordre), statut, aperçu sur la landing.
+- Entrée **« Boutique »** de la barre latérale, après Newsletter (lot 2).
+- **`/boutique`** (lot 2) : les fiches (couverture, nom, slug, prix, stock des variantes visibles ou « Épuisé », statut), filtres Tous, En ligne, Brouillons, Archivés, ordre changé par ↑ ↓ dans « Tous », « Réglages » et « Nouvel article ». Un bandeau rappelle quand la boutique est fermée.
+- **`/boutique/[id]`** et **`/boutique/nouveau`** (lot 2) : nom, slug suivi du nom tant qu'il n'est pas retouché, description (éditeur réduit de D6), photos (envoi recadré en carré, WebP de 1600 px dans `shop-media/products/`, texte alternatif obligatoire, ordre, la première en couverture), variantes (libellé, stock, visible, ordre, raccourcis « Tailles S à XXL » et « Taille unique »), statut (Brouillon, En ligne, Archivé), prix TTC saisi en euros (« 25 », « 25,90 », « 1 000 »), description SEO avec l'aperçu Google. Un article en ligne exige une photo et une variante visible. Une variante masquée faute de pouvoir être effacée est signalée. Les photos retirées sont effacées du bucket après l'enregistrement. « Supprimer » n'existe que pour un article jamais commandé, sinon le BO propose « Archivé ». Le lien « Voir sur le site » vise la page du lot 3.
 - **`/boutique/commandes`** : onglets « À préparer », « Expédiées et retirées », « Toutes ». Un filtre par événement de retrait.
 - **`/boutique/commandes/[id]`** : articles, montants, acheteur, adresse ou événement. Selon le cas, « Marquer expédiée » (numéro de suivi, puis mail), « Prête au retrait » (mail) ou « Remise ». Lien « Voir dans Stripe ».
 - **`/boutique/retraits/[eventId]`** : la liste imprimable des colis d'un événement (numéro, nom, articles, case « remis »).
-- **`/boutique/reglages`** : ouverte ou fermée, forfait de port, seuil de gratuité, délai affiché, délai de clôture du retrait.
-- **`/events`** : la case « Retrait boutique » sur chaque événement.
+- **`/boutique/reglages`** (lot 2) : ouverte ou fermée, forfait d'envoi (0 à 100 €, 0 = toujours offert), seuil de gratuité facultatif (refusé avec un forfait à 0), délai affiché, retrait proposé jusqu'à N jours avant (0 à 30), et le nombre d'événements à venir qui proposent le retrait.
+- **`/events`** (lot 2) : la case « Retrait boutique » dans la fiche d'un événement, et l'étiquette « Retrait boutique » dans la liste.
 
 ## 7. Les flux
 
@@ -143,7 +150,7 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 Chaque lot est recetté en local. Les lots 4 et 5 le sont contre le **mode test de Stripe** (clés de test, cartes de test, `stripe listen` pour faire suivre les webhooks vers la landing locale), et contre Mailpit pour les mails.
 
 1. **Base** (fait le 30/11/2026, §13) : migration, fonctions de réservation et de paiement, types partagés (`packages/supabase`). Éprouvée sur une base locale : réservation tout ou rien, deux réservations concurrentes du dernier exemplaire, rejouabilité de chaque fonction, RLS d'un non-admin.
-2. **Catalogue au BO** : fiches, photos, variantes, stock, réglages, case « Retrait boutique » des événements.
+2. **Catalogue au BO** (fait le 30/11/2026, §14) : fiches, photos, variantes, stock, réglages, case « Retrait boutique » des événements.
 3. **Vitrine** (landing) : `/boutique`, fiche, panier, nav, SEO, sitemap. Le bouton « Payer » reste inactif tant que `STRIPE_SECRET_KEY` est absente. Ce lot peut donc partir en production avant les suivants.
 4. **Paiement** (landing) : création de session, webhook, page de remerciement, Discord, et les contrôles du §10. **Demande le compte Stripe en mode test.**
 5. **Commandes au BO** : listes, détail, expédition, retrait, mails Resend, liste des colis par événement.
@@ -205,3 +212,14 @@ docker exec -i supabase_db_bento-pop-boutique psql -U postgres -d postgres -q < 
 supabase/scripts/check-shop-concurrence.sh supabase_db_bento-pop-boutique
 supabase stop --no-backup --workdir ~/.cache/bento-recette/boutique/sb
 ```
+
+## 14. Recette du lot 2 (30/11/2026)
+
+Sur la même pile locale que le lot 1, avec le BO du worktree lancé par `~/.cache/bento-recette/boutique/admin.sh` (port 3121, configuration `bo-boutique` du `.claude/launch.json` du dépôt principal) et une vraie session admin sur la pile locale, sans mot de passe (`session-admin.mjs`, lien magique du GoTrue local). La RLS a donc joué pour de vrai.
+
+- **Base** : `check-shop.sql` passe à 101 contrôles, 0 manqué ; la section 11 couvre la création, les photos dans l'ordre, la réservation faite pendant l'édition et gardée, le stock changé sur une valeur périmée (tout annulé, rien n'a bougé), le stock changé sur la valeur à jour, la variante commandée masquée et l'autre effacée, une variante d'une autre fiche ignorée, le slug déjà pris, sept photos, zéro variante, le réordonnancement, et le refus pour un non-admin et pour anon. Sans la garde du stock, 2 contrôles manquent. `check-shop-concurrence.sh` : 4 sur 4.
+- **Écrans** : formulaire vide (nom, slug, prix requis) ; article en ligne sans photo refusé ; photo envoyée, recadrée et déposée (WebP 1600 × 1600 de 24 Ko dans `shop-media/products/`) ; photo sans texte alternatif refusée ; création en ligne avec cinq tailles, slug `t-shirt-popy-ete`, 2 590 centimes ; une commande prend un M pendant que la fiche est ouverte, puis passer M à 8 est refusé avec le message de `BPST1` ; après rechargement, une autre commande prend un M, et changer seulement le prix (27 €) garde M à 3 au lieu de l'écraser à 4, le formulaire affichant 3 ensuite ; M (commandée) et XXL (jamais) retirées : M masquée et signalée, XXL effacée, le bouton « Supprimer » remplacé par le conseil d'archiver ; liste, ordre changé et gardé au rechargement ; suppression d'un article jamais commandé ; photo retirée effacée du bucket ; réglages (seuil avec forfait à 0 refusé, puis 5,90 €, offert dès 50 €, boutique fermée) ; case « Retrait boutique » cochée sur un événement et son étiquette dans la liste.
+- **Corrigé pendant la recette** : la première erreur affichée suit l'ordre de l'écran (le nom avant le slug), un prix vide dit « Prix requis », les deux cases à cocher ont un nom accessible.
+- **Journaux** : aucune erreur dans la console ni dans le serveur, hors les refus d'un ancien jeton de session posé sur 127.0.0.1 par une recette précédente, avant la nouvelle session.
+- **Qualité** : lint, typage, tests (admin 316, dont 17 de la boutique ; landing 258 ; app 1 149), builds, e2e de la landing (66). Le build de la landing est d'abord tombé dans `next/font` (« Cannot read properties of null (reading '1') », passager), puis est passé seul sans rien changer.
+- **Typage** : le client Supabase typé du BO rend `never` pour les tables et les fonctions, comme partout ailleurs dans le BO ; les écrans de la boutique nomment donc les formes lues et envoyées avec les types partagés de `@bento-pop/supabase`.
