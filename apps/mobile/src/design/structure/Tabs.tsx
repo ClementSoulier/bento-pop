@@ -81,19 +81,22 @@ export function Tabs({ items, value = 0, onChange, fill, border = true }: TabsPr
           </Text>
         ) : null}
         {on ? (
+          // Centré sur tout l'onglet, libellé et nombre : `left: '50%'` se lisait
+          // sur sa largeur sans ses marges, et le trait glissait de 10 à 14 points
+          // vers la gauche (recette du lot 5 du 33, contre `r11` et `t01`).
           <View
             pointerEvents="none"
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: '50%',
-              width: 28,
-              height: 3,
-              marginLeft: -14,
-              borderRadius: 3,
-              backgroundColor: colors['text-primary'],
-            }}
-          />
+            style={{ position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' }}
+          >
+            <View
+              style={{
+                width: 28,
+                height: 3,
+                borderRadius: 3,
+                backgroundColor: colors['text-primary'],
+              }}
+            />
+          </View>
         ) : null}
       </Pressable>
     );
@@ -103,7 +106,9 @@ export function Tabs({ items, value = 0, onChange, fill, border = true }: TabsPr
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={frame}
+      // Un `ScrollView` grandit par défaut : posé au-dessus d'une liste, il lui
+      // prenait la moitié de l'écran au Pixel 8 à 200 % (lot 5 du 33).
+      style={[frame, { flexGrow: 0 }]}
       contentContainerStyle={[row, { flexGrow: 1 }]}
     >
       {tabs}

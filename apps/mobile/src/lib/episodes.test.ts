@@ -4,6 +4,7 @@ import {
   DEFAULT_LANDING_URL,
   episodeAccessibilityLabel,
   episodeActionLabel,
+  episodeAuthor,
   episodeBadgeLabel,
   episodeDurationLabel,
   episodeLabelTitle,
@@ -336,6 +337,11 @@ describe('libellés', () => {
   it('signe l’étiquette du type, comme le pseudo d’un bento', () => {
     assert.equal(episodeLabelTitle('show'), 'Bento Pop · Émission');
     assert.equal(episodeLabelTitle('podcast'), 'Bento Pop · Podcast');
+  });
+
+  it('signe l’en-tête du design comme t02 (chantier 33, D3)', () => {
+    assert.equal(episodeAuthor('show'), 'Bento Pop - Émission');
+    assert.equal(episodeAuthor('podcast'), 'Bento Pop - Podcast');
   });
 
   it('écrit sur la carte ce que fait le tap, et où', () => {

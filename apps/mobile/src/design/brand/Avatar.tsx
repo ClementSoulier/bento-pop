@@ -28,6 +28,11 @@ const PANTRY: Record<PantryColor, PaletteToken> = {
   white: 'neutral-0',
 };
 
+/** La teinte du garde-manger, celle d'un avatar ou d'une médaille de succès (chantier 33). */
+export function pantryTone(color: PantryColor): PaletteToken {
+  return PANTRY[color];
+}
+
 const SIZES = { xs: 24, sm: 32, md: 44, lg: 56, xl: 96 } as const;
 
 export type AvatarSize = keyof typeof SIZES | number;

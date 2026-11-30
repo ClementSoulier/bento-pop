@@ -1,21 +1,21 @@
-import { AccessibilityInfo, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef } from 'react';
+import { Banner, useTheme } from '@/design';
 import { connectionAnnouncement } from '@/lib/announce';
 import { useIsOffline } from '@/lib/use-is-offline';
-import { OFFLINE_BANNER_PADDING, offlineBannerHeight } from '@/lib/offline-banner';
-import {
-  CONTROL_MAX_FONT_MULTIPLIER,
-  naturalLineHeight,
-  scaledType,
-} from '@/components/bento/font-scaling';
+import { offlineBannerHeight } from '@/lib/offline-banner';
 
 /**
- * Banner rouge en haut d'écran quand le device est offline.
+ * Le bandeau « Pas de connexion » quand l'appareil est hors ligne : le `Banner`
+ * « offline » du design (chantier 33, D9, `t07`), la barre d'état peinte en encre
+ * au-dessus de lui, comme la bande, ses lettres passées en clair.
  *
- * Posé en absolute par-dessus la SafeArea pour rester visible quel que
- * soit l'écran courant (composer, la table, recherche…). S'auto-cache quand
- * la connexion revient.
+ * Posé en absolu par-dessus la zone sûre pour rester visible quel que soit
+ * l'écran courant ; les écrans réservent sa hauteur sous leur zone sûre
+ * (`useOfflineInset`, `Screen`), si bien qu'il pousse l'écran au lieu de le
+ * recouvrir. Il s'efface quand la connexion revient.
  *
  * Occupe le haut de l'écran en `zIndex` 1000 : il passe devant le bandeau de
  * mise à jour, qui de son côté s'efface hors ligne. La détection réseau vit
@@ -24,6 +24,8 @@ import {
 export function OfflineBanner() {
   const offline = useIsOffline();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   // Le bandeau apparaît et disparaît tout seul : il s'annonce, dans les deux
   // sens. Le premier rendu ne dit rien, il ne raconte aucun changement.
   const previous = useRef(offline);
@@ -32,15 +34,6 @@ export function OfflineBanner() {
     previous.current = offline;
     AccessibilityInfo.announceForAccessibility(connectionAnnouncement(offline));
   }, [offline]);
-  // Hauteur de ligne posée et police appliquée par le bandeau : sa hauteur est la
-  // même sur les deux plateformes, et plafonnée.
-  const { fontScale } = useWindowDimensions();
-  const type = scaledType(
-    fontScale,
-    CONTROL_MAX_FONT_MULTIPLIER,
-    10,
-    naturalLineHeight('Bungee', 10),
-  );
 
   if (!offline) return null;
 
@@ -54,42 +47,13 @@ export function OfflineBanner() {
         right: 0,
         zIndex: 1000,
         paddingTop: insets.top,
-        backgroundColor: '#e63946',
+        backgroundColor: colors['toast-bg'],
       }}
     >
-      {/* Hauteur du modèle, celle que les écrans réservent : cf. `useOfflineInset`. */}
-      <View
-        style={{
-          height: offlineBannerHeight(fontScale),
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingVertical: OFFLINE_BANNER_PADDING,
-          gap: 8,
-        }}
-      >
-        <View
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: '#ffffff',
-          }}
-        />
-        <Text
-          allowFontScaling={false}
-          numberOfLines={1}
-          style={{
-            fontFamily: 'Bungee',
-            ...type,
-            letterSpacing: 1.5,
-            color: '#ffffff',
-            textTransform: 'uppercase',
-            includeFontPadding: false,
-          }}
-        >
-          Pas de connexion
-        </Text>
+      <StatusBar style="light" />
+      {/* La hauteur que les écrans réservent : cf. `useOfflineInset`. */}
+      <View style={{ height: offlineBannerHeight(fontScale), justifyContent: 'center' }}>
+        <Banner tone="offline" />
       </View>
     </View>
   );

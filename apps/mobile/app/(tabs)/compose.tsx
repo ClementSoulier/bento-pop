@@ -47,7 +47,6 @@ import {
   shouldMarkForValidation,
   validationHint,
 } from '@/lib/publish-on-validation';
-import { useOfflineInset } from '@/lib/use-offline-inset';
 
 /**
  * Le temps que la recherche finisse de se fermer : les confettis tombent sur le
@@ -408,8 +407,6 @@ export default function ComposeTab() {
     }
   };
 
-  // Le bandeau hors ligne descend l'écran, jusqu'à ce que le 33 le refasse.
-  const offlineInset = useOfflineInset();
 
   /**
    * Les éditions sorties que ce compte peut composer, **calculées une fois**.
@@ -457,8 +454,8 @@ export default function ComposeTab() {
   const nomDuBento = current ? bentoName(current) : 'Mon bento';
 
   return (
+    // `Screen` réserve la place du bandeau hors connexion (chantier 33, D9).
     <Screen>
-      {offlineInset > 0 ? <View style={{ height: offlineInset }} /> : null}
       {/* L'écran défile quand le plateau a rendu ce qu'il pouvait et que le reste ne
           tient plus : à la plus grande police, et sur un petit téléphone. */}
       <ScrollView

@@ -1,25 +1,9 @@
-import { useState } from 'react';
-import {
-  AccessibilityInfo,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import {
-  CONTENT_MAX_FONT_MULTIPLIER,
-  CONTROL_MAX_FONT_MULTIPLIER,
-  fontScaleFor,
-  scaledType,
-} from '@/components/bento/font-scaling';
-import { AccountError } from '@/components/account/AccountParts';
-import { INK_MUTED, INK_PLACEHOLDER, StampButton } from '@/components/primitives';
-import { radioA11y } from '@/lib/a11y-states';
+import { Button, List, RadioRow, Sheet, SheetFooter, TextField } from '@/design';
+import { FieldError } from '@/design/inputs/TextField';
+import { useToast } from '@/components/primitives';
 import {
   REPORT_DETAILS_MAX_LENGTH,
   REPORT_REASONS,
@@ -27,43 +11,84 @@ import {
   socialErrorMessage,
 } from '@/lib/social';
 import { submitReport } from '@/lib/social-actions';
+import { useOfflineInset } from '@/lib/use-offline-inset';
 import { supabase } from '@/supabase/client';
 import type { ReportReason, ReportTargetKind } from '@/supabase/types';
 
-const INK = '#0a0a0a';
-
 type Kind = Extract<ReportTargetKind, 'comment' | 'account' | 'bento' | 'why'>;
 
+/** Le titre selon la cible (D12 du 33) : le pseudo dit qui, pour un bento et un compte. */
 const TITLES: Record<Kind, (pseudo: string) => string> = {
-  comment: (pseudo) => `Signaler le commentaire de @${pseudo}`,
-  account: (pseudo) => `Signaler @${pseudo}`,
   bento: (pseudo) => `Signaler le bento de @${pseudo}`,
-  why: (pseudo) => `Signaler un pourquoi de @${pseudo}`,
+  account: (pseudo) => `Signaler @${pseudo}`,
+  comment: () => 'Signaler ce commentaire',
+  why: () => 'Signaler ce pourquoi',
 };
 
+const THANKS = "Merci. L'équipe regarde ton signalement sous 24 heures.";
+
 /**
- * « Signaler », chantier 22 (§5.4, D10) : un commentaire, un compte ou un
- * bento, et depuis le chantier 12 un pourquoi (D8), un motif parmi six, un
- * détail facultatif. Une alerte système ne
- * suffit pas : Android n'y affiche que trois boutons.
+ * « Signaler », chantier 22 (§5.4, D10) : un commentaire, un compte ou un bento,
+ * et depuis le chantier 12 un pourquoi (D8), un motif parmi six, un détail
+ * facultatif. Ouvert par `router.push('/report', { kind, id, pseudo })` ; la
+ * cible se lit en base (`submit_report`), jamais depuis ces paramètres, qui ne
+ * servent qu'au titre.
  *
- * Ouvert par `router.push('/report', { kind, id, pseudo })`. La cible se lit
- * en base (`submit_report`), jamais depuis ces paramètres : ils ne servent
- * qu'au titre.
- *
- * **Le merci se dit ici**, avant de fermer : un toast vit sous la pile, et
- * ouvert depuis les commentaires, cet écran revient à un autre écran modal,
- * qui le cachait. Relevé à la recette du lot 3.
+ * Depuis le chantier 33 (`r09`, D12, D13), une feuille du design sur la page,
+ * dans une route transparente, comme la recherche d'une case (D9 du 32) : les
+ * six motifs en `RadioRow`, le détail en champ multiligne, « Envoyer » actif dès
+ * un motif. Une fois envoyée, la feuille redescend et le merci se dit en toast,
+ * sur la page qu'on retrouve.
  */
 export default function ReportScreen() {
   const params = useLocalSearchParams<{ kind: string; id: string; pseudo?: string }>();
-  const kind = (['comment', 'account', 'bento', 'why'] as const).find((k) => k === params.kind) ?? 'bento';
-  const { fontScale } = useWindowDimensions();
-  const [sent, setSent] = useState(false);
+  const kind =
+    (['comment', 'account', 'bento', 'why'] as const).find((k) => k === params.kind) ?? 'bento';
+  const offlineInset = useOfflineInset();
+  const showToast = useToast((s) => s.show);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // La feuille : montée à l'ouverture, elle redescend avant que la route parte.
+  const [open, setOpen] = useState(true);
+  // La route part une fois, et seulement si elle est encore là : un départ de
+  // trop ferait reculer la page dessous. Si la sortie de la feuille n'aboutissait
+  // pas, la route transparente resterait posée sur la page et prendrait ses
+  // touchers : elle part d'elle-même au bout d'une seconde.
+  const left = useRef(false);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+  const leave = () => {
+    if (left.current || !alive.current) return;
+    left.current = true;
+    router.back();
+  };
+  useEffect(() => {
+    if (open) return;
+    const fallback = setTimeout(leave, 1000);
+    return () => clearTimeout(fallback);
+    // `leave` ne lit que des refs : seule la fermeture compte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Le clavier levé, la feuille raccourcit au-dessus de lui, et le champ du
+  // détail, en bas, passait sous son pied : la feuille défile jusqu'à lui.
+  const scrollRef = useRef<ScrollView>(null);
+  const writing = useRef(false);
+  const showField = () => scrollRef.current?.scrollToEnd({ animated: true });
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      if (writing.current) showField();
+    });
+    return () => shown.remove();
+  }, []);
 
   const send = async () => {
     if (!reason || busy || !params.id) return;
@@ -71,12 +96,11 @@ export default function ReportScreen() {
     setError(null);
     try {
       await submitReport(supabase, { kind, targetId: params.id, reason, details });
-      setSent(true);
-      AccessibilityInfo.announceForAccessibility(
-        "Merci. L'équipe regarde ton signalement sous 24 heures.",
-      );
+      // Le toast se pose sur la page qu'on retrouve, et se dit au lecteur d'écran.
+      showToast(THANKS, { variant: 'neutral' });
+      setOpen(false);
     } catch (e) {
-      // Un refus attendu (filtre, rythme, droits) se dit à l'écran ; seul
+      // Un refus attendu (filtre, rythme, droits) se dit sous le champ ; seul
       // l'inattendu se journalise.
       if (!socialErrorKey(e)) console.warn('[signalement]', e);
       setError(socialErrorMessage(e));
@@ -84,179 +108,72 @@ export default function ReportScreen() {
     }
   };
 
-  const text = (size: number, line: number) =>
-    scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, size, line);
-
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fbf3de' }} edges={['top', 'bottom']}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 20,
-          paddingTop: 12,
-          paddingBottom: 8,
-          gap: 12,
-        }}
+    <View style={{ flex: 1, marginTop: offlineInset }}>
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        onHidden={leave}
+        inScreen
+        height="full"
+        title={TITLES[kind](params.pseudo ?? '')}
+        subtitle="Pourquoi ? L’équipe regarde chaque signalement sous 24 h."
+        footer={
+          <SheetFooter>
+            <Button
+              block
+              label={busy ? 'Envoi…' : 'Envoyer'}
+              loading={busy}
+              disabled={!reason}
+              onPress={() => void send()}
+            />
+          </SheetFooter>
+        }
       >
-        <Text
-          accessibilityRole="header"
-          allowFontScaling={false}
-          numberOfLines={2}
-          style={{
-            flex: 1,
-            fontFamily: 'Bungee',
-            fontSize: 18 * fontScaleFor(fontScale, CONTROL_MAX_FONT_MULTIPLIER),
-            lineHeight: 24 * fontScaleFor(fontScale, CONTROL_MAX_FONT_MULTIPLIER),
-            color: INK,
-          }}
-        >
-          {TITLES[kind](params.pseudo ?? '')}
-        </Text>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Fermer"
-          hitSlop={8}
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            borderWidth: 2.5,
-            borderColor: INK,
-            backgroundColor: '#ffffff',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text allowFontScaling={false} style={{ fontSize: 16, fontWeight: '800', color: INK }}>
-            ✕
-          </Text>
-        </Pressable>
-      </View>
-
-      {sent ? (
-        <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 24, gap: 12 }}>
-          <Text
-            accessibilityRole="header"
-            allowFontScaling={false}
-            style={{ ...text(22, 28), color: INK, fontWeight: '800' }}
-          >
-            Merci.
-          </Text>
-          <Text allowFontScaling={false} style={{ ...text(15, 21), color: INK }}>
-            L'équipe regarde ton signalement sous 24 h. Si ce qui est signalé enfreint les règles,
-            il est retiré.
-          </Text>
-          <View style={{ marginTop: 16 }}>
-            <StampButton wide onPress={() => router.back()}>
-              Fermer
-            </StampButton>
-          </View>
-        </View>
-      ) : (
+        {/* La feuille pose déjà le contenu à 20 de ses bords. */}
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, gap: 10 }}
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={{ paddingBottom: 24 }}
         >
-          <Text allowFontScaling={false} style={{ ...text(15, 21), color: INK, marginBottom: 6 }}>
-            Pourquoi ? L'équipe regarde chaque signalement sous 24 h.
-          </Text>
-
-          <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
-            {REPORT_REASONS.map((r) => {
-              const selected = reason === r.code;
-              const choice = radioA11y(selected, Platform.OS);
-              return (
-                <Pressable
+          <View accessibilityRole="radiogroup">
+            <List>
+              {REPORT_REASONS.map((r) => (
+                <RadioRow
                   key={r.code}
+                  label={r.label}
+                  checked={reason === r.code}
                   onPress={() => {
                     setReason(r.code);
                     setError(null);
                   }}
-                  accessibilityRole={choice.role}
-                  accessibilityState={choice.state}
-                  accessibilityLabel={r.label}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    minHeight: 48,
-                    paddingHorizontal: 14,
-                    borderWidth: 2.5,
-                    borderColor: INK,
-                    borderRadius: 16,
-                    backgroundColor: selected ? '#ffd857' : '#ffffff',
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
-                      borderWidth: 2.5,
-                      borderColor: INK,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {selected ? (
-                      <View
-                        style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: INK }}
-                      />
-                    ) : null}
-                  </View>
-                  <Text
-                    allowFontScaling={false}
-                    style={{ flex: 1, ...text(15, 20), color: INK, fontWeight: '700' }}
-                  >
-                    {r.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                />
+              ))}
+            </List>
           </View>
-
-          <Text
-            allowFontScaling={false}
-            style={{ ...text(13, 18), color: INK_MUTED, marginTop: 12, fontWeight: '600' }}
-          >
-            Un détail, si tu veux
-          </Text>
-          <TextInput
+          <TextField
+            label="Un détail, si tu veux"
+            placeholder="Ce qui s’est passé"
+            multiline
             value={details}
             onChangeText={(value) => setDetails(value.slice(0, REPORT_DETAILS_MAX_LENGTH))}
-            placeholder="Ce qui s'est passé"
-            placeholderTextColor={INK_PLACEHOLDER}
-            accessibilityLabel="Un détail, si tu veux"
-            multiline
-            maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
-            style={{
-              minHeight: 88,
-              borderWidth: 2.5,
-              borderColor: INK,
-              borderRadius: 16,
-              backgroundColor: '#ffffff',
-              paddingHorizontal: 14,
-              paddingTop: 12,
-              paddingBottom: 12,
-              fontSize: 15,
-              color: INK,
-              textAlignVertical: 'top',
+            onFocus={() => {
+              writing.current = true;
+              // Le clavier déjà là : rien ne le dira, la feuille défile tout de suite.
+              if (Keyboard.isVisible()) showField();
             }}
+            onBlur={() => {
+              writing.current = false;
+            }}
+            style={{ marginTop: 16 }}
           />
-
-          <AccountError message={error} />
-
-          <View style={{ marginTop: 16 }}>
-            <StampButton wide disabled={!reason || busy} onPress={() => void send()}>
-              {busy ? 'Envoi…' : 'Envoyer'}
-            </StampButton>
-          </View>
+          {error ? (
+            <View style={{ marginTop: 12 }}>
+              <FieldError message={error} />
+            </View>
+          ) : null}
         </ScrollView>
-      )}
-    </SafeAreaView>
+      </Sheet>
+    </View>
   );
 }

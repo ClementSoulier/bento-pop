@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View, type TextInput } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { CATEGORY_META } from '@bento-pop/supabase-mobile/bento';
+import { CATEGORY_META, paletteKeyForItem } from '@bento-pop/supabase-mobile/bento';
 import {
   Dialog,
   Icon,
@@ -22,7 +22,6 @@ import { hasExactTitle } from '@/lib/exact-title';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { ToastHost } from '@/components/ToastHost';
 import { useOfflineInset } from '@/lib/use-offline-inset';
-import { paletteKeyForItem } from '@/components/bento/palettes';
 import { useToast } from '@/components/primitives';
 import { searchPlaceholder } from '@/components/search';
 import {

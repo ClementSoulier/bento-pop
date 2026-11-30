@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { type } from './tokens';
-import { categoryOf, displayFit, reachesWrapScale, textStyle, type TextVariant } from './type';
+import {
+  categoryOf,
+  displayFit,
+  reachesWrapScale,
+  resizedTextStyle,
+  textStyle,
+  type TextVariant,
+} from './type';
 
 const VARIANTS = Object.keys(type) as TextVariant[];
 
@@ -112,5 +119,19 @@ describe('styles de texte du design system v2', () => {
     assert.ok(fit < 1);
     assert.ok(305 * fit <= 294);
     assert.ok(305 * (fit + 0.002) > 294);
+  });
+});
+
+describe('les tailles que le guide ne nomme pas', () => {
+  it('grandissent comme leur style voisin, au même plafond (chantier 33)', () => {
+    assert.deepEqual(resizedTextStyle('body-strong', 1, 16, 20), { fontSize: 16, lineHeight: 20 });
+    assert.deepEqual(resizedTextStyle('body-strong', 1.5, 16, 20), {
+      fontSize: 24,
+      lineHeight: 30,
+    });
+    // La lecture s'arrête à 200 %, le fixe à 130 %.
+    assert.deepEqual(resizedTextStyle('subhead', 3, 14, 19), { fontSize: 28, lineHeight: 38 });
+    const fixed = resizedTextStyle('tab-label', 3, 13, 16);
+    assert.ok(Math.abs(fixed.fontSize - 13 * 1.3) < 1e-9, `${fixed.fontSize}`);
   });
 });

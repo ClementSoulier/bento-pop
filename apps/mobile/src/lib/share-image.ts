@@ -12,13 +12,13 @@ import { shareBento, type ShareOutcome } from './share';
  * son téléchargement, ce qui donne une case vide dans l'image partagée.
  *
  * **Le `prefetch` doit venir d'`expo-image`, pas de React Native.** Depuis
- * que `Tile` rend ses visuels avec `expo-image`, les deux bibliothèques ont
+ * que les cases rendent leurs visuels avec `expo-image` (`BentoTile`), les deux bibliothèques ont
  * des caches distincts : `Image.prefetch` de RN remplirait un cache que le
  * composant ne lit jamais, et la fonction ne préchargerait plus rien tout
  * en continuant à réussir silencieusement.
  *
  * `cachePolicy` explicite pour coller à celle du composant (le défaut de
- * `prefetch` est `'disk'`, celui de `Tile` est `'memory-disk'`).
+ * `prefetch` est `'disk'`, celui de `BentoTile` est `'memory-disk'`).
  *
  * Un `prefetch` par URL plutôt qu'un seul appel sur le tableau : la forme
  * tableau résout `false` dès le premier échec, sans attendre les autres, ce

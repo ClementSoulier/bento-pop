@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SheetAction } from '@/components/social/ActionSheet';
+import type { ActionSheetAction } from '@/design/overlays/ActionSheet';
 import { useToast } from '@/components/primitives';
 import { ACHIEVEMENTS_QUERY_ROOT } from '@/lib/achievement-actions';
 import { followingFeedQueryKey } from '@/lib/feed';
@@ -82,13 +82,14 @@ export type FollowButtonState = {
   model: FollowButtonModel;
   onPress: () => void;
   busy: boolean;
-  sheet: { visible: boolean; title: string; actions: SheetAction[]; onClose: () => void };
+  sheet: { visible: boolean; title: string; actions: ActionSheetAction[]; onClose: () => void };
 };
 
 /**
  * Le bouton « Suivre » de la page d'un compte (D5). Un tap suit, la réponse
  * prévue tout de suite à l'écran, rendue avec un toast si la base refuse ;
- * « Abonné » et « Demandé » ouvrent la feuille d'actions.
+ * « Abonné » et « Demandé » ouvrent le menu du design, sans confirmation
+ * ensuite (`r15`, D11 du 33).
  */
 export function useFollowButton(userId: string, pseudo: string): FollowButtonState {
   const queryClient = useQueryClient();
@@ -135,11 +136,19 @@ export function useFollowButton(userId: string, pseudo: string): FollowButtonSta
       visible: sheetOpen,
       title: `@${pseudo}`,
       actions: [
-        {
-          label: summary.myStatus === 'pending' ? 'Annuler la demande' : `Ne plus suivre @${pseudo}`,
-          destructive: true,
-          onPress: () => void write(false),
-        },
+        summary.myStatus === 'pending'
+          ? {
+              label: 'Annuler la demande',
+              icon: 'x-circle',
+              tone: 'danger',
+              onPress: () => void write(false),
+            }
+          : {
+              label: `Ne plus suivre @${pseudo}`,
+              icon: 'user-minus',
+              tone: 'danger',
+              onPress: () => void write(false),
+            },
       ],
       onClose: () => setSheetOpen(false),
     },

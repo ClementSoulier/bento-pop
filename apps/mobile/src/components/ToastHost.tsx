@@ -4,16 +4,18 @@ import { useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toast } from '@/design';
 import { toastBottom, toastIcon } from '@/design/overlays/toast-rules';
+import { showsTabBar } from '@/lib/tab-routes';
 import { useAsk } from '@/state/ask';
 import { useToast } from '@/state/toast';
 
 /**
  * Les modales qui montent leur propre hôte : sur iOS, une modale native se
  * pose au-dessus de toute la racine, et le toast de la racine y restait caché
- * (recette du lot 2 du 31). La recherche d'une case est la seule à lever un
- * toast pendant qu'elle est ouverte, quand une écriture échoue.
+ * (recette du lot 2 du 31). La recherche d'une case lève un toast quand une
+ * écriture échoue ; les commentaires, le merci d'un signalement, que la feuille
+ * « Signaler » lève en partant (chantier 33, lot 5).
  */
-const OWN_HOST = new Set(['search-modal']);
+const OWN_HOST = new Set(['search-modal', 'comments']);
 
 /**
  * L'hôte des toasts de l'app (chantier 31, D7) : le `Toast` du design, en bas,
@@ -76,7 +78,8 @@ export function ToastHost({
       offset={
         bottom ??
         toastBottom({
-          tabBar: segments[0] === '(tabs)',
+          // Un onglet, ou la page d'un compte, qui porte la barre (D22 du 33).
+          tabBar: showsTabBar(segments[0]),
           insetBottom: insets.bottom,
           // Android annonce un clavier sans la barre de navigation qu'il
           // recouvre (24 dp mesurés au Pixel 8, au lot 2) : on la lui rend.

@@ -35,7 +35,13 @@ export { Tag, type TagProps } from './bento/Tag';
 export { Chip, type ChipProps } from './actions/Chip';
 export { IconButton, type IconButtonProps } from './actions/IconButton';
 export { AppIcon, type AppIconProps } from './brand/AppIcon';
-export { Avatar, type AvatarProps, type AvatarSize, type PantryColor } from './brand/Avatar';
+export {
+  Avatar,
+  pantryTone,
+  type AvatarProps,
+  type AvatarSize,
+  type PantryColor,
+} from './brand/Avatar';
 export { Display, type DisplayProps } from './brand/Display';
 export { Logo, type LogoProps } from './brand/Logo';
 export { Popy, type PopyProps } from './brand/Popy';
@@ -79,6 +85,40 @@ export { Spinner, type SpinnerProps } from './overlays/Spinner';
 export { Toast, TOAST_DURATION, type ToastProps } from './overlays/Toast';
 export { PopShadow, type PopShadowProps, type ShadowLevel } from './PopShadow';
 export { StatusPill, type StatusPillProps } from './social/StatusPill';
+export { AccountRow, type AccountRowAction, type AccountRowProps } from './social/AccountRow';
+export {
+  Achievement,
+  Achievements,
+  type AchievementProps,
+  type AchievementsProps,
+} from './social/Achievements';
+export { ActionBar, type ActionBarProps } from './social/ActionBar';
+export {
+  Comment,
+  CommentComposer,
+  type CommentComposerProps,
+  type CommentProps,
+} from './social/Comment';
+export { Post, PostHeader, PostPlate, type PostAuthor, type PostProps } from './social/Post';
+export {
+  ProfileHeader,
+  type ProfileHeaderProps,
+  type ProfileHeaderStat,
+  type ProfileSocial,
+} from './social/ProfileHeader';
+export {
+  accountRowLabel,
+  actionTexts,
+  commentLabel,
+  metaLine,
+  profileStat,
+  statLabel,
+  whyLabel,
+  type ProfileStat,
+  type StatKind,
+} from './social/social-rules';
+export { WhyEntry, WhyField, type WhyEntryProps, type WhyFieldProps } from './social/Why';
+export { Thumb, type ThumbProps } from './bento/Thumb';
 export { BrandGround, type BrandGroundProps } from './structure/BrandGround';
 export { Screen, type ScreenProps, type ScreenTone } from './structure/Screen';
 export { SectionHeader, type SectionHeaderProps } from './structure/SectionHeader';

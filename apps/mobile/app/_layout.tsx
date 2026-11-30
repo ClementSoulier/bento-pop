@@ -168,30 +168,37 @@ export default function RootLayout() {
                   contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
-              {/* Chantier 22 : les commentaires d'un bento, et « Signaler ». */}
+              {/* Chantier 22 : les commentaires d'un bento ; depuis le 33 (D13), une
+                  feuille sur la page, comme la recherche d'une case. */}
               <Stack.Screen
                 name="comments/[bentoId]"
                 options={{
-                  presentation: 'modal',
-                  animation: 'slide_from_bottom',
-                  contentStyle: { backgroundColor: '#fbf3de' },
+                  presentation: 'transparentModal',
+                  animation: 'none',
+                  gestureEnabled: false,
+                  contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
+              {/* Chantier 33 (D12, D13) : « Signaler », une feuille sur la page,
+                  comme la recherche d'une case. */}
               <Stack.Screen
                 name="report"
                 options={{
-                  presentation: 'modal',
-                  animation: 'slide_from_bottom',
-                  contentStyle: { backgroundColor: '#fbf3de' },
+                  presentation: 'transparentModal',
+                  animation: 'none',
+                  gestureEnabled: false,
+                  contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
-              {/* Chantier 12 (D2) : « Tes pourquoi ». */}
+              {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
+                  feuille pleine sur la page. */}
               <Stack.Screen
                 name="whys/[bentoId]"
                 options={{
-                  presentation: 'modal',
-                  animation: 'slide_from_bottom',
-                  contentStyle: { backgroundColor: '#fbf3de' },
+                  presentation: 'transparentModal',
+                  animation: 'none',
+                  gestureEnabled: false,
+                  contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
             </Stack>

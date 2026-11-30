@@ -18,6 +18,12 @@ export type ActionSheetAction = {
 export type ActionSheetProps = {
   visible: boolean;
   onClose: () => void;
+  /**
+   * Une fois le menu sorti de l'écran. Ce qui ouvre une autre fenêtre (un
+   * `Dialog`, une feuille) attend ce moment : iOS refuse une fenêtre présentée
+   * pendant qu'une autre se ferme, et l'app restait figée (lot 4 du 32).
+   */
+  onHidden?: () => void;
   /** Un titre discret, « Options pour @lea.cine ». */
   title?: string;
   actions: readonly ActionSheetAction[];
@@ -39,6 +45,7 @@ export type ActionSheetProps = {
 export function ActionSheet({
   visible,
   onClose,
+  onHidden,
   title,
   actions,
   cancelLabel = 'Annuler',
@@ -46,7 +53,13 @@ export function ActionSheet({
 }: ActionSheetProps) {
   const { colors, border } = useTheme();
   return (
-    <SheetLayer visible={visible} onClose={onClose} closeLabel={cancelLabel} inline={inline}>
+    <SheetLayer
+      visible={visible}
+      onClose={onClose}
+      onHidden={onHidden}
+      closeLabel={cancelLabel}
+      inline={inline}
+    >
       <ScrollView
         style={{ flexGrow: 0 }}
         bounces={false}

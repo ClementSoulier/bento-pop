@@ -1,1 +1,1 @@
-export { SEARCH_ICON_BOX, searchPlaceholder } from './layout';
+export { searchPlaceholder } from './layout';

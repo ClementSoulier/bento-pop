@@ -24,6 +24,7 @@ import {
   tileTitleSize,
   tileWidth,
   unbreakableChunks,
+  type BentoDensity,
   type TileSize,
 } from './bento-rules';
 import { tileTitleWidth } from './tile-metrics';
@@ -50,6 +51,19 @@ describe('le bento vide', () => {
 
   it('mesure 463 de haut sur 370 de large, comme à l’iPhone 17 Pro', () => {
     assert.ok(Math.abs(plateMinHeight(370) - 463) < 0.01, `${plateMinHeight(370)}`);
+  });
+
+  it('mesure 485 de haut en `feed`, la grande case en 16 / 9, comme `t01` (chantier 33)', () => {
+    const heights = tileMinHeights(370, 'feed');
+    assert.ok(Math.abs(heights.xl - 196.875) < 0.01, `${heights.xl}`);
+    assert.ok(Math.abs(heights.l - 143.33) < 0.01, `${heights.l}`);
+    assert.ok(Math.abs(heights.s - 112.67) < 0.01, `${heights.s}`);
+    assert.ok(
+      Math.abs(plateMinHeight(370, 'feed') - 484.875) < 0.01,
+      `${plateMinHeight(370, 'feed')}`,
+    );
+    assert.deepEqual(PLATE.feed, PLATE.compose);
+    assert.deepEqual(tileMeasures('s', 'feed'), tileMeasures('s', 'compose'));
   });
 
   it('rapetisse en illustration quand la place manque, sans passer 0,72', () => {
@@ -86,7 +100,7 @@ describe('le bento vide', () => {
 
 /** Le bento plein (chantier 32), aux mesures de `bundle.css`. */
 describe('les rangées d’un plateau', () => {
-  const total = (count: number, width: number, density?: 'compose' | 'share') => {
+  const total = (count: number, width: number, density?: BentoDensity) => {
     const rows = plateRows(count, width, density);
     const { gap, padding, border } = PLATE[density ?? 'compose'];
     return (

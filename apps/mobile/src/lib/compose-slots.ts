@@ -4,7 +4,7 @@
  * ce module sous `node:test`.
  */
 import { isMainCaseKey, type CaseMeta } from '@bento-pop/supabase-mobile/bento';
-import type { TileData } from '@/components/bento/Tile';
+import type { TileData } from './tile-data';
 import type { BentoSlot } from '@/design/bento/Bento';
 import { caseCategory } from '@/design/bento/categories';
 import type { CaseSet } from './case-set';

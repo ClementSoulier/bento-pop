@@ -14,6 +14,8 @@ export type EmptyStateProps = {
   onAction?: () => void;
   /** `primary` par défaut. */
   actionVariant?: ButtonVariant;
+  /** Ce que lit le lecteur d'écran quand le libellé ne suffit pas seul : « Réessayer de charger le bento de @lea.cine ». */
+  actionAccessibilityLabel?: string;
   /** La taille de Popy, 120 par défaut ; de 88 à 120 dans un parcours ou un état vide. */
   size?: number;
 };
@@ -31,6 +33,7 @@ export function EmptyState({
   action,
   onAction,
   actionVariant = 'primary',
+  actionAccessibilityLabel,
   size = 120,
 }: EmptyStateProps) {
   const { fontScale } = useWindowDimensions();
@@ -60,6 +63,7 @@ export function EmptyState({
         <Button
           variant={actionVariant}
           label={action}
+          accessibilityLabel={actionAccessibilityLabel}
           onPress={onAction}
           style={{ marginTop: 10 }}
         />

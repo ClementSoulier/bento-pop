@@ -17,8 +17,11 @@ import { tagLabelWidth, tileTitleWidth } from './tile-metrics';
 
 export type TileSize = 'xl' | 'l' | 's';
 
-/** `compose` dans le composer et l'accueil, `share` sur l'image partagée. */
-export type BentoDensity = 'compose' | 'share';
+/**
+ * `compose` dans le composer et l'accueil, `feed` dans La table et sur un profil
+ * (le dessin par défaut du dossier), `share` sur l'image partagée.
+ */
+export type BentoDensity = 'compose' | 'feed' | 'share';
 
 /** Le plateau : une grande case, deux moyennes, trois petites. */
 export const BENTO_ROWS: readonly (readonly { category: CategoryKey; size: TileSize }[])[] = [
@@ -37,10 +40,17 @@ export const BENTO_ROWS: readonly (readonly { category: CategoryKey; size: TileS
 /** Largeur sur hauteur : 2 / 1 pour la grande en composition, 6 / 5, puis le carré. */
 export const TILE_RATIO: Record<TileSize, number> = { xl: 2, l: 6 / 5, s: 1 };
 
+/**
+ * Le plateau d'un post (chantier 33) : celui du composer, la grande case en 16 / 9.
+ * `feed` est le dessin par défaut du dossier, `compose` n'en change que ce rapport.
+ */
+const FEED_RATIO: Record<TileSize, number> = { xl: 16 / 9, l: 6 / 5, s: 1 };
+
 const SHARE_RATIO: Record<TileSize, number> = { xl: 23 / 10, l: 7 / 5, s: 20 / 17 };
 
 const RATIOS: Record<BentoDensity, Record<TileSize, number>> = {
   compose: TILE_RATIO,
+  feed: FEED_RATIO,
   share: SHARE_RATIO,
 };
 
@@ -57,6 +67,13 @@ export const PLATE: Record<
     shadow: 5,
   },
   share: { border: 5, padding: 14, gap: 12, radius: 56, shadow: 12 },
+  feed: {
+    border: border.ink,
+    padding: size['plate-padding'],
+    gap: size['plate-gap'],
+    radius: radius.xl,
+    shadow: 5,
+  },
 };
 
 /** La largeur intérieure d'un plateau, sans son contour ni sa marge. */
@@ -287,6 +304,7 @@ const SHARE_MEASURES: Record<TileSize, TileMeasures> = {
   },
 };
 
+/** Les cases d'un post sont celles du composer : seul le rapport de la grande change. */
 export function tileMeasures(tile: TileSize, density: BentoDensity = 'compose'): TileMeasures {
   return density === 'share' ? SHARE_MEASURES[tile] : COMPOSE_MEASURES[tile];
 }

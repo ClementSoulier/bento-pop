@@ -73,7 +73,10 @@ describe('l’autocollant', () => {
   it('garde sa phrase et sa taille pour le bento principal', () => {
     assert.equal(shareStickerText(null), 'Mon bento pop culture');
     assert.equal(shareStickerText('  '), 'Mon bento pop culture');
-    assert.deepEqual(shareStickerType('Mon bento pop culture'), { fontSize: 30, letterSpacing: 1.8 });
+    assert.deepEqual(shareStickerType('Mon bento pop culture'), {
+      fontSize: 30,
+      letterSpacing: 1.8,
+    });
   });
 
   it('porte le titre de l’édition, sur une ligne même large', () => {
@@ -109,7 +112,12 @@ describe('le pseudo', () => {
   });
 
   it('tient sur une ligne à 20 caractères, sans bouger son interligne', () => {
-    for (const pseudo of ['abcdefghijklmnopqrst', 'mmmmmmmmmmmmmmmmmmmm', 'WWWWWWWWWWWWWWWWWWWW', 'dark_hifus.officiel']) {
+    for (const pseudo of [
+      'abcdefghijklmnopqrst',
+      'mmmmmmmmmmmmmmmmmmmm',
+      'WWWWWWWWWWWWWWWWWWWW',
+      'dark_hifus.officiel',
+    ]) {
       const handle = shareHandle(pseudo);
       const type = shareHandleType(handle);
       const width = extendaTextWidth(handle.toUpperCase(), type.fontSize, type.letterSpacing);
