@@ -4,6 +4,7 @@ import { getBlogCategoriesInUse, getBlogPosts } from '@/content/blog';
 import { getShopProducts } from '@/content/shop';
 import { bentoPath } from '@/lib/bento/metadata';
 import { listFeaturedPseudos } from '@/lib/bento/queries';
+import { SHOP_LEGAL } from '@/content/shop-legal';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://bento-pop.com';
@@ -124,5 +125,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    // Les CGV en brouillon ne s'indexent pas (docs/BOUTIQUE.md, lot 6).
+    ...(SHOP_LEGAL.draft
+      ? []
+      : [{ url: `${base}/cgv`, lastModified: now, changeFrequency: 'yearly' as const, priority: 0.3 }]),
   ];
 }

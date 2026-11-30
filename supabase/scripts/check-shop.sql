@@ -1,4 +1,4 @@
--- Contrôles de la base de la boutique (docs/BOUTIQUE.md, lot 1).
+-- Contrôles de la base de la boutique (docs/BOUTIQUE.md, lots 1, 2, 5 et 6).
 --
 -- À rejouer sur un Supabase LOCAL de la landing, migrations du dépôt
 -- appliquées. Tout se passe dans une transaction annulée à la fin : le script
@@ -694,6 +694,94 @@ begin
   update public.shop_orders set mail_error = 'pirate' where id = v_o2;
   get diagnostics v_n = row_count;
   perform pg_temp.chk(v_n = 0, '12.7 un non-admin ne touche pas au mail', v_n::text);
+
+  -- ── 13. Rétractations (lot 6, D21) ──────────────────────────────────
+  -- v_o2 est la commande d'envoi payée par envoi@test.local.
+  perform set_config('role', 'service_role', true);
+  select number into v_txt from public.shop_orders where id = v_o2;
+  r := public.shop_record_withdrawal(
+    lower(replace(v_txt, 'BP-', 'bp ')), '  Ada Lovelace ', ' ENVOI@test.local ', 'all');
+  perform pg_temp.chk((r->>'matched')::boolean and (r->>'order_id')::uuid = v_o2 and r->>'order_number' = v_txt,
+    '13.1 numéro saisi « bp … » et adresse en capitales : rattachée à sa commande', r::text);
+  select name = 'Ada Lovelace' and email = 'ENVOI@test.local' and items is null and submitted_at is not null
+  into v_called from public.shop_withdrawals where id = (r->>'id')::uuid;
+  perform pg_temp.chk(v_called, '13.2 la déclaration est gardée, nettoyée des espaces, avec sa date');
+
+  r := public.shop_record_withdrawal(v_txt, 'Ada', 'autre@test.local', 'partial', ' Le t-shirt M ');
+  perform pg_temp.chk(not (r->>'matched')::boolean and r->>'order_id' is null,
+    '13.3 bonne commande, autre adresse : gardée sans commande', r::text);
+  select items into v_txt from public.shop_withdrawals where id = (r->>'id')::uuid;
+  perform pg_temp.chk(v_txt = 'Le t-shirt M', '13.4 une rétractation partielle garde ses articles', v_txt);
+
+  r := public.shop_record_withdrawal('BP-99999', 'Ada', 'envoi@test.local', 'all');
+  perform pg_temp.chk(not (r->>'matched')::boolean and r->>'order_number' = 'BP-99999',
+    '13.5 numéro inconnu : gardée sans commande', r::text);
+  r := public.shop_record_withdrawal('ma commande de mardi', 'Ada', 'envoi@test.local', 'all');
+  perform pg_temp.chk(r->>'order_number' = 'MACOMMANDEDEMARDI' and not (r->>'matched')::boolean,
+    '13.6 un numéro hors format est gardé tel quel, sans commande', r::text);
+
+  r2 := public.shop_reserve_order(jsonb_build_array(jsonb_build_object('variant_id', v_tu, 'quantity', 1)), 'shipping');
+  select number into v_txt from public.shop_orders where id = (r2->>'order_id')::uuid;
+  r := public.shop_record_withdrawal(v_txt, 'Ada', 'envoi@test.local', 'all');
+  perform pg_temp.chk(not (r->>'matched')::boolean, '13.7 une commande en attente de paiement n''est pas rattachée', r::text);
+  perform public.shop_release_order((r2->>'order_id')::uuid);
+
+  begin
+    perform public.shop_record_withdrawal('BP-0001', 'Ada', 'envoi@test.local', 'partial', '  ');
+    perform pg_temp.chk(false, '13.8 partielle sans article refusée', 'acceptée');
+  exception when check_violation then
+    perform pg_temp.chk(true, '13.8 partielle sans article refusée');
+  end;
+  begin
+    perform public.shop_record_withdrawal('BP-0001', '   ', 'envoi@test.local', 'all');
+    perform pg_temp.chk(false, '13.9 sans nom refusée', 'acceptée');
+  exception when check_violation then
+    perform pg_temp.chk(true, '13.9 sans nom refusée');
+  end;
+
+  perform set_config('role', 'anon', true);
+  begin
+    perform public.shop_record_withdrawal('BP-0001', 'Ada', 'envoi@test.local', 'all');
+    perform pg_temp.chk(false, '13.10 anon n''appelle pas shop_record_withdrawal', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '13.10 anon n''appelle pas shop_record_withdrawal');
+  end;
+  begin
+    select count(*) into v_n from public.shop_withdrawals;
+    perform pg_temp.chk(false, '13.11 anon ne lit pas les rétractations', v_n::text);
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '13.11 anon ne lit pas les rétractations');
+  end;
+
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.shop_withdrawals;
+  perform pg_temp.chk(v_n = 0, '13.12 un non-admin ne lit aucune rétractation', v_n::text);
+  begin
+    perform public.shop_record_withdrawal('BP-0001', 'Ada', 'envoi@test.local', 'all');
+    perform pg_temp.chk(false, '13.13 un membre connecté n''en crée pas', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '13.13 un membre connecté n''en crée pas');
+  end;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.shop_withdrawals where order_id = v_o2;
+  perform pg_temp.chk(v_n = 1, '13.14 l''admin lit la rétractation d''une commande', v_n::text);
+  update public.shop_withdrawals set handled_at = now() where order_id = v_o2;
+  get diagnostics v_n = row_count;
+  perform pg_temp.chk(v_n = 1, '13.15 l''admin la marque traitée', v_n::text);
+  begin
+    update public.shop_withdrawals set items = 'réécrite' where order_id = v_o2;
+    perform pg_temp.chk(false, '13.16 l''admin ne réécrit pas une déclaration', 'acceptée');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '13.16 l''admin ne réécrit pas une déclaration');
+  end;
+  begin
+    delete from public.shop_withdrawals where order_id = v_o2;
+    perform pg_temp.chk(false, '13.17 l''admin n''efface pas une déclaration', 'acceptée');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '13.17 l''admin n''efface pas une déclaration');
+  end;
 
   perform set_config('role', 'postgres', true);
 end;

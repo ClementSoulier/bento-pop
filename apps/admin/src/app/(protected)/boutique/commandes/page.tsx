@@ -55,7 +55,7 @@ export default async function ShopOrdersPage({ searchParams }: { searchParams: S
     .order('paid_at', { ascending: view.value === 'a-preparer' });
   if (eventId) query = query.eq('pickup_event_id', eventId);
 
-  const [ordersRes, countsRes, pickupsRes] = await Promise.all([
+  const [ordersRes, countsRes, pickupsRes, withdrawalsRes] = await Promise.all([
     query,
     supabase.from('shop_orders').select('status').in('status', ['paid', 'shipped', 'ready', 'handed', 'refunded']),
     supabase
@@ -64,7 +64,11 @@ export default async function ShopOrdersPage({ searchParams }: { searchParams: S
       .eq('delivery', 'pickup')
       .in('status', ['paid', 'ready'])
       .not('pickup_event_id', 'is', null),
+    // Les rétractations à traiter (D21), rattachées ou non à une commande.
+    supabase.from('shop_withdrawals').select('order_id').is('handled_at', null),
   ]);
+  const openWithdrawals = (withdrawalsRes.data ?? []) as unknown as Array<{ order_id: string | null }>;
+  const withdrawnOrders = new Set(openWithdrawals.map((w) => w.order_id).filter(Boolean));
 
   const rows = (ordersRes.data ?? []) as unknown as Row[];
   const statuses = ((countsRes.data ?? []) as unknown as Array<{ status: ShopOrderStatus }>).map((r) => r.status);
@@ -89,9 +93,20 @@ export default async function ShopOrdersPage({ searchParams }: { searchParams: S
       crumbs={`Boutique · ${countOf(['paid'])} commande${countOf(['paid']) > 1 ? 's' : ''} à préparer`}
       title="Commandes"
       actions={
-        <Link href="/boutique" className="admin-btn">
-          Articles
-        </Link>
+        <>
+          <Link
+            href="/boutique/retractations"
+            className={clsx('admin-btn', openWithdrawals.length > 0 && 'border-bento-red text-bento-red')}
+          >
+            Rétractations
+            {openWithdrawals.length > 0 ? (
+              <span className="ml-1 font-mono text-[10px]">{openWithdrawals.length} à traiter</span>
+            ) : null}
+          </Link>
+          <Link href="/boutique" className="admin-btn">
+            Articles
+          </Link>
+        </>
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -168,6 +183,9 @@ export default async function ShopOrdersPage({ searchParams }: { searchParams: S
                     <StatusBadge status={ORDER_BADGE[o.status]} label={ORDER_STATUS_LABELS[o.status]} />
                     {o.mail_error ? (
                       <div className="mt-1 text-[11px] font-semibold text-bento-red">Mail non parti</div>
+                    ) : null}
+                    {withdrawnOrders.has(o.id) ? (
+                      <div className="mt-1 text-[11px] font-semibold text-bento-red">Rétractation à traiter</div>
                     ) : null}
                   </td>
                 </tr>

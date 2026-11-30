@@ -57,3 +57,10 @@ test('sans nom, « Bonjour, »', () => {
   assert.match(readyMail({ ...DATA, name: null }).text, /^Bonjour,\n/);
   assert.match(readyMail({ ...DATA, name: '   ' }).text, /^Bonjour,\n/);
 });
+
+test('les deux mails rappellent « Renoncer au contrat ici » (D21)', () => {
+  for (const mail of [shippedMail(DATA), readyMail({ ...DATA, shopUrl: 'https://bento-pop.com/boutique/' })]) {
+    assert.match(mail.text, /Renoncer au contrat ici : https:\/\/bento-pop\.com\/boutique\/retractation\n/);
+    assert.match(mail.html, /<a href="https:\/\/bento-pop\.com\/boutique\/retractation"[^>]*>Renoncer au contrat ici<\/a>/);
+  }
+});

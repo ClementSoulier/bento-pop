@@ -36,6 +36,9 @@ function greeting(name: string | null): string {
   return first ? `Bonjour ${first},` : 'Bonjour,';
 }
 
+/** La fonctionnalité de rétractation de la landing (D21), rappelée dans chaque mail. */
+const withdrawalUrl = (data: OrderMailData) => `${data.shopUrl.replace(/\/+$/, '')}/retractation`;
+
 const itemLine = (item: OrderMailItem) =>
   `${item.quantity} × ${item.productName}${item.variantLabel === 'Taille unique' ? '' : ` (${item.variantLabel})`}`;
 
@@ -53,6 +56,7 @@ ${bodyHtml}
 <p style="margin:18px 0 6px;font-weight:bold">Commande ${escape(data.number)}</p>
 <ul style="margin:0 0 10px;padding-left:20px">${items}</ul>
 <p style="margin:0 0 18px">Total payé : ${escape(formatEuros(data.totalCents))}</p>
+<p style="margin:0 0 14px;font-size:14px;color:#444">Changé d’avis ? Tu as 14 jours après l’avoir reçue pour y renoncer : <a href="${escape(withdrawalUrl(data))}" style="color:#e63946">Renoncer au contrat ici</a>.</p>
 <p style="margin:0;font-size:14px;color:#444">Une question ? Réponds simplement à ce mail.<br>La team Bento Pop · <a href="${escape(data.shopUrl)}" style="color:#e63946">la boutique</a></p>
 </td></tr></table></body></html>`;
 }
@@ -63,6 +67,9 @@ function textFooter(data: OrderMailData): string {
     `Commande ${data.number}`,
     ...data.items.map((item) => `- ${itemLine(item)}`),
     `Total payé : ${formatEuros(data.totalCents)}`,
+    '',
+    'Changé d’avis ? Tu as 14 jours après l’avoir reçue pour y renoncer.',
+    `Renoncer au contrat ici : ${withdrawalUrl(data)}`,
     '',
     'Une question ? Réponds simplement à ce mail.',
     `La team Bento Pop · ${data.shopUrl}`,

@@ -2,7 +2,7 @@
 
 Spécification de la boutique de la landing, de son catalogue et de ses commandes dans le back-office, avec un paiement par Stripe. Arbitrée le 30/11/2026 en deux séries de questions.
 
-> **Statut au 30/11/2026 : lots 1 (la base), 2 (le catalogue au BO), 3 (la vitrine) et 5 (les commandes au BO) faits et recettés en local** (§13 à §16), sur la branche `feat/boutique`. Restent le lot 4 (le paiement, qui attend le compte Stripe) et le lot 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
+> **Statut au 30/11/2026 : lots 1 (la base), 2 (le catalogue au BO), 3 (la vitrine), 5 (les commandes au BO) et 6 (pages légales et rétractation en ligne) faits et recettés en local** (§13 à §17), sur la branche `feat/boutique`. Reste le lot 4 (le paiement), qui attend le compte Stripe de Clément (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9, dont la relecture des CGV.
 
 ## 1. Le besoin
 
@@ -19,9 +19,11 @@ Non demandé en V1 : produits numériques, billets, précommandes, comptes clien
 - **Resend** (cf. [NEWSLETTER-ENVOI.md](./NEWSLETTER-ENVOI.md), §2) : les 3 domaines du plan gratuit sont pris (`auth.`, `moderation.` et `news.`). Les mails classiques sont limités à 100 par jour pour tout le compte, codes de connexion de l'app compris, et refusés au-delà.
 - **Liventure SAS** est assujettie à la TVA (FR25992458091, page Mentions légales).
 - **Médiateur de la consommation** : obligatoire pour toute vente à des particuliers. Son coût est entièrement à la charge du professionnel et varie selon le médiateur (aucune grille officielle). Le médiateur doit être référencé par la CECMC.
+- **Rétractation en ligne** : depuis le 19/06/2026 (ordonnance n° 2026-2 et décret n° 2026-3 du 5 janvier 2026, articles L221-21 et D221-5 du code de la consommation), un site marchand offre une fonctionnalité de rétractation gratuite, visible, directement accessible pendant tout le délai, identifiée par « renoncer au contrat ici » ou une formule analogue. L'acheteur y donne son nom, de quoi identifier le contrat et le moyen de recevoir l'accusé, puis confirme par « confirmer la rétractation » ou une formule analogue. L'accusé de réception, sur un support durable, reprend le contenu de la déclaration, sa date et son heure. Amende administrative jusqu'à 75 000 € pour une société.
+- **CGV** : elles reprennent mot pour mot l'encadré sur les garanties légales (annexe de l'article D211-2) et le formulaire type de rétractation (annexe de l'article R221-1). Les deux textes du brouillon ont été comparés au texte de Légifrance le 30/11/2026 (un mot corrigé). La plateforme européenne de règlement en ligne des litiges a fermé le 20/07/2025 : plus de lien à donner.
 - **REP textile** : toute entreprise qui met des textiles sur le marché français adhère à Refashion et reçoit un identifiant unique (IDU), obligatoire depuis 2022 et renouvelé chaque année. Reste à savoir si Liventure est « metteur en marché » pour des t-shirts achetés vierges puis imprimés : à vérifier avec Refashion (§9).
 
-Sources : [tarifs Stripe France](https://stripe.com/fr/pricing), [frais des remboursements](https://support.stripe.com/questions/understanding-fees-for-refunded-payments), [factures après paiement](https://support.stripe.com/questions/pricing-for-post-payment-invoices-for-one-time-purchases-via-checkout-and-payment-links), [stock limité et expiration](https://docs.stripe.com/payments/checkout/managing-limited-inventory), [CGV dans Checkout](https://docs.stripe.com/payments/checkout/customization/policies), [options de livraison](https://docs.stripe.com/payments/checkout/custom-shipping-options), [médiation de la consommation](https://entreprendre.service-public.gouv.fr/vosdroits/F33338), [Refashion, IDU](https://faq.refashion.fr/hc/fr/sections/7649901218205-D%C3%A9claration-Contribution-IDU).
+Sources : [tarifs Stripe France](https://stripe.com/fr/pricing), [frais des remboursements](https://support.stripe.com/questions/understanding-fees-for-refunded-payments), [factures après paiement](https://support.stripe.com/questions/pricing-for-post-payment-invoices-for-one-time-purchases-via-checkout-and-payment-links), [stock limité et expiration](https://docs.stripe.com/payments/checkout/managing-limited-inventory), [CGV dans Checkout](https://docs.stripe.com/payments/checkout/customization/policies), [options de livraison](https://docs.stripe.com/payments/checkout/custom-shipping-options), [médiation de la consommation](https://entreprendre.service-public.gouv.fr/vosdroits/F33338), [Refashion, IDU](https://faq.refashion.fr/hc/fr/sections/7649901218205-D%C3%A9claration-Contribution-IDU), [décret n° 2026-3](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053298978), [article L221-21](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069565/LEGISCTA000032221365/?anchor=LEGIARTI000053310520), [encadré des garanties](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069565/LEGISCTA000032887060/?anchor=LEGIARTI000045981314), [formulaire type](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000045418600).
 
 ## 3. Décisions
 
@@ -47,6 +49,10 @@ Sources : [tarifs Stripe France](https://stripe.com/fr/pricing), [frais des remb
 | D18 | **Boutique ouverte ou fermée** au BO : fermée, les pages restent visibles mais le panier affiche « La boutique fait une pause » et la création de session est refusée. Le lien « Boutique » de la nav apparaît dès qu'un article est publié. |
 | D19 | **Pages publiques rendues à chaque requête**, comme `/emissions`, pour que le stock affiché soit juste. SEO : `Product` en JSON-LD (prix, disponibilité), Open Graph avec la première photo, sitemap. |
 | D20 | **Variables runtime seulement** sur Coolify, jamais en Build Variable, et rien en `NEXT_PUBLIC_`. La landing porte les clés Stripe. Le BO n'appelle jamais Stripe en V1 : il n'a que la clé Resend de la boutique. |
+| D21 | **Rétractation en ligne** (arbitré le 30/11/2026) : la page `/boutique/retractation`, par le lien « Renoncer au contrat ici » du pied de page de tout le site, des deux mails d'étape et (lot 4) de la page de remerciement. Le formulaire demande le nom et le prénom, le numéro de commande, l'adresse de la commande, et toute la commande ou une partie (articles décrits, sans lien), puis « Confirmer la rétractation ». La déclaration s'enregistre telle quelle, avec sa date et son heure, rattachée à la commande quand le numéro et l'adresse correspondent à une commande payée. L'accusé de réception part tout de suite par Resend depuis la landing, **même sans commande retrouvée**, comme la loi le demande ; s'il ne part pas, la page affichée en tient lieu et le BO le signale. Cinq envois par adresse IP et par quart d'heure. Discord est prévenu sans nom, sans adresse et sans texte saisi. Au BO : la liste des rétractations, le panneau sur la commande, « Marquer traitée ». Le remboursement se fait toujours dans Stripe. |
+| D22 | **Frais de retour à la charge de l'acheteur** (arbitré), écrit dans les CGV et l'accusé. Remboursement des articles et du port payé dans les 14 jours, différable jusqu'au retour de l'article ou à la preuve de son envoi. |
+| D23 | **Colis non retiré sur un événement** (arbitré) : l'équipe écrit à l'acheteur, qui choisit un envoi (au forfait de la boutique) ou le remboursement. Sans réponse sous 30 jours, la commande est annulée et remboursée. |
+| D24 | **Pas d'échange** (arbitré) : pour une autre taille, rétractation puis nouvelle commande. |
 
 ## 4. Données
 
@@ -86,6 +92,8 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 
 **`landing_events`** prend `shop_pickup boolean default false`.
 
+**`shop_withdrawals`** (lot 6, D21) : `order_id` (la commande retrouvée, sinon null), `order_number` (le numéro saisi, remis en forme : « bp 42 » devient `BP-0042`), `name`, `email`, `scope` (`all` ou `partial`), `items` (les articles, pour une rétractation partielle), `submitted_at` (la date et l'heure qui font foi), `ack_sent_at` et `ack_error` (l'accusé parti ou l'erreur de Resend), `handled_at` (traitée au BO). Lue par les admins seulement ; le BO ne peut écrire que `handled_at`, ni créer, ni réécrire, ni effacer une déclaration.
+
 **Bucket `shop-media`** : public en lecture, écriture admin.
 
 **RLS et droits** : lecture anonyme des fiches publiées, de leurs photos et de leurs variantes visibles (stock compris) et des réglages. Le catalogue s'écrit par les admins (`is_admin()`). Les commandes et leurs lignes se lisent par les admins seulement. Le BO **ne crée ni n'efface** de commande, et ne peut changer que `status` et `tracking_number` (droits par colonne).
@@ -101,6 +109,7 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 | `shop_release_order(commande, session)` | Stripe refuse ; `checkout.session.expired` | Commande expirée, stock rendu, une seule fois |
 | `shop_mark_paid(commande, session, paiement, acheteur…)` | `checkout.session.completed` | Commande payée ; `shortage` si son stock avait été rendu et revendu |
 | `shop_record_refund(paiement, total remboursé)` | `charge.refunded` | Montant remboursé, jamais en recul ; « remboursée » quand tout l'est |
+| `shop_record_withdrawal(numéro, nom, adresse, portée, articles)` | « Confirmer la rétractation » | D21. Enregistre la déclaration et la rattache à sa commande payée (même numéro, même adresse sans tenir compte de la casse) ; rend l'identifiant, le numéro remis en forme, la commande trouvée et la date d'envoi |
 
 **Fonctions du back-office**, réservées aux admins connectés (elles tournent avec leurs droits, RLS comprise) :
 
@@ -116,7 +125,9 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 - **`/boutique/panier`** (lot 3, hors index) : les lignes relues en base (quantité modifiable, retrait de la ligne), le choix « Envoi en France métropolitaine » ou « Retrait à <événement> », le récapitulatif (articles, port, total TTC dont TVA, ce qu'il manque pour l'envoi offert), le rappel du droit de rétractation et le lien vers les CGV, puis « Payer ». Une quantité au-delà du stock est ramenée au stock et le panier le dit ; une variante masquée ou épuisée depuis l'ajout est signalée, et bloque le paiement tant qu'elle n'est pas retirée. « Payer » reste inactif, « Paiement bientôt disponible », tant que `STRIPE_SECRET_KEY` manque ; au lot 4, il appelle `POST /api/boutique/checkout` et redirige vers Stripe.
 - **`POST /api/boutique/panier`** (lot 3) : reçoit des identifiants de variantes et des quantités, rend pour chacune le nom, la taille, le prix, le stock et la photo lus en base (ou « plus en vente »), les règles d'envoi, les événements de retrait et l'état de la boutique. Rien de ce que le navigateur croit savoir des prix n'est repris. 60 lectures par minute et par adresse, `no-store`.
 - **`/boutique/merci?session_id=…`** : « Commande BP-0042 confirmée, le reçu part à l'adresse donnée à Stripe », lue côté serveur. Le panier est vidé. Un retour par « Annuler » ramène au panier, intact.
-- **`/cgv`**, lien dans le pied de page à côté des mentions légales.
+- **`/cgv`** (lot 6) : le brouillon des conditions générales de vente (vendeur, champ, articles, prix, commande, paiement, livraison, retrait et colis non retiré, rétractation, encadré des garanties légales, données, médiation, textiles, formulaire type en annexe). Tant que `SHOP_LEGAL.draft` vaut `true` (`apps/landing/src/content/shop-legal.ts`), la page annonce une version provisoire, ne s'indexe pas et reste hors du sitemap ; le médiateur et l'IDU Refashion s'y affichent « à compléter ».
+- **`/boutique/retractation`** (lot 6, D21, hors index) : « Renoncer à une commande », le formulaire, puis la déclaration envoyée avec sa date et son heure, et la suite (rien à renvoyer si la commande n'est pas partie, sinon l'adresse de retour et le remboursement). Le pied de page de tout le site porte « CGV » et « Renoncer au contrat ici ».
+- **Confidentialité** et **Mentions légales** (lot 6) : les commandes et les rétractations (données, finalités, 10 ans comme pièces comptables), Stripe Payments Europe et La Poste parmi les destinataires, les mails de la boutique chez Resend, une section « Boutique » aux mentions légales.
 - **Nav** : « Boutique » après « Blog » (D18), dès qu'un article est en ligne. Sur les pages mises en cache (articles du blog et épisodes, une heure ; pages légales, jusqu'au déploiement suivant), le lien suit avec ce retard, comme les boutons d'appel de la nav.
 - **Sitemap** : `/boutique` et chaque article en ligne, seulement s'il y en a.
 
@@ -128,6 +139,7 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 - **`/boutique/commandes`** (lot 5) : vues « À préparer » (de la plus ancienne à la plus récente), « Expédiées et retraits », « Remboursées », « Toutes », avec leur nombre ; les paniers en cours de paiement et abandonnés n'y figurent jamais. Raccourcis vers la liste des colis de chaque événement qui en a à remettre, filtre par événement. Une commande dont le mail n'est pas parti est signalée. La barre latérale compte les commandes à préparer, et la liste des articles y renvoie.
 - **`/boutique/commandes/[id]`** (lot 5) : articles (liés à leur fiche), montants (port, TVA, remboursé), adresse ou événement (avec un avertissement si l'événement a été supprimé), acheteur, paiement (date, CGV acceptées, « Voir dans Stripe »), suivi La Poste. Selon l'étape : « Marquer expédiée et prévenir l'acheteur » (numéro de suivi saisi, nettoyé, 8 à 30 lettres et chiffres), « Prête au retrait : prévenir l'acheteur », « Remise à l'acheteur », et le retour d'un cran après confirmation. L'état du mail de l'étape, et « Envoyer » ou « Renvoyer le mail ».
 - **`/boutique/retraits/[eventId]`** (lot 5) : la liste des colis d'un événement (numéro, nom, téléphone, articles, total, case « remis »), triée par nom, à imprimer (barre latérale et en-tête masqués) ou à tenir au stand sur le téléphone avec un bouton « Remise » par colis. Elle signale les colis encore à préparer, pour lesquels aucun mail n'est parti.
+- **`/boutique/retractations`** (lot 6, D21) : « À traiter » et « Toutes », de la plus récente à la plus ancienne : date et heure d'envoi, commande (ou « Commande introuvable : à rapprocher »), acheteur avec un lien pour répondre à la main qui reprend la déclaration, portée, état de l'accusé, « Marquer traitée » ou « Rouvrir » (écriture conditionnelle : une page restée ouverte est refusée). La commande concernée affiche le même panneau en tête de sa colonne, et la liste des commandes la signale. La pastille « Boutique » de la barre latérale compte les commandes à préparer et les rétractations à traiter.
 - **`/boutique/reglages`** (lot 2) : ouverte ou fermée, forfait d'envoi (0 à 100 €, 0 = toujours offert), seuil de gratuité facultatif (refusé avec un forfait à 0), délai affiché, retrait proposé jusqu'à N jours avant (0 à 30), et le nombre d'événements à venir qui proposent le retrait.
 - **`/events`** (lot 2) : la case « Retrait boutique » dans la fiche d'un événement, et l'étiquette « Retrait boutique » dans la liste.
 
@@ -157,15 +169,16 @@ Chaque lot est recetté en local. Les lots 4 et 5 le sont contre le **mode test 
 1. **Base** (fait le 30/11/2026, §13) : migration, fonctions de réservation et de paiement, types partagés (`packages/supabase`). Éprouvée sur une base locale : réservation tout ou rien, deux réservations concurrentes du dernier exemplaire, rejouabilité de chaque fonction, RLS d'un non-admin.
 2. **Catalogue au BO** (fait le 30/11/2026, §14) : fiches, photos, variantes, stock, réglages, case « Retrait boutique » des événements.
 3. **Vitrine** (landing, fait le 30/11/2026, §15) : `/boutique`, fiche, panier, nav, SEO, sitemap. Le bouton « Payer » reste inactif tant que `STRIPE_SECRET_KEY` est absente. Ce lot peut donc partir en production avant les suivants, à un détail près : le lien « Conditions générales de vente » du panier mène à `/cgv`, qui n'existe qu'au lot 6.
-4. **Paiement** (landing) : création de session, webhook, page de remerciement, Discord, et les contrôles du §10. **Demande le compte Stripe en mode test.**
+4. **Paiement** (landing) : création de session, webhook, page de remerciement (avec le lien « Renoncer au contrat ici », D21), Discord, et les contrôles du §10. **Demande le compte Stripe en mode test.**
 5. **Commandes au BO** (fait le 30/11/2026, §16) : listes, détail, expédition, retrait, mails Resend, liste des colis par événement.
-6. **Pages légales et recette d'ensemble** : `/cgv` (brouillon à faire relire), mise à jour des pages Confidentialité (commandes, durée de conservation, Stripe) et Mentions légales, pied de page. Puis lint, typage, tests, builds, e2e.
+6. **Pages légales et rétractation en ligne** (fait le 30/11/2026, §17) : `/cgv` (brouillon à faire relire), la rétractation en ligne (D21) côté landing et BO, les pages Confidentialité et Mentions légales, le pied de page. Puis lint, typage, tests, builds, e2e.
 
 ## 9. À régler hors du code, avant l'ouverture
 
-- **CGV** : le brouillon du lot 6 est à faire relire (comptable ou juriste). Il couvre l'identité de Liventure SAS, les prix TTC, le port, les délais, le droit de rétractation de 14 jours avec le formulaire type, les garanties légales et le médiateur.
-- **Médiateur de la consommation** : en choisir un référencé par la CECMC, sur devis. C'est une obligation légale avec un coût annuel, pas un choix technique.
-- **Refashion** : vérifier si Liventure doit adhérer pour des t-shirts imprimés, selon le fournisseur des t-shirts vierges. Si oui, afficher l'IDU dans les CGV.
+- **CGV** : le brouillon du lot 6 (`/cgv`) est à faire relire (comptable ou juriste). Il couvre l'identité de Liventure SAS, les prix TTC, le port, les délais, le retrait et le colis non retiré (D23), le droit de rétractation de 14 jours avec la rétractation en ligne, les frais de retour (D22), l'absence d'échange (D24), l'encadré des garanties légales, le médiateur et le formulaire type. Après la relecture, passer `SHOP_LEGAL.draft` à `false` dans `apps/landing/src/content/shop-legal.ts` : la page s'indexe et entre au sitemap.
+- **Adresse de retour** des articles après une rétractation : le siège (9 rue des Chênes, Souvigné-sur-Sarthe) par défaut, dans `SHOP_LEGAL.returnAddress`. À confirmer ou à changer avant l'ouverture : elle figure dans les CGV, la page de rétractation et l'accusé.
+- **Médiateur de la consommation** : en choisir un référencé par la CECMC, sur devis. C'est une obligation légale avec un coût annuel, pas un choix technique. Ses nom, adresse et site vont dans `SHOP_LEGAL.mediator`.
+- **Refashion** : vérifier si Liventure doit adhérer pour des t-shirts imprimés, selon le fournisseur des t-shirts vierges. Si oui, l'IDU va dans `SHOP_LEGAL.refashionIdu` ; sinon, l'article 13 des CGV disparaît avec le brouillon.
 - **Comptabilité** : avec le comptable, l'export Stripe suffit-il pour les ventes, et faut-il une facture sur demande ?
 - **Le stock de départ**, les photos, les prix, le forfait de port et le délai d'expédition.
 
@@ -191,9 +204,9 @@ Produits numériques, billets d'événements, précommandes et ventes limitées 
 5. **Stripe, Payment methods** : carte, Apple Pay, Google Pay. Rien à paiement différé.
 6. **Stripe, Webhooks** : point d'accès `https://bento-pop.com/api/boutique/stripe` avec `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`. Copier son secret.
 7. **Stripe, API keys** : une clé restreinte `boutique-landing` (ou la clé secrète, cf. §10).
-8. **Resend** : une clé « sending access » limitée à `news.bento-pop.com`, nommée `boutique-bo`.
+8. **Resend** : une clé « sending access » limitée à `news.bento-pop.com`, nommée `boutique`, posée sur le BO (mails d'étape) et sur la landing (accusés de rétractation).
 9. **Coolify**, en **runtime** :
-   - app **landing** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BOUTIQUE_DISCORD_WEBHOOK_URL` (facultative) ;
+   - app **landing** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_BOUTIQUE_API_KEY` (la même clé que le BO), `BOUTIQUE_DISCORD_WEBHOOK_URL` (facultative) ;
    - app **back-office** : `RESEND_BOUTIQUE_API_KEY`.
 10. Jouer la migration dans le Studio de `supabase.bento-pop.com` (base de la landing et du BO, pas « My Bento Pop »).
 11. Fusionner : la landing se redéploie seule, le BO à la main.
@@ -248,3 +261,13 @@ Sur la même pile locale, avec le BO lancé par `admin.sh` (qui démarre aussi `
 - **Corrigé pendant la recette** : une expédition annulée gardait son numéro de suivi, et une remise annulée faisait croire qu'aucun mail « prête au retrait » n'était parti. La garde de la base règle les deux.
 - **Journaux** : aucune erreur du serveur.
 - **Qualité** : lint, typage, tests (admin 326 dont 10 de plus pour les commandes et les mails ; landing 271), builds. Trois tests de l'app mobile qui mesurent des délais (`boot-session`) ont échoué pendant que tout tournait en parallèle ; relancés seuls, les 1 149 passent. Le lot ne touche pas l'app.
+
+## 17. Recette du lot 6 (30/11/2026)
+
+Sur la même pile locale, la landing lancée par `landing.sh` (qui envoie maintenant ses mails au faux Resend, comme le BO) et le BO par `admin.sh`, avec les commandes de `seed-commandes.sh`.
+
+- **Base** : `check-shop.sql` passe à 125 contrôles (section 13 : « bp 0045 » avec l'adresse en capitales rattaché à sa commande, déclaration gardée nettoyée et datée, autre adresse ou numéro inconnu gardés sans commande, numéro hors format gardé tel quel, commande en attente jamais rattachée, partielle sans article et nom vide refusés, anon et membre connecté sans accès, l'admin qui lit et marque traitée mais ne réécrit ni n'efface).
+- **Landing** : `/cgv` (bandeau provisoire, liste numérotée, guillemets insécables, encadré et formulaire type, médiateur « à compléter ») ; pied de page avec « CGV » et « Renoncer au contrat ici » ; formulaire envoyé vide (trois erreurs, rien enregistré) ; « bp 12 » avec l'adresse en capitales et une rétractation partielle : rattachée à BP-0012, page de confirmation avec la date et l'heure à la seconde, titre qui prend le focus, accusé reçu par le faux Resend (expéditeur, réponse à, objet, déclaration, adresse de retour, remboursement) ; BP-9999 pendant une panne de Resend : déclaration gardée, la page dit que l'accusé n'est pas parti et que la commande reste à retrouver.
+- **BO** : pastille « Boutique » à 5 (3 commandes, 2 rétractations) ; liste des rétractations avec « Commande introuvable : à rapprocher » et « Accusé non parti : Resend a répondu 500 » ; panneau en tête de la commande BP-0012 ; « Marquer traitée » sur une page restée ouverte après un traitement fait ailleurs : refusée ; « Rouvrir » puis « Marquer traitée » : pastille à 4 ; mail « prête au retrait » de BP-0013 avec « Renoncer au contrat ici » et son lien.
+- **Qualité** : lint, typage, tests (landing 284 dont 13 pour la rétractation ; admin 332 dont 6), builds, e2e (2 tests de plus : les CGV et le pied de page, la page de rétractation).
+

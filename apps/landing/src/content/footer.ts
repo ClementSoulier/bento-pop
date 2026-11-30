@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import type { FooterContent, SocialLink } from '@/lib/content/schemas';
 import { loadEnabledLinks, pickBySurface, pickByKind, type LinkRecord } from '@/lib/content/links';
+import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH } from '@/content/shop-legal';
 
 const STATIC_FALLBACK: FooterContent = {
   socialsHeading: 'Suis-nous',
@@ -15,6 +16,10 @@ const STATIC_FALLBACK: FooterContent = {
   legalLinks: [
     { id: 'mentions', label: 'Mentions légales', href: '/mentions-legales' },
     { id: 'privacy',  label: 'Confidentialité',  href: '/confidentialite' },
+    { id: 'cgv',      label: 'CGV',              href: '/cgv' },
+    // Fonctionnalité de rétractation (docs/BOUTIQUE.md, D21) : visible sur
+    // toutes les pages, sous le libellé imposé par l'article D221-5.
+    { id: 'withdrawal', label: WITHDRAWAL_LINK_LABEL, href: WITHDRAWAL_PATH },
   ],
   copyright: '© 2026 Bento Pop · Tous droits réservés',
 };

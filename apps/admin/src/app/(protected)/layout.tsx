@@ -11,7 +11,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
   const supabase = await createServerClient();
   const mobile = createMobileClient();
 
-  const [eventsRes, pollsRes, showDraftsRes, podcastDraftsRes, blogDraftsRes, catalogueRes, shopOrdersRes] = await Promise.all([
+  const [eventsRes, pollsRes, showDraftsRes, podcastDraftsRes, blogDraftsRes, catalogueRes, shopOrdersRes, withdrawalsRes] = await Promise.all([
     supabase.from('landing_events').select('id', { count: 'exact', head: true }).eq('status', 'soon'),
     supabase.from('landing_vote_weeks').select('id', { count: 'exact', head: true }).eq('is_current', true),
     supabase.from('landing_show_episodes').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
@@ -21,6 +21,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
       ? mobile.from('items').select('id', { count: 'exact', head: true }).eq('status', 'pending')
       : Promise.resolve({ count: 0 } as { count: number | null }),
     supabase.from('shop_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid'),
+    supabase.from('shop_withdrawals').select('id', { count: 'exact', head: true }).is('handled_at', null),
   ]);
 
   return (
@@ -34,7 +35,8 @@ export default async function ProtectedLayout({ children }: { children: React.Re
           podcasts: podcastDraftsRes.count ?? 0,
           blog: blogDraftsRes.count ?? 0,
           catalogue: catalogueRes.count ?? 0,
-          boutique: shopOrdersRes.count ?? 0,
+          // Commandes à préparer et rétractations à traiter.
+          boutique: (shopOrdersRes.count ?? 0) + (withdrawalsRes.count ?? 0),
         }}
       />
       <div className="flex min-w-0 flex-col">{children}</div>

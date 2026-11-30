@@ -449,6 +449,34 @@ type ShopOrderItemFields = {
   created_at: string;
 };
 
+/** Toute la commande, ou les articles décrits par l'acheteur. */
+export type ShopWithdrawalScope = 'all' | 'partial';
+
+/** Une rétractation envoyée depuis « Renoncer au contrat ici » (D21). */
+export type ShopWithdrawalFields = {
+  id: string;
+  /** La commande trouvée par son numéro et son adresse, sinon `null`. */
+  order_id: string | null;
+  /** Le numéro saisi, remis en forme (« BP-0042 »). */
+  order_number: string;
+  name: string;
+  email: string;
+  scope: ShopWithdrawalScope;
+  items: string | null;
+  submitted_at: string;
+  ack_sent_at: string | null;
+  ack_error: string | null;
+  handled_at: string | null;
+};
+
+export type ShopRecordWithdrawalResult = {
+  id: string;
+  order_number: string;
+  order_id: string | null;
+  matched: boolean;
+  submitted_at: string;
+};
+
 /** Une ligne de panier envoyée à `shop_reserve_order`. */
 export type ShopCartLine = { variant_id: string; quantity: number };
 
@@ -856,6 +884,14 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      shop_withdrawals: {
+        Row: ShopWithdrawalFields;
+        /** Jamais en direct : par `shop_record_withdrawal`, en service-role. */
+        Insert: never;
+        /** Le BO ne fait que la marquer traitée ; la landing note l'accusé. */
+        Update: Partial<Pick<ShopWithdrawalFields, 'handled_at' | 'ack_sent_at' | 'ack_error'>>;
+        Relationships: [];
+      };
     };
     Views: {
       landing_vote_results: {
@@ -906,6 +942,16 @@ export type Database = {
       shop_record_refund: {
         Args: { p_payment_intent_id: string; p_amount_refunded: number };
         Returns: ShopRecordRefundResult;
+      };
+      shop_record_withdrawal: {
+        Args: {
+          p_order_number: string;
+          p_name: string;
+          p_email: string;
+          p_scope: ShopWithdrawalScope;
+          p_items?: string | null;
+        };
+        Returns: ShopRecordWithdrawalResult;
       };
       // Boutique : admins connectés (BO).
       shop_admin_save_product: {

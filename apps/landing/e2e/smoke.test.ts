@@ -945,5 +945,33 @@ describe('la boutique', () => {
     assert.ok(xml.includes('<loc>https://bento-pop.test/boutique</loc>'));
     assert.ok(xml.includes('<loc>https://bento-pop.test/boutique/tshirt-e2e</loc>'));
     assert.ok(!xml.includes('brouillon-e2e'));
+    assert.ok(!xml.includes('/cgv<'), 'des CGV en brouillon hors du sitemap');
+  });
+
+  it('sert les CGV en brouillon, hors index, avec l’encadré des garanties et le formulaire type', async () => {
+    const res = await get('/cgv');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('<meta name="robots" content="noindex, follow"/>'), 'brouillon hors index');
+    assert.ok(html.includes('Version provisoire'));
+    assert.ok(html.includes('L. 217-1 à L. 217-32 du code de la consommation'), 'encadré des garanties');
+    assert.ok(html.includes('pendant une durée de deux ans à compter de la découverte du défaut'));
+    assert.ok(html.includes('Rayez la mention inutile'), 'formulaire type');
+    assert.ok(html.includes('href="/boutique/retractation"'), 'lien vers la rétractation en ligne');
+    assert.ok(html.includes('[À compléter : '), 'le médiateur reste à désigner');
+  });
+
+  it('montre « Renoncer au contrat ici » et les CGV en pied de page, et sert le formulaire', async () => {
+    for (const path of ['/', '/boutique', '/mentions-legales']) {
+      const html = await (await get(path)).text();
+      assert.ok(html.includes('>Renoncer au contrat ici</a>'), `rétractation en pied de page de ${path}`);
+      assert.ok(html.includes('href="/cgv"'), `CGV en pied de page de ${path}`);
+    }
+    const res = await get('/boutique/retractation');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('Confirmer la rétractation'));
+    assert.ok(html.includes('9 rue des Chênes'), 'adresse de retour');
+    assert.ok(html.includes('<meta name="robots" content="noindex, follow"/>'));
   });
 });

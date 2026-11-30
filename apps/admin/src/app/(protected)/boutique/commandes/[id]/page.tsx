@@ -14,6 +14,15 @@ import {
   stripePaymentUrl,
   type PickupSnapshot,
 } from '@/lib/shop/orders';
+import {
+  WITHDRAWAL_SELECT,
+  ackState,
+  formatWithdrawalDate,
+  replyMailto,
+  withdrawalScopeLabel,
+  type WithdrawalRow,
+} from '@/lib/shop/withdrawals';
+import { WithdrawalHandledButton } from '@/components/shop/WithdrawalHandledButton';
 import { OrderActions } from './OrderActions';
 
 export const dynamic = 'force-dynamic';
@@ -72,14 +81,18 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const supabase = await createServerClient();
-  const { data } = await supabase
-    .from('shop_orders')
-    .select(
-      'id, number, status, delivery, pickup_event_id, pickup_snapshot, email, name, phone, shipping_address, subtotal_cents, shipping_cents, total_cents, vat_cents, refunded_cents, stripe_payment_intent_id, terms_accepted_at, tracking_number, paid_at, shipped_at, ready_at, handed_at, mail_sent_at, mail_error, shop_order_items(id, product_id, product_name, variant_label, unit_price_cents, quantity)',
-    )
-    .eq('id', id)
-    .maybeSingle();
+  const [{ data }, withdrawalsRes] = await Promise.all([
+    supabase
+      .from('shop_orders')
+      .select(
+        'id, number, status, delivery, pickup_event_id, pickup_snapshot, email, name, phone, shipping_address, subtotal_cents, shipping_cents, total_cents, vat_cents, refunded_cents, stripe_payment_intent_id, terms_accepted_at, tracking_number, paid_at, shipped_at, ready_at, handed_at, mail_sent_at, mail_error, shop_order_items(id, product_id, product_name, variant_label, unit_price_cents, quantity)',
+      )
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.from('shop_withdrawals').select(WITHDRAWAL_SELECT).eq('order_id', id).order('submitted_at', { ascending: false }),
+  ]);
   const order = data as unknown as OrderDetail | null;
+  const withdrawals = (withdrawalsRes.data ?? []) as unknown as WithdrawalRow[];
   if (!order) notFound();
 
   const stripe = stripePaymentUrl(order.stripe_payment_intent_id);
@@ -188,6 +201,37 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-[88px]">
+          {withdrawals.length > 0 ? (
+            <Panel title="Rétractation">
+              <div className="space-y-4">
+                {withdrawals.map((w) => {
+                  const ack = ackState(w);
+                  return (
+                    <div key={w.id} className="space-y-1 text-[13px]">
+                      <div className={w.handled_at ? 'font-semibold' : 'font-semibold text-bento-red'}>
+                        {w.handled_at ? 'Traitée' : 'À traiter'} · envoyée le {formatWithdrawalDate(w.submitted_at)}
+                      </div>
+                      <div className="break-words">{withdrawalScopeLabel(w)}</div>
+                      <div className="text-admin-muted">
+                        Par {w.name} ·{' '}
+                        <a href={replyMailto(w)} className="underline">
+                          {w.email}
+                        </a>
+                      </div>
+                      <div className={ack.tone === 'error' ? 'font-semibold text-bento-red' : 'text-admin-muted'}>{ack.text}</div>
+                      <div className="pt-1">
+                        <WithdrawalHandledButton id={w.id} handled={Boolean(w.handled_at)} />
+                      </div>
+                    </div>
+                  );
+                })}
+                <p className="text-[11px] text-admin-muted">
+                  Rembourser dans Stripe sous 14 jours (articles et port payé), au plus tard quand l’article est revenu ou
+                  que l’acheteur prouve son envoi. Puis corriger le stock si l’article revient.
+                </p>
+              </div>
+            </Panel>
+          ) : null}
           <Panel title="Étape">
             <div className="mb-3">
               <StatusBadge status={ORDER_BADGE[order.status]} label={ORDER_STATUS_LABELS[order.status]} />

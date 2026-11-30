@@ -963,3 +963,107 @@ revoke all on function public.shop_admin_save_product(jsonb, jsonb, jsonb) from 
 revoke all on function public.shop_admin_reorder_products(uuid[]) from public, anon;
 grant execute on function public.shop_admin_save_product(jsonb, jsonb, jsonb) to authenticated;
 grant execute on function public.shop_admin_reorder_products(uuid[]) to authenticated;
+
+-- ============================================================
+-- 11. Rétractations : « Renoncer au contrat ici » (D21)
+-- ============================================================
+-- Depuis le 19/06/2026, un site marchand offre une fonctionnalité de
+-- rétractation en ligne (code de la consommation, L221-21 et D221-5). Chaque
+-- déclaration est gardée telle que l'acheteur l'a envoyée, avec sa date et son
+-- heure, et rattachée à sa commande quand le numéro et l'adresse
+-- correspondent. Sinon, elle reste à rapprocher à la main au BO.
+create table if not exists public.shop_withdrawals (
+  id           uuid primary key default gen_random_uuid(),
+  order_id     uuid references public.shop_orders (id) on delete set null,
+  -- Le numéro saisi, remis en forme (« bp 42 » devient « BP-0042 »).
+  order_number text not null check (char_length(order_number) between 1 and 40),
+  name         text not null check (char_length(name) between 1 and 120),
+  email        text not null check (char_length(email) between 3 and 320),
+  -- all : toute la commande ; partial : les articles décrits dans `items`.
+  scope        text not null check (scope in ('all', 'partial')),
+  items        text check (char_length(items) between 1 and 500),
+  submitted_at timestamptz not null default now(),
+  -- L'accusé de réception envoyé par mail, ou l'erreur de Resend.
+  ack_sent_at  timestamptz,
+  ack_error    text check (char_length(ack_error) <= 500),
+  -- Posée au BO quand l'équipe a traité la rétractation (retour, remboursement).
+  handled_at   timestamptz,
+  constraint shop_withdrawals_items check ((scope = 'partial') = (items is not null))
+);
+
+comment on table public.shop_withdrawals is
+  'Rétractations envoyées depuis « Renoncer au contrat ici » sur bento-pop.com (docs/BOUTIQUE.md, D21).';
+
+create index if not exists shop_withdrawals_order_idx
+  on public.shop_withdrawals (order_id) where order_id is not null;
+create index if not exists shop_withdrawals_submitted_idx
+  on public.shop_withdrawals (submitted_at desc);
+
+alter table public.shop_withdrawals enable row level security;
+
+drop policy if exists "admins read shop withdrawals" on public.shop_withdrawals;
+create policy "admins read shop withdrawals" on public.shop_withdrawals
+  for select to authenticated
+  using ((select public.is_admin()));
+
+drop policy if exists "admins update shop withdrawals" on public.shop_withdrawals;
+create policy "admins update shop withdrawals" on public.shop_withdrawals
+  for update to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+-- Une déclaration ne se réécrit pas : le BO ne fait que la marquer traitée.
+revoke all on public.shop_withdrawals from anon;
+revoke insert, update, delete on public.shop_withdrawals from authenticated;
+grant update (handled_at) on public.shop_withdrawals to authenticated;
+
+-- Enregistre une rétractation et la rattache à sa commande : même numéro,
+-- même adresse (sans tenir compte de la casse), commande payée. Une
+-- commande en attente ou expirée n'a pas été conclue : la déclaration est
+-- gardée, sans commande. Rend l'identifiant, la date d'envoi et la commande
+-- trouvée, pour l'accusé de réception.
+create or replace function public.shop_record_withdrawal(
+  p_order_number text,
+  p_name         text,
+  p_email        text,
+  p_scope        text,
+  p_items        text default null
+)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_number text := upper(regexp_replace(coalesce(p_order_number, ''), '\s+', '', 'g'));
+  v_digits text;
+  v_order  public.shop_orders;
+  v_row    public.shop_withdrawals;
+begin
+  v_digits := substring(v_number from '^BP-?0*([0-9]{1,9})$');
+  if v_digits is not null then
+    v_number := 'BP-' || case when char_length(v_digits) < 4 then lpad(v_digits, 4, '0') else v_digits end;
+  end if;
+
+  select * into v_order
+  from public.shop_orders o
+  where o.number = v_number
+    and lower(o.email) = lower(btrim(p_email))
+    and o.status in ('paid', 'shipped', 'ready', 'handed', 'refunded');
+
+  insert into public.shop_withdrawals (order_id, order_number, name, email, scope, items)
+  values (v_order.id, v_number, btrim(p_name), btrim(p_email), p_scope,
+          case when p_scope = 'partial' then nullif(btrim(p_items), '') end)
+  returning * into v_row;
+
+  return jsonb_build_object(
+    'id',           v_row.id,
+    'order_number', v_row.order_number,
+    'order_id',     v_row.order_id,
+    'matched',      v_row.order_id is not null,
+    'submitted_at', v_row.submitted_at);
+end;
+$$;
+
+revoke all on function public.shop_record_withdrawal(text, text, text, text, text)
+  from public, anon, authenticated;
+grant execute on function public.shop_record_withdrawal(text, text, text, text, text) to service_role;
