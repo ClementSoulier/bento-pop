@@ -58,7 +58,7 @@ export { RadioRow, type RadioRowProps } from './inputs/RadioRow';
 export { Rule, type RuleProps } from './inputs/Rule';
 export { SearchField, type SearchFieldProps } from './inputs/SearchField';
 export { Switch, type SwitchProps } from './inputs/Switch';
-export { TextField, type TextFieldProps } from './inputs/TextField';
+export { FieldError, TextField, type TextFieldProps } from './inputs/TextField';
 export {
   CURVE,
   DURATION,
@@ -147,6 +147,7 @@ export {
   WRAP_FONT_SCALE,
   categoryOf,
   reachesWrapScale,
+  resizedTextStyle,
   textStyle,
   type TextCategory,
   type TextVariant,

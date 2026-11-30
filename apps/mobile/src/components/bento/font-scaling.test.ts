@@ -637,12 +637,13 @@ describe('les accents d’Extenda', () => {
     // Le pseudo de la page d'un compte et « @… » de l'onglet Profil sont passés
     // au `Text` du design au lot 4 du 33, le titre et les pseudos des mêmes goûts
     // et des abonnés au lot 5 (D19) ; les titres de case, l'étiquette d'un post et
-    // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Restent ceux des
-    // écrans du 34 : les crédits, les réglages, Notifs, le profil à modifier et
-    // les en-têtes du compte.
-    assert.ok(titles.length >= 5, `${titles.length} titres : ${where(titles)}`);
-    // Les crédits, les réglages et les en-têtes du compte.
-    assert.ok(exposed.length >= 3, `${exposed.length} titres à accents : ${where(exposed)}`);
+    // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Les en-têtes du
+    // compte sont passés au `Text` du design au lot 2 du 34 (D19). Restent ceux des
+    // écrans du 34 qui suivent : les crédits, les réglages, Notifs et le profil à
+    // modifier.
+    assert.ok(titles.length >= 4, `${titles.length} titres : ${where(titles)}`);
+    // Les crédits et les réglages.
+    assert.ok(exposed.length >= 2, `${exposed.length} titres à accents : ${where(exposed)}`);
   });
 
   it('réserve la place des accents de tout titre qui peut en porter', () => {

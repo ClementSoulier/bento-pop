@@ -392,6 +392,62 @@ le suivant.
   8, tests (mobile 1 096, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65 ; la
   première passe avait trouvé le défaut d'accessibilité ci-dessus.
 
+### 14.2 Lot 2 · fait le 30 novembre 2026
+
+- **Les trois écrans du compte au design** (`app/account/keep.tsx`, `sign-in.tsx`,
+  `reconnect.tsx`), leur logique intacte (D5) : `Screen`, la `TopBar` au retour seul, ou 52
+  d'espace sans retour pour « Reconnecte-toi » (D16) ; Popy de 88 penchée de 4 degrés,
+  « intello » pour garder son compte, « gêné » pour un compte qui a publié et pour une
+  session perdue ; le `title-1` et le texte en 17/24 ; le `TextField` « Adresse email » et
+  son aide ; le `CodeField` en six cases ; le bouton plein, et ses attentes « Envoi… »,
+  « Vérification… », « Connexion… » (D10, `a08`) ; sous lui, les tertiaires « Renvoyer le
+  code dans 57 s », « Changer d'adresse », « Continuer sans compte », et « Le supprimer et
+  continuer » en rouge. Une pièce commune, `AccountScreen`, remplace `AccountParts`, retiré
+  (D11) ; le compte à rebours du renvoi et le focus du code redemandé sur Android passent
+  dans `lib/use-resend-countdown.ts`, sans changer.
+- **Les erreurs sous leur champ** (D10) : l'adresse dans le `TextField`, le code dans le
+  `CodeField`, dites au lecteur d'écran ; l'envoi refusé de « Reconnecte-toi » sous son
+  bouton, et dans son indication. Après une adresse déjà prise, « J'ai déjà un compte » en
+  tertiaire, sous le bouton.
+- **Les deux confirmations en `Dialog`** (D2, D18) : « Supprimer @… ? », Popy « gêné »,
+  « Supprimer et continuer » en rouge, le retour haptique d'avertissement à l'ouverture ;
+  « Continuer sans compte ? », Popy « content ». Ce qu'elles lancent attend que la boîte soit
+  sortie (`onHidden`, lot 5 du 33). Deux `Alert.alert` de moins sur onze ; restent ceux des
+  réglages, du profil à modifier et des règles de l'accueil.
+- **Les états que la maquette ne dessine pas** (D8) : « Compte gardé », ouvert sur un compte
+  déjà gardé, au dessin des autres étapes, Popy « content » ; l'aide du brouillon, seulement
+  quand le téléphone en a un, comme aujourd'hui.
+- **Un défaut trouvé et corrigé** : d'une étape à l'autre, React réemployait la vue du titre
+  « Reconnecte-toi » pour le texte « Code envoyé à… », que l'arbre d'accessibilité lisait
+  alors comme un titre. Chaque étape pose sa clé, ses vues sont neuves ; relu à l'arbre, un
+  texte. Le 28 avait vu le même recyclage garder l'espacement d'un champ.
+- **Contre les maquettes** : `a01`, `a03`, `a05` et `a07` au 17 Pro, à un ou deux points près,
+  hors les données (l'adresse masquée, le pseudo, le compte à rebours) et le champ que la
+  maquette montre actif ; `a09` et `a10` au SE, mis à l'échelle. Les textes de la maquette,
+  apostrophes courbes comprises.
+- **Les parcours**, sur la pile locale. Au SE, une session refusée pour de bon (ses sessions
+  effacées en base, la session rangée donnée pour expirée) mène à « Reconnecte-toi » ; la
+  boîte de « Continuer sans compte » s'ouvre et se referme ; le code demandé, collé depuis
+  Mailpit sans être affiché, retrouve le compte, une session de nouveau en base. Au 17 Pro,
+  une adresse de test mène au code de « Garder mon compte » ; « Le supprimer et continuer »,
+  sa boîte, puis l'adresse une fois la boîte sortie, et le code demandé pour le compte du SE.
+  Le 17 Pro reste anonyme, son adresse en attente effacée en base.
+- **Aux grandes tailles**, au SE au-delà de 200 % et au Pixel 8 à 2,0 : titres et textes vont à
+  la ligne entre deux mots, l'adresse masquée à son trait d'union ; la boîte reste lisible,
+  son bouton rouge sur deux lignes ; rien ne se coupe.
+- **Les lecteurs d'écran**, aux deux plateformes : le titre de chaque étape en titre, ses
+  textes en texte, le champ « Adresse email » et son aide, le champ du code « Code reçu par
+  mail, 6 chiffres », les boutons et la boîte ; tout en français.
+- **`font-scaling.test.ts`** (D19) : les en-têtes du compte passés au `Text` du design, le seuil
+  des titres en Extenda de 5 à 4, celui des titres à accents de 3 à 2.
+- **Aucun autre écran ne change**, contre les séries du lot 1, deux séries de la tête, aux
+  trois appareils : le composer, La table, Trouver, Notifs, le profil, les réglages, les
+  crédits, la page d'un compte, une édition et la recherche d'une case, identiques au pixel ;
+  seuls bougent l'heure relative d'une notification, la phase du curseur qui clignote dans la
+  recherche d'une case, et le bruit connu des photos du composer au Pixel.
+- **La CI rejouée en local** sur l'arbre du lot 2, sans cache : verte, lint et typage 8 sur
+  8, tests (mobile 1 096, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
+
 ## 15. Definition of Done
 
 | # | Point | État |
