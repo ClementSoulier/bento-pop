@@ -432,6 +432,13 @@ type ShopOrderFields = {
   /** Le mail de l'étape en cours : parti, ou l'erreur de Resend (D12). */
   mail_sent_at: string | null;
   mail_error: string | null;
+  /** La facture (D25), posée au paiement : F-BENTO-2026-0001. */
+  invoice_number: string | null;
+  /** Le jeton de sa page publique, `/boutique/facture/<jeton>`. */
+  invoice_token: string | null;
+  invoiced_at: string | null;
+  invoice_mail_sent_at: string | null;
+  invoice_mail_error: string | null;
   expires_at: string;
   created_at: string;
   updated_at: string;
@@ -475,6 +482,18 @@ export type ShopRecordWithdrawalResult = {
   order_id: string | null;
   matched: boolean;
   submitted_at: string;
+};
+
+/** Un avoir, posé à chaque remboursement reçu de Stripe (D25). */
+export type ShopCreditNoteFields = {
+  id: string;
+  order_id: string;
+  /** A-BENTO-2026-0001 */
+  number: string;
+  /** Le montant remboursé, TVA comprise. */
+  amount_cents: number;
+  vat_cents: number;
+  created_at: string;
 };
 
 /** Une ligne de panier envoyée à `shop_reserve_order`. */
@@ -526,11 +545,22 @@ export type ShopMarkPaidResult =
       items: number;
       /** Payée après la remise en stock du ménage : stock à vérifier. */
       shortage: boolean;
+      order_id: string;
+      invoice_number: string;
+      invoice_token: string;
     };
 
 export type ShopRecordRefundResult =
   | { changed: false }
-  | { changed: true; number: string; refunded_cents: number; full: boolean };
+  | {
+      changed: true;
+      number: string;
+      refunded_cents: number;
+      full: boolean;
+      /** L'avoir posé pour le montant remboursé de plus. */
+      credit_note_number: string;
+      credit_note_cents: number;
+    };
 
 /** Fiche envoyée par le BO à `shop_admin_save_product` (sans id : création). */
 export type ShopAdminProductInput = {
@@ -874,12 +904,27 @@ export type Database = {
         Row: ShopOrderFields;
         /** Jamais en direct : les commandes naissent par `shop_reserve_order`. */
         Insert: never;
-        /** Le BO ne change que le statut d'expédition, le suivi et l'état du mail. */
-        Update: Partial<Pick<ShopOrderFields, 'status' | 'tracking_number' | 'mail_sent_at' | 'mail_error'>>;
+        /**
+         * Le BO ne change que le statut d'expédition, le suivi et l'état du mail ;
+         * la landing (service-role) note aussi l'envoi du mail de la facture.
+         */
+        Update: Partial<
+          Pick<
+            ShopOrderFields,
+            'status' | 'tracking_number' | 'mail_sent_at' | 'mail_error' | 'invoice_mail_sent_at' | 'invoice_mail_error'
+          >
+        >;
         Relationships: [];
       };
       shop_order_items: {
         Row: ShopOrderItemFields;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      shop_credit_notes: {
+        Row: ShopCreditNoteFields;
+        /** Posés par `shop_record_refund`, jamais à la main. */
         Insert: never;
         Update: never;
         Relationships: [];

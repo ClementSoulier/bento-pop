@@ -31,6 +31,10 @@ export function CartView() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [delivery, setDelivery] = useState<Delivery>({ kind: 'shipping' });
   const [notice, setNotice] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  // Relire le panier après un refus du paiement (stock, boutique fermée, retrait retiré).
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Relu à chaque changement de variantes ; une quantité changée se calcule ici.
   const idsKey = useMemo(() => cart.map((l) => l.variantId).sort().join(','), [cart]);
@@ -60,7 +64,7 @@ export function CartView() {
     return () => controller.abort();
     // `cart` est lu au moment de l'appel ; seules les variantes déclenchent une relecture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isClient, idsKey]);
+  }, [isClient, idsKey, reloadKey]);
 
   const data = load.state === 'ready' ? load.data : null;
   const known = useMemo(() => new Map((data?.lines ?? []).map((l) => [l.variantId, l])), [data]);
@@ -127,6 +131,36 @@ export function CartView() {
   const total = subtotal + shipping;
   const missing = delivery.kind === 'shipping' ? missingForFreeShipping(subtotal, shippingSettings) : null;
   const canPay = ready.open && ready.paymentReady && blocked === 0 && valid.length > 0;
+
+  const nameOf = (variantId: string) => {
+    const info = known.get(variantId);
+    return info?.available
+      ? `${info.productName}${info.variantLabel === 'Taille unique' ? '' : ` (${info.variantLabel})`}`
+      : 'un article';
+  };
+
+  // « Payer » : la landing réserve le stock et ouvre la page de Stripe (lot 4).
+  const pay = async () => {
+    setPaying(true);
+    setPayError(null);
+    try {
+      const res = await fetch('/api/boutique/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lines: valid.map((r) => ({ variantId: r.variantId, quantity: r.quantity })), delivery }),
+      });
+      const body = (await res.json().catch(() => null)) as CheckoutReply | null;
+      if (res.ok && body && 'url' in body && body.url) {
+        window.location.assign(body.url);
+        return;
+      }
+      setPayError(checkoutErrorMessage(body, nameOf));
+      if (res.status === 409) setReloadKey((k) => k + 1);
+    } catch {
+      setPayError('Le paiement n’a pas pu démarrer. Vérifie ta connexion et réessaie.');
+    }
+    setPaying(false);
+  };
 
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -210,9 +244,20 @@ export function CartView() {
             </div>
           </dl>
 
-          <StampButton variant="primary" size="lg" className="mt-5 w-full justify-center" disabled={!canPay}>
-            {!ready.paymentReady ? 'Paiement bientôt disponible' : 'Payer'}
+          <StampButton
+            variant="primary"
+            size="lg"
+            className="mt-5 w-full justify-center"
+            disabled={!canPay || paying}
+            onClick={pay}
+          >
+            {!ready.paymentReady ? 'Paiement bientôt disponible' : paying ? 'Ouverture du paiement…' : `Payer ${formatEuros(total)}`}
           </StampButton>
+          {payError ? (
+            <p role="alert" className="mt-3 text-[14px] font-semibold text-bento-red">
+              {payError}
+            </p>
+          ) : null}
           <p className="mt-3 text-[12px] leading-[1.5] text-bento-ink/70">
             {blocked > 0
               ? 'Retire d’abord les articles qui ne sont plus disponibles.'
@@ -352,4 +397,24 @@ function CartShell({ children }: { children: React.ReactNode }) {
       {children}
     </p>
   );
+}
+
+type CheckoutReply =
+  | { url: string }
+  | { error: 'stock'; problems: Array<{ variantId: string; requested: number; available: number }> }
+  | { error: 'closed' | 'pickup_unavailable' }
+  | { error: string; message?: string };
+
+/** Ce que le panier dit quand « Payer » est refusé. */
+function checkoutErrorMessage(body: CheckoutReply | null, nameOf: (variantId: string) => string): string {
+  if (!body || !('error' in body)) return 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.';
+  if (body.error === 'stock' && 'problems' in body) {
+    const list = body.problems
+      .map((p) => (p.available > 0 ? `${nameOf(p.variantId)} (il en reste ${p.available})` : `${nameOf(p.variantId)} (épuisé)`))
+      .join(', ');
+    return `Il n’en reste plus assez : ${list}. Le panier vient d’être mis à jour.`;
+  }
+  if (body.error === 'closed') return 'La boutique vient de faire une pause : le paiement reprendra bientôt.';
+  if (body.error === 'pickup_unavailable') return 'Ce retrait n’est plus proposé : choisis l’envoi ou un autre événement.';
+  return ('message' in body && body.message) || 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.';
 }

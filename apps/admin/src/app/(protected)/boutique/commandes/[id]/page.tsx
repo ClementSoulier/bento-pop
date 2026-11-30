@@ -23,6 +23,7 @@ import {
   type WithdrawalRow,
 } from '@/lib/shop/withdrawals';
 import { WithdrawalHandledButton } from '@/components/shop/WithdrawalHandledButton';
+import { invoiceMailState, invoiceMailto, invoiceUrl, landingUrl } from '@/lib/shop/invoices';
 import { OrderActions } from './OrderActions';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +55,11 @@ export type OrderDetail = {
   handed_at: string | null;
   mail_sent_at: string | null;
   mail_error: string | null;
+  invoice_number: string | null;
+  invoice_token: string | null;
+  invoiced_at: string | null;
+  invoice_mail_sent_at: string | null;
+  invoice_mail_error: string | null;
   shop_order_items: Array<{
     id: string;
     product_id: string | null;
@@ -81,21 +87,25 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const supabase = await createServerClient();
-  const [{ data }, withdrawalsRes] = await Promise.all([
+  const [{ data }, withdrawalsRes, creditNotesRes] = await Promise.all([
     supabase
       .from('shop_orders')
       .select(
-        'id, number, status, delivery, pickup_event_id, pickup_snapshot, email, name, phone, shipping_address, subtotal_cents, shipping_cents, total_cents, vat_cents, refunded_cents, stripe_payment_intent_id, terms_accepted_at, tracking_number, paid_at, shipped_at, ready_at, handed_at, mail_sent_at, mail_error, shop_order_items(id, product_id, product_name, variant_label, unit_price_cents, quantity)',
+        'id, number, status, delivery, pickup_event_id, pickup_snapshot, email, name, phone, shipping_address, subtotal_cents, shipping_cents, total_cents, vat_cents, refunded_cents, stripe_payment_intent_id, terms_accepted_at, tracking_number, paid_at, shipped_at, ready_at, handed_at, mail_sent_at, mail_error, invoice_number, invoice_token, invoiced_at, invoice_mail_sent_at, invoice_mail_error, shop_order_items(id, product_id, product_name, variant_label, unit_price_cents, quantity)',
       )
       .eq('id', id)
       .maybeSingle(),
     supabase.from('shop_withdrawals').select(WITHDRAWAL_SELECT).eq('order_id', id).order('submitted_at', { ascending: false }),
+    supabase.from('shop_credit_notes').select('number, amount_cents, created_at').eq('order_id', id).order('number'),
   ]);
   const order = data as unknown as OrderDetail | null;
   const withdrawals = (withdrawalsRes.data ?? []) as unknown as WithdrawalRow[];
+  const creditNotes = (creditNotesRes.data ?? []) as unknown as Array<{ number: string; amount_cents: number; created_at: string }>;
   if (!order) notFound();
 
   const stripe = stripePaymentUrl(order.stripe_payment_intent_id);
+  const invoiceLink = order.invoice_token ? invoiceUrl(landingUrl(), order.invoice_token) : null;
+  const invoiceMail = invoiceMailState(order);
   const address = addressLines(order.shipping_address);
   const steps = [
     { label: 'Payée', at: order.paid_at },
@@ -284,6 +294,46 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
               </p>
             </div>
           </Panel>
+
+          {order.invoice_number ? (
+            <Panel title="Facture">
+              <div className="space-y-1 text-[13px]">
+                <div>
+                  <span className="font-mono font-semibold">{order.invoice_number}</span>
+                  {order.invoiced_at ? <span className="text-admin-muted"> · {when(order.invoiced_at)}</span> : null}
+                </div>
+                <div className={invoiceMail.tone === 'error' ? 'font-semibold text-bento-red' : 'text-admin-muted'}>
+                  {invoiceMail.text}
+                </div>
+                {creditNotes.map((note) => (
+                  <div key={note.number}>
+                    Avoir <span className="font-mono">{note.number}</span> · {formatEuros(note.amount_cents)} · {when(note.created_at)}
+                  </div>
+                ))}
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {invoiceLink ? (
+                    <a href={invoiceLink} target="_blank" rel="noopener noreferrer" className="admin-btn admin-btn-sm">
+                      Voir la facture{creditNotes.length > 0 ? ' et les avoirs' : ''}
+                    </a>
+                  ) : null}
+                  {invoiceLink && order.email && !order.invoice_mail_sent_at ? (
+                    <a
+                      href={invoiceMailto({
+                        email: order.email,
+                        name: order.name,
+                        number: order.number,
+                        invoice_number: order.invoice_number,
+                        url: invoiceLink,
+                      })}
+                      className="admin-btn admin-btn-sm"
+                    >
+                      L’envoyer à la main
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            </Panel>
+          ) : null}
         </aside>
       </div>
     </PageShell>

@@ -961,6 +961,39 @@ describe('la boutique', () => {
     assert.ok(html.includes('[À compléter : '), 'le médiateur reste à désigner');
   });
 
+  it('sans clé Stripe : paiement et webhook répondent 503, le panier reste servi', async () => {
+    const checkout = await fetch(`${APP_URL}/api/boutique/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lines: [{ variantId: shopVariantId(1), quantity: 1 }], delivery: { kind: 'shipping' } }),
+    });
+    assert.equal(checkout.status, 503);
+    assert.equal(checkout.headers.get('cache-control'), 'no-store');
+    assert.equal(((await checkout.json()) as { error: string }).error, 'unavailable');
+    const webhook = await fetch(`${APP_URL}/api/boutique/stripe`, {
+      method: 'POST',
+      headers: { 'stripe-signature': 't=1,v1=faux' },
+      body: '{}',
+    });
+    assert.equal(webhook.status, 503);
+  });
+
+  it('page de remerciement sans paiement : « non abouti », hors index', async () => {
+    const res = await get('/boutique/merci?session_id=cs_test_inconnu1234567');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('Paiement non abouti'));
+    assert.ok(html.includes('<meta name="robots" content="noindex, nofollow"/>'));
+  });
+
+  it('la page d’une facture n’est jamais mise en cache ni indexée', async () => {
+    const res = await get('/boutique/facture/00000000-0000-4000-8000-000000000001');
+    assert.ok([404, 503].includes(res.status), String(res.status));
+    assert.equal(res.headers.get('cache-control'), 'private, no-store');
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  });
+
   it('montre « Renoncer au contrat ici » et les CGV en pied de page, et sert le formulaire', async () => {
     for (const path of ['/', '/boutique', '/mentions-legales']) {
       const html = await (await get(path)).text();

@@ -1,4 +1,4 @@
--- Contrôles de la base de la boutique (docs/BOUTIQUE.md, lots 1, 2, 5 et 6).
+-- Contrôles de la base de la boutique (docs/BOUTIQUE.md, lots 1, 2, 4, 5 et 6).
 --
 -- À rejouer sur un Supabase LOCAL de la landing, migrations du dépôt
 -- appliquées. Tout se passe dans une transaction annulée à la fin : le script
@@ -781,6 +781,84 @@ begin
     perform pg_temp.chk(false, '13.17 l''admin n''efface pas une déclaration', 'acceptée');
   exception when insufficient_privilege then
     perform pg_temp.chk(true, '13.17 l''admin n''efface pas une déclaration');
+  end;
+
+  -- ── 14. Factures et avoirs (lot 4, D25) ─────────────────────────────
+  perform set_config('role', 'service_role', true);
+  v_txt := 'F-BENTO-' || extract(year from (now() at time zone 'Europe/Paris'))::int || '-';
+  select count(*) into v_n from public.shop_orders
+  where status not in ('pending', 'expired') and (invoice_number is null or invoice_token is null or invoiced_at is null);
+  perform pg_temp.chk(v_n = 0, '14.1 chaque commande payée a sa facture, son jeton et sa date', v_n::text);
+  select count(*) into v_n from public.shop_orders
+  where status in ('pending', 'expired') and (invoice_number is not null or invoice_token is not null);
+  perform pg_temp.chk(v_n = 0, '14.2 une commande en attente ou expirée n''a pas de facture', v_n::text);
+  select count(*), count(*) filter (where invoice_number like v_txt || '%'),
+         max(substring(invoice_number from '[0-9]+$')::int) - min(substring(invoice_number from '[0-9]+$')::int) + 1
+  into v_n, v_n2, v_seq
+  from public.shop_orders where email like '%@test.local';
+  perform pg_temp.chk(v_n = 5 and v_n2 = 5 and v_seq = 5,
+    '14.3 cinq factures de l''année, numéros consécutifs malgré les paiements rejoués',
+    v_n || ' factures, ' || v_n2 || ' de la série, étendue ' || v_seq);
+
+  begin
+
+    perform public.shop_next_document_number('F-BENTO');
+    raise exception 'annulé exprès';
+  exception when raise_exception then
+    null;
+  end;
+  select max(substring(invoice_number from '[0-9]+$')::int) into v_n from public.shop_orders where invoice_number like v_txt || '%';
+  select public.shop_next_document_number('F-BENTO') into v_err;
+  perform pg_temp.chk(substring(v_err from '[0-9]+$')::int = v_n + 1,
+    '14.4 un numéro tiré dans une transaction annulée n''est pas perdu', v_err || ' après ' || v_n);
+
+  select count(*), sum(amount_cents), bool_and(vat_cents = round(amount_cents::numeric / 6)::int),
+         string_agg(amount_cents::text, ',' order by number)
+  into v_n, v_n2, v_called, v_err
+  from public.shop_credit_notes where order_id = v_o1;
+  perform pg_temp.chk(v_n = 2 and v_n2 = 5300 and v_called and v_err = '1000,4300',
+    '14.5 deux avoirs pour les deux remboursements (10 € puis 43 €), TVA comprise, aucun pour les rejouées',
+    v_n || ' / ' || v_err);
+  select count(*) into v_n from public.shop_credit_notes
+  where order_id = v_o1 and number like 'A-BENTO-' || extract(year from (now() at time zone 'Europe/Paris'))::int || '-%';
+  perform pg_temp.chk(v_n = 2, '14.6 numéros d''avoir de la série A-BENTO de l''année', v_n::text);
+  begin
+    perform public.shop_record_refund('pi_test_1', 5300);
+    select count(*) into v_n from public.shop_credit_notes where order_id = v_o1;
+    perform pg_temp.chk(v_n = 2, '14.7 remboursement total rejoué : pas d''avoir de plus', v_n::text);
+  end;
+
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.shop_credit_notes where order_id = v_o1;
+  perform pg_temp.chk(v_n = 2, '14.8 l''admin lit les avoirs', v_n::text);
+  begin
+    update public.shop_orders set invoice_number = 'F-BENTO-1999-0001' where id = v_o3;
+    perform pg_temp.chk(false, '14.9 le BO ne change pas un numéro de facture', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '14.9 le BO ne change pas un numéro de facture');
+  end;
+  begin
+    perform public.shop_next_document_number('F-BENTO');
+    perform pg_temp.chk(false, '14.10 le BO ne tire pas de numéro', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '14.10 le BO ne tire pas de numéro');
+  end;
+  begin
+    insert into public.shop_credit_notes (order_id, number, amount_cents, vat_cents) values (v_o3, 'A-PIRATE', 1, 0);
+    perform pg_temp.chk(false, '14.11 le BO ne crée pas d''avoir', 'accepté');
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '14.11 le BO ne crée pas d''avoir');
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.shop_credit_notes;
+  perform pg_temp.chk(v_n = 0, '14.12 un non-admin ne lit aucun avoir', v_n::text);
+  perform set_config('role', 'anon', true);
+  begin
+    select count(*) into v_n from public.shop_document_counters;
+    perform pg_temp.chk(false, '14.13 anon ne lit pas les compteurs', v_n::text);
+  exception when insufficient_privilege then
+    perform pg_temp.chk(true, '14.13 anon ne lit pas les compteurs');
   end;
 
   perform set_config('role', 'postgres', true);

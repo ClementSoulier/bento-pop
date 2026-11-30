@@ -226,6 +226,13 @@ create table if not exists public.shop_orders (
   -- ou l'erreur de Resend pour proposer « Renvoyer le mail » (D12).
   mail_sent_at             timestamptz,
   mail_error               text check (char_length(mail_error) <= 500),
+  -- La facture (D25), posée au paiement : numéro continu par année
+  -- (F-BENTO-2026-0001), jeton de sa page publique, et l'envoi de son mail.
+  invoice_number           text unique,
+  invoice_token            uuid unique,
+  invoiced_at              timestamptz,
+  invoice_mail_sent_at     timestamptz,
+  invoice_mail_error       text check (char_length(invoice_mail_error) <= 500),
   expires_at               timestamptz not null,
   created_at               timestamptz not null default now(),
   updated_at               timestamptz not null default now(),
@@ -236,7 +243,8 @@ create table if not exists public.shop_orders (
     or (delivery = 'shipping' and pickup_event_id is null and pickup_snapshot is null)
   ),
   constraint shop_orders_paid_fields check (
-    status in ('pending', 'expired') or (paid_at is not null and email is not null)
+    status in ('pending', 'expired')
+    or (paid_at is not null and email is not null and invoice_number is not null and invoice_token is not null)
   ),
   constraint shop_orders_shipped_is_shipping check (status <> 'shipped' or delivery = 'shipping'),
   constraint shop_orders_ready_is_pickup check (status not in ('ready', 'handed') or delivery = 'pickup')
@@ -369,6 +377,73 @@ create policy "admins read shop order items" on public.shop_order_items
 
 revoke all on public.shop_order_items from anon;
 revoke insert, update, delete on public.shop_order_items from authenticated;
+
+-- ============================================================
+-- 7 bis. Factures et avoirs (D25) : numéros continus, sans trou
+-- ============================================================
+-- Une suite par série et par année civile (heure de Paris), qui repart à 1 au
+-- 1er janvier : F-BENTO-2026-0001 pour les factures, A-BENTO-2026-0001 pour
+-- les avoirs. Pas de séquence Postgres, qui peut sauter des numéros : un
+-- compteur verrouillé, incrémenté dans la transaction qui pose le numéro. Si
+-- elle échoue, l'incrément est annulé avec elle.
+create table if not exists public.shop_document_counters (
+  series text    not null check (series in ('F-BENTO', 'A-BENTO')),
+  year   integer not null check (year between 2026 and 2999),
+  last   integer not null check (last > 0),
+  primary key (series, year)
+);
+
+comment on table public.shop_document_counters is
+  'Dernier numéro de facture ou d''avoir de la boutique, par année (docs/BOUTIQUE.md, D25).';
+
+alter table public.shop_document_counters enable row level security;
+revoke all on public.shop_document_counters from anon, authenticated;
+
+create or replace function public.shop_next_document_number(p_series text)
+returns text
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_year integer := extract(year from (now() at time zone 'Europe/Paris'))::integer;
+  v_n    integer;
+begin
+  insert into public.shop_document_counters as c (series, year, last)
+  values (p_series, v_year, 1)
+  on conflict (series, year) do update set last = c.last + 1
+  returning last into v_n;
+  return p_series || '-' || v_year || '-' || case when v_n < 1000 then lpad(v_n::text, 4, '0') else v_n::text end;
+end;
+$$;
+
+revoke all on function public.shop_next_document_number(text) from public, anon, authenticated;
+grant execute on function public.shop_next_document_number(text) to service_role;
+
+-- Un avoir par remboursement reçu de Stripe : le montant remboursé de plus,
+-- TVA comprise, rattaché à la facture de la commande. Jamais modifié.
+create table if not exists public.shop_credit_notes (
+  id           uuid primary key default gen_random_uuid(),
+  order_id     uuid not null references public.shop_orders (id) on delete restrict,
+  number       text not null unique,
+  amount_cents integer not null check (amount_cents > 0),
+  vat_cents    integer not null check (vat_cents >= 0),
+  created_at   timestamptz not null default now()
+);
+
+comment on table public.shop_credit_notes is
+  'Avoirs de la boutique, posés à chaque remboursement Stripe (docs/BOUTIQUE.md, D25).';
+
+create index if not exists shop_credit_notes_order_idx on public.shop_credit_notes (order_id);
+
+alter table public.shop_credit_notes enable row level security;
+
+drop policy if exists "admins read shop credit notes" on public.shop_credit_notes;
+create policy "admins read shop credit notes" on public.shop_credit_notes
+  for select to authenticated
+  using ((select public.is_admin()));
+
+revoke all on public.shop_credit_notes from anon;
+revoke insert, update, delete on public.shop_credit_notes from authenticated;
 
 -- ============================================================
 -- 8. Fonctions de la landing (service-role seulement)
@@ -629,11 +704,12 @@ $$;
 --
 -- La commande se retrouve par son identifiant (métadonnée de la session),
 -- même si la session n'avait pas pu être notée. Elle passe à « payée » avec
--- l'acheteur, l'adresse et l'acceptation des CGV. Rend :
+-- l'acheteur, l'adresse et l'acceptation des CGV, et reçoit sa facture
+-- (numéro continu de la série F-BENTO, jeton de sa page, D25). Rend :
 --
 --   {"changed": false}                    déjà traitée, ou inconnue ;
 --   {"changed": true, "number", "delivery", "total_cents", "items",
---    "shortage": false}
+--    "shortage": false, "order_id", "invoice_number", "invoice_token"}
 --
 -- `shortage` : la commande avait été rendue par le ménage (webhook en
 -- retard de plus d'une heure après une session jamais notée). Le stock est
@@ -690,7 +766,10 @@ begin
       name                     = p_name,
       phone                    = p_phone,
       shipping_address         = case when delivery = 'shipping' then p_shipping_address end,
-      terms_accepted_at        = case when p_terms_accepted then now() end
+      terms_accepted_at        = case when p_terms_accepted then now() end,
+      invoice_number           = public.shop_next_document_number('F-BENTO'),
+      invoice_token            = gen_random_uuid(),
+      invoiced_at              = now()
   where id = p_order_id
   returning * into v_order;
 
@@ -702,7 +781,10 @@ begin
     'total_cents', v_order.total_cents,
     'items',       (select coalesce(sum(quantity), 0) from public.shop_order_items
                     where order_id = p_order_id),
-    'shortage',    coalesce(v_shortage, false));
+    'shortage',    coalesce(v_shortage, false),
+    'order_id',      v_order.id,
+    'invoice_number', v_order.invoice_number,
+    'invoice_token',  v_order.invoice_token);
 end;
 $$;
 
@@ -710,7 +792,8 @@ $$;
 -- remboursé du paiement selon Stripe, pas l'écart. Deux événements arrivés
 -- dans le désordre ne font jamais reculer le montant. Rend :
 --
---   {"changed": false} ou {"changed": true, "number", "refunded_cents", "full"}
+--   {"changed": false} ou {"changed": true, "number", "refunded_cents", "full",
+--    "credit_note_number", "credit_note_cents"}, l'avoir posé pour l'écart.
 create or replace function public.shop_record_refund(
   p_payment_intent_id text,
   p_amount_refunded   integer
@@ -720,8 +803,10 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_order public.shop_orders;
+  v_order  public.shop_orders;
   v_amount integer;
+  v_delta  integer;
+  v_note   text;
 begin
   select * into v_order from public.shop_orders
   where stripe_payment_intent_id = p_payment_intent_id
@@ -736,17 +821,26 @@ begin
     return jsonb_build_object('changed', false);
   end if;
 
+  v_delta := v_amount - v_order.refunded_cents;
+
   update public.shop_orders
   set refunded_cents = v_amount,
       status = case when v_amount >= total_cents then 'refunded' else status end
   where id = v_order.id
   returning * into v_order;
 
+  -- L'avoir du montant remboursé de plus (D25), TVA à 20 % comprise.
+  v_note := public.shop_next_document_number('A-BENTO');
+  insert into public.shop_credit_notes (order_id, number, amount_cents, vat_cents)
+  values (v_order.id, v_note, v_delta, round(v_delta::numeric / 6)::integer);
+
   return jsonb_build_object(
-    'changed',        true,
-    'number',         v_order.number,
-    'refunded_cents', v_order.refunded_cents,
-    'full',           v_order.status = 'refunded');
+    'changed',            true,
+    'number',             v_order.number,
+    'refunded_cents',     v_order.refunded_cents,
+    'full',               v_order.status = 'refunded',
+    'credit_note_number', v_note,
+    'credit_note_cents',  v_delta);
 end;
 $$;
 

@@ -99,7 +99,8 @@ export default function CgvPage() {
           </li>
           <li>
             La vente est conclue dès la confirmation du paiement. Une page de confirmation s’affiche avec le numéro de
-            commande (par exemple BP-0042), et un reçu vous est envoyé par mail.
+            commande (par exemple BP-0042), et votre facture vous est envoyée par mail. Stripe vous envoie aussi un reçu
+            de paiement.
           </li>
         </ol>
         <p>
