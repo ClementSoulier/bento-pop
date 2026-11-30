@@ -22,6 +22,7 @@ import {
   scaledType,
 } from '@/components/bento/font-scaling';
 import { AccountError } from '@/components/account/AccountParts';
+import { ToastHost } from '@/components/ToastHost';
 import { INK_MUTED, INK_PLACEHOLDER, StampButton } from '@/components/primitives';
 import { ActionSheet, type SheetAction } from '@/components/social/ActionSheet';
 import { busyA11y } from '@/lib/a11y-states';
@@ -433,6 +434,9 @@ export default function CommentsScreen() {
         actions={menuFor ? actionsFor(menuFor) : []}
         onClose={() => setMenuFor(null)}
       />
+      {/* Le merci d'un signalement, et ses propres toasts : une modale iOS
+          couvre l'hôte de la racine (chantier 33, lot 5). */}
+      <ToastHost scope="modal" />
     </SafeAreaView>
   );
 }

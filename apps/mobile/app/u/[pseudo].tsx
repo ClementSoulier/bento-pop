@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Linking,
   ScrollView,
   View,
@@ -15,10 +14,12 @@ import { ShareCard } from '@/design/bento/ShareCard';
 import { SkeletonBar, useSkeletonPulse } from '@/design/overlays/Skeleton';
 import {
   ActionBar,
+  ActionSheet,
   Avatar,
   BentoSkeleton,
   Button,
   Chip,
+  Dialog,
   EmptyState,
   PostPlate,
   ProfileHeader,
@@ -30,13 +31,14 @@ import {
   popyTint,
   profileStat,
   useTheme,
+  type ActionSheetAction,
   type IconName,
   type ProfileHeaderStat,
   type TopBarAction,
 } from '@/design';
 import type { ProfileAction } from '@/design/social/ProfileHeader';
 import { RouteTabBar } from '@/components/RouteTabBar';
-import { ActionSheet, type SheetAction } from '@/components/social/ActionSheet';
+import { warningFeedback } from '@/lib/haptics';
 import { useBentoActions } from '@/components/social/use-bento-actions';
 import { TablePost, stickerFor, tablePlateWidth, tableSideInset } from '@/components/feed';
 import { useToast } from '@/components/primitives';
@@ -755,12 +757,14 @@ function AccountBentoList({
 }
 
 /**
- * Les options du bento d'autrui : signaler le bento ou son compte, bloquer ou
- * débloquer. Depuis le chantier 22, signaler ouvre l'écran « Signaler », avec un
- * motif (D10), et le blocage s'écrit aussi en base (D9). Une feuille plutôt
- * qu'une alerte système : avec « Signaler @pseudo », il y a quatre choix, et
- * Android n'en affiche que trois. La feuille et la confirmation passent au design
- * au lot 5 du chantier 33 (D11) ; le bouton est le `dots-three` de la barre.
+ * Les options du bento d'autrui (`r07`) : signaler le bento ou son compte,
+ * bloquer ou débloquer. Signaler ouvre la feuille « Signaler » (D12), et le
+ * blocage s'écrit aussi en base (D9 du 22). Le menu et la confirmation sont ceux
+ * du design (D11) ; le bouton est le `dots-three` de la barre.
+ *
+ * Ce qu'ouvre une option attend que le menu soit sorti, et le départ de la page
+ * que la confirmation le soit : iOS refuse une fenêtre présentée pendant qu'une
+ * autre se ferme, et l'app restait figée (lot 4 du 32).
  */
 function OptionsSheet({
   visible,
@@ -780,66 +784,98 @@ function OptionsSheet({
   const block = useBlocked((s) => s.block);
   const unblock = useBlocked((s) => s.unblock);
   const showToast = useToast((s) => s.show);
+  const [confirming, setConfirming] = useState(false);
+  // Ce que fera l'option choisie, une fois le menu sorti ; puis la confirmation.
+  const afterMenu = useRef<(() => void) | null>(null);
+  const afterDialog = useRef<(() => void) | null>(null);
+  const later = (run: () => void) => () => {
+    afterMenu.current = run;
+  };
+  const runLater = (slot: { current: (() => void) | null }) => () => {
+    const run = slot.current;
+    slot.current = null;
+    run?.();
+  };
 
-  const confirmBlock = () =>
-    // Le menu qui débloque vit sur cette page, que le fil et la recherche ne
-    // montrent plus une fois le blocage posé : la liste du profil est
-    // désormais le chemin de retour, et la phrase le dit.
-    Alert.alert(
-      'Bloquer cet utilisateur ?',
-      'Tu ne verras plus son bento dans La table ni dans la recherche. Il ne pourra plus commenter ni aimer tes bentos, et vous ne vous suivrez plus. Tu peux le débloquer depuis tes réglages.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Bloquer',
-          style: 'destructive',
-          onPress: () => {
-            void block({ userId, pseudo });
-            showToast(`@${pseudo} est bloqué. Débloque-le depuis tes réglages.`, {
-              variant: 'neutral',
-              durationMs: 5000,
-            });
-            // On quitte la page du compte bloqué : y rester montrerait
-            // justement le bento qu'on vient de masquer.
-            if (router.canGoBack()) router.back();
-            else router.replace('/(tabs)/table');
-          },
-        },
-      ],
-    );
+  // Le menu qui débloque vit sur cette page, que le fil et la recherche ne
+  // montrent plus une fois le blocage posé : les réglages sont désormais le
+  // chemin de retour, et la phrase le dit (D4).
+  const blockNow = () => {
+    afterDialog.current = () => {
+      void block({ userId, pseudo });
+      showToast(`@${pseudo} est bloqué. Débloque-le depuis tes réglages.`, {
+        variant: 'neutral',
+        durationMs: 5000,
+      });
+      // On quitte la page du compte bloqué : y rester montrerait justement le
+      // bento qu'on vient de masquer.
+      if (router.canGoBack()) router.back();
+      else router.replace('/(tabs)/table');
+    };
+    setConfirming(false);
+  };
 
-  const actions: SheetAction[] = [
+  const actions: ActionSheetAction[] = [
     {
       label: 'Signaler ce bento',
-      onPress: () =>
+      icon: 'flag',
+      onPress: later(() =>
         router.push({ pathname: '/report', params: { kind: 'bento', id: bentoId, pseudo } }),
+      ),
     },
   ];
   if (userId) {
     actions.push({
       label: `Signaler @${pseudo}`,
-      onPress: () =>
+      icon: 'warning-circle',
+      onPress: later(() =>
         router.push({ pathname: '/report', params: { kind: 'account', id: userId, pseudo } }),
+      ),
     });
   }
   actions.push(
     isBlocked
       ? {
           label: `Débloquer @${pseudo}`,
+          icon: 'prohibit',
           onPress: () => {
             void unblock({ userId, pseudo });
             showToast(`@${pseudo} débloqué`, { variant: 'neutral' });
           },
         }
-      : { label: `Bloquer @${pseudo}`, destructive: true, onPress: confirmBlock },
+      : {
+          label: `Bloquer @${pseudo}`,
+          icon: 'prohibit',
+          tone: 'danger',
+          onPress: later(() => {
+            setConfirming(true);
+            // L'ouverture d'une confirmation destructive, le retour du guide.
+            warningFeedback();
+          }),
+        },
   );
 
   return (
-    <ActionSheet
-      visible={visible}
-      title={`Options pour @${pseudo}`}
-      actions={actions}
-      onClose={onClose}
-    />
+    <>
+      <ActionSheet
+        visible={visible}
+        title={`Options pour @${pseudo}`}
+        actions={actions}
+        onClose={onClose}
+        onHidden={runLater(afterMenu)}
+      />
+      <Dialog
+        visible={confirming}
+        mood="enerve"
+        title="Bloquer cet utilisateur ?"
+        message="Tu ne verras plus son bento dans La table ni dans la recherche. Il ne pourra plus commenter ni aimer tes bentos, et vous ne vous suivrez plus. Tu peux le débloquer depuis tes réglages."
+        actions={[
+          { label: 'Bloquer', variant: 'danger', onPress: blockNow },
+          { label: 'Annuler', variant: 'secondary', onPress: () => setConfirming(false) },
+        ]}
+        onCancel={() => setConfirming(false)}
+        onHidden={runLater(afterDialog)}
+      />
+    </>
   );
 }

@@ -177,12 +177,15 @@ export default function RootLayout() {
                   contentStyle: { backgroundColor: '#fbf3de' },
                 }}
               />
+              {/* Chantier 33 (D12, D13) : « Signaler », une feuille sur la page,
+                  comme la recherche d'une case. */}
               <Stack.Screen
                 name="report"
                 options={{
-                  presentation: 'modal',
-                  animation: 'slide_from_bottom',
-                  contentStyle: { backgroundColor: '#fbf3de' },
+                  presentation: 'transparentModal',
+                  animation: 'none',
+                  gestureEnabled: false,
+                  contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
               {/* Chantier 12 (D2) : « Tes pourquoi ». */}

@@ -531,20 +531,74 @@ le suivant.
 - **La CI rejouée en local** sur l'arbre du lot 4, sans cache : verte, lint et typage 8 sur 8, tests
   (mobile 1 223, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
 
+### 14.5 Lot 5 · fait le 30 novembre 2026
+
+- **Les options d'une page** (`r07`) : l'`ActionSheet` du design, « Signaler ce bento » (drapeau),
+  « Signaler @… » (avertissement), « Bloquer @… » en rouge, ou « Débloquer @… ». **Bloquer**
+  (`r08`) : le `Dialog` du design, Popy « énervé », son texte mot pour mot (D4), « Bloquer » en danger
+  et « Annuler », le retour haptique d'avertissement à l'ouverture, puis le toast et le retour
+  d'aujourd'hui. Ce qu'ouvre une option attend que le menu soit sorti, et le départ de la page que
+  la boîte le soit (`onHidden`, ajouté à l'`ActionSheet` et au `Dialog`) : iOS refuse une fenêtre
+  présentée pendant qu'une autre se ferme.
+- **Signaler** (`r09`, D12, D13) : une `Sheet` pleine dans une route transparente, comme la recherche
+  d'une case ; le titre selon la cible (« Signaler le bento de @… », « Signaler @… », « Signaler ce
+  commentaire », « Signaler ce pourquoi ») ; les six motifs en `RadioRow` d'une `List`, le détail en
+  `TextField` multiligne, « Envoyer » actif dès un motif ; la feuille redescend et le merci se dit en
+  toast sur la page qu'on retrouve. Le clavier levé, la feuille défile jusqu'au champ, qui passait
+  sinon sous son pied. Le menu d'un pourquoi passe au design et y mène ; les commentaires, encore une
+  modale jusqu'au lot 6, ont leur propre hôte de toasts, pour que le merci s'y voie.
+- **« Ils ont les mêmes goûts »** (`r10`) : la `TopBar` au grand titre, « que ce bento », « que @… »
+  ou « que toi », une `AccountRow` par compte, l'item en commun et la catégorie du plus rare
+  (`CATEGORY_BY_ID`), la ligne lue d'une traite avec tous ses items ; les états du guide, leurs textes.
+- **Abonnés et abonnements** (`r11` à `r13`) : la `TopBar` au pseudo, les `Tabs` et leurs nombres, une
+  `AccountRow` par compte ; sur sa propre liste, « 2 demandes » en sur-titre, **« Accepter » et
+  « Refuser » sur la ligne**, un filet et « Abonnés », puis « Retirer », confirmé par un `Dialog`
+  (D11), Popy « gêné ». Les réponses restent optimistes ; la liste vide dit « Personne ne te suit
+  encore. » en `EmptyState`.
+- **Les demandes** (`r14`, `r15`) : « Demandé » et le toast « Demande envoyée à @… » ; « Demandé » ou
+  « Abonné » ouvrent l'`ActionSheet` du design, « Annuler la demande » ou « Ne plus suivre @… » en
+  rouge, sans confirmation ensuite, comme aujourd'hui.
+- **Trois défauts trouvés et corrigés** : le trait de l'onglet actif des `Tabs` glissait de 10 à 14
+  points vers la gauche, `left: '50%'` se lisant sur sa largeur sans ses marges (La table l'avait
+  depuis le lot 2 : 124 points contre 135 sur `t01`, 138 désormais) ; en mode défilant, à 200 %, les
+  `Tabs` prenaient la moitié de l'écran au-dessus d'une liste, un `ScrollView` grandissant par défaut ;
+  et un toast se posait sur la barre d'onglets que porte la page d'un compte depuis le lot 4, l'hôte
+  des toasts ne la connaissant que sous les onglets (`showsTabBar`, testé).
+- **Plus d'`Alert.alert`** sur la page d'un compte ni dans les abonnés ; restent ceux des commentaires,
+  refaits au lot 6, et des écrans du 34.
+- **Contre `r07` à `r15`**, au 17 Pro et au SE : chaque position tombe à 2 points au plus de la
+  maquette, une fois resserrés le contenu de la feuille (20 points de marge en trop) et le bloc des
+  demandes (6 à 10 points trop bas). **Le parcours entier** joué sur la pile locale : bloquer puis
+  débloquer, signaler un bento (le signalement enregistré), demander, annuler, redemander depuis le SE
+  et le Pixel, accepter, retirer et refuser au 17 Pro ; la base rendue ensuite à son état de départ.
+- **Aux grandes tailles** : à 200 % au SE et à 2,0 au Pixel, le titre de la feuille sur trois lignes,
+  les motifs et les lignes de compte à la ligne, les onglets qui défilent.
+- **Les lecteurs d'écran** : chaque ligne des mêmes goûts dit le bento et tous ses items, les onglets
+  leur nombre et leur rang, la feuille son titre, ses six motifs (boutons radio au Pixel) et son
+  champ ; « Envoyer » inactif avant un motif.
+- `font-scaling.test.ts` (D19) : l'écran des mêmes goûts vérifié sans texte à lui, les seuils
+  d'Extenda (5 à 3) et de ses capitales (14 à 10), les deux listes étant passées au design.
+- **Les autres écrans**, contre les séries du lot 4, deux séries de la tête, aux trois appareils : seul
+  change le trait des onglets de La table, recentré. Le reste vient des données du parcours : le
+  succès « Premier abonné » de @bento43 dans Notifs et son badge, deux visites de plus sur son
+  profil ; ces séries deviennent la référence du lot 6.
+- **La CI rejouée en local** sur l'arbre du lot 5, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 224, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lots 2 à 4 : `t01` à `t07`, `r01` à `r06`, `u04`, `u06` ; restent les listes et les feuilles |
+| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lots 2 à 5 : `t01` à `t07`, `r01` à `r15`, `u04`, `u06` ; restent les feuilles des commentaires et des pourquoi |
 | 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 200 % |
-| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | 🟡 lots 2 et 4 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides ; la page d'un compte, ses visites, ses mêmes goûts, ses abonnés, son partage, ses pourquoi, ses succès et ses autres bentos |
-| 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ⬜ |
+| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | 🟡 lots 2, 4 et 5 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides ; la page d'un compte, ses visites, ses mêmes goûts, ses abonnés, son partage, ses pourquoi, ses succès et ses autres bentos ; les abonnements, les demandes, le retrait, le blocage et le signalement |
+| 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ✅ lot 5 (`r13`) |
 | 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ✅ lot 4 : la bande en `Chip`, la liste en `Post` |
 | 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ✅ lot 2 |
 | 7 | Le bandeau hors connexion du design partout (D9) | ✅ lot 3 : à la racine, réservé par `Screen`, `YellowBg` et les modèles |
-| 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | ⬜ |
-| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 à 4 : La table, Trouver et les profils, à l'arbre, aux deux plateformes |
-| 10 | Les autres écrans inchangés au pixel, hors le bandeau | 🟡 lots 2 à 4 : chaque lot contre le précédent, aux trois appareils ; la recette d'ensemble au lot 7 |
+| 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | 🟡 lot 5 : la page d'un compte et les abonnés sans `Alert.alert`, une seule feuille pour les quatre cibles ; restent les commentaires (lot 6) |
+| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 à 5 : La table, Trouver, les profils, les listes et le signalement, à l'arbre, aux deux plateformes |
+| 10 | Les autres écrans inchangés au pixel, hors le bandeau | 🟡 lots 2 à 5 : chaque lot contre le précédent, aux trois appareils ; la recette d'ensemble au lot 7 |
 | 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lots 2 à 4 : La table, Trouver et les profils sortis de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton`, `SEARCH_ICON_BOX`, `SearchIcon` retirés, la bande rouge remplacée |
 | 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
 

@@ -42,6 +42,8 @@ export type AccountRowProps = {
   trailing?: 'chevron' | 'none';
   /** Ce que lit le lecteur d'écran, quand la ligne ne suffit pas. */
   accessibilityLabel?: string;
+  /** Où mène la ligne, pour le lecteur d'écran : « Ouvre son profil ». */
+  accessibilityHint?: string;
 };
 
 /**
@@ -61,6 +63,7 @@ export function AccountRow({
   actions = [],
   trailing = 'chevron',
   accessibilityLabel,
+  accessibilityHint,
 }: AccountRowProps) {
   const fontScale = useFontScale();
   const small = resizedTextStyle('subhead', fontScale, 14, 19);
@@ -118,6 +121,7 @@ export function AccountRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
+          accessibilityHint={accessibilityHint}
           onPress={onPress}
           style={mainStyle}
         >

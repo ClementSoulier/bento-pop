@@ -224,41 +224,28 @@ describe('page publique, textes de l’écran', () => {
 });
 
 /**
- * L'écran « Ils ont les mêmes goûts », chantier 20. Sa recette, au lot 5, a
- * relevé trois défauts de ses textes laissés à `maxFontSizeMultiplier` : à
- * 2,0 sur Android, des lignes écartées, leur hauteur n'y étant pas plafonnée ;
- * sur iOS, une taille changée écran ouvert, des textes grandis dans des
- * boîtes restées à leur ancienne hauteur, donc rognés ; sur Android, l'ellipse
- * d'un pseudo tronqué rognée de moitié, qu'il mesure plus étroite qu'Extenda
- * ne la dessine.
+ * L'écran « Ils ont les mêmes goûts », chantier 20. Sa recette, au lot 5, avait
+ * relevé trois défauts de ses textes laissés à `maxFontSizeMultiplier` : à 2,0
+ * sur Android, des lignes écartées ; sur iOS, une taille changée écran ouvert,
+ * des textes rognés ; sur Android, l'ellipse d'un pseudo en Extenda rognée de
+ * moitié. Depuis le lot 5 du chantier 33 (`r10`), il n'a plus de texte à lui :
+ * sa barre, ses lignes et ses états sont la `TopBar`, l'`AccountRow` et
+ * l'`EmptyState` du design (D19), que « toute l'app » vérifie avec les autres.
  */
 describe('écran des mêmes goûts', () => {
-  const texts = tagsNamed(parse(MATCHES), 'Text');
+  const source = readFileSync(join(APP_ROOT, MATCHES), 'utf8');
 
-  it('trouve les textes de l’écran', () => {
-    // Chevron, titre, « que @alice », liste vide ; pseudo, nom, raison et
-    // flèche d'une ligne ; message et bouton de l'erreur.
-    assert.ok(texts.length >= 10, `${texts.length} textes`);
+  it('n’a plus de texte à lui, tout passe par le design', () => {
+    assert.equal(tagsNamed(parse(MATCHES), 'Text').length, 0);
+    assert.doesNotMatch(source, /import \{[^}]*\bText\b[^}]*\} from 'react-native'/);
+    assert.match(source, /\bAccountRow\b/);
   });
 
-  it('applique lui-même la police système à chaque texte', () => {
-    const native = texts.filter((t) => !fixed(t));
-    assert.equal(native.length, 0, `laissé à la plateforme : ${linesOf(native)}`);
-
-    const unscaled = texts.filter((t) => !/\b(?:scaledType|fontScaleFor)\(/.test(t.styleSource));
-    // Le chevron du retour et la flèche d'une ligne : des glyphes, pas des
-    // textes à lire.
-    assert.equal(unscaled.length, 2, `sans la police système : ${linesOf(unscaled)}`);
-  });
-
-  it('fait rétrécir un texte en Extenda plutôt que de le tronquer', () => {
-    const extenda = texts.filter(
-      (t) => /'Extenda'/.test(t.styleSource) && t.attributes.has('numberOfLines'),
+  it('ne garde rien de ses plafonds ni d’Extenda', () => {
+    assert.doesNotMatch(
+      source,
+      /\b(?:maxFontSizeMultiplier|fontScaleFor|scaledType|adjustsFontSizeToFit)\b|'Extenda'/,
     );
-    // Le pseudo d'une ligne.
-    assert.equal(extenda.length, 1, `en Extenda, lignes comptées : ${linesOf(extenda)}`);
-    const truncated = extenda.filter((t) => t.attributes.get('adjustsFontSizeToFit') !== true);
-    assert.equal(truncated.length, 0, `tronqué : ${linesOf(truncated)}`);
   });
 });
 
@@ -638,12 +625,12 @@ describe('toute l’app', () => {
         /fontFamily:\s*'Extenda'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
         t.attributes.has('numberOfLines'),
     );
-    // Pseudos, titres de case et de l'étiquette d'un post. La vignette de la
-    // recherche et l'image de partage sont sorties au chantier 32 (`ItemCard`,
-    // `ShareCard`, dont le pseudo se mesure par `shareHandleType`), « Trouver »
-    // au lot 3 du 33 et la page d'un compte au lot 4, qui passent au `Text` du
-    // design (D19).
-    assert.ok(extenda.length >= 5, `${extenda.length} textes : ${where(extenda)}`);
+    // Les crédits, les titres de case et de l'étiquette d'un post. La vignette
+    // de la recherche et l'image de partage sont sorties au chantier 32
+    // (`ItemCard`, `ShareCard`, dont le pseudo se mesure par `shareHandleType`),
+    // « Trouver » au lot 3 du 33, la page d'un compte au lot 4, les mêmes goûts et
+    // les abonnés au lot 5, qui passent au `Text` du design (D19).
+    assert.ok(extenda.length >= 3, `${extenda.length} textes : ${where(extenda)}`);
     const truncated = extenda.filter(
       (t) => t.attributes.get('adjustsFontSizeToFit') !== true && !/\bfittedTitle\(/.test(shown(t)),
     );
@@ -783,8 +770,9 @@ describe('les accents d’Extenda', () => {
 
   it('trouve les titres en Extenda et en capitales, feuilles de style comprises', () => {
     // Le pseudo de la page d'un compte et « @… » de l'onglet Profil sont passés
-    // au `Text` du design au lot 4 du 33 (D19).
-    assert.ok(titles.length >= 14, `${titles.length} titres`);
+    // au `Text` du design au lot 4 du 33, le titre et les pseudos des mêmes goûts
+    // et des abonnés au lot 5 (D19).
+    assert.ok(titles.length >= 10, `${titles.length} titres : ${where(titles)}`);
     // Composer, case, tuile de recherche, crédits, accueil, en-têtes de section.
     assert.ok(exposed.length >= 6, `${exposed.length} titres à accents : ${where(exposed)}`);
   });

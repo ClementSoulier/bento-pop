@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { TAB_HREFS, TAB_ROUTES, originTab, tabOfRoute } from './tab-routes';
+import { TAB_HREFS, TAB_ROUTES, originTab, showsTabBar, tabOfRoute } from './tab-routes';
+
+describe('showsTabBar', () => {
+  it('voit la barre sous un onglet et sous la page d’un compte', () => {
+    assert.equal(showsTabBar('(tabs)'), true);
+    assert.equal(showsTabBar('u'), true);
+  });
+
+  it('ne la voit pas ailleurs', () => {
+    for (const segment of ['settings', 'follows', 'matches', 'report', 'comments', undefined]) {
+      assert.equal(showsTabBar(segment), false, String(segment));
+    }
+  });
+});
 
 describe('tabOfRoute', () => {
   it('rend l’onglet de chaque route de `app/(tabs)/`', () => {

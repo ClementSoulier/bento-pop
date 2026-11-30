@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import type { CaseMeta } from '@bento-pop/supabase-mobile/bento';
-import { ActionSheet } from '@/components/social/ActionSheet';
-import { Button, Popy, SectionHeader, Text, WhyEntry, useTheme } from '@/design';
+import { ActionSheet, Button, Popy, SectionHeader, Text, WhyEntry, useTheme } from '@/design';
 import { caseCategory } from '@/design/bento/categories';
 import { cleanTitle } from '@/lib/text';
 import { whyLines, type BentoWhys, type WhyLine } from '@/lib/whys';
@@ -22,8 +21,8 @@ export const PROFILE_SECTION_GAP = 24;
  * Pour son propre bento, la section lit ses pourquoi par la session, masqués
  * compris avec leur motif (D8 du 12), porte « Modifier », et devient la carte de
  * `r02`, Popy intello et « Écrire mes pourquoi », tant qu'il n'y en a aucun (D2
- * du 12). Pour les autres, chaque pourquoi a son menu, qui mène à « Signaler »
- * (la feuille passe au design au lot 5).
+ * du 12). Pour les autres, chaque pourquoi a son menu, l'`ActionSheet` du design,
+ * qui mène à la feuille « Signaler » (D12, lot 5).
  */
 export function WhySection({
   bentoId,
@@ -47,6 +46,8 @@ export function WhySection({
   const enabled = useAppStatus((s) => s.config?.whysEnabled ?? true);
   const own = useOwnWhys((s) => s.byBento[bentoId]);
   const [menuFor, setMenuFor] = useState<WhyLine | null>(null);
+  // Le pourquoi à signaler, une fois le menu sorti.
+  const reportWhy = useRef<string | null>(null);
 
   useEffect(() => {
     if (isOwn) void useOwnWhys.getState().load(bentoId);
@@ -119,6 +120,8 @@ export function WhySection({
         </View>
       )}
 
+      {/* La feuille « Signaler » s'ouvre une fois le menu sorti : iOS refuse une
+          fenêtre présentée pendant qu'une autre se ferme. */}
       <ActionSheet
         visible={menuFor !== null}
         title={menuFor ? `Pourquoi de @${pseudo}, ${menuFor.prompt}` : undefined}
@@ -127,20 +130,22 @@ export function WhySection({
             ? [
                 {
                   label: 'Signaler ce pourquoi',
+                  icon: 'flag',
                   onPress: () => {
-                    const whyId = menuFor.whyId;
-                    setMenuFor(null);
-                    if (whyId)
-                      router.push({
-                        pathname: '/report',
-                        params: { kind: 'why', id: whyId, pseudo },
-                      });
+                    reportWhy.current = menuFor.whyId;
                   },
                 },
               ]
             : []
         }
         onClose={() => setMenuFor(null)}
+        onHidden={() => {
+          const whyId = reportWhy.current;
+          reportWhy.current = null;
+          if (whyId) {
+            router.push({ pathname: '/report', params: { kind: 'why', id: whyId, pseudo } });
+          }
+        }}
       />
     </View>
   );

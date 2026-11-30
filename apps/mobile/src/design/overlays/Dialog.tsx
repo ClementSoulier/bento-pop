@@ -29,6 +29,12 @@ export type DialogProps = {
   actions: readonly DialogAction[];
   /** Le retour d'Android et le geste d'échappement de VoiceOver : renoncer, comme « Annuler ». */
   onCancel: () => void;
+  /**
+   * Une fois la boîte sortie de l'écran : ce qui quitte la page ou ouvre une
+   * autre fenêtre attend ce moment, iOS refusant une fenêtre présentée pendant
+   * qu'une autre se ferme.
+   */
+  onHidden?: () => void;
   /** Pour le catalogue : posée dans son parent, sans `Modal`, comme dans l'aperçu. */
   inline?: boolean;
 };
@@ -46,10 +52,19 @@ export type DialogProps = {
  * haptique d'avertissement, à l'ouverture d'une confirmation destructive,
  * revient à l'écran qui l'ouvre (D11).
  */
-export function Dialog({ visible, title, message, mood, actions, onCancel, inline }: DialogProps) {
+export function Dialog({
+  visible,
+  title,
+  message,
+  mood,
+  actions,
+  onCancel,
+  onHidden,
+  inline,
+}: DialogProps) {
   const { colors, border, radius } = useTheme();
   const motion = useMotion();
-  const { mounted, progress } = useLayer(visible, 'base');
+  const { mounted, progress } = useLayer(visible, 'base', onHidden);
   useEffect(() => {
     if (visible) progress.value = withTiming(1, timingConfig(motion.enter('base')));
   }, [visible, motion, progress]);

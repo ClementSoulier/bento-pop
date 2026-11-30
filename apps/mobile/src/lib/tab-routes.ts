@@ -23,6 +23,19 @@ export const TAB_HREFS = {
   profil: '/(tabs)/profile',
 } as const satisfies Record<TabKey, `/(tabs)/${string}`>;
 
+/** Les routes poussées qui portent la barre d'onglets elles-mêmes (D22 du 33) : la page d'un compte. */
+const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set(['u']);
+
+/**
+ * La barre d'onglets est-elle au bas de l'écran, d'après le premier segment de
+ * sa route : un onglet, ou une page qui la porte. Ce qui se pose en bas, un
+ * toast, se pose alors au-dessus d'elle.
+ */
+export function showsTabBar(firstSegment: string | undefined): boolean {
+  if (!firstSegment) return false;
+  return firstSegment === '(tabs)' || ROUTES_WITH_TAB_BAR.has(firstSegment);
+}
+
 /** L'onglet d'une route de `app/(tabs)/`, `undefined` pour toute autre. */
 export function tabOfRoute(name: string | undefined): TabKey | undefined {
   if (!name) return undefined;
