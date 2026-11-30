@@ -6,12 +6,32 @@
  * Les fondations à la racine ; les composants rangés par famille, comme les
  * pages du catalogue : `structure/`, `actions/`, `brand/`, `inputs/` pour
  * les listes et la saisie, `overlays/` pour les calques et les retours, et
- * `bento/` pour le plateau, vide depuis le 31 et complété au 32.
+ * `bento/` pour le plateau, vide au 31, complété au 32 en `compose` et `share`,
+ * `feed` et `mini` venant au 33.
  */
 export { Button, type ButtonProps, type ButtonVariant } from './actions/Button';
-export { Bento, type BentoProps } from './bento/Bento';
-export { illustrationScale, plateMinHeight } from './bento/bento-rules';
-export { BentoTile, type BentoTileProps } from './bento/BentoTile';
+export { Bento, BentoSkeleton, type BentoProps, type BentoSlot } from './bento/Bento';
+export {
+  composePlateScale,
+  illustrationScale,
+  plateMinHeight,
+  plateRows,
+} from './bento/bento-rules';
+export { BentoTile, type BentoTileItem, type BentoTileProps } from './bento/BentoTile';
+export { CATEGORY_STYLES, caseCategory } from './bento/categories';
+export {
+  ItemCard,
+  ItemGrid,
+  ItemGridSkeleton,
+  type ItemCardItem,
+  type ItemCardProps,
+  type ItemGridEntry,
+  type ItemGridProps,
+} from './bento/ItemCard';
+export { Progress, type ProgressProps } from './bento/Progress';
+export { ProposeRow, type ProposeRowProps } from './bento/ProposeRow';
+export { ShareCard, type ShareCardProps } from './bento/ShareCard';
+export { Tag, type TagProps } from './bento/Tag';
 export { Chip, type ChipProps } from './actions/Chip';
 export { IconButton, type IconButtonProps } from './actions/IconButton';
 export { AppIcon, type AppIconProps } from './brand/AppIcon';
@@ -58,6 +78,7 @@ export { Skeleton, type SkeletonProps } from './overlays/Skeleton';
 export { Spinner, type SpinnerProps } from './overlays/Spinner';
 export { Toast, TOAST_DURATION, type ToastProps } from './overlays/Toast';
 export { PopShadow, type PopShadowProps, type ShadowLevel } from './PopShadow';
+export { StatusPill, type StatusPillProps } from './social/StatusPill';
 export { BrandGround, type BrandGroundProps } from './structure/BrandGround';
 export { Screen, type ScreenProps, type ScreenTone } from './structure/Screen';
 export { SectionHeader, type SectionHeaderProps } from './structure/SectionHeader';
@@ -66,7 +87,7 @@ export { TabBar, type TabBarProps, type TabKey } from './structure/TabBar';
 export { TABS, tabAccessibilityLabel, tabBarHeight, visibleTabs } from './structure/tab-items';
 export { Tabs, type TabsItem, type TabsProps } from './structure/Tabs';
 export { TopBar, type TopBarAction, type TopBarProps } from './structure/TopBar';
-export { Text, type TextProps } from './Text';
+export { FixedFontScale, Text, useFontScale, type TextProps } from './Text';
 export { ThemeProvider, THEMES, useTheme, type Scheme, type Theme } from './theme';
 export type { ColorToken, PaletteToken } from './tokens';
 export {

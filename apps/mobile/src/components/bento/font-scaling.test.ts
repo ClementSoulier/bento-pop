@@ -143,7 +143,7 @@ const SCREEN = 'app/u/[pseudo].tsx';
 const TILE = 'src/components/bento/Tile.tsx';
 const EMPTY_TILE = 'src/components/bento/EmptyTile.tsx';
 const GRID = 'src/components/bento/BentoGrid.tsx';
-const SHARE_IMAGE = 'src/components/bento/ShareImage.tsx';
+const SHARE_CARD = 'src/design/bento/ShareCard.tsx';
 const MATCHES = 'app/matches/[bentoId].tsx';
 
 describe('fontScaleFor', () => {
@@ -468,9 +468,9 @@ describe('cases du bento', () => {
     const grids = files.flatMap((path) =>
       tagsNamed(parse(path), 'BentoGrid').map((tag) => ({ path, tag })),
     );
-    // Page publique, fil, composer, image de partage. L'écran de mécanique a
-    // quitté cette grille au chantier 31, pour le `Bento` vide du design.
-    assert.equal(grids.length, 4, grids.map(({ path }) => path).join(', '));
+    // Page publique et fil. L'écran de mécanique, le composer et l'image de partage
+    // ont quitté cette grille pour le `Bento` du design, aux chantiers 31 et 32.
+    assert.equal(grids.length, 2, grids.map(({ path }) => path).join(', '));
     const missing = grids.filter(({ tag }) => !tag.attributes.has('width'));
     assert.deepEqual(
       missing.map(({ path, tag }) => `${path}, ligne ${tag.line}`),
@@ -624,7 +624,7 @@ describe('toute l’app', () => {
     assert.ok(users.length >= 8, `${users.length} composants`);
     for (const path of users) {
       const source = readFileSync(join(APP_ROOT, path), 'utf8');
-      assert.match(source, /import \{ Text \} from '\.\.\/Text';/, path);
+      assert.match(source, /import \{ (FixedFontScale, )?Text(, useFontScale)? \} from '\.\.\/Text';/, path);
       assert.doesNotMatch(source, /import \{[^}]*\bText\b[^}]*\} from 'react-native'/, path);
     }
   });
@@ -679,9 +679,11 @@ describe('toute l’app', () => {
         /fontFamily:\s*'Extenda'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
         t.attributes.has('numberOfLines'),
     );
-    // Pseudos, titres de case, de vignette, du composer, de l'étiquette d'un
-    // post et de l'écran vide de « Trouver ».
-    assert.ok(extenda.length >= 12, `${extenda.length} textes : ${where(extenda)}`);
+    // Pseudos, titres de case, de l'étiquette d'un post et de l'écran vide de
+    // « Trouver ». La vignette de la recherche et l'image de partage sont sorties
+    // au chantier 32 (`ItemCard`, `ShareCard`, dont le pseudo se mesure par
+    // `shareHandleType`).
+    assert.ok(extenda.length >= 10, `${extenda.length} textes : ${where(extenda)}`);
     const truncated = extenda.filter(
       (t) => t.attributes.get('adjustsFontSizeToFit') !== true && !/\bfittedTitle\(/.test(shown(t)),
     );
@@ -834,16 +836,17 @@ describe('les accents d’Extenda', () => {
 });
 
 describe('image de partage', () => {
-  const file = parse(SHARE_IMAGE);
+  const file = parse(SHARE_CARD);
 
-  it('ne suit la police système nulle part, grille comprise', () => {
+  it('ne suit la police système nulle part, plateau compris', () => {
     const texts = tagsNamed(file, 'Text');
-    assert.ok(texts.length >= 4, `${texts.length} textes`);
-    const scaling = texts.filter((t) => !fixed(t));
+    assert.ok(texts.length >= 5, `${texts.length} textes`);
+    const scaling = texts.filter((t) => t.attributes.get('fixed') !== true);
     assert.equal(scaling.length, 0, `suit la police : ${linesOf(scaling)}`);
 
-    const grids = tagsNamed(file, 'BentoGrid');
-    assert.equal(grids.length, 1);
-    assert.equal(grids[0]?.attributes.get('allowFontScaling'), 'false');
+    // Les textes des cases, que la carte n'écrit pas elle-même, se figent par
+    // `FixedFontScale`, autour de tout.
+    assert.equal(tagsNamed(file, 'FixedFontScale').length, 1);
+    assert.equal(tagsNamed(file, 'Bento').length, 1);
   });
 });

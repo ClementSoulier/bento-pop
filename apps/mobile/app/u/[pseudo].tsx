@@ -19,7 +19,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { BentoBoxSkeleton, BentoGrid, SKELETON_BONE, ShareImage } from '@/components/bento';
+import { BentoBoxSkeleton, BentoGrid, SKELETON_BONE } from '@/components/bento';
+import { ShareCard } from '@/design/bento/ShareCard';
 import { HeaderActions } from '@/components/social/ActionBar';
 import { ActionSheet, type SheetAction } from '@/components/social/ActionSheet';
 import { fontScaleFor } from '@/components/bento/font-scaling';
@@ -52,6 +53,8 @@ import { busyA11y } from '@/lib/a11y-states';
 import type { PublicBento, PublicBentoRef } from '@/lib/public-bento';
 import { publicBentoQueryOptions } from '@/lib/public-bento-query';
 import { publicPageState } from '@/lib/public-page-state';
+import { sharedSlots } from '@/lib/compose-slots';
+import { publicBentoLabel } from '@/lib/share';
 import { shareBentoImage } from '@/lib/share-image';
 import { useIsOffline } from '@/lib/use-is-offline';
 import { useOfflineInset } from '@/lib/use-offline-inset';
@@ -967,6 +970,7 @@ function FoundPage({
 }) {
   const shareImageRef = useRef<View>(null);
   const [sharing, setSharing] = useState(false);
+  const shareSlots = useMemo(() => sharedSlots(bento.cases, bento.slots), [bento.cases, bento.slots]);
 
   // Chantier 21 (D1, D2, D11) : ses autres bentos, sous la boîte, en entier.
   // Par le client sans session, comme la page, et à part d'elle : le premier
@@ -1116,11 +1120,11 @@ function FoundPage({
       <ActionSheet {...follow.sheet} />
 
       {/*
-        ShareImage rendue HORS de la zone visible via `translateX`, pas via
-        `opacity: 0` (iOS optimise les vues transparentes et skip le rendu des
-        <Text> à police custom — pseudo manquait dans le PNG). Avec un
-        transform, la vue est pleinement rendue, juste positionnée à 3000pt à
-        droite. Dimensions explicites 1080×1920 (format Story).
+        L'image partagée (D14 du 32), rendue HORS de la zone visible par
+        `translateX`, pas par `opacity: 0` : iOS saute le rendu des textes à
+        police custom d'une vue transparente, le pseudo manquait. Avec un
+        transform, la vue est pleinement rendue, à 3000 pt à droite. Cachée
+        aux lecteurs d'écran : ce n'est pas un élément de la page.
 
         Sœur du `ScrollView` et non enfant : absolue mais dimensionnée, elle
         n'a rien à faire dans un conteneur défilant.
@@ -1128,6 +1132,8 @@ function FoundPage({
       <View
         pointerEvents="none"
         collapsable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={{
           position: 'absolute',
           top: 0,
@@ -1137,14 +1143,12 @@ function FoundPage({
           transform: [{ translateX: 3000 }],
         }}
       >
-        <ShareImage
+        <ShareCard
           ref={shareImageRef}
-          items={bento.slots}
-          cases={bento.cases}
           pseudo={bento.pseudo}
-          slug={bento.slug}
-          isPrimary={bento.isPrimary}
+          slots={shareSlots}
           editionTitle={bento.editionTitle}
+          address={publicBentoLabel(bento.pseudo, bento.slug, bento.isPrimary)}
         />
       </View>
     </View>

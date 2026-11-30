@@ -1498,6 +1498,84 @@ qu'aucun test le voie, les titres passant par la description. Relevé au
 chantier 12, quand la section des pourquoi n'a trouvé aucune case. Un champ
 que la requête demande se pose dans le bouchon, même nul.
 
+### Sous une feuille, `uiautomator` liste aussi l'écran caché
+
+Depuis le lot 3 du chantier 32, la recherche d'une case est une route en
+`transparentModal` : le composer reste dessous, et `uiautomator dump` en garde
+tous les nœuds, ceux de la feuille à la suite. Un toucher par libellé peut donc
+viser un bouton du composer et tomber dans la feuille ouverte, sur un item qui
+se trouve à sa place : « Le Voyage de Chihiro » s'est choisi ainsi, et a d'abord
+ressemblé à un défaut de l'app. Avant de toucher par libellé, savoir si la
+feuille est ouverte (« Fermer la recherche » dans l'arbre). TalkBack, lui,
+reste dans la feuille, vérifié à la tabulation.
+
+### Une API locale en pause ne fait pas d'erreur
+
+Pour voir l'erreur réseau d'un écran, `docker pause` ou `docker stop` du
+conteneur `supabase_rest_<projet>` font pendre la requête : le relais `kong`
+attend son amont une minute. `adb reverse --remove` ne coupe pas non plus une
+connexion déjà ouverte, gardée vivante. Ce qui marche : arrêter le relais
+lui-même, `docker stop supabase_kong_<projet>`, la connexion est refusée et
+l'écran tombe en erreur après les trois essais de React Query, environ
+7 secondes ; puis `docker start` et attendre une réponse 200.
+
+### Metro en mode CI ne recharge rien
+
+`CI=1 expo start` affiche « Metro is running in CI mode, reloads are disabled » :
+aucune modification n'arrive à l'app, ni par le rafraîchissement, ni par un
+rechargement. C'est ce qui servait l'ancien code au lot 3 du chantier 32, pris
+d'abord pour l'absence de `watchman`. Avec `CI=1`, relancer Metro à vide après
+chaque retouche ; sans, le rafraîchissement suit.
+
+### Une `Modal` présentée pendant qu'une route se ferme, sur iOS
+
+Une demande du chantier 32 (`AskSheet`, dans une `Modal`) levée juste après une
+proposition s'est présentée pendant qu'iOS fermait encore la recherche, une
+route en `transparentModal`. Le journal du simulateur l'a dit (`log show
+--predicate 'process == "MonBentoPop"'`) : « Attempt to present
+RCTFabricModalHostViewController … which is already presenting RNSScreen ». La
+présentation refusée, la route est restée posée, transparente : l'écran
+s'affichait normalement et ne répondait plus. La navigation dit la route
+partie avant la fin de sa fermeture native : une `Modal` attend un instant
+après elle (`ASK_SETTLE_MS`).
+
+### Relancer une pile Supabase dont le dossier a disparu
+
+Une pile montée depuis le dossier temporaire de la session (cf. « Recetter à
+côté d'une autre session ») survit à la disparition de ce dossier, mais ne
+redémarre plus : `supabase start` la croit lancée, et `docker start` échoue sur
+`kong`, qui monte les modèles de mails du dossier effacé. Recréer le dossier,
+ailleurs et durablement, avec le même `project_id` et les mêmes ports
+(`docker inspect` les donne), `.temp/postgres-version` compris, puis
+`supabase stop --workdir <dossier>`, qui garde le volume de la base, et
+`supabase start --workdir <dossier>` : les données de la recette d'avant sont là.
+
+### Récupérer l'image partagée, et la lire en sRGB
+
+L'image du partage (chantier 32, lot 5) se reprend telle que l'app l'a capturée,
+sans passer par la feuille du système. Sur iOS, dans le conteneur de l'app :
+`xcrun simctl get_app_container <appareil> com.bentopop.mobile data`, puis le
+plus récent de `tmp/ReactNative/*.jpg`. Sur Android : le plus récent de
+`adb shell run-as com.bentopop.mobile ls -t cache` nommé
+`ReactNative-snapshot-image…jpg`, sorti par `adb exec-out run-as
+com.bentopop.mobile cat cache/<fichier>`. Elle mesure 1 080 × 1 920 points à la
+densité de l'écran : 3 240 × 5 760 au 17 Pro, 2 160 × 3 840 au SE, 2 835 × 5 040
+au Pixel 8. Le JPEG d'iOS porte un profil **Display P3** : lu sans lui, le jaune
+`yolk-500` sort à (231, 172, 72) au lieu de (242, 168, 42) et passe pour faux.
+Appliquer le profil avant de mesurer (`ImageCms.profileToProfile` de Pillow) ;
+celui d'Android est sRGB. La feuille du système se ferme d'un toucher au-dessus
+d'elle, pas sur « dismiss popup », que VoiceOver liste mais qui ne fait rien.
+
+### L'émulateur perd son DNS au bout d'un jour
+
+Des affiches absentes de l'image partagée sur Android, au lot 5 du chantier 32,
+venaient de l'émulateur : `Glide` journalisait « Unable to resolve host
+image.tmdb.org », alors que `adb shell ping 8.8.8.8` répondait. Le résolveur de
+l'émulateur (`10.0.2.3`) était tombé, l'émulateur tournant depuis la veille. Le
+relancer avec un DNS posé, `emulator -avd Pixel_8 -dns-server 1.1.1.1,8.8.8.8`,
+puis reposer `adb reverse` (Metro, la pile locale). Avant de croire à un défaut
+d'image sur Android, `adb shell ping -c1 image.tmdb.org`.
+
 ## 5. Après la recette
 
 ```bash

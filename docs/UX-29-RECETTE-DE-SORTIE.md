@@ -100,7 +100,8 @@ répétition, nouvelle build. Le numéro de build suit tout seul
 
 Cinquante-quatre points, rassemblés le 27 octobre depuis la roadmap et les
 vingt-six spécifications, puis dédoublonnés, deux de plus versés par le 30
-le 30 octobre (30-a, 30-b) et trois par le 31 le 5 novembre (31-a à 31-c) :
+le 30 octobre (30-a, 30-b), trois par le 31 le 5 novembre (31-a à 31-c) et un par
+le 32 le 28 novembre (32-a) :
 un contrôle demandé par
 plusieurs chantiers n'a qu'une ligne, numérotée au chantier qui en tient la
 version la plus complète. Chaque point dit d'où il vient : *versé*, listé par
@@ -157,7 +158,10 @@ notification reçue app ouverte en 11-a ; ses composants n'entrent dans les
 écrans qu'aux 31 à 34, qui nommeront les leurs. Le 31 a versé la sienne le
 5 novembre : 31-a et 31-b en passe B, 31-c en passe G, le retour d'un onglet
 en 3-a, le gris de la barre refaite en 11-c, la barre, le bandeau, l'accueil
-et la mise à jour requise en 11-a.
+et la mise à jour requise en 11-a. Le 32 a versé la sienne le 28 novembre :
+32-a en passe E, l'image partagée dans une vraie story ; ses retours haptiques
+en 3-a ; la notification de validation sur le composer refait en 17-a ; le
+composer, la recherche, les demandes et le pseudo en 11-a.
 
 ### Passe A · Avant d'installer, puis au premier lancement
 
@@ -210,6 +214,7 @@ Après les parcours du §5, ce que seul un vrai téléphone montre : l'haptique,
   - **Décidé le 27 octobre (D17), d'après `src/lib/haptics.ts` : un impact léger au toucher d'une tuile, d'une puce de « Trouver » ou du cœur ; le motif « succès » quand la case est enregistrée ; le motif « erreur » sur un échec d'écriture. Rien en vidant une case.**
   - **Versé par le 30 le 30 octobre (D11, D23 du 30) : les écrans refaits aux 31 à 34 adoptent les cinq retours du design, une sélection légère (un onglet, une puce, un interrupteur), un impact moyen (le cœur), « succès » (une publication, un code validé), « avertissement » (l'ouverture d'une confirmation destructive) et « erreur » (un code faux), chacun joué une fois par l'écran ; les attendus ci-dessus se relisent avec eux. Appelés au simulateur et à l'émulateur sans erreur, jamais sentis.**
   - **Versé par le 31 le 5 novembre (D13 du 31) : une sélection légère à chaque changement d'onglet, une seule fois, et rien en retouchant l'onglet courant. Appelée sans erreur, jamais sentie.**
+  - **Versé par le 32 le 28 novembre (D13, D18 du 32) : dans la recherche d'une case, une sélection légère au toucher d'un item, « succès » à la case enregistrée, « avertissement » à l'ouverture de la confirmation qui efface un pourquoi, « erreur » à un échec d'écriture ; au sixième item, un seul « succès », celui de la célébration et de ses confettis, et non deux ; un « succès » à la publication, avec ses confettis ; « erreur » quand la publication échoue au pseudo. Chacun une fois par événement, aucun à une relance, à une annulation ni à un remplacement. Appelés au simulateur et à l'émulateur, comptés dans le code, jamais sentis.**
   - Sources : RM:148, RM:216, RM:427-428, RM:1353, RM:1354 ; UX-03:55, UX-03:604-613, UX-03:929, UX-03:1009, UX-03:1052-1053 ; UX-06:440-442, UX-06:770-771, UX-06:921-923 ; UX-11:411, UX-11:676-678 ; DEP:163
 - **2-a · Fluidité de « La table » en build de production.** Les deux. Versé.
   - Prérequis : P1 : au simulateur et en build de débogage, « ni l'un ni l'autre ne prouve quoi que ce soit ». Des bentos d'édition dans le fil pour la part du 13 (D15).
@@ -340,6 +345,7 @@ Le back-office de production redéployé (P2), le 5b fait (P4), Resend en servic
   - Prérequis : P1, P3, P4
   - Gestes : Proposer un item, accepter la phrase puis la boîte du système ; le faire valider au back-office ; attendre ; taper la notification.
   - Attendu : Reçue « en moins d'une minute », par « l'environnement de production d'APNs, qu'aucune build de développement ne touche » ; le tap ouvre le composer sur la bonne case.
+  - **Versé par le 32 le 28 novembre : le composer est refait, la case validée perd son sablier et garde sa place dans le plateau ; la logique de l'ouverture n'a pas changé (D16 du 32). Vu au simulateur avec une notification simulée, à revoir ici avec une vraie.**
   - Sources : RM:782, RM:806, RM:1285-1288 ; UX-17:692-695, UX-17:700-702, UX-17:1047-1048, UX-17:1157-1158, UX-17:1183
 - **17-b · L'écran verrouillé.** Les deux. Versé.
   - Prérequis : Comme 17-a.
@@ -438,6 +444,11 @@ Ce que l'app produit et que d'autres affichent.
   - Gestes : Partager le lien d'un compte ; changer son pseudo ; ouvrir l'ancien lien depuis iMessage et WhatsApp, sans puis avec l'app.
   - Attendu : Son aperçu dans les deux messageries ; la landing en 308 vers le nouveau pseudo ; l'app ouverte par le lien universel, « qui remplace l'adresse ».
   - Sources : RM:1189-1192 ; UX-21:880, UX-21:889
+- **32-a · L'image partagée dans une vraie story.** Les deux, avec Instagram et TikTok. Versé par le 32 (D14, D19).
+  - Prérequis : P1 ; un bento principal publié, une édition publiée de 2 à 5 cases, un compte au pseudo long ; Instagram et TikTok installés et connectés sur un compte de test.
+  - Gestes : Sur la page de chaque bento, « Partager », puis la story d'Instagram, puis celle de TikTok ; regarder avant de publier, puis sur la story publiée ; enregistrer aussi l'image dans Photos.
+  - Attendu : L'image entière, 1 080 × 1 920, sans bande ni recadrage : le logo et Popy, l'autocollant (« Mon bento pop culture », ou le titre de l'édition), le pseudo sur une ligne, le plateau aux couleurs de ses cases, les affiches chargées, l'adresse du bento et « Compose le tien sur Mon Bento Pop ». Ni le haut (logo, Popy) ni le pied (adresse) sous les boutons des deux apps : le contenu tient entre 120 et 1 620, mesuré sur les captures du 32 (123 à 1 619), et le pied de la maquette, qui descendait à 1 705, a été remonté exprès (D19). Les couleurs justes une fois postée : le JPEG d'iOS porte un profil Display P3. La même image quelle que soit la taille de texte du téléphone (D14).
+  - Sources : UX-32 §9, §12, §13.5 ; D14, D19 du 32
 
 ### Passe F · À la voix : VoiceOver et TalkBack
 
@@ -461,6 +472,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (28) « Garde ton compte », le champ du code, « J'ai déjà un compte » ;
     (30) sur les écrans refaits aux 31 à 34 : une confirmation dans sa boîte de dialogue, une feuille, une notification reçue app ouverte, un toast ;
     (31) les onglets l'un après l'autre, avec et sans nouveautés ; le bandeau de mise à jour ; les trois écrans de l'accueil ; la mise à jour requise ;
+    (32) le composer refait, case par case, une case d'édition remplie ; la recherche d'une case, son champ, ses résultats, « Proposer » ; une demande (« Garde ton bento », l'accord des éditions, le rappel) ; le pseudo et sa vérification ;
     (1) la page web dans Safari d'iPhone.
   - Attendu : (11) l'ordre de lecture suit l'écran, « Case Film » s'annonce avant son contenu, un toast se dit tout seul, la perte et le retour de connexion s'annoncent, chaque élément tapable dit son rôle, « aucun libellé ne s'annonce en anglais » (D18) ;
     (3) la grille atteinte en balayant vers la droite, le nombre de propositions annoncé, le toast annoncé ;
@@ -477,6 +489,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (28) non écrit, les rôles n'ont été relus qu'à l'arbre ;
     (30) le focus reste dans la boîte de dialogue et dans la feuille, l'action qui engage d'abord, « Annuler » en dernier ; le geste d'échappement (deux doigts en Z sur iPhone) ou le retour d'Android ferme la feuille et annule la boîte de dialogue ; la notification se dit toute seule, avec « Ouvrir » et « Fermer » parmi ses actions ; le toast se dit poliment, sans prendre le focus. Relu à l'arbre au simulateur et à l'émulateur aux lots 4 et 5 du 30, jamais entendu ;
     (31) chaque onglet dit son nom et « onglet n sur 5 », ou sur 4 quand Notifs est coupé ; le bandeau se lit le premier, « Nouvelle version dispo », « Mettre à jour », « Fermer » ; « Étape 2 sur 3 » et 67 %, jamais plus de 100 % ; le bento vide en un seul arrêt, ses six catégories dans l'ordre, ses autocollants tus ; l'affiche d'une traite, « Une boîte. Six envies. » ; les deux liens des règles atteints un à un. Relu à l'arbre, jamais entendu ;
+    (32) chaque case remplie dit sa catégorie ou sa question, puis son titre et son sous-titre, une case vide « Ajouter : » et ce qu'elle attend ; dans la recherche, chaque affiche en un arrêt, en bouton, titre et sous-titre, le nombre de résultats n'étant pas annoncé ; une demande est seule à l'écran pour le lecteur, ses deux choix en boutons, le retour d'Android la ferme sans répondre ; « On vérifie… », « Libre » ou le refus se disent d'eux-mêmes, le compteur dans l'indice du champ ; l'image partagée, hors de l'écran, n'est jamais atteinte. Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 6 du 32, jamais entendu ;
     (1) « chaque case annoncée avec sa catégorie et son titre ».
   - **Corrigé le 27 octobre (D18) : sur iOS, VoiceOver lisait en anglais les mots que React Native compose, « checkbox, unchecked », « radio button », « busy », même sur un iPhone en français. Relu sur une build Release corrigée, la case des conditions s'annonce « non coché » sur un bouton, cf. §8 ; la voix elle-même reste à entendre ici.**
   - Sources : RM:148-149, RM:1183-1188, RM:1211-1214, RM:1231-1235, RM:1328-1330, RM:1353, RM:1354-1355 ; UX-01:538 ; UX-02:394-406, UX-02:790-791 ; UX-03:437-449, UX-03:1054-1055 ; UX-11:306-309, UX-11:412, UX-11:528-550, UX-11:679-684 ; UX-12:607-609, UX-12:617-618, UX-12:716-717 ; UX-19:213-215, UX-19:609-613, UX-19:646-649, UX-19:710 ; UX-20:445-447, UX-20:459-463, UX-20:584 ; UX-21:765-769, UX-21:859-862 ; UX-22:289-290, UX-22:600-601, UX-22:731-732 ; UX-23:475-476, UX-23:558 ; UX-24:116, UX-24:357-358, UX-24:438 ; UX-25:57-59, UX-25:241, UX-25:307 ; UX-27:72-73, UX-27:225 ; UX-28:599-601 ; REC:995-997 ; ROLES:108-110, ROLES:517

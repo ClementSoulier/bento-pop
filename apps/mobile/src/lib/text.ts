@@ -1,6 +1,6 @@
 /**
  * Helpers de traitement de texte affiché — centralisés pour rester cohérents
- * entre Tile / search-modal / ShareImage.
+ * entre les cases, la recherche et l'image partagée.
  */
 
 /**
