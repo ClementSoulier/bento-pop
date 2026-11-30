@@ -17,7 +17,8 @@
 > prise par la spécification : **la page d'un compte porte elle-même la barre
 > d'onglets**, sans qu'aucune route ne bouge.
 >
-> **Fait et recetté du 29 au 30 novembre**, sept lots (§14), DoD 12 sur 12 (§15).
+> **Fait et recetté du 29 au 30 novembre**, sept lots (§14), sur `feat/ux-33-table-profils`,
+> PR #120, empilée sur la #119 ; DoD 12 sur 12 (§15).
 >
 > **26 écrans, et 2 du 32** : `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, plus
 > `u04` et `u06`, « Mon profil » après une publication, que le 32 a renvoyés ici
