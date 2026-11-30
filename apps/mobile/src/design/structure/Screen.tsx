@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOfflineInset } from '@/lib/use-offline-inset';
 import { ThemeProvider, useTheme, type Scheme } from '../theme';
 import { BrandGround } from './BrandGround';
 
@@ -49,7 +50,13 @@ function ScreenBody({
   Pick<ScreenProps, 'label' | 'children' | 'style'>) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const frame: StyleProp<ViewStyle> = [{ flex: 1, paddingTop: safeTop ? insets.top : 0 }, style];
+  // Hors connexion, la place du bandeau sous la zone sûre (chantier 33, D9) : il
+  // pousse l'écran au lieu de le recouvrir, sur tous les écrans du design.
+  const offlineInset = useOfflineInset();
+  const frame: StyleProp<ViewStyle> = [
+    { flex: 1, paddingTop: (safeTop ? insets.top : 0) + offlineInset },
+    style,
+  ];
   const region = label ? { accessibilityLabel: label } : {};
   if (tone === 'brand') {
     return (

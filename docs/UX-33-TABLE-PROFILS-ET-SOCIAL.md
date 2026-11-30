@@ -431,21 +431,65 @@ le suivant.
 - **La CI rejouée en local** sur l'arbre du lot 2, sans cache : verte, lint et typage 8 sur 8, tests
   (mobile 1 217, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
 
+### 14.3 Lot 3 · fait le 30 novembre 2026
+
+- **Trouver au design** (`app/(tabs)/search.tsx`), sa logique intacte (D5) : la `TopBar` large,
+  « Trouve un bento. », la pastille « Recherche » en étiquette décorative, sans rôle et cachée aux
+  lecteurs d'écran (D1, une nouvelle action `kind: 'label'` de `TopBar`, que « Notifications »
+  reprendra au 34) ; le `SearchField` ; « On retrouve souvent » et ses `Chip` de suggestion avec
+  leur nombre, 18 sous le champ ; « Comptes » et « Dans les bentos » en `AccountRow`, l'avatar du
+  compte (D18), l'item en commun et sa puce, « Voir ». Toute la ligne ouvre le bento trouvé et se
+  lit d'une traite, comme avant ; « Voir », qui fait la même chose, est caché aux lecteurs d'écran
+  (`hidden` d'une action d'`AccountRow`).
+- **Les états** au gabarit du guide (D10), leurs textes d'aujourd'hui : le premier passage d'une
+  recherche en `Skeleton` « list » ; « Rien pour « … ». » en `EmptyState`, Popy surpris, puis « Ou
+  pioche ici » et les suggestions ; « Recherche indisponible. Vérifie ta connexion. » et
+  « Réessayer ».
+- **Le bandeau hors connexion du design, partout** (D9, `t07`) : `OfflineBanner` garde son rôle,
+  posé à la racine par-dessus tous les écrans, et rend le `Banner` « offline », une bande d'encre de
+  36 qui grandit avec son texte (`offlineBannerHeight`, testé), la barre d'état peinte en encre et
+  ses lettres passées en clair. `Screen` réserve sa place sous la zone sûre : il pousse ainsi tous
+  les écrans du design, La table comprise, qui ne la réservait pas au lot 2, et le composer perd sa
+  réserve à lui. `YellowBg`, les feuilles et la page d'un compte gardent la leur. Son annonce reste.
+- **Retirés** avec leur dernier emploi (D17) : `SEARCH_ICON_BOX` et l'ancienne loupe `SearchIcon` ;
+  Trouver sort de `YellowBg`, de `TopChip`, d'Extenda et de Bungee. Le seuil des textes en Extenda
+  de `font-scaling.test.ts` passe de 10 à 8, les deux de Trouver partis (D19).
+- **Contre `t04` et `t06`**, au 17 Pro : le titre, la pastille, le champ, le sur-titre, les puces et
+  les lignes tombent à leur place, les données mises à part. **`t07`** au Pixel 8, en mode avion :
+  la bande pousse Trouver, La table et le composer, à 1,0 et à 2,0, et part au retour du réseau.
+- **Aux grandes tailles** : à 135 % et au-delà de 200 % à l'iPhone SE, à 1,3 au Pixel 8, le titre va à
+  la ligne et la pastille passe dessous, les puces et les lignes suivent, rien ne se coupe en son
+  milieu. Au-delà de 200 %, le texte d'exemple du champ finit coupé par le champ, comme tout texte
+  d'exemple natif.
+- **Les lecteurs d'écran**, à l'arbre, aux deux plateformes : « Trouve un bento. » en titre, le champ
+  « Chercher un pseudo ou un titre » et sa croix « Effacer la recherche », chaque puce « Chercher
+  Breaking Bad, présent dans 5 bentos », « Comptes » en titre, chaque ligne « Voir le bento de
+  @theo.pixel » ; ni « Recherche » ni « Voir » ne se disent.
+- **Vu en passant, la logique d'avant** : un compte à plusieurs bentos donne une ligne par bento, sans
+  dire lequel (« @theo.pixel » trois fois) ; c'était déjà le cas, D5 le garde.
+- **Aucun autre écran ne change**, contre les séries du lot 2, deux séries de la tête, aux trois
+  appareils : le composer, La table, Notifs, le profil, les réglages, les crédits, la page d'un compte
+  et une édition. Seuls bougent les heures relatives (« il y a 19 h » devenu « hier »), le compteur
+  de visites de la page d'un compte, que chaque série fait monter (15, 17, puis 18 visites), et le
+  bruit connu des photos du composer au Pixel 8. En ligne, `Screen` ne réserve rien.
+- **La CI rejouée en local** sur l'arbre du lot 3, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 220, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lot 2 : `t01` à `t03` ; restent `t04` à `t07`, les profils, les feuilles |
+| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lots 2 et 3 : `t01` à `t07` ; restent les profils, les listes et les feuilles |
 | 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 200 % |
 | 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | 🟡 lot 2 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides |
 | 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ⬜ |
 | 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ⬜ |
 | 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ✅ lot 2 |
-| 7 | Le bandeau hors connexion du design partout (D9) | ⬜ |
+| 7 | Le bandeau hors connexion du design partout (D9) | ✅ lot 3 : à la racine, réservé par `Screen`, `YellowBg` et les modèles |
 | 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | ⬜ |
-| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lot 2 : La table, à l'arbre, aux deux plateformes |
+| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 et 3 : La table et Trouver, à l'arbre, aux deux plateformes |
 | 10 | Les autres écrans inchangés au pixel, hors le bandeau | ⬜ |
-| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lot 2 : La table sortie de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton` retirés |
+| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lots 2 et 3 : La table et Trouver sortis de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton`, `SEARCH_ICON_BOX`, `SearchIcon` retirés, la bande rouge remplacée |
 | 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
 
 ## 16. Décisions

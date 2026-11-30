@@ -50,18 +50,6 @@ export function FeaturedIcon({ size = 22, color = '#0a0a0a', active = false }: I
   );
 }
 
-/** Loupe — onglet TROUVER. */
-export function SearchIcon({ size = 22, color = '#0a0a0a' }: IconProps) {
-  return (
-    <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox="0 0 24 24">
-        <Circle cx="10.5" cy="10.5" r="6.5" stroke={color} strokeWidth={STROKE} fill="transparent" />
-        <Path d="M15.5 15.5 L20 20" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
-      </Svg>
-    </View>
-  );
-}
-
 /** Silhouette tête + épaules — onglet PROFIL. */
 export function ProfileIcon({ size = 22, color = '#0a0a0a', active = false }: IconProps) {
   const fill = active ? color : 'transparent';

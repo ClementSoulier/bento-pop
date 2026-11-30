@@ -19,6 +19,11 @@ export type AccountRowAction = {
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
+  /**
+   * Le bouton ne fait que ce que fait la ligne, déjà lue en entier : caché aux
+   * lecteurs d'écran, pour ne pas la dire deux fois (« Voir » de Trouver).
+   */
+  hidden?: boolean;
 };
 
 export type AccountRowProps = {
@@ -126,16 +131,21 @@ export function AccountRow({
       {actions.length ? (
         <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {actions.map((action) => (
-            <Button
+            <View
               key={action.label}
-              label={action.label}
-              accessibilityLabel={action.accessibilityLabel}
-              variant={action.variant ?? 'secondary'}
-              size="sm"
-              loading={action.loading}
-              disabled={action.disabled}
-              onPress={action.onPress}
-            />
+              accessibilityElementsHidden={action.hidden}
+              importantForAccessibility={action.hidden ? 'no-hide-descendants' : 'auto'}
+            >
+              <Button
+                label={action.label}
+                accessibilityLabel={action.accessibilityLabel}
+                variant={action.variant ?? 'secondary'}
+                size="sm"
+                loading={action.loading}
+                disabled={action.disabled}
+                onPress={action.onPress}
+              />
+            </View>
           ))}
         </View>
       ) : null}

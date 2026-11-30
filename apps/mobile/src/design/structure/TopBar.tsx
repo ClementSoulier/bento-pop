@@ -8,10 +8,15 @@ import { Text } from '../Text';
 import { useTheme } from '../theme';
 import { reachesWrapScale, textStyle } from '../type';
 
-/** Une action de droite : un bouton-icône, une pilule texte, ou un lien texte. */
+/**
+ * Une action de droite : un bouton-icône, une pilule texte, un lien texte, ou une
+ * étiquette décorative, la pilule sans rôle ni action, cachée aux lecteurs d'écran
+ * (« Recherche » de Trouver, D1 du chantier 33).
+ */
 export type TopBarAction =
   | { icon: IconName; label: string; onPress?: () => void; badge?: number; active?: boolean }
   | { kind: 'pill'; label: string; icon?: IconName; onPress?: () => void }
+  | { kind: 'label'; label: string }
   | { label: string; onPress?: () => void; tone?: 'danger' };
 
 export type TopBarProps = {
@@ -204,6 +209,25 @@ function eyebrowLineHeight(fontScale: number): number {
 
 function TopBarActionView({ action }: { action: TopBarAction }) {
   const { colors, radius } = useTheme();
+  if ('kind' in action && action.kind === 'label') {
+    // Un bouton de 32 sans action serait annoncé pour rien (D1 du 33).
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          justifyContent: 'center',
+          minHeight: 32,
+          paddingHorizontal: 12,
+          marginHorizontal: 6,
+          borderRadius: radius.full,
+          backgroundColor: colors['bg-sunken'],
+        }}
+      >
+        <Text variant="label-s">{action.label}</Text>
+      </View>
+    );
+  }
   if ('kind' in action) {
     return (
       <Pressable

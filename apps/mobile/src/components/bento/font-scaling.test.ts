@@ -686,11 +686,11 @@ describe('toute l’app', () => {
         /fontFamily:\s*'Extenda'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
         t.attributes.has('numberOfLines'),
     );
-    // Pseudos, titres de case, de l'étiquette d'un post et de l'écran vide de
-    // « Trouver ». La vignette de la recherche et l'image de partage sont sorties
-    // au chantier 32 (`ItemCard`, `ShareCard`, dont le pseudo se mesure par
-    // `shareHandleType`).
-    assert.ok(extenda.length >= 10, `${extenda.length} textes : ${where(extenda)}`);
+    // Pseudos, titres de case et de l'étiquette d'un post. La vignette de la
+    // recherche et l'image de partage sont sorties au chantier 32 (`ItemCard`,
+    // `ShareCard`, dont le pseudo se mesure par `shareHandleType`), « Trouver »
+    // au lot 3 du 33, qui passe au `Text` du design (D19).
+    assert.ok(extenda.length >= 8, `${extenda.length} textes : ${where(extenda)}`);
     const truncated = extenda.filter(
       (t) => t.attributes.get('adjustsFontSizeToFit') !== true && !/\bfittedTitle\(/.test(shown(t)),
     );
