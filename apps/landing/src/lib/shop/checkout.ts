@@ -4,6 +4,7 @@
  * Rien ici ne touche au réseau : testable seul.
  */
 import type Stripe from 'stripe';
+import { colors } from '@bento-pop/brand';
 import type { ShopReserveResult } from '@bento-pop/supabase/types';
 import { parseCart, type CartLine } from './cart';
 import { formatEventDate } from './pricing';
@@ -50,6 +51,28 @@ export function sessionExpiresAt(reservationExpiresAt: string, now: Date): numbe
   return Math.max(reserved, minimum);
 }
 
+/**
+ * L'habillage Bento Pop de la page de paiement : nom, jaune, rouge et, en
+ * production, le logo et Popy servis par la landing (images à adresse fixe,
+ * `public/newsletter/`). Stripe veut des images publiques en https : une
+ * landing locale n'envoie que le nom et les couleurs.
+ */
+export function checkoutBranding(siteUrl: string): Stripe.Checkout.SessionCreateParams.BrandingSettings {
+  const site = siteUrl.replace(/\/+$/, '');
+  return {
+    display_name: 'Bento Pop',
+    background_color: colors.yellow,
+    button_color: colors.redAccent,
+    border_style: 'rounded',
+    ...(site.startsWith('https://')
+      ? {
+          logo: { type: 'url', url: `${site}/newsletter/logo-bento-pop.png` },
+          icon: { type: 'url', url: `${site}/newsletter/popy-content.png` },
+        }
+      : {}),
+  };
+}
+
 export function checkoutSessionParams(
   order: Reserved,
   { siteUrl, now = new Date() }: { siteUrl: string; now?: Date },
@@ -83,6 +106,9 @@ export function checkoutSessionParams(
         },
       },
     })),
+    // Le compte Stripe est celui de Liventure : la page de paiement prend
+    // l'habillage de Bento Pop session par session, sans toucher au compte.
+    branding_settings: checkoutBranding(site),
     expires_at: sessionExpiresAt(order.expires_at, now),
     consent_collection: { terms_of_service: 'required' },
     custom_text: {

@@ -56,6 +56,7 @@ Sources : [tarifs Stripe France](https://stripe.com/fr/pricing), [frais des remb
 | D23 | **Colis non retiré sur un événement** (arbitré) : l'équipe écrit à l'acheteur, qui choisit un envoi (au forfait de la boutique) ou le remboursement. Sans réponse sous 30 jours, la commande est annulée et remboursée. |
 | D24 | **Pas d'échange** (arbitré) : pour une autre taille, rétractation puis nouvelle commande. |
 | D25 | **Facture maison** (arbitré le 30/11/2026, au lieu de la facture de Stripe à 0,4 %, détail arbitré au lot 4) : au paiement, la commande reçoit un numéro de facture **`F-BENTO-2026-0001`**, une suite par année civile qui repart à 1 au 1er janvier, propre à la boutique (Liventure a d'autres factures). Il est tiré d'un compteur verrouillé dans la même transaction que `shop_mark_paid` : une séquence Postgres peut sauter des numéros, et les numéros `BP-` en ont (paniers abandonnés). La facture porte les mentions obligatoires (vendeur, forme et capital, siège, SIREN, TVA intracommunautaire, acheteur, adresse ou retrait, date, articles, prix unitaire HT, taux de TVA, totaux HT, TVA et TTC, port). Elle part **complète dans le mail** du paiement (« Merci pour ta commande », support durable) avec le lien de sa page imprimable `/boutique/facture/<jeton>`. Chaque remboursement reçu de Stripe pose un **avoir automatique** `A-BENTO-2026-0001` du montant remboursé de plus, TVA comprise, affiché sous la facture. Le téléphone n'est demandé que pour un retrait. |
+| D26 | **Habillage par session** (arbitré le 30/11/2026) : le compte Stripe sert à tout Liventure, donc son nom public, ses couleurs et ses réglages restent ceux de Liventure. Chaque session de la boutique porte son habillage (`branding_settings`) : « Bento Pop », jaune `#fbbf24`, bouton rouge `#e63946`, et en production le logo et Popy servis par la landing (`/newsletter/logo-bento-pop.png`, `/newsletter/popy-content.png`). Le libellé bancaire du compte est déjà `LIVENTURE-BENTOPOP` : pas de suffixe. |
 
 ## 4. Données
 
@@ -203,13 +204,13 @@ Produits numériques, billets d'événements, précommandes et ventes limitées 
 
 ## 12. Mise en service, par Clément, guidé pas à pas
 
-1. **Stripe** : ouvrir le compte au nom de Liventure SAS (identité, IBAN). Le mode test est disponible tout de suite, la vérification ne bloque que les vrais paiements.
-2. **Stripe, Branding** : logo, icône, couleur de marque `#fbbf24`, couleur d'accent `#e63946`.
-3. **Stripe, Public details** : nom « Bento Pop », mail de support `contact@bento-pop.com`, adresse des CGV `https://bento-pop.com/cgv`, libellé du relevé bancaire « BENTO POP ». Le compte est celui de Liventure : ce nom s'affichera aussi pour un autre usage de Stripe par Liventure (en test, la page affiche « environnement de test Liventure SAS »).
-4. **Stripe, Customer emails** : reçus des paiements réussis et des remboursements.
-5. **Stripe, Payment methods** : carte, Apple Pay, Google Pay. Rien à paiement différé.
-6. **Stripe, Webhooks** : point d'accès `https://bento-pop.com/api/boutique/stripe` avec `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`. Copier son secret.
-7. **Stripe, API keys** : une clé restreinte `boutique-landing` (ou la clé secrète, cf. §10).
+1. **Stripe** : compte ouvert au nom de Liventure SAS (fait le 30/11/2026). Les vrais paiements attendent la fin de son activation (identité, IBAN).
+2. **Stripe, habillage** : rien à régler sur le compte, la boutique habille ses sessions elle-même (D26).
+3. **Stripe, informations publiques** : laissées à Liventure (nom commercial « Bento Pop - Liventure », libellé bancaire `LIVENTURE-BENTOPOP`). Les CGV sont liées par la case de chaque session.
+4. **Stripe, mails aux clients** : reçus des paiements réussis et des remboursements activés, en français (fait le 30/11/2026, par l'agent dans Chrome).
+5. **Stripe, moyens de paiement** : rien à régler, la boutique ne propose que la carte, Apple Pay et Google Pay compris (`allowed_payment_method_types`).
+6. **Stripe, webhook** : destination `boutique-bento-pop` créée en production le 30/11/2026 (`https://bento-pop.com/api/boutique/stripe`, charge utile instantanée, API `2026-11-18.endive`, `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`). **Clément** révèle sa clé secrète de signature (`whsec_…`) et la colle dans `STRIPE_WEBHOOK_SECRET`. Tant que la PR n'est pas déployée, un remboursement d'un autre paiement Liventure y échouerait (404) : Stripe réessaie pendant trois jours.
+7. **Stripe, clé API** : formulaire préparé le 30/11/2026 (clé `boutique-landing`, écriture sur Checkout Sessions seulement) ; **Clément** clique « Créer une clé » et la copie lui-même dans `STRIPE_SECRET_KEY`. Si elle ne suffit pas au premier achat, prendre la clé secrète du compte.
 8. **Resend** : une clé « sending access » limitée à `news.bento-pop.com`, nommée `boutique`, posée sur le BO (mails d'étape) et sur la landing (accusés de rétractation).
 9. **Coolify**, en **runtime** :
    - app **landing** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_BOUTIQUE_API_KEY` (la même clé que le BO), `BOUTIQUE_DISCORD_WEBHOOK_URL` (facultative) ;

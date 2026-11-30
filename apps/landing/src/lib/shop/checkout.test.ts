@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ShopReserveResult } from '@bento-pop/supabase/types';
 
-import { CHECKOUT_SOURCE, checkoutSessionParams, lineName, parseCheckoutRequest, refusalOf, sessionExpiresAt } from './checkout';
+import {
+  CHECKOUT_SOURCE,
+  checkoutBranding,
+  checkoutSessionParams,
+  lineName,
+  parseCheckoutRequest,
+  refusalOf,
+  sessionExpiresAt,
+} from './checkout';
 
 const V1 = '00000000-0000-4000-b000-000000000001';
 const EV = '00000000-0000-4000-c000-000000000001';
@@ -117,4 +125,19 @@ test('refusalOf : le stock manquant par variante, ou la raison', () => {
     problems: [{ variantId: V1, requested: 3, available: 1 }],
   });
   assert.deepEqual(refusalOf({ ok: false, error: 'closed' }), { error: 'closed' });
+});
+
+test('checkoutBranding : Bento Pop, jaune et rouge ; logo et Popy seulement en https', () => {
+  assert.deepEqual(checkoutBranding('https://bento-pop.com/'), {
+    display_name: 'Bento Pop',
+    background_color: '#fbbf24',
+    button_color: '#e63946',
+    border_style: 'rounded',
+    logo: { type: 'url', url: 'https://bento-pop.com/newsletter/logo-bento-pop.png' },
+    icon: { type: 'url', url: 'https://bento-pop.com/newsletter/popy-content.png' },
+  });
+  const local = checkoutBranding('http://127.0.0.1:3221');
+  assert.equal(local.logo, undefined);
+  assert.equal(local.display_name, 'Bento Pop');
+  assert.deepEqual(checkoutSessionParams(SHIPPING, { siteUrl: 'https://bento-pop.com' }).branding_settings, checkoutBranding('https://bento-pop.com'));
 });
