@@ -16,6 +16,7 @@ import {
   PlayIcon,
   PollIcon,
   SettingsIcon,
+  ShopIcon,
   UsersIcon,
 } from '@/components/icons';
 import { signOut } from '@/lib/auth-actions';
@@ -30,6 +31,8 @@ type SidebarProps = {
     podcasts?: number;
     blog?: number;
     catalogue?: number;
+    /** Commandes payées à préparer (docs/BOUTIQUE.md, lot 5). */
+    boutique?: number;
   };
 };
 
@@ -43,6 +46,7 @@ const NAV = [
   { id: 'links',     href: '/links',    label: 'Liens & CTAs', Icon: LinkIcon },
   { id: 'team',      href: '/team',     label: 'Team',       Icon: UsersIcon },
   { id: 'newsletter', href: '/newsletter', label: 'Newsletter', Icon: MailIcon },
+  { id: 'boutique',  href: '/boutique', label: 'Boutique',   Icon: ShopIcon },
   { id: 'users',     href: '/utilisateurs', label: 'Utilisateurs (mobile)', Icon: UsersIcon },
   { id: 'bentos',    href: '/bentos',   label: 'Bentos (mobile)', Icon: DashboardIcon },
   { id: 'editions',  href: '/editions', label: 'Éditions (mobile)', Icon: CalendarIcon },
@@ -67,7 +71,7 @@ export function Sidebar({ user, badges }: SidebarProps) {
     .join('') || 'BP';
 
   return (
-    <aside className="sticky top-0 flex h-screen w-[240px] flex-col border-r border-admin-border bg-admin-surface px-4 py-5">
+    <aside className="sticky top-0 flex h-screen w-[240px] flex-col border-r border-admin-border bg-admin-surface px-4 py-5 print:hidden">
       <div className="mb-4 flex items-center gap-2.5 border-b border-admin-border pb-4">
         <Image src={logo} alt="Bento Pop" className="h-auto w-24" />
         <span className="ml-auto rounded bg-bento-yellow px-1.5 pt-0.5 pb-px font-mono text-[9px] font-bold uppercase tracking-[0.15em] text-bento-ink">
@@ -92,6 +96,8 @@ export function Sidebar({ user, badges }: SidebarProps) {
                       ? badges?.blog
                       : n.id === 'catalogue'
                       ? badges?.catalogue
+                      : n.id === 'boutique'
+                      ? badges?.boutique
                       : undefined;
           return (
             <Link

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { LegalPage } from '@/components/LegalPage';
+import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH } from '@/content/shop-legal';
 
 export const metadata: Metadata = {
   title: 'Mentions légales',
@@ -13,7 +15,7 @@ export default function MentionsLegalesPage() {
     <LegalPage
       eyebrow="Information légale"
       title="Mentions légales"
-      updatedAt="27/10/2026"
+      updatedAt="30/11/2026"
     >
       <section>
         <h2>1. Éditeur du site et de l&apos;application</h2>
@@ -161,7 +163,22 @@ export default function MentionsLegalesPage() {
       </section>
 
       <section>
-        <h2>7. Contact</h2>
+        <h2>7. Boutique</h2>
+        <p>
+          La boutique de bento-pop.com vend les articles de Bento Pop. Le
+          vendeur est Liventure SAS, et les ventes sont régies par les{' '}
+          <Link href="/cgv">conditions générales de vente</Link>. Le paiement
+          est assuré par Stripe Payments Europe, Limited (Dublin, Irlande) :
+          Liventure SAS n&apos;a jamais accès aux données de carte.
+        </p>
+        <p>
+          Pour se rétracter d&apos;une commande, en ligne :{' '}
+          «&nbsp;<Link href={WITHDRAWAL_PATH}>{WITHDRAWAL_LINK_LABEL}</Link>&nbsp;».
+        </p>
+      </section>
+
+      <section>
+        <h2>8. Contact</h2>
         <p>
           Pour toute question relative au site, à l&apos;application ou à
           leurs contenus, vous pouvez contacter l&apos;éditeur à

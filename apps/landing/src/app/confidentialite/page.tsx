@@ -15,7 +15,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="28/11/2026"
+      updatedAt="30/11/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
@@ -80,6 +80,26 @@ export default function ConfidentialitePage() {
             inscription, désinscription et retrait par un message qui ne donne
             que le nombre d&apos;inscrits, jamais l&apos;adresse. Nous ne
             mesurons ni les ouvertures ni les clics.
+          </li>
+          <li>
+            <strong>Boutique</strong> : le panier est gardé dans votre
+            navigateur (stockage local), sans cookie ni donnée personnelle.
+            Après le paiement, Stripe nous transmet pour chaque commande votre
+            adresse email, votre nom, votre téléphone si vous le donnez, votre
+            adresse de livraison pour un envoi et l&apos;acceptation des
+            conditions générales de vente. La commande garde aussi ses
+            articles, ses montants, son mode de livraison (ou l&apos;événement
+            de retrait), son numéro de suivi et les dates de ses étapes. Vos
+            données de carte ne nous parviennent jamais : elles restent chez
+            Stripe. Un paiement abandonné ne laisse aucune donnée personnelle.
+          </li>
+          <li>
+            <strong>Rétractations</strong> : une rétractation envoyée par le
+            lien <em>«&nbsp;Renoncer au contrat ici&nbsp;»</em> garde le nom, l&apos;adresse
+            email, le numéro de commande et les articles indiqués, avec la date
+            et l&apos;heure de l&apos;envoi, et l&apos;envoi de son accusé de
+            réception. L&apos;équipe est prévenue de chaque commande et de
+            chaque rétractation par un message qui ne donne ni nom ni adresse.
           </li>
         </ul>
 
@@ -369,6 +389,17 @@ export default function ConfidentialitePage() {
             désinscrivant, <a href="#newsletter">ci-dessous</a>).
           </li>
           <li>
+            <strong>Commandes de la boutique</strong> : préparer, livrer ou
+            remettre la commande, appliquer les garanties et le droit de
+            rétractation (exécution du contrat de vente), et tenir la
+            comptabilité (obligation légale).
+          </li>
+          <li>
+            <strong>Rétractations</strong> : recevoir la rétractation et en
+            accuser réception (obligation légale, articles L221-21 et D221-5
+            du code de la consommation).
+          </li>
+          <li>
             <strong>Logs serveur</strong> : sécurité et diagnostic (intérêt
             légitime).
           </li>
@@ -449,10 +480,18 @@ export default function ConfidentialitePage() {
             pour courrier indésirable, Resend garde l&apos;adresse dans sa
             liste de blocage, pour ne plus jamais lui écrire.
           </li>
+          <li>
+            <strong>Commandes et rétractations</strong> : 10 ans après la fin
+            de l&apos;exercice comptable de la vente, comme pièces comptables
+            (article L123-22 du code de commerce), puis effacées. Elles ne
+            servent jamais à de la prospection.
+          </li>
+          <li>Panier : dans votre navigateur, jusqu&apos;à ce que vous le
+            vidiez ou que la commande soit payée.</li>
           <li>Logs serveur : 30 jours.</li>
           <li>
             Journaux d&apos;envoi chez Resend (codes de connexion, mails de
-            modération, newsletter) : 30 jours.
+            modération, newsletter, mails de la boutique) : 30 jours.
           </li>
           <li>
             Logs Supabase de l&apos;app : 1 jour. Sa base n&apos;a pas de
@@ -490,9 +529,29 @@ export default function ConfidentialitePage() {
             l&apos;adresse et le message. Resend envoie aussi la newsletter :
             il garde pour cela la liste des adresses inscrites, effacées chez
             lui en même temps que chez nous, et le lien de désinscription de
-            chaque newsletter mène à sa page. Le transfert hors de l&apos;Union européenne est
+            chaque newsletter mène à sa page. Il envoie enfin les mails de la
+            boutique (commande expédiée ou prête au retrait, accusé de
+            rétractation), avec l&apos;adresse et le contenu du mail. Le transfert hors de l&apos;Union européenne est
             encadré par les clauses contractuelles types de la Commission
             européenne, prévues par son accord de traitement des données.
+          </li>
+          <li>
+            <strong>Stripe Payments Europe, Limited</strong> (Dublin, Irlande) :
+            paiement des commandes de la boutique, sur sa propre page. Stripe
+            reçoit ce que vous y saisissez (adresse email, nom, téléphone,
+            adresse de livraison, données de carte) et le contenu de la
+            commande. Il traite aussi ces données pour son propre compte,
+            pour prévenir la fraude et remplir ses obligations légales, selon
+            sa{' '}
+            <a href="https://stripe.com/fr/privacy" target="_blank" rel="noopener noreferrer">
+              politique de confidentialité
+            </a>
+            , et dépose ses propres cookies sur sa page de paiement.
+          </li>
+          <li>
+            <strong>La Poste SA</strong> (Paris, France) : acheminement des
+            colis de la boutique, avec le nom et l&apos;adresse inscrits sur
+            l&apos;étiquette.
           </li>
           <li>
             <strong>650 Industries, Inc.</strong> (Expo, Palo Alto,

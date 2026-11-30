@@ -147,7 +147,12 @@ button {
   margin: 12px 0 12px 22px;
   list-style: disc;
 }
-.legal-prose ul li {
+.legal-prose ol {
+  margin: 12px 0 12px 22px;
+  list-style: decimal;
+}
+.legal-prose ul li,
+.legal-prose ol li {
   margin-bottom: 6px;
 }
 .legal-prose strong {

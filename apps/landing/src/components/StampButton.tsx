@@ -18,7 +18,10 @@ const baseClasses =
   'border-[3px] border-bento-ink rounded-full shadow-stamp ' +
   'transition-[transform,box-shadow] duration-100 ease-out ' +
   'hover:-translate-y-0.5 hover:shadow-stamp-lg ' +
-  'active:translate-y-0.5 active:shadow-[0_3px_0_var(--bento-ink)]';
+  'active:translate-y-0.5 active:shadow-[0_3px_0_var(--bento-ink)] ' +
+  // Inactif (panier de la boutique) : terni, et plus de relief au survol ni au clic.
+  'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-stamp ' +
+  'disabled:active:translate-y-0 disabled:active:shadow-stamp';
 
 const sizeClasses: Record<Size, string> = {
   md: 'text-[13px] px-4 pt-2 pb-1.5',

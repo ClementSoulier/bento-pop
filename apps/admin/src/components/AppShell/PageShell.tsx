@@ -16,7 +16,7 @@ export function PageShell({ crumbs, title, actions, children }: PageShellProps) 
   return (
     <>
       <Topbar crumbs={crumbs} title={title} actions={actions} />
-      <main className="flex-1 p-7">{children}</main>
+      <main className="flex-1 p-7 print:p-0">{children}</main>
     </>
   );
 }

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { popyKeyForPseudo } from '@bento-pop/supabase-mobile/bento';
 import { NEWSLETTER_PUBLIC_IMAGES, pngWidth } from '../src/lib/newsletter/public-images';
-import { bentoId, startStub, type EpisodeQuery, type VisitCall } from './stub';
+import { bentoId, shopVariantId, startStub, type EpisodeQuery, type VisitCall } from './stub';
 
 /**
  * Tests d'intégration HTTP de la page bento publique.
@@ -841,5 +841,170 @@ describe('images fixes de la newsletter', () => {
       assert.equal(res.headers.get('content-type'), 'image/png', image.path);
       assert.equal(pngWidth(new Uint8Array(await res.arrayBuffer())), image.width, image.path);
     }
+  });
+});
+
+describe('la boutique', () => {
+  const post = (body: string) =>
+    fetch(`${APP_URL}/api/boutique/panier`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+
+  it('liste les articles publiés, pas les brouillons, et la nav mène à la boutique', async () => {
+    const res = await get('/boutique');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('T-shirt e2e') && html.includes('Stickers e2e'), 'les deux fiches publiées');
+    assert.ok(!html.includes('Brouillon e2e'), 'le brouillon reste caché');
+    assert.ok(html.includes('href="/boutique/tshirt-e2e"'));
+    assert.ok(html.includes('href="/boutique"'), 'lien « Boutique » de la nav');
+    assert.ok(html.includes('25,00'), 'prix en euros');
+  });
+
+  it('sert une fiche avec son offre en JSON-LD et ses tailles, épuisée comprise', async () => {
+    const res = await get('/boutique/tshirt-e2e');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('"@type":"Product"'), 'Product en JSON-LD');
+    assert.ok(html.includes('"price":"25.00"') && html.includes('"priceCurrency":"EUR"'));
+    assert.ok(html.includes('https://schema.org/InStock'));
+    assert.ok(html.includes('aria-label="S, plus que 2"'), 'stock bas affiché');
+    assert.ok(html.includes('aria-label="M, épuisé"'), 'taille épuisée');
+    assert.ok(html.includes('Coton bio, imprimé Popy.'), 'description rendue');
+    assert.ok(html.includes('Convention e2e'), 'retrait sur un événement');
+    assert.ok(html.includes('<link rel="canonical" href="https://bento-pop.test/boutique/tshirt-e2e"/>'));
+  });
+
+  it('renvoie 404 pour une fiche inconnue ou en brouillon', async () => {
+    assert.equal((await get('/boutique/inconnu-e2e')).status, 404);
+    assert.equal((await get('/boutique/brouillon-e2e')).status, 404);
+  });
+
+  it('sert le panier hors de l’index des moteurs', async () => {
+    const res = await get('/boutique/panier');
+    assert.equal(res.status, 200);
+    assert.ok((await res.text()).includes('<meta name="robots" content="noindex, follow"/>'));
+  });
+
+  it('relit le panier en base : prix et stock de la base, variante inconnue signalée', async () => {
+    const unknown = '00000000-0000-4000-b000-000000000099';
+    const res = await post(
+      JSON.stringify({
+        lines: [
+          { variantId: shopVariantId(1), quantity: 3, unitPriceCents: 1 },
+          { variantId: unknown, quantity: 1 },
+          { variantId: 'pas-un-uuid', quantity: 1 },
+          { variantId: shopVariantId(4), quantity: 1 },
+        ],
+      }),
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    const body = (await res.json()) as {
+      open: boolean;
+      paymentReady: boolean;
+      shipping: { feeCents: number; freeFromCents: number | null };
+      pickups: { title: string }[];
+      lines: { variantId: string; available: boolean; unitPriceCents?: number; stock?: number; quantity: number }[];
+    };
+    assert.equal(body.open, true);
+    assert.equal(body.paymentReady, false, 'pas de clé Stripe : paiement inactif');
+    assert.deepEqual(body.shipping, { feeCents: 590, freeFromCents: 5000, delayLabel: 'Expédié sous 5 jours ouvrés' });
+    assert.deepEqual(body.pickups.map((p) => p.title), ['Convention e2e']);
+    assert.equal(body.lines.length, 3, 'l’identifiant illisible est écarté');
+    const [tshirt, missing, draft] = body.lines;
+    assert.equal(tshirt?.available, true);
+    assert.equal(tshirt?.unitPriceCents, 2500, 'le prix vient de la base, pas du navigateur');
+    assert.equal(tshirt?.stock, 2);
+    assert.equal(tshirt?.quantity, 3, 'la quantité demandée est rendue telle quelle, le panier l’ajuste');
+    assert.deepEqual(missing, { available: false, variantId: unknown, quantity: 1 });
+    assert.equal(draft?.available, false, 'une variante d’un brouillon n’est pas en vente');
+  });
+
+  it('refuse un panier illisible, et répond 503 quand la base ne répond pas', async () => {
+    assert.equal((await post('pas du json')).status, 400);
+    await breakStub();
+    const res = await post(JSON.stringify({ lines: [{ variantId: shopVariantId(1), quantity: 1 }] }));
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    await resetStub();
+  });
+
+  it('reste debout quand la base ne répond pas : boutique vide, pas d’erreur', async () => {
+    await breakStub();
+    const res = await get('/boutique');
+    assert.equal(res.status, 200);
+    assert.ok((await res.text()).includes('Le merch arrive'));
+    await resetStub();
+  });
+
+  it('met la boutique et ses fiches au sitemap', async () => {
+    const xml = await (await get('/sitemap.xml')).text();
+    assert.ok(xml.includes('<loc>https://bento-pop.test/boutique</loc>'));
+    assert.ok(xml.includes('<loc>https://bento-pop.test/boutique/tshirt-e2e</loc>'));
+    assert.ok(!xml.includes('brouillon-e2e'));
+    assert.ok(!xml.includes('/cgv<'), 'des CGV en brouillon hors du sitemap');
+  });
+
+  it('sert les CGV en brouillon, hors index, avec l’encadré des garanties et le formulaire type', async () => {
+    const res = await get('/cgv');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('<meta name="robots" content="noindex, follow"/>'), 'brouillon hors index');
+    assert.ok(html.includes('Version provisoire'));
+    assert.ok(html.includes('L. 217-1 à L. 217-32 du code de la consommation'), 'encadré des garanties');
+    assert.ok(html.includes('pendant une durée de deux ans à compter de la découverte du défaut'));
+    assert.ok(html.includes('Rayez la mention inutile'), 'formulaire type');
+    assert.ok(html.includes('href="/boutique/retractation"'), 'lien vers la rétractation en ligne');
+    assert.ok(html.includes('[À compléter : '), 'le médiateur reste à désigner');
+  });
+
+  it('sans clé Stripe : paiement et webhook répondent 503, le panier reste servi', async () => {
+    const checkout = await fetch(`${APP_URL}/api/boutique/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lines: [{ variantId: shopVariantId(1), quantity: 1 }], delivery: { kind: 'shipping' } }),
+    });
+    assert.equal(checkout.status, 503);
+    assert.equal(checkout.headers.get('cache-control'), 'no-store');
+    assert.equal(((await checkout.json()) as { error: string }).error, 'unavailable');
+    const webhook = await fetch(`${APP_URL}/api/boutique/stripe`, {
+      method: 'POST',
+      headers: { 'stripe-signature': 't=1,v1=faux' },
+      body: '{}',
+    });
+    assert.equal(webhook.status, 503);
+  });
+
+  it('page de remerciement sans paiement : « non abouti », hors index', async () => {
+    const res = await get('/boutique/merci?session_id=cs_test_inconnu1234567');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('Paiement non abouti'));
+    assert.ok(html.includes('<meta name="robots" content="noindex, nofollow"/>'));
+  });
+
+  it('la page d’une facture n’est jamais mise en cache ni indexée', async () => {
+    const res = await get('/boutique/facture/00000000-0000-4000-8000-000000000001');
+    assert.ok([404, 503].includes(res.status), String(res.status));
+    assert.equal(res.headers.get('cache-control'), 'private, no-store');
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  });
+
+  it('montre « Renoncer au contrat ici » et les CGV en pied de page, et sert le formulaire', async () => {
+    for (const path of ['/', '/boutique', '/mentions-legales']) {
+      const html = await (await get(path)).text();
+      assert.ok(html.includes('>Renoncer au contrat ici</a>'), `rétractation en pied de page de ${path}`);
+      assert.ok(html.includes('href="/cgv"'), `CGV en pied de page de ${path}`);
+    }
+    const res = await get('/boutique/retractation');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('Confirmer la rétractation'));
+    assert.ok(html.includes('9 rue des Chênes'), 'adresse de retour');
+    assert.ok(html.includes('<meta name="robots" content="noindex, follow"/>'));
   });
 });

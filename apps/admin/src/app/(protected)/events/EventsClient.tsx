@@ -22,6 +22,7 @@ export type EventRow = {
   status_label: string;
   replay_url: string | null;
   display_order: number;
+  shop_pickup: boolean;
 };
 
 type EventsClientProps = { events: EventRow[] };
@@ -72,7 +73,14 @@ export function EventsClient({ events }: EventsClientProps) {
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-[13px] font-semibold">{event.title}</div>
-                      <div className="text-[12px] text-admin-muted">{event.place}</div>
+                      <div className="text-[12px] text-admin-muted">
+                        {event.place}
+                        {event.shop_pickup ? (
+                          <span className="ml-2 rounded-full border border-admin-border bg-admin-surface-2 px-2 py-px text-[10px] font-semibold text-admin-ink-2">
+                            Retrait boutique
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] uppercase tracking-[0.1em] text-admin-muted">
                       {event.stand || '—'}
@@ -115,6 +123,7 @@ const editSchema = z.object({
   status: z.enum(['live', 'soon', 'done']),
   replay_url: z.string().trim().url('URL invalide').or(z.literal('')).optional(),
   display_order: z.coerce.number().int().min(0).default(0),
+  shop_pickup: z.boolean().default(false),
 });
 
 type EditFormValues = z.infer<typeof editSchema>;
@@ -148,6 +157,7 @@ function EventEditor({
       status: event?.status ?? 'soon',
       replay_url: event?.replay_url ?? '',
       display_order: event?.display_order ?? 0,
+      shop_pickup: event?.shop_pickup ?? false,
     },
   });
 
@@ -252,6 +262,21 @@ function EventEditor({
           <Field label="Ordre d'affichage" hint="0 = premier" error={errors.display_order?.message}>
             <input className="admin-input" type="number" min={0} {...register('display_order')} />
           </Field>
+          <label className="col-span-2 flex items-start gap-3 rounded-admin-input border border-admin-border bg-admin-surface-2 px-3 py-2.5">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 accent-admin-ink"
+              aria-label="Retrait boutique"
+              {...register('shop_pickup')}
+            />
+            <span>
+              <span className="block text-[13px] font-semibold">Retrait boutique</span>
+              <span className="block text-[11px] text-admin-muted">
+                Le panier de la boutique propose de retirer sa commande sur cet événement, jusqu’à quelques jours
+                avant (réglable dans les réglages de la boutique).
+              </span>
+            </span>
+          </label>
         </FormGrid>
         {serverError ? (
           <div className="mt-4 rounded-admin-input border border-admin-border bg-admin-red-soft px-3 py-2 text-[12px] text-bento-red">

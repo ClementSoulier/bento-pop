@@ -203,6 +203,145 @@ const EPISODE_SELECTS: Record<string, string> = {
 /** Une lecture d'épisodes telle que la base l'a reçue : la table et ses paramètres. */
 export type EpisodeQuery = { table: string; params: Record<string, string[]> };
 
+/**
+ * La boutique (docs/BOUTIQUE.md, lot 3), telle que la clé anonyme la voit :
+ * deux fiches publiées et un brouillon que le filtre `status=eq.published`
+ * doit écarter. Le t-shirt a une taille épuisée et une presque épuisée.
+ */
+export const shopVariantId = (n: number) => `00000000-0000-4000-b000-${String(n).padStart(12, '0')}`;
+
+type StubShopProduct = {
+  id: string;
+  slug: string;
+  name: string;
+  price_cents: number;
+  status: 'draft' | 'published';
+  description: unknown;
+  seo_description: string | null;
+  updated_at: string;
+  shop_product_images: { url: string; alt: string; width: number; height: number; display_order: number }[];
+  shop_variants: { id: string; label: string; stock: number; display_order: number }[];
+};
+
+export const SHOP_PRODUCTS: StubShopProduct[] = [
+  {
+    id: '00000000-0000-4000-c000-000000000001',
+    slug: 'tshirt-e2e',
+    name: 'T-shirt e2e',
+    price_cents: 2500,
+    status: 'published',
+    description: {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Coton bio, imprimé Popy.' }] }],
+    },
+    seo_description: null,
+    updated_at: YEAR,
+    shop_product_images: [
+      { url: 'https://supabase.bento-pop.test/shop-media/products/t.webp', alt: 'Le t-shirt de face', width: 1600, height: 1600, display_order: 0 },
+    ],
+    shop_variants: [
+      { id: shopVariantId(1), label: 'S', stock: 2, display_order: 0 },
+      { id: shopVariantId(2), label: 'M', stock: 0, display_order: 1 },
+    ],
+  },
+  {
+    id: '00000000-0000-4000-c000-000000000002',
+    slug: 'stickers-e2e',
+    name: 'Stickers e2e',
+    price_cents: 500,
+    status: 'published',
+    description: { type: 'doc', content: [] },
+    seo_description: 'Six stickers Popy.',
+    updated_at: YEAR,
+    shop_product_images: [],
+    shop_variants: [{ id: shopVariantId(3), label: 'Taille unique', stock: 10, display_order: 0 }],
+  },
+  {
+    id: '00000000-0000-4000-c000-000000000003',
+    slug: 'brouillon-e2e',
+    name: 'Brouillon e2e',
+    price_cents: 900,
+    status: 'draft',
+    description: { type: 'doc', content: [] },
+    seo_description: null,
+    updated_at: YEAR,
+    shop_product_images: [],
+    shop_variants: [{ id: shopVariantId(4), label: 'Taille unique', stock: 5, display_order: 0 }],
+  },
+];
+
+const SHOP_SETTINGS = {
+  is_open: true,
+  shipping_fee_cents: 590,
+  free_shipping_from_cents: 5000,
+  shipping_delay_label: 'Expédié sous 5 jours ouvrés',
+  pickup_cutoff_days: 3,
+};
+
+/** Un événement de retrait lointain : le filtre de date le laisse toujours passer. */
+const PICKUP_EVENTS = [
+  { id: '00000000-0000-4000-d000-000000000001', title: 'Convention e2e', date: '2099-06-01', place: 'Paris', stand: 'Stand 1' },
+];
+
+/** `eq.x`, `in.(a,b)` : les deux filtres que la boutique pose. */
+function shopFilter(params: URLSearchParams, column: string): ((value: unknown) => boolean) | null {
+  const raw = params.get(column);
+  if (raw === null) return null;
+  if (raw.startsWith('eq.')) return (value) => String(value) === raw.slice(3);
+  const list = raw.match(/^in\.\((.*)\)$/)?.[1];
+  if (list !== undefined) {
+    const values = new Set(list.split(',').map((v) => v.replace(/^"|"$/g, '')));
+    return (value) => values.has(String(value));
+  }
+  return () => false;
+}
+
+/** Les lectures de la boutique, ou `null` si la route n'en est pas une. */
+function shopResponse(url: URL): { status: number; body: unknown } | null {
+  const select = url.searchParams.get('select') ?? '';
+  if (url.pathname === '/rest/v1/shop_settings') {
+    return { status: 200, body: [SHOP_SETTINGS] };
+  }
+  if (url.pathname === '/rest/v1/shop_products') {
+    const status = shopFilter(url.searchParams, 'status');
+    const slug = shopFilter(url.searchParams, 'slug');
+    let rows = SHOP_PRODUCTS.filter((p) => (!status || status(p.status)) && (!slug || slug(p.slug)));
+    const limit = Number(url.searchParams.get('limit') ?? Number.NaN);
+    if (Number.isFinite(limit)) rows = rows.slice(0, limit);
+    // Seules les colonnes demandées, comme PostgREST : une colonne oubliée dans
+    // le `select` se voit à l'écran au lieu de passer inaperçue.
+    const columns = select.replace(/\([^)]*\)/g, '').split(',').filter(Boolean);
+    return {
+      status: 200,
+      body: rows.map((p) => Object.fromEntries(columns.map((c) => [c, p[c as keyof StubShopProduct]]))),
+    };
+  }
+  if (url.pathname === '/rest/v1/shop_variants' && select.includes('shop_products!inner')) {
+    const id = shopFilter(url.searchParams, 'id');
+    const rows = SHOP_PRODUCTS.filter((p) => p.status === 'published').flatMap((p) =>
+      p.shop_variants
+        .filter((v) => !id || id(v.id))
+        .map((v) => ({
+          id: v.id,
+          label: v.label,
+          stock: v.stock,
+          shop_products: {
+            id: p.id,
+            slug: p.slug,
+            name: p.name,
+            price_cents: p.price_cents,
+            shop_product_images: p.shop_product_images,
+          },
+        })),
+    );
+    return { status: 200, body: rows };
+  }
+  if (url.pathname === '/rest/v1/landing_events' && select === 'id,title,date,place,stand') {
+    return { status: 200, body: url.searchParams.get('shop_pickup') === 'eq.true' ? PICKUP_EVENTS : [] };
+  }
+  return null;
+}
+
 type StubItem = {
   id: string;
   title: string;
@@ -559,6 +698,14 @@ export function startStub(port: number): Promise<Server> {
     if (url.pathname === '/__avant-27') {
       before27 = true;
       return json(res, 200, { ok: true });
+    }
+
+    // La boutique, sur le Supabase de la landing (lot 3 de docs/BOUTIQUE.md).
+    // Pas comptée non plus dans `requests`.
+    const shop = shopResponse(url);
+    if (shop) {
+      if (failing) return json(res, 500, { message: 'stub en panne simulée' });
+      return json(res, shop.status, shop.body);
     }
 
     // Le Supabase de la landing, branché sur le même bouchon depuis le

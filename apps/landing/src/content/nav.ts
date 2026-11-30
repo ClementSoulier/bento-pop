@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import type { NavCta, NavLink } from '@/lib/content/schemas';
 import { loadCtas } from '@/lib/content/ctas';
+import { hasPublishedProducts } from '@/content/shop';
 
 const STATIC_NAV_CTA: NavCta = {
   label: "Voir l'émission",
@@ -15,10 +16,13 @@ const STATIC_NAV_CTA: NavCta = {
  * Next.js fait juste un scroll vers l'ancre, sans full reload.
  */
 export async function getNav(): Promise<NavLink[]> {
+  // « Boutique » dès qu'un article est en ligne (docs/BOUTIQUE.md, D18).
+  const shop = await hasPublishedProducts();
   return [
     { id: 'emissions',    label: 'Émissions',      href: '/emissions' },
     { id: 'podcasts',     label: 'Podcasts',       href: '/podcasts' },
     { id: 'blog',         label: 'Blog',           href: '/blog' },
+    ...(shop ? [{ id: 'boutique', label: 'Boutique', href: '/boutique' }] : []),
     { id: 'invites',      label: 'Invités',        href: '/#invites' },
     { id: 'agenda',       label: 'Agenda',         href: '/#agenda' },
     { id: 'thermometre',  label: 'Le Thermomètre', href: '/#thermometre' },

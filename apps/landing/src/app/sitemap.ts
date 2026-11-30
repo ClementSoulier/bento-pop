@@ -1,19 +1,22 @@
 import type { MetadataRoute } from 'next';
 import { getPodcastEpisodes, getShowEpisodes } from '@/content/episodes';
 import { getBlogCategoriesInUse, getBlogPosts } from '@/content/blog';
+import { getShopProducts } from '@/content/shop';
 import { bentoPath } from '@/lib/bento/metadata';
 import { listFeaturedPseudos } from '@/lib/bento/queries';
+import { SHOP_LEGAL } from '@/content/shop-legal';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://bento-pop.com';
   const now = new Date();
 
-  const [shows, podcasts, featuredBentos, posts, categories] = await Promise.all([
+  const [shows, podcasts, featuredBentos, posts, categories, products] = await Promise.all([
     getShowEpisodes(),
     getPodcastEpisodes(),
     listFeaturedPseudos(),
     getBlogPosts(),
     getBlogCategoriesInUse(),
+    getShopProducts(),
   ]);
 
   /**
@@ -65,6 +68,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
+  /* Boutique (docs/BOUTIQUE.md, D19) : la page et chaque article en ligne, seulement s'il y en a. */
+  const shopUrls: MetadataRoute.Sitemap =
+    products.length === 0
+      ? []
+      : [
+          { url: `${base}/boutique`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+          ...products.map((p) => ({
+            url: `${base}/boutique/${p.slug}`,
+            lastModified: now,
+            changeFrequency: 'weekly' as const,
+            priority: 0.6,
+          })),
+        ];
+
   return [
     {
       url: `${base}/`,
@@ -94,6 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...podcastUrls,
     ...postUrls,
     ...categoryUrls,
+    ...shopUrls,
     ...bentoUrls,
     {
       url: `${base}/mentions-legales`,
@@ -107,5 +125,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    // Les CGV en brouillon ne s'indexent pas (docs/BOUTIQUE.md, lot 6).
+    ...(SHOP_LEGAL.draft
+      ? []
+      : [{ url: `${base}/cgv`, lastModified: now, changeFrequency: 'yearly' as const, priority: 0.3 }]),
   ];
 }

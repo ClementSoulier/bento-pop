@@ -140,6 +140,13 @@ export const ArticleIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+export const ShopIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M6 7h12l1 13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" />
+    <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+  </Svg>
+);
+
 export const SettingsIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="3" />

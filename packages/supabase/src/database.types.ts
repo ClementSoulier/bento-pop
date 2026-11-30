@@ -74,6 +74,8 @@ type LandingEventFields = {
   status_label: string;
   replay_url: string | null;
   display_order: number;
+  /** Le panier de la boutique propose le retrait sur cet événement (docs/BOUTIQUE.md, D9). */
+  shop_pickup: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -318,6 +320,280 @@ type LandingBlogPostEpisodeFields = {
   created_at: string;
 };
 
+// ── Boutique (docs/BOUTIQUE.md) ──────────────────────────────────────
+
+type ShopSettingsFields = {
+  id: 'singleton';
+  /** Fermée : les pages restent visibles, le paiement est refusé (D18). */
+  is_open: boolean;
+  /** Forfait d'envoi en France métropolitaine, TTC. */
+  shipping_fee_cents: number;
+  /** Envoi offert à partir de ce montant d'articles, TTC. `null` : jamais. */
+  free_shipping_from_cents: number | null;
+  shipping_delay_label: string;
+  /** Le retrait se propose jusqu'à N jours avant l'événement. */
+  pickup_cutoff_days: number;
+  updated_at: string;
+};
+
+export type ShopProductStatus = 'draft' | 'published' | 'archived';
+
+type ShopProductFields = {
+  id: string;
+  slug: string;
+  name: string;
+  /** Document Tiptap, mêmes règles que le blog en plus restreint (D6). */
+  description: Json;
+  /** Prix TTC, le même pour toutes les variantes. */
+  price_cents: number;
+  status: ShopProductStatus;
+  display_order: number;
+  seo_description: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type ShopProductImageFields = {
+  id: string;
+  product_id: string;
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  display_order: number;
+  created_at: string;
+};
+
+type ShopVariantFields = {
+  id: string;
+  product_id: string;
+  /** « M », « Taille unique »… */
+  label: string;
+  stock: number;
+  /** Masquée : une variante déjà commandée ne s'efface pas. */
+  archived: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * pending : stock réservé, paiement en cours ; expired : stock rendu ;
+ * paid : à préparer ; shipped : envoyée ; ready : prête au retrait ;
+ * handed : remise sur l'événement ; refunded : remboursée en entier.
+ */
+export type ShopOrderStatus =
+  | 'pending'
+  | 'expired'
+  | 'paid'
+  | 'shipped'
+  | 'ready'
+  | 'handed'
+  | 'refunded';
+
+export type ShopDelivery = 'shipping' | 'pickup';
+
+/** Copie de l'événement de retrait au moment de la commande. */
+export type ShopPickupSnapshot = {
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  place: string;
+  stand: string;
+};
+
+type ShopOrderFields = {
+  id: string;
+  /** BP-0001 */
+  number: string;
+  status: ShopOrderStatus;
+  delivery: ShopDelivery;
+  pickup_event_id: string | null;
+  pickup_snapshot: ShopPickupSnapshot | null;
+  email: string | null;
+  name: string | null;
+  phone: string | null;
+  /** Adresse donnée à Stripe, envoi seulement. */
+  shipping_address: Json | null;
+  subtotal_cents: number;
+  shipping_cents: number;
+  total_cents: number;
+  /** TVA à 20 % comprise dans le total. */
+  vat_cents: number;
+  refunded_cents: number;
+  stripe_session_id: string | null;
+  stripe_payment_intent_id: string | null;
+  terms_accepted_at: string | null;
+  tracking_number: string | null;
+  paid_at: string | null;
+  shipped_at: string | null;
+  ready_at: string | null;
+  handed_at: string | null;
+  /** Le mail de l'étape en cours : parti, ou l'erreur de Resend (D12). */
+  mail_sent_at: string | null;
+  mail_error: string | null;
+  /** La facture (D25), posée au paiement : F-BENTO-2026-0001. */
+  invoice_number: string | null;
+  /** Le jeton de sa page publique, `/boutique/facture/<jeton>`. */
+  invoice_token: string | null;
+  invoiced_at: string | null;
+  invoice_mail_sent_at: string | null;
+  invoice_mail_error: string | null;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type ShopOrderItemFields = {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  variant_id: string | null;
+  product_name: string;
+  variant_label: string;
+  unit_price_cents: number;
+  quantity: number;
+  created_at: string;
+};
+
+/** Toute la commande, ou les articles décrits par l'acheteur. */
+export type ShopWithdrawalScope = 'all' | 'partial';
+
+/** Une rétractation envoyée depuis « Renoncer au contrat ici » (D21). */
+export type ShopWithdrawalFields = {
+  id: string;
+  /** La commande trouvée par son numéro et son adresse, sinon `null`. */
+  order_id: string | null;
+  /** Le numéro saisi, remis en forme (« BP-0042 »). */
+  order_number: string;
+  name: string;
+  email: string;
+  scope: ShopWithdrawalScope;
+  items: string | null;
+  submitted_at: string;
+  ack_sent_at: string | null;
+  ack_error: string | null;
+  handled_at: string | null;
+};
+
+export type ShopRecordWithdrawalResult = {
+  id: string;
+  order_number: string;
+  order_id: string | null;
+  matched: boolean;
+  submitted_at: string;
+};
+
+/** Un avoir, posé à chaque remboursement reçu de Stripe (D25). */
+export type ShopCreditNoteFields = {
+  id: string;
+  order_id: string;
+  /** A-BENTO-2026-0001 */
+  number: string;
+  /** Le montant remboursé, TVA comprise. */
+  amount_cents: number;
+  vat_cents: number;
+  created_at: string;
+};
+
+/** Une ligne de panier envoyée à `shop_reserve_order`. */
+export type ShopCartLine = { variant_id: string; quantity: number };
+
+/** Une ligne réservée, au prix de la base. */
+export type ShopReservedLine = {
+  variant_id: string;
+  product_id: string;
+  product_name: string;
+  variant_label: string;
+  unit_price_cents: number;
+  quantity: number;
+  /** Première photo de la fiche, `null` sans photo. */
+  image_url: string | null;
+};
+
+export type ShopReserveResult =
+  | {
+      ok: true;
+      order_id: string;
+      number: string;
+      expires_at: string;
+      delivery: ShopDelivery;
+      pickup_snapshot: ShopPickupSnapshot | null;
+      subtotal_cents: number;
+      shipping_cents: number;
+      total_cents: number;
+      vat_cents: number;
+      lines: ShopReservedLine[];
+    }
+  | { ok: false; error: 'closed' }
+  | { ok: false; error: 'pickup_unavailable' }
+  | {
+      ok: false;
+      error: 'stock';
+      problems: { variant_id: string; requested: number; available: number }[];
+    };
+
+export type ShopMarkPaidResult =
+  | { changed: false }
+  | {
+      changed: true;
+      number: string;
+      delivery: ShopDelivery;
+      pickup_snapshot: ShopPickupSnapshot | null;
+      total_cents: number;
+      /** Nombre d'articles. */
+      items: number;
+      /** Payée après la remise en stock du ménage : stock à vérifier. */
+      shortage: boolean;
+      order_id: string;
+      invoice_number: string;
+      invoice_token: string;
+    };
+
+export type ShopRecordRefundResult =
+  | { changed: false }
+  | {
+      changed: true;
+      number: string;
+      refunded_cents: number;
+      full: boolean;
+      /** L'avoir posé pour le montant remboursé de plus. */
+      credit_note_number: string;
+      credit_note_cents: number;
+    };
+
+/** Fiche envoyée par le BO à `shop_admin_save_product` (sans id : création). */
+export type ShopAdminProductInput = {
+  id?: string;
+  slug: string;
+  name: string;
+  description: Json;
+  price_cents: number;
+  status: ShopProductStatus;
+  seo_description: string;
+};
+
+export type ShopAdminImageInput = { url: string; alt: string; width: number; height: number };
+
+/**
+ * Variante envoyée par le BO. `expected_stock` : le stock lu à l'ouverture du
+ * formulaire. Le stock ne s'écrit que s'il a été changé, et refuse (BPST1) s'il
+ * a bougé en base depuis.
+ */
+export type ShopAdminVariantInput = {
+  id?: string;
+  label: string;
+  stock: number;
+  expected_stock?: number | null;
+  archived: boolean;
+};
+
+export type ShopAdminSaveResult = {
+  id: string;
+  /** Variantes retirées du formulaire mais déjà commandées : masquées. */
+  archived: string[];
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -364,8 +640,8 @@ export type Database = {
       };
       landing_events: {
         Row: LandingEventFields;
-        Insert: Omit<LandingEventFields, 'id' | 'created_at' | 'updated_at' | 'stand' | 'status' | 'status_label' | 'display_order' | 'replay_url'> &
-          Partial<Pick<LandingEventFields, 'id' | 'created_at' | 'updated_at' | 'stand' | 'status' | 'status_label' | 'display_order' | 'replay_url'>>;
+        Insert: Omit<LandingEventFields, 'id' | 'created_at' | 'updated_at' | 'stand' | 'status' | 'status_label' | 'display_order' | 'replay_url' | 'shop_pickup'> &
+          Partial<Pick<LandingEventFields, 'id' | 'created_at' | 'updated_at' | 'stand' | 'status' | 'status_label' | 'display_order' | 'replay_url' | 'shop_pickup'>>;
         Update: Partial<LandingEventFields>;
         Relationships: [];
       };
@@ -597,6 +873,70 @@ export type Database = {
         Update: Partial<LandingBlogPostEpisodeFields>;
         Relationships: [];
       };
+      shop_settings: {
+        Row: ShopSettingsFields;
+        Insert: Partial<ShopSettingsFields>;
+        Update: Partial<ShopSettingsFields>;
+        Relationships: [];
+      };
+      shop_products: {
+        Row: ShopProductFields;
+        Insert: Pick<ShopProductFields, 'slug' | 'name' | 'price_cents'> &
+          Partial<Omit<ShopProductFields, 'slug' | 'name' | 'price_cents'>>;
+        Update: Partial<ShopProductFields>;
+        Relationships: [];
+      };
+      shop_product_images: {
+        Row: ShopProductImageFields;
+        Insert: Pick<ShopProductImageFields, 'product_id' | 'url' | 'width' | 'height'> &
+          Partial<Omit<ShopProductImageFields, 'product_id' | 'url' | 'width' | 'height'>>;
+        Update: Partial<ShopProductImageFields>;
+        Relationships: [];
+      };
+      shop_variants: {
+        Row: ShopVariantFields;
+        Insert: Pick<ShopVariantFields, 'product_id' | 'label'> &
+          Partial<Omit<ShopVariantFields, 'product_id' | 'label'>>;
+        Update: Partial<ShopVariantFields>;
+        Relationships: [];
+      };
+      shop_orders: {
+        Row: ShopOrderFields;
+        /** Jamais en direct : les commandes naissent par `shop_reserve_order`. */
+        Insert: never;
+        /**
+         * Le BO ne change que le statut d'expédition, le suivi et l'état du mail ;
+         * la landing (service-role) note aussi l'envoi du mail de la facture.
+         */
+        Update: Partial<
+          Pick<
+            ShopOrderFields,
+            'status' | 'tracking_number' | 'mail_sent_at' | 'mail_error' | 'invoice_mail_sent_at' | 'invoice_mail_error'
+          >
+        >;
+        Relationships: [];
+      };
+      shop_order_items: {
+        Row: ShopOrderItemFields;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      shop_credit_notes: {
+        Row: ShopCreditNoteFields;
+        /** Posés par `shop_record_refund`, jamais à la main. */
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      shop_withdrawals: {
+        Row: ShopWithdrawalFields;
+        /** Jamais en direct : par `shop_record_withdrawal`, en service-role. */
+        Insert: never;
+        /** Le BO ne fait que la marquer traitée ; la landing note l'accusé. */
+        Update: Partial<Pick<ShopWithdrawalFields, 'handled_at' | 'ack_sent_at' | 'ack_error'>>;
+        Relationships: [];
+      };
     };
     Views: {
       landing_vote_results: {
@@ -617,6 +957,59 @@ export type Database = {
           p_at?: string;
         };
         Returns: boolean;
+      };
+      // Boutique : service-role seulement (landing).
+      shop_reserve_order: {
+        Args: { p_lines: ShopCartLine[]; p_delivery: ShopDelivery; p_pickup_event_id?: string | null };
+        Returns: ShopReserveResult;
+      };
+      shop_attach_session: {
+        Args: { p_order_id: string; p_session_id: string };
+        Returns: boolean;
+      };
+      shop_release_order: {
+        Args: { p_order_id: string; p_session_id?: string | null };
+        Returns: boolean;
+      };
+      shop_mark_paid: {
+        Args: {
+          p_order_id: string;
+          p_session_id: string;
+          p_payment_intent_id: string;
+          p_email: string;
+          p_name?: string | null;
+          p_phone?: string | null;
+          p_shipping_address?: Json | null;
+          p_terms_accepted?: boolean;
+        };
+        Returns: ShopMarkPaidResult;
+      };
+      shop_record_refund: {
+        Args: { p_payment_intent_id: string; p_amount_refunded: number };
+        Returns: ShopRecordRefundResult;
+      };
+      shop_record_withdrawal: {
+        Args: {
+          p_order_number: string;
+          p_name: string;
+          p_email: string;
+          p_scope: ShopWithdrawalScope;
+          p_items?: string | null;
+        };
+        Returns: ShopRecordWithdrawalResult;
+      };
+      // Boutique : admins connectés (BO).
+      shop_admin_save_product: {
+        Args: {
+          p_product: ShopAdminProductInput;
+          p_images: ShopAdminImageInput[];
+          p_variants: ShopAdminVariantInput[];
+        };
+        Returns: ShopAdminSaveResult;
+      };
+      shop_admin_reorder_products: {
+        Args: { p_ids: string[] };
+        Returns: undefined;
       };
     };
     Enums: { [_ in never]: never };
