@@ -1,34 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Keyboard, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import {
-  CONTENT_MAX_FONT_MULTIPLIER,
-  CONTROL_MAX_FONT_MULTIPLIER,
-  fontScaleFor,
-  scaledType,
-} from '@/components/bento/font-scaling';
-import { AccountError } from '@/components/account/AccountParts';
+  ActionSheet,
+  Button,
+  Comment,
+  CommentComposer,
+  Dialog,
+  EmptyState,
+  PromptCard,
+  Sheet,
+  SheetFooter,
+  Skeleton,
+  Text,
+  popyTint,
+  type ActionSheetAction,
+} from '@/design';
+import { FieldError } from '@/design/inputs/TextField';
 import { ToastHost } from '@/components/ToastHost';
-import { INK_MUTED, INK_PLACEHOLDER, StampButton } from '@/components/primitives';
-import { ActionSheet, type SheetAction } from '@/components/social/ActionSheet';
-import { busyA11y } from '@/lib/a11y-states';
+import { warningFeedback } from '@/lib/haptics';
 import { keptEmail } from '@/lib/account';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
-import { popyFor } from '@/lib/popy-avatar';
 import { relativeDate } from '@/lib/relative-date';
 import {
   COMMENT_WARN_REMAINING,
@@ -39,6 +33,7 @@ import {
   socialErrorMessage,
 } from '@/lib/social';
 import { COMMENTS_PAGE, deleteComment, fetchComments, postComment } from '@/lib/social-actions';
+import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useAppStatus } from '@/state/app-status';
 import { useBento } from '@/state/bento';
 import { useBlocked } from '@/state/blocked';
@@ -49,27 +44,31 @@ import type { BentoCommentRow } from '@/supabase/types';
 
 type Pages = InfiniteData<BentoCommentRow[], string | null>;
 
-const INK = '#0a0a0a';
-const AVATAR = 34;
-
 const commentsQueryKey = (bentoId: string) => ['comments', bentoId] as const;
 
+/** Ce que la confirmation ouverte fera : supprimer un commentaire, ou bloquer son auteur. */
+type Confirm = { kind: 'delete' | 'block'; comment: BentoCommentRow };
+
 /**
- * Les commentaires d'un bento, chantier 22 (§5.2) : la liste dans l'ordre où
- * ils ont été écrits, puis le champ, au-dessus du clavier.
+ * Les commentaires d'un bento, chantier 22 (§5.2) : la liste dans l'ordre où ils
+ * ont été écrits, puis le champ, au-dessus du clavier.
  *
- * Écrire demande d'avoir publié son bento et gardé son compte (D3) : sans,
- * le champ laisse place à ce qui manque, une étape à la fois (§5.3). Un
+ * Écrire demande d'avoir publié son bento et gardé son compte (D3) : sans, le
+ * champ laisse place à ce qui manque, une étape à la fois (§5.3). Un
  * propriétaire qui refuse les commentaires, ou l'interrupteur éteint (D15),
  * ferment le champ et vident la liste, ce que la base fait de son côté.
  *
- * Les erreurs se disent sous le champ, pas dans un toast : un toast vit
- * sous la pile, donc derrière cet écran modal sur iOS.
+ * Depuis le chantier 33 (`s01` à `s03`, D13), une feuille du design sur la page,
+ * à 82 % de l'écran, dans une route transparente : les `Comment`, « Voir les
+ * précédents », le menu d'un commentaire en `ActionSheet`, « Supprimer » et
+ * « Bloquer » confirmés par un `Dialog` (D11) ; au pied, le `CommentComposer`, ou
+ * la `PromptCard` de l'étape à franchir. Les erreurs se disent sous le champ ; les
+ * toasts, dont le merci d'un signalement, par l'hôte de la feuille.
  */
 export default function CommentsScreen() {
   const { bentoId } = useLocalSearchParams<{ bentoId: string }>();
-  const { fontScale } = useWindowDimensions();
   const queryClient = useQueryClient();
+  const offlineInset = useOfflineInset();
   const listRef = useRef<FlatList<BentoCommentRow>>(null);
 
   const kept = useSession((s) => keptEmail(s.user) !== null);
@@ -83,12 +82,50 @@ export default function CommentsScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<BentoCommentRow | null>(null);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
   const scrolledOnce = useRef(false);
+  // Ce que fera l'option choisie, une fois le menu sorti : iOS refuse une
+  // fenêtre présentée pendant qu'une autre se ferme.
+  const afterMenu = useRef<(() => void) | null>(null);
+
+  // La feuille : montée à l'ouverture, elle redescend avant que la route parte.
+  const [open, setOpen] = useState(true);
+  const left = useRef(false);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+  // La route part une fois, et seulement si elle est encore là ; si la sortie de
+  // la feuille n'aboutissait pas, elle part d'elle-même au bout d'une seconde.
+  const leave = () => {
+    if (left.current || !alive.current) return;
+    left.current = true;
+    router.back();
+  };
+  useEffect(() => {
+    if (open) return;
+    const fallback = setTimeout(leave, 1000);
+    return () => clearTimeout(fallback);
+    // `leave` ne lit que des refs : seule la fermeture compte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     // Ouvert par un lien, l'écran ne connaît pas encore les réglages du bento.
     void useSocial.getState().load([bentoId]);
   }, [bentoId]);
+
+  // Le clavier levé, la feuille raccourcit au-dessus de lui : les derniers
+  // commentaires restent en vue.
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () =>
+      listRef.current?.scrollToEnd({ animated: true }),
+    );
+    return () => shown.remove();
+  }, []);
 
   const query = useInfiniteQuery({
     queryKey: commentsQueryKey(bentoId),
@@ -143,161 +180,140 @@ export default function CommentsScreen() {
     }
   };
 
-  const remove = (comment: BentoCommentRow) => {
-    Alert.alert('Supprimer ce commentaire ?', undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            if (await deleteComment(supabase, comment.id)) {
-              setPages((pages) => pages.map((page) => page.filter((c) => c.id !== comment.id)));
-              if (comment.status === 'visible') bumpComments(bentoId, -1);
-            }
-          } catch (e) {
-            // Un refus attendu (filtre, rythme, droits) se dit à l'écran ; seul
-            // l'inattendu se journalise.
-            if (!socialErrorKey(e)) console.warn('[commentaires] suppression', e);
-            setError(socialErrorMessage(e));
-          }
-        },
-      },
-    ]);
+  const remove = async (comment: BentoCommentRow) => {
+    try {
+      if (await deleteComment(supabase, comment.id)) {
+        setPages((pages) => pages.map((page) => page.filter((c) => c.id !== comment.id)));
+        if (comment.status === 'visible') bumpComments(bentoId, -1);
+      }
+    } catch (e) {
+      // Un refus attendu (filtre, rythme, droits) se dit à l'écran ; seul
+      // l'inattendu se journalise.
+      if (!socialErrorKey(e)) console.warn('[commentaires] suppression', e);
+      setError(socialErrorMessage(e));
+    }
   };
 
   const block = (comment: BentoCommentRow) => {
-    Alert.alert(
-      `Bloquer @${comment.author_pseudo} ?`,
-      'Il ne pourra plus commenter ni aimer tes bentos, et ses commentaires y disparaissent. Tu peux le débloquer depuis tes réglages.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Bloquer',
-          style: 'destructive',
-          onPress: () => {
-            void useBlocked
-              .getState()
-              .block({ userId: comment.author_id, pseudo: comment.author_pseudo });
-            // Ses commentaires sortent du nombre : relu tout de suite.
-            void useSocial.getState().load([bentoId], { force: true });
-          },
-        },
-      ],
-    );
+    void useBlocked.getState().block({ userId: comment.author_id, pseudo: comment.author_pseudo });
+    // Ses commentaires sortent du nombre : relu tout de suite.
+    void useSocial.getState().load([bentoId], { force: true });
   };
 
-  const actionsFor = (comment: BentoCommentRow): SheetAction[] => {
-    if (comment.is_mine)
-      return [{ label: 'Supprimer', destructive: true, onPress: () => remove(comment) }];
-    const actions: SheetAction[] = [
+  const ask = (next: Confirm) => () => {
+    afterMenu.current = () => {
+      setConfirm(next);
+      // L'ouverture d'une confirmation destructive, le retour du guide.
+      warningFeedback();
+    };
+  };
+
+  const actionsFor = (comment: BentoCommentRow): ActionSheetAction[] => {
+    const erase: ActionSheetAction = {
+      label: 'Supprimer',
+      icon: 'trash',
+      tone: 'danger',
+      onPress: ask({ kind: 'delete', comment }),
+    };
+    if (comment.is_mine) return [erase];
+    const actions: ActionSheetAction[] = [
       {
         label: 'Signaler ce commentaire',
-        onPress: () =>
-          router.push({
-            pathname: '/report',
-            params: { kind: 'comment', id: comment.id, pseudo: comment.author_pseudo },
-          }),
+        icon: 'flag',
+        onPress: () => {
+          afterMenu.current = () =>
+            router.push({
+              pathname: '/report',
+              params: { kind: 'comment', id: comment.id, pseudo: comment.author_pseudo },
+            });
+        },
       },
-      { label: `Bloquer @${comment.author_pseudo}`, onPress: () => block(comment) },
+      {
+        label: `Bloquer @${comment.author_pseudo}`,
+        icon: 'prohibit',
+        tone: 'danger',
+        onPress: ask({ kind: 'block', comment }),
+      },
     ];
-    if (comment.can_delete)
-      actions.push({ label: 'Supprimer', destructive: true, onPress: () => remove(comment) });
+    if (comment.can_delete) actions.push(erase);
     return actions;
   };
 
-  const titleSize = 28 * fontScaleFor(fontScale, CONTROL_MAX_FONT_MULTIPLIER);
+  const footer = closed ? undefined : gate ? (
+    <SheetFooter>
+      <PromptCard
+        mood={gate === 'publish' ? 'content' : 'intello'}
+        text={
+          gate === 'publish'
+            ? 'Publie ton bento pour commenter. Ton pseudo vient avec.'
+            : 'Garde ton compte pour commenter. Un code par mail, et tes commentaires te suivent d’un téléphone à l’autre.'
+        }
+        action={gate === 'publish' ? 'Composer mon bento' : 'Garder mon compte'}
+        onAction={() => {
+          if (gate === 'publish') {
+            router.back();
+            router.navigate('/(tabs)/compose');
+          } else {
+            router.push('/account/keep');
+          }
+        }}
+      />
+    </SheetFooter>
+  ) : (
+    <SheetFooter>
+      <CommentComposer
+        value={text}
+        onChangeText={(value) => {
+          setText(value);
+          setError(null);
+        }}
+        canSend={!busy && canSendComment(text)}
+        sending={busy}
+        onSend={() => void send()}
+      />
+      <Remaining text={text} />
+      {error ? <FieldError message={error} /> : null}
+    </SheetFooter>
+  );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fbf3de' }} edges={['top', 'bottom']}>
-      {/* `padding` sur les deux plateformes : l'affichage bord à bord d'Android
-          (SDK 57) ne redimensionne plus la fenêtre sous le clavier, qui
-          couvrait le champ. Relevé à la recette du lot 5, Pixel 8. */}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: 20,
-            paddingTop: 12,
-            paddingBottom: 8,
-          }}
-        >
-          <Text
-            accessibilityRole="header"
-            allowFontScaling={false}
-            numberOfLines={1}
-            style={{
-              fontFamily: 'Bungee',
-              fontSize: titleSize * 0.7,
-              lineHeight: titleSize * 0.9,
-              color: INK,
-            }}
-          >
-            Commentaires
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Fermer"
-            hitSlop={8}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              borderWidth: 2.5,
-              borderColor: INK,
-              backgroundColor: '#ffffff',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text allowFontScaling={false} style={{ fontSize: 16, fontWeight: '800', color: INK }}>
-              ✕
-            </Text>
-          </Pressable>
-        </View>
-
+    <View style={{ flex: 1, marginTop: offlineInset }}>
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        onHidden={leave}
+        inScreen
+        height="large"
+        title="Commentaires"
+        footer={footer}
+      >
         {closed ? (
-          <Notice text="Les commentaires sont fermés sur ce bento." />
+          <Centered>
+            <EmptyState size={96} message="Les commentaires sont fermés sur ce bento." />
+          </Centered>
         ) : query.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={INK} accessibilityLabel="Chargement des commentaires" />
+          <View accessible accessibilityLabel="Chargement des commentaires">
+            <Skeleton kind="list" rows={3} />
           </View>
         ) : query.isError ? (
-          <View
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 24,
-              gap: 16,
-            }}
-          >
-            <Text
-              allowFontScaling={false}
-              style={{
-                ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 15, 21),
-                color: INK,
-                textAlign: 'center',
-              }}
-            >
-              Les commentaires n'ont pas pu se charger.
-            </Text>
-            <StampButton onPress={() => void query.refetch()}>Réessayer</StampButton>
-          </View>
+          <Centered>
+            <EmptyState
+              size={96}
+              mood="gene"
+              message="Les commentaires n'ont pas pu se charger."
+              action="Réessayer"
+              actionVariant="secondary"
+              onAction={() => void query.refetch()}
+            />
+          </Centered>
         ) : (
           <FlatList
             ref={listRef}
             data={comments}
             keyExtractor={(c) => c.id}
-            contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingVertical: 12,
-              gap: 18,
-              flexGrow: 1,
-            }}
+            contentContainerStyle={{ paddingBottom: 12, flexGrow: 1 }}
+            // Les 16 entre deux enfants de la feuille (`.mbp-sheet__body`).
+            ItemSeparatorComponent={Gap}
             keyboardShouldPersistTaps="handled"
             onContentSizeChange={() => {
               // Les plus récents en bas, au premier affichage.
@@ -308,320 +324,126 @@ export default function CommentsScreen() {
             }}
             ListHeaderComponent={
               query.hasNextPage ? (
-                <Pressable
-                  onPress={() => void query.fetchNextPage()}
-                  disabled={query.isFetchingNextPage}
-                  accessibilityRole="button"
-                  accessibilityLabel="Voir les commentaires précédents"
-                  accessibilityState={
-                    busyA11y(
-                      { disabled: query.isFetchingNextPage, busy: query.isFetchingNextPage },
-                      Platform.OS,
-                    ).state
-                  }
-                  accessibilityValue={
-                    busyA11y({ busy: query.isFetchingNextPage }, Platform.OS).value
-                  }
-                  style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}
-                >
-                  <Text
-                    allowFontScaling={false}
-                    style={{
-                      ...scaledType(fontScale, CONTROL_MAX_FONT_MULTIPLIER, 14, 19),
-                      fontWeight: '700',
-                      color: INK,
-                    }}
-                  >
-                    {query.isFetchingNextPage ? 'Chargement…' : 'Voir les précédents'}
-                  </Text>
-                </Pressable>
+                <View style={{ alignItems: 'center', paddingBottom: 4 }}>
+                  <Button
+                    variant="tertiary"
+                    size="sm"
+                    label={query.isFetchingNextPage ? 'Chargement…' : 'Voir les précédents'}
+                    accessibilityLabel="Voir les commentaires précédents"
+                    loading={query.isFetchingNextPage}
+                    onPress={() => void query.fetchNextPage()}
+                  />
+                </View>
               ) : null
             }
             ListEmptyComponent={
-              <Notice text="Aucun commentaire pour l'instant. Lance la conversation." />
+              <Centered>
+                <EmptyState
+                  size={96}
+                  message="Aucun commentaire pour l'instant. Lance la conversation."
+                />
+              </Centered>
             }
             renderItem={({ item }) => <CommentRow comment={item} onMore={() => setMenuFor(item)} />}
           />
         )}
-
-        {closed ? null : gate ? (
-          <Gate gate={gate} />
-        ) : (
-          <View
-            style={{
-              borderTopWidth: 2,
-              borderTopColor: 'rgba(10,10,10,0.12)',
-              paddingHorizontal: 16,
-              paddingTop: 10,
-              paddingBottom: 10,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-              <TextInput
-                value={text}
-                onChangeText={(value) => {
-                  setText(value);
-                  setError(null);
-                }}
-                placeholder="Ajoute un commentaire…"
-                placeholderTextColor={INK_PLACEHOLDER}
-                accessibilityLabel="Ton commentaire"
-                multiline
-                editable={!busy}
-                maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
-                style={{
-                  flex: 1,
-                  minHeight: 44,
-                  maxHeight: 120,
-                  borderWidth: 2.5,
-                  borderColor: INK,
-                  borderRadius: 22,
-                  backgroundColor: '#ffffff',
-                  paddingHorizontal: 16,
-                  paddingTop: 11,
-                  paddingBottom: 11,
-                  fontSize: 15,
-                  color: INK,
-                }}
-              />
-              <Pressable
-                onPress={() => void send()}
-                disabled={busy || !canSendComment(text)}
-                accessibilityRole="button"
-                accessibilityLabel="Envoyer"
-                accessibilityState={
-                  busyA11y({ disabled: busy || !canSendComment(text), busy }, Platform.OS).state
-                }
-                accessibilityValue={busyA11y({ busy }, Platform.OS).value}
-                style={{
-                  height: 44,
-                  paddingHorizontal: 16,
-                  borderRadius: 22,
-                  borderWidth: 2.5,
-                  borderColor: INK,
-                  backgroundColor: INK,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: busy || !canSendComment(text) ? 0.4 : 1,
-                }}
-              >
-                {busy ? (
-                  <ActivityIndicator size="small" color="#fbbf24" />
-                ) : (
-                  <Text
-                    allowFontScaling={false}
-                    style={{
-                      fontFamily: 'Bungee',
-                      fontSize: 12 * fontScaleFor(fontScale, CONTROL_MAX_FONT_MULTIPLIER),
-                      color: '#fbbf24',
-                      letterSpacing: 1,
-                    }}
-                  >
-                    ENVOYER
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-            <Remaining text={text} />
-            <AccountError message={error} />
-          </View>
-        )}
-      </KeyboardAvoidingView>
+      </Sheet>
 
       <ActionSheet
         visible={menuFor !== null}
         title={menuFor ? `Commentaire de @${menuFor.author_pseudo}` : undefined}
         actions={menuFor ? actionsFor(menuFor) : []}
         onClose={() => setMenuFor(null)}
+        onHidden={() => {
+          const run = afterMenu.current;
+          afterMenu.current = null;
+          run?.();
+        }}
       />
-      {/* Le merci d'un signalement, et ses propres toasts : une modale iOS
-          couvre l'hôte de la racine (chantier 33, lot 5). */}
+      <Dialog
+        visible={confirm !== null}
+        mood={confirm?.kind === 'block' ? 'enerve' : 'gene'}
+        title={
+          confirm?.kind === 'block'
+            ? `Bloquer @${confirm.comment.author_pseudo} ?`
+            : 'Supprimer ce commentaire ?'
+        }
+        message={
+          confirm?.kind === 'block'
+            ? 'Il ne pourra plus commenter ni aimer tes bentos, et ses commentaires y disparaissent. Tu peux le débloquer depuis tes réglages.'
+            : undefined
+        }
+        actions={[
+          {
+            label: confirm?.kind === 'block' ? 'Bloquer' : 'Supprimer',
+            variant: 'danger',
+            onPress: () => {
+              if (confirm?.kind === 'block') block(confirm.comment);
+              else if (confirm) void remove(confirm.comment);
+              setConfirm(null);
+            },
+          },
+          { label: 'Annuler', variant: 'secondary', onPress: () => setConfirm(null) },
+        ]}
+        onCancel={() => setConfirm(null)}
+      />
+      {/* Le merci d'un signalement, et ses propres toasts : une route
+          transparente couvre l'hôte de la racine sur iOS. */}
       <ToastHost scope="modal" />
-    </SafeAreaView>
+    </View>
   );
 }
 
+function Centered({ children }: { children: React.ReactNode }) {
+  return <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 24 }}>{children}</View>;
+}
+
+function Gap() {
+  return <View style={{ height: 16 }} />;
+}
+
+/**
+ * Un commentaire, le `Comment` du design : l'avatar mène au profil de l'auteur ;
+ * masqué par l'équipe, il le dit, avec son motif (pour son auteur seulement, la
+ * base ne le rendant qu'à lui).
+ */
 function CommentRow({ comment, onMore }: { comment: BentoCommentRow; onMore: () => void }) {
-  const { fontScale } = useWindowDimensions();
-  const popy = popyFor(comment.author_pseudo, comment.author_avatar);
+  const popy = popyKeyFor(comment.author_pseudo, comment.author_avatar);
   const hidden = comment.status === 'hidden';
   return (
-    // Grisé à 65 % : au-dessus des 60 % d'encre que l'app s'impose pour un texte.
-    <View style={{ flexDirection: 'row', gap: 12, opacity: hidden ? 0.65 : 1 }}>
-      <Pressable
-        onPress={() =>
-          router.push({ pathname: '/u/[pseudo]', params: { pseudo: comment.author_pseudo } })
-        }
-        accessibilityRole="link"
-        accessibilityLabel={`Page de @${comment.author_pseudo}`}
-        style={{
-          width: AVATAR,
-          height: AVATAR,
-          borderRadius: AVATAR / 2,
-          backgroundColor: popy.accent,
-          borderWidth: 2,
-          borderColor: INK,
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        <Image
-          source={popy.source}
-          style={{ width: AVATAR - 8, height: AVATAR - 8 }}
-          resizeMode="contain"
-        />
-      </Pressable>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text
-            numberOfLines={1}
-            allowFontScaling={false}
-            style={{
-              flexShrink: 1,
-              ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 14, 19),
-              fontWeight: '800',
-              color: INK,
-            }}
-          >
-            @{comment.author_pseudo}
-          </Text>
-          <Text
-            numberOfLines={1}
-            allowFontScaling={false}
-            style={{
-              ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 12, 16),
-              color: INK_MUTED,
-            }}
-          >
-            {relativeDate(comment.created_at)}
-          </Text>
-          <Pressable
-            onPress={onMore}
-            accessibilityRole="button"
-            accessibilityLabel={`Actions sur le commentaire de @${comment.author_pseudo}`}
-            hitSlop={12}
-            style={{ marginLeft: 'auto', paddingHorizontal: 4 }}
-          >
-            <Text
-              allowFontScaling={false}
-              style={{ fontSize: 18, fontWeight: '800', color: INK_MUTED }}
-            >
-              …
-            </Text>
-          </Pressable>
-        </View>
-        <Text
-          allowFontScaling={false}
-          style={{
-            marginTop: 2,
-            ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 15, 21),
-            color: INK,
-          }}
-        >
-          {comment.body}
-        </Text>
-        {hidden ? (
-          <Text
-            allowFontScaling={false}
-            style={{
-              marginTop: 4,
-              ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 12, 16),
-              color: INK,
-              fontWeight: '700',
-            }}
-          >
-            Masqué par l'équipe{comment.hidden_reason ? ` · ${comment.hidden_reason}` : ''}
-          </Text>
-        ) : null}
-      </View>
-    </View>
+    <Comment
+      handle={`@${comment.author_pseudo}`}
+      time={relativeDate(comment.created_at)}
+      text={comment.body}
+      mood={popy}
+      color={popyTint(popy)}
+      notice={
+        hidden
+          ? `Masqué par l'équipe${comment.hidden_reason ? ` · ${comment.hidden_reason}` : ''}`
+          : null
+      }
+      onAuthorPress={() =>
+        router.push({ pathname: '/u/[pseudo]', params: { pseudo: comment.author_pseudo } })
+      }
+      onMore={onMore}
+    />
   );
 }
 
 /** Ce qu'il reste à écrire, sous les 30 derniers caractères. */
 function Remaining({ text }: { text: string }) {
-  const { fontScale } = useWindowDimensions();
   const remaining = commentRemaining(text);
   if (remaining > COMMENT_WARN_REMAINING) return null;
   return (
     <Text
-      allowFontScaling={false}
+      variant="footnote"
+      color={remaining < 0 ? 'text-danger' : 'text-secondary'}
       accessibilityLiveRegion="polite"
-      style={{
-        marginTop: 6,
-        alignSelf: 'flex-end',
-        ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 12, 16),
-        color: remaining < 0 ? '#c1121f' : INK_MUTED,
-        fontWeight: '600',
-      }}
+      style={{ alignSelf: 'flex-end' }}
     >
       {remaining >= 0
         ? `${remaining} caractère${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''}`
         : `${-remaining} de trop`}
     </Text>
-  );
-}
-
-/** Ce qui manque pour commenter, une étape à la fois (§5.3). */
-function Gate({ gate }: { gate: 'publish' | 'keep' }) {
-  const { fontScale } = useWindowDimensions();
-  const publish = gate === 'publish';
-  return (
-    <View
-      style={{
-        borderTopWidth: 2,
-        borderTopColor: 'rgba(10,10,10,0.12)',
-        paddingHorizontal: 20,
-        paddingTop: 14,
-        paddingBottom: 14,
-        gap: 12,
-      }}
-    >
-      <Text
-        allowFontScaling={false}
-        style={{
-          ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 15, 21),
-          color: INK,
-          fontWeight: '600',
-        }}
-      >
-        {publish
-          ? 'Publie ton bento pour commenter. Ton pseudo vient avec.'
-          : "Garde ton compte pour commenter. Un code par mail, et tes commentaires te suivent d'un téléphone à l'autre."}
-      </Text>
-      <StampButton
-        wide
-        onPress={() => {
-          if (publish) {
-            router.back();
-            router.navigate('/(tabs)/compose');
-          } else {
-            router.push('/account/keep');
-          }
-        }}
-      >
-        {publish ? 'Composer mon bento' : 'Garder mon compte'}
-      </StampButton>
-    </View>
-  );
-}
-
-function Notice({ text }: { text: string }) {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <Text
-        allowFontScaling={false}
-        style={{
-          ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 15, 21),
-          color: INK_MUTED,
-          textAlign: 'center',
-          fontWeight: '600',
-        }}
-      >
-        {text}
-      </Text>
-    </View>
   );
 }

@@ -51,12 +51,14 @@ export function WhyEntry({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 }}>
       <Thumb title={title} imageUrl={imageUrl} category={category} size={44} />
+      {/* Aussi haut que le menu, remonté de 8, sans bouger à l'écran : iOS range
+          les éléments par position, et le menu se lisait avant le pourquoi. */}
       <View
         accessible
         accessibilityLabel={[whyLabel(caseName(category, stamp), title, said), notice]
           .filter(Boolean)
           .join('. ')}
-        style={{ flex: 1, minWidth: 0, gap: 2 }}
+        style={{ flex: 1, minWidth: 0, gap: 2, marginTop: -8, paddingTop: 8 }}
       >
         <Tag category={category} variant="plain" label={stamp} />
         <Text variant="body-strong">{title}</Text>
@@ -87,7 +89,24 @@ export function WhyEntry({
 export type WhyFieldProps = WhyItem &
   Pick<
     TextFieldProps,
-    'value' | 'onChangeText' | 'maxLength' | 'counter' | 'error' | 'placeholder' | 'onBlur'
+    | 'value'
+    | 'onChangeText'
+    | 'maxLength'
+    | 'counter'
+    | 'error'
+    | 'placeholder'
+    | 'onBlur'
+    // « Tes pourquoi » enchaîne ses champs au clavier, dit sous un champ ce qui
+    // reste à écrire et un pourquoi masqué, et ramène le champ actif à l'écran.
+    | 'onFocus'
+    | 'helper'
+    | 'helperRight'
+    | 'multiline'
+    | 'editable'
+    | 'returnKeyType'
+    | 'submitBehavior'
+    | 'onSubmitEditing'
+    | 'ref'
   >;
 
 /**

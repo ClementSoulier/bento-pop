@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { Button } from '../actions/Button';
 import { IconButton } from '../actions/IconButton';
 import { Avatar, type PantryColor } from '../brand/Avatar';
@@ -20,21 +20,51 @@ export type CommentProps = {
   color: PantryColor;
   /** Le menu du commentaire, dont « Signaler » ; sans lui, pas de menu. */
   onMore?: () => void;
+  /** « Masqué par l'équipe », sous le texte, pour son auteur ; lu avec lui. */
+  notice?: string | null;
+  /** L'avatar mène au profil de l'auteur, un lien « Page de @noxito ». */
+  onAuthorPress?: () => void;
 };
 
 /**
  * Un commentaire (chantier 33, famille sociale), comme `.mbp-comment` : l'avatar
  * de 36, le pseudo en 600 15/20 et la date en 400 13/18 sur la même ligne de
- * base, le texte en 400 16/22, le menu de 44. Il se lit d'une traite.
+ * base, le texte en 400 16/22, le menu de 44. Il se lit d'une traite ; l'avatar,
+ * quand il mène au profil, se lit avant lui.
  */
-export function Comment({ handle, time, text, mood, color, onMore }: CommentProps) {
+export function Comment({
+  handle,
+  time,
+  text,
+  mood,
+  color,
+  onMore,
+  notice,
+  onAuthorPress,
+}: CommentProps) {
+  const avatar = <Avatar mood={mood} color={color} size={36} />;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 10 }}>
-      <Avatar mood={mood} color={color} size={36} />
+      {/* L'avatar et le texte commencent aussi haut que le menu, remonté de 10,
+          sans bouger à l'écran : iOS range les éléments par position, et le menu
+          se lisait avant le commentaire (lot 6 du 33). */}
+      {onAuthorPress ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Page de ${handle}`}
+          onPress={onAuthorPress}
+          hitSlop={4}
+          style={{ marginTop: -10, paddingTop: 10 }}
+        >
+          {avatar}
+        </Pressable>
+      ) : (
+        avatar
+      )}
       <View
         accessible
-        accessibilityLabel={commentLabel(handle, time, text)}
-        style={{ flex: 1, minWidth: 0 }}
+        accessibilityLabel={[commentLabel(handle, time, text), notice].filter(Boolean).join('. ')}
+        style={{ flex: 1, minWidth: 0, marginTop: -10, paddingTop: 10 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <Text variant="subhead-strong">{handle}</Text>
@@ -47,6 +77,11 @@ export function Comment({ handle, time, text, mood, color, onMore }: CommentProp
         <Text variant="body" style={{ marginTop: 2 }}>
           {text}
         </Text>
+        {notice ? (
+          <Text variant="footnote" color="text-secondary" style={{ marginTop: 2 }}>
+            {notice}
+          </Text>
+        ) : null}
       </View>
       {onMore ? (
         <IconButton

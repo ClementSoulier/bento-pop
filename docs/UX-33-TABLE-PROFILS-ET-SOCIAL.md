@@ -585,20 +585,63 @@ le suivant.
 - **La CI rejouée en local** sur l'arbre du lot 5, sans cache : verte, lint et typage 8 sur 8, tests
   (mobile 1 224, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
 
+### 14.6 Lot 6 · fait le 30 novembre 2026
+
+- **Les commentaires** (`s01` à `s03`, D13) : une `Sheet` de 82 % sur la page, dans une route
+  transparente, « Commentaires » ; les `Comment` du design, auxquels s'ajoutent l'avatar qui mène au
+  profil de l'auteur et « Masqué par l'équipe » d'un commentaire masqué (D5) ; « Voir les
+  précédents » ; au pied, le `CommentComposer`, le compteur sous les 30 derniers caractères et
+  l'erreur sous le champ, ou la `PromptCard` de l'étape à franchir, « Publie ton bento… » d'abord,
+  puis « Garde ton compte… », Popy content ou intello. Le menu d'un commentaire en `ActionSheet`
+  (« Signaler ce commentaire », « Bloquer @… », « Supprimer »), « Supprimer » et « Bloquer »
+  confirmés par un `Dialog` (D11), Popy gêné ou énervé : plus aucun `Alert.alert` dans les écrans
+  du 33. Les états du guide : chargement, vide, fermé, erreur. Le clavier levé, les derniers
+  commentaires restent en vue.
+- **Tes pourquoi** (`s04`, D13, D14) : une `Sheet` pleine dans une route transparente, un `WhyField`
+  par case remplie, les six, le lieu compris ; des champs d'une ligne, comme la maquette, le retour du
+  clavier passant au suivant ; le compteur sous les 20 derniers caractères, « N de trop » en erreur
+  au-delà, « Masqué par l'équipe » sous son champ ; « Enregistrer » actif dès une modification, la
+  feuille redescendue une fois tout enregistré. Le champ actif remonte en vue au-dessus du clavier.
+  `WhyField` prend de `TextField` ce qu'il faut pour cela (clavier, aide, référence).
+- **L'écart de la feuille** : 16 entre deux enfants (`.mbp-sheet__body`), qu'un séparateur rend dans la
+  liste des commentaires ; il manquait 15 points entre deux commentaires.
+- **Un défaut trouvé et corrigé** : le menu d'un commentaire et celui d'un pourquoi se lisaient avant
+  eux, remontés de 10 et 8 points pour s'aligner sur leur première ligne ; l'avatar et le texte
+  commencent désormais aussi haut, sans rien bouger à l'écran (la cause du lot 4 : iOS range les
+  éléments par position).
+- **Contre `s01` à `s04`** : `s01` au 17 Pro, dont le compte est anonyme ; `s02` au Pixel, son bento
+  dépublié le temps d'une capture ; `s03` au SE, son compte gardé par « Garder mon compte », le code
+  lu dans Mailpit sans être affiché ; `s04` au 17 Pro. Chaque position tombe à 3 points au plus de la
+  maquette. **Les parcours** : écrire, envoyer puis supprimer son commentaire au SE ; signaler un
+  commentaire d'autrui, la feuille « Signaler ce commentaire » par-dessus les commentaires et le
+  merci en toast sur eux ; écrire et enregistrer un pourquoi, lu ensuite sur la page. La base locale
+  rendue à son état, hormis le compte du SE, gardé désormais.
+- **Aux grandes tailles** : à 200 % au SE et à 2,0 au Pixel, les commentaires vont à la ligne, le champ
+  et « Envoyer » s'empilent, l'invitation reste lisible, les champs des pourquoi tiennent.
+- **Les lecteurs d'écran** : chaque commentaire lu d'une traite, son auteur en lien avant lui, son menu
+  après ; les six champs des pourquoi nommés par leur case (« Pourquoi Lieu, Japon »), aux deux
+  plateformes. Relu sur une feuille ouverte à neuf : un champ qu'un rechargement à chaud fait passer
+  de plusieurs lignes à une seule perd son libellé sur iOS jusqu'au remontage.
+- **Aucun autre écran ne change**, contre les séries du lot 5, deux séries de la tête, aux trois
+  appareils : seuls bougent une heure relative dans Notifs, le bruit connu des photos du composer au
+  Pixel 8 et 13 pixels pâles de La table au SE.
+- **La CI rejouée en local** sur l'arbre du lot 6, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 224, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lots 2 à 5 : `t01` à `t07`, `r01` à `r15`, `u04`, `u06` ; restent les feuilles des commentaires et des pourquoi |
+| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | ✅ lots 2 à 6 : les 26 écrans et `u04`, `u06`, à 3 points au plus de leur PNG, tenus au SE au-delà de 200 % et au Pixel 8 à 2,0 ; la recette d'ensemble au lot 7 |
 | 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 200 % |
-| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | 🟡 lots 2, 4 et 5 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides ; la page d'un compte, ses visites, ses mêmes goûts, ses abonnés, son partage, ses pourquoi, ses succès et ses autres bentos ; les abonnements, les demandes, le retrait, le blocage et le signalement |
+| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | ✅ lots 2 à 6 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides ; la recherche ; la page d'un compte, ses visites, ses mêmes goûts, ses abonnés, son partage, ses pourquoi, ses succès et ses autres bentos ; les abonnements, les demandes, le retrait, le blocage et le signalement ; les commentaires, leurs étapes, leur menu, et l'écriture des pourquoi |
 | 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ✅ lot 5 (`r13`) |
 | 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ✅ lot 4 : la bande en `Chip`, la liste en `Post` |
 | 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ✅ lot 2 |
 | 7 | Le bandeau hors connexion du design partout (D9) | ✅ lot 3 : à la racine, réservé par `Screen`, `YellowBg` et les modèles |
-| 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | 🟡 lot 5 : la page d'un compte et les abonnés sans `Alert.alert`, une seule feuille pour les quatre cibles ; restent les commentaires (lot 6) |
-| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 à 5 : La table, Trouver, les profils, les listes et le signalement, à l'arbre, aux deux plateformes |
-| 10 | Les autres écrans inchangés au pixel, hors le bandeau | 🟡 lots 2 à 5 : chaque lot contre le précédent, aux trois appareils ; la recette d'ensemble au lot 7 |
+| 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | ✅ lots 5 et 6 : plus aucun `Alert.alert` dans la page d'un compte, les abonnés et les commentaires ; une seule feuille pour les quatre cibles |
+| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 à 6 : La table, Trouver, les profils, les listes, le signalement, les commentaires et les pourquoi, à l'arbre, aux deux plateformes ; la relecture d'ensemble au lot 7 |
+| 10 | Les autres écrans inchangés au pixel, hors le bandeau | 🟡 lots 2 à 6 : chaque lot contre le précédent, aux trois appareils ; la recette d'ensemble au lot 7 |
 | 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lots 2 à 4 : La table, Trouver et les profils sortis de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton`, `SEARCH_ICON_BOX`, `SearchIcon` retirés, la bande rouge remplacée |
 | 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
 
