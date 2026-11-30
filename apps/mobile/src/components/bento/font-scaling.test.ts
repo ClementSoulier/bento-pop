@@ -132,13 +132,6 @@ function lineHeightsLeftToPlatform<T extends Tag>(texts: T[]): T[] {
   return texts.filter((t) => /\blineHeight\b|\bscaledType\(/.test(t.styleSource) && !fixed(t));
 }
 
-/** Les plafonds passés à `fontScaleFor` dans la source d'un style. */
-function capsOf(t: Tag): string[] {
-  return [...t.styleSource.matchAll(/\bfontScaleFor\(\s*fontScale\s*,\s*([^)\s]+)\s*\)/g)].map(
-    (m) => m[1] ?? '',
-  );
-}
-
 const SCREEN = 'app/u/[pseudo].tsx';
 const TILE = 'src/components/bento/Tile.tsx';
 const EMPTY_TILE = 'src/components/bento/EmptyTile.tsx';
@@ -194,83 +187,39 @@ describe('naturalLineHeight', () => {
   });
 });
 
+/**
+ * La page d'un compte. Son pseudo, sa date, ses boutons et sa barre réglaient
+ * leur police un à un (chantiers 11, 21 et 23) : laissés à
+ * `maxFontSizeMultiplier`, les libellés de la barre gardaient, une taille
+ * agrandie écran ouvert, leur ancienne largeur sur iOS, « Options » coupé en
+ * « OPTI… », et le libellé « Partager » rétrécissait jusqu'à un trait dans un
+ * conteneur à la hauteur figée. Depuis le lot 4 du chantier 33, ce sont ceux
+ * du design, `ProfileHeader`, `Button`, `TopBar` et `EmptyState`, et ses
+ * textes à elle passent par le `Text` du design (D19), que « toute l'app »
+ * vérifie avec les autres.
+ */
 describe('page publique, textes de l’écran', () => {
+  const source = readFileSync(join(APP_ROOT, SCREEN), 'utf8');
   const texts = tagsNamed(parse(SCREEN), 'Text');
 
   it('trouve les textes de l’écran', () => {
-    // Chevron, pseudo, date et son os, pastille, deux boutons, trois textes
-    // d'état, « Options » : un seuil qui empêche le test de passer à vide.
-    assert.ok(texts.length >= 11, `${texts.length} textes`);
+    // Le pseudo d'un compte pas encore publié (`r03`) : un seuil qui empêche le
+    // test de passer à vide.
+    assert.ok(texts.length >= 1, `${texts.length} textes`);
   });
 
-  /**
-   * Recette du lot 3 du chantier 21 : laissés à `maxFontSizeMultiplier`, les
-   * libellés de la barre du haut gardaient, une taille agrandie écran ouvert,
-   * leur ancienne largeur sur iOS, « Options » coupé en « OPTI… ».
-   */
-  it('applique lui-même la police système à chaque texte', () => {
-    const native = texts.filter((t) => !fixed(t));
-    assert.equal(native.length, 0, `laissé à la plateforme : ${linesOf(native)}`);
-
-    const unscaled = texts.filter((t) => !/\b(?:scaledType|fontScaleFor)\(/.test(t.styleSource));
-    // Le chevron du retour et le glyphe de la pastille d'invité ou de coup de
-    // cœur : des glyphes dans des cibles à taille fixe, pas des textes à lire.
-    // Et la part soulignée de la ligne de date, chantier 23 : un texte dans le
-    // texte de la date, dont il hérite la taille, appliquée par l'écran.
-    assert.equal(unscaled.length, 3, `sans la police système : ${linesOf(unscaled)}`);
+  it('passe par le `Text` du design, jamais par celui de React Native', () => {
+    assert.match(source, /import \{[^}]*\bText\b[^}]*\} from '@\/design';/);
+    assert.doesNotMatch(source, /import \{[^}]*\bText\b[^}]*\} from 'react-native'/);
+    const native = texts.filter((t) => !t.attributes.has('variant'));
+    assert.equal(native.length, 0, `sans variante : ${linesOf(native)}`);
   });
 
-  it('ne laisse jamais la plateforme agrandir une hauteur de ligne', () => {
-    const wrong = lineHeightsLeftToPlatform(texts);
-    assert.equal(wrong.length, 0, `hauteur de ligne laissée à la plateforme : ${linesOf(wrong)}`);
-  });
-
-  it('prend ses plafonds dans le modèle, jamais en nombres recopiés', () => {
-    const allowed = new Set(['CONTENT_MAX_FONT_MULTIPLIER', 'CONTROL_MAX_FONT_MULTIPLIER']);
-    const copied = texts.filter((t) => {
-      const cap = t.attributes.get('maxFontSizeMultiplier');
-      return (
-        (typeof cap === 'string' && !allowed.has(cap)) || capsOf(t).some((c) => !allowed.has(c))
-      );
-    });
-    assert.equal(copied.length, 0, `plafond recopié : ${linesOf(copied)}`);
-  });
-
-  it('garde sur une ligne, au plafond du modèle, chaque ligne que le modèle compte', () => {
-    const header = texts.filter((t) => /\b(PSEUDO_LINE_H|DATE_LINE_H)\b/.test(t.styleSource));
-    const buttons = texts.filter((t) => /\bCTA_LABEL_LINE_H\b/.test(t.styleSource));
-    // Le pseudo, la date et son os de chargement ; les deux libellés de boutons.
-    assert.equal(header.length, 3, `en-tête : ${linesOf(header)}`);
-    assert.equal(buttons.length, 2, `boutons : ${linesOf(buttons)}`);
-
-    const multiline = [...header, ...buttons].filter(
-      (t) =>
-        t.attributes.get('numberOfLines') !== '1' ||
-        t.attributes.get('adjustsFontSizeToFit') !== true,
+  it('ne garde rien de l’en-tête d’avant, ni ses hauteurs ni ses plafonds', () => {
+    assert.doesNotMatch(
+      source,
+      /\b(?:PSEUDO_LINE_H|DATE_LINE_H|CTA_LABEL_LINE_H|publicCtaLabelHeight|maxFontSizeMultiplier)\b/,
     );
-    assert.equal(multiline.length, 0, `peut passer à la ligne : ${linesOf(multiline)}`);
-
-    const wrongHeader = header.filter(
-      (t) => !fixed(t) || capsOf(t).join() !== 'CONTENT_MAX_FONT_MULTIPLIER',
-    );
-    const wrongButtons = buttons.filter(
-      (t) => !fixed(t) || capsOf(t).join() !== 'CONTROL_MAX_FONT_MULTIPLIER',
-    );
-    assert.equal(wrongHeader.length, 0, `en-tête mal plafonné : ${linesOf(wrongHeader)}`);
-    assert.equal(wrongButtons.length, 0, `bouton mal plafonné : ${linesOf(wrongButtons)}`);
-  });
-
-  /**
-   * Le conteneur du libellé « Partager » avait la hauteur de la ligne à la
-   * taille par défaut : dès que la police grossissait, le libellé
-   * rétrécissait jusqu'à un trait pour y tenir.
-   */
-  it('donne au conteneur d’un libellé la hauteur plafonnée du modèle, jamais figée', () => {
-    const views = tagsNamed(parse(SCREEN), 'View');
-    const following = views.filter((v) => /\bpublicCtaLabelHeight\(/.test(v.styleSource));
-    const frozen = views.filter((v) => /\bCTA_LABEL_LINE_H\b/.test(v.styleSource));
-    assert.equal(following.length, 1, `conteneurs : ${linesOf(following)}`);
-    assert.equal(frozen.length, 0, `hauteur figée : ${linesOf(frozen)}`);
   });
 });
 
@@ -324,13 +273,14 @@ describe('réglages et onglet Profil', () => {
   /**
    * Chaque fichier, et ses glyphes : des chevrons, pas des textes à lire. La
    * section Confidentialité n'a plus de texte à elle : son titre et ses
-   * interrupteurs sont ceux de `SectionTitle` et `SettingSwitch`.
+   * interrupteurs sont ceux de `SectionTitle` et `SettingSwitch`. L'onglet
+   * Profil non plus, depuis le lot 4 du chantier 33 : la page d'un compte et
+   * « Pas encore publié » passent par le `Text` du design (D19).
    */
   const FILES: [string, number][] = [
     ['app/settings.tsx', 2],
     ['src/components/NotificationSettings.tsx', 1],
     ['src/components/primitives/SettingSwitch.tsx', 0],
-    ['app/(tabs)/profile.tsx', 0],
     ['app/profile/edit.tsx', 1],
     ['src/components/primitives/SectionTitle.tsx', 0],
   ];
@@ -468,9 +418,11 @@ describe('cases du bento', () => {
     const grids = files.flatMap((path) =>
       tagsNamed(parse(path), 'BentoGrid').map((tag) => ({ path, tag })),
     );
-    // Page publique et fil. L'écran de mécanique, le composer et l'image de partage
-    // ont quitté cette grille pour le `Bento` du design, aux chantiers 31 et 32.
-    assert.equal(grids.length, 2, grids.map(({ path }) => path).join(', '));
+    // Le fil d'avant, `FeedPost`, que plus rien n'affiche et que le lot 7 du
+    // chantier 33 retire (D17). L'écran de mécanique, le composer et l'image de
+    // partage ont quitté cette grille pour le `Bento` du design aux chantiers 31
+    // et 32, La table et la page d'un compte aux lots 2 et 4 du 33.
+    assert.equal(grids.length, 1, grids.map(({ path }) => path).join(', '));
     const missing = grids.filter(({ tag }) => !tag.attributes.has('width'));
     assert.deepEqual(
       missing.map(({ path, tag }) => `${path}, ligne ${tag.line}`),
@@ -689,8 +641,9 @@ describe('toute l’app', () => {
     // Pseudos, titres de case et de l'étiquette d'un post. La vignette de la
     // recherche et l'image de partage sont sorties au chantier 32 (`ItemCard`,
     // `ShareCard`, dont le pseudo se mesure par `shareHandleType`), « Trouver »
-    // au lot 3 du 33, qui passe au `Text` du design (D19).
-    assert.ok(extenda.length >= 8, `${extenda.length} textes : ${where(extenda)}`);
+    // au lot 3 du 33 et la page d'un compte au lot 4, qui passent au `Text` du
+    // design (D19).
+    assert.ok(extenda.length >= 5, `${extenda.length} textes : ${where(extenda)}`);
     const truncated = extenda.filter(
       (t) => t.attributes.get('adjustsFontSizeToFit') !== true && !/\bfittedTitle\(/.test(shown(t)),
     );
@@ -829,7 +782,9 @@ describe('les accents d’Extenda', () => {
   );
 
   it('trouve les titres en Extenda et en capitales, feuilles de style comprises', () => {
-    assert.ok(titles.length >= 15, `${titles.length} titres`);
+    // Le pseudo de la page d'un compte et « @… » de l'onglet Profil sont passés
+    // au `Text` du design au lot 4 du 33 (D19).
+    assert.ok(titles.length >= 14, `${titles.length} titres`);
     // Composer, case, tuile de recherche, crédits, accueil, en-têtes de section.
     assert.ok(exposed.length >= 6, `${exposed.length} titres à accents : ${where(exposed)}`);
   });

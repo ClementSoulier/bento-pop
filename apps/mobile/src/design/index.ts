@@ -99,7 +99,7 @@ export {
   type CommentComposerProps,
   type CommentProps,
 } from './social/Comment';
-export { Post, PostHeader, type PostAuthor, type PostProps } from './social/Post';
+export { Post, PostHeader, PostPlate, type PostAuthor, type PostProps } from './social/Post';
 export {
   ProfileHeader,
   type ProfileHeaderProps,

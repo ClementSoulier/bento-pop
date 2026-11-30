@@ -1,0 +1,60 @@
+import type { TabKey } from '@/design/structure/tab-items';
+
+/**
+ * Les onglets et leurs routes : ce que la barre d'onglets décide sans écran,
+ * testé sous `node:test`.
+ */
+
+/** Les routes de `app/(tabs)/`, par onglet du design (chantier 31). */
+export const TAB_ROUTES = {
+  table: 'table',
+  trouver: 'search',
+  compose: 'compose',
+  notifs: 'notifications',
+  profil: 'profile',
+} as const satisfies Record<TabKey, string>;
+
+/** L'adresse de chaque onglet, pour y revenir depuis un écran poussé. */
+export const TAB_HREFS = {
+  table: '/(tabs)/table',
+  trouver: '/(tabs)/search',
+  compose: '/(tabs)/compose',
+  notifs: '/(tabs)/notifications',
+  profil: '/(tabs)/profile',
+} as const satisfies Record<TabKey, `/(tabs)/${string}`>;
+
+/** L'onglet d'une route de `app/(tabs)/`, `undefined` pour toute autre. */
+export function tabOfRoute(name: string | undefined): TabKey | undefined {
+  if (!name) return undefined;
+  return (Object.keys(TAB_ROUTES) as TabKey[]).find((tab) => TAB_ROUTES[tab] === name);
+}
+
+/** Ce que la barre lit de l'état de navigation : des routes nommées, chacune son état. */
+type NavigationTree = {
+  index?: number;
+  routes: readonly { name: string; state?: NavigationTree }[];
+};
+
+/**
+ * L'onglet d'où vient un écran poussé sur les onglets (chantier 33, D7) :
+ * celui que `(tabs)` montre sous lui, que la barre de l'écran garde actif.
+ * `undefined` quand les onglets ne sont pas montés sous lui, l'app ouverte à
+ * froid par un lien, ou que leur état ne dit pas encore lequel est montré.
+ *
+ * L'état racine d'expo-router enveloppe la pile de l'app dans une route
+ * `__root` (relevé au 17 Pro) : `(tabs)` se cherche à toute profondeur.
+ */
+export function originTab(root: NavigationTree | undefined): TabKey | undefined {
+  const tabs = tabsState(root);
+  if (tabs?.index === undefined) return undefined;
+  return tabOfRoute(tabs.routes[tabs.index]?.name);
+}
+
+function tabsState(tree: NavigationTree | undefined): NavigationTree | undefined {
+  for (const route of tree?.routes ?? []) {
+    if (route.name === '(tabs)') return route.state;
+    const nested = tabsState(route.state);
+    if (nested) return nested;
+  }
+  return undefined;
+}

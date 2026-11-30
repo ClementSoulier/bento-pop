@@ -37,6 +37,11 @@ export type TopBarProps = {
   actions?: TopBarAction[];
   /** Un filet en bas, quand le contenu défile dessous. */
   border?: boolean;
+  /**
+   * Sans fond, posée sur l'écran : l'avatar d'un profil monte dessous, entier,
+   * tant que rien ne défile (D8 du chantier 33).
+   */
+  transparent?: boolean;
   /** Posés sous la barre. */
   children?: ReactNode;
 };
@@ -60,6 +65,7 @@ export function TopBar({
   closeLabel = 'Fermer',
   actions = [],
   border,
+  transparent,
   children,
 }: TopBarProps) {
   const { colors, size, border: borders } = useTheme();
@@ -87,7 +93,7 @@ export function TopBar({
     </View>
   ) : null;
   const frame: ViewStyle = {
-    backgroundColor: colors['bg-app'],
+    backgroundColor: transparent ? 'transparent' : colors['bg-app'],
     borderBottomWidth: border ? borders.hairline : 0,
     borderBottomColor: colors['border-subtle'],
   };

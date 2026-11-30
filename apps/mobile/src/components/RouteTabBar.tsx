@@ -1,0 +1,39 @@
+import { router, useRootNavigationState } from 'expo-router';
+import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
+import { TabBar, popyTint, visibleTabs } from '@/design';
+import {
+  useNotificationBadge,
+  useNotificationsEnabled,
+} from '@/components/notifications/use-notifications';
+import { selectionFeedback } from '@/lib/haptics';
+import { TAB_HREFS, originTab } from '@/lib/tab-routes';
+import { useSession } from '@/state/session';
+
+/**
+ * La barre d'onglets sous un écran poussé sur les onglets, la page d'un compte
+ * (chantier 33, D7 ; D4 du 31) : la `TabBar` du design, celle des onglets, avec
+ * l'onglet d'où l'on vient actif. Toucher un onglet referme les écrans poussés
+ * et l'ouvre, celui d'où l'on vient compris, comme on revient à la racine d'un
+ * onglet. Les routes ne bougent pas : l'écran porte sa barre.
+ */
+export function RouteTabBar() {
+  const notifsOn = useNotificationsEnabled();
+  const notifications = useNotificationBadge();
+  const pseudo = useSession((s) => s.profile?.pseudo);
+  const avatar = useSession((s) => s.profile?.avatar);
+  const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
+  const active = originTab(useRootNavigationState());
+  return (
+    <TabBar
+      active={active}
+      tabs={visibleTabs(notifsOn)}
+      notifs={notifications}
+      mood={popy}
+      color={popyTint(popy)}
+      onSelect={(tab) => {
+        selectionFeedback();
+        router.dismissTo(TAB_HREFS[tab]);
+      }}
+    />
+  );
+}

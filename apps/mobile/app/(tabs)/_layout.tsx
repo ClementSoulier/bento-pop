@@ -11,7 +11,7 @@ import {
 } from 'expo-router/js-tabs';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
-import { TabBar, popyTint, tabBarHeight, visibleTabs, type TabKey } from '@/design';
+import { TabBar, popyTint, tabBarHeight, visibleTabs } from '@/design';
 import {
   useBadgeRefresh,
   useNotificationBadge,
@@ -19,20 +19,8 @@ import {
 } from '@/components/notifications/use-notifications';
 import { UpdateNotice } from '@/components/UpdateNotice';
 import { selectionFeedback } from '@/lib/haptics';
+import { TAB_ROUTES, tabOfRoute } from '@/lib/tab-routes';
 import { useSession } from '@/state/session';
-
-/** Les routes de `app/(tabs)/`, par onglet du design. */
-const ROUTES: Record<TabKey, string> = {
-  table: 'table',
-  trouver: 'search',
-  compose: 'compose',
-  notifs: 'notifications',
-  profil: 'profile',
-};
-
-const TAB_OF_ROUTE = Object.fromEntries(
-  Object.entries(ROUTES).map(([tab, route]) => [route, tab as TabKey]),
-);
 
 /**
  * La barre d'onglets du design system v2 (chantier 31) : La table, Trouver,
@@ -99,13 +87,13 @@ function AppTabBar({ state, navigation, notifsOn }: BottomTabBarProps & { notifs
   return (
     <View onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}>
       <TabBar
-        active={focused ? TAB_OF_ROUTE[focused.name] : undefined}
+        active={tabOfRoute(focused?.name)}
         tabs={visibleTabs(notifsOn)}
         notifs={notifications}
         mood={popy}
         color={popyTint(popy)}
         onSelect={(tab) => {
-          const route = state.routes.find((r) => r.name === ROUTES[tab]);
+          const route = state.routes.find((r) => r.name === TAB_ROUTES[tab]);
           if (!route) return;
           const event = navigation.emit({
             type: 'tabPress',

@@ -46,6 +46,11 @@ export type ProfileHeaderProps = {
   name?: string | null;
   /** « publié le 28 sept. 2026 ». */
   meta?: string | null;
+  /**
+   * Ce que lit le lecteur d'écran de la ligne, la date en toutes lettres, « sept. »
+   * pouvant s'entendre « sept » : « Léa, bento publié le 28 septembre 2026 ».
+   */
+  metaAccessibilityLabel?: string;
   mood: Mood;
   color: PantryColor;
   socials?: readonly ProfileSocial[];
@@ -65,6 +70,7 @@ export function ProfileHeader({
   handle,
   name,
   meta,
+  metaAccessibilityLabel,
   mood,
   color,
   socials = [],
@@ -114,7 +120,13 @@ export function ProfileHeader({
             <Text
               variant="subhead"
               color="text-secondary"
-              style={[resizedTextStyle('subhead', fontScale, 14, 20), { textAlign: 'center' }]}
+              accessibilityLabel={metaAccessibilityLabel}
+              style={[
+                resizedTextStyle('subhead', fontScale, 14, 20),
+                // Aussi haute que le bouton d'un réseau, sans rien déplacer : iOS
+                // range les éléments par position, et la ligne se lit avant lui.
+                { textAlign: 'center', paddingVertical: 8, marginVertical: -8 },
+              ]}
             >
               {line}
             </Text>

@@ -13,7 +13,9 @@
 > et leur liste**, au dessin du design ; **la carte d'un épisode prend le dessin
 > du design et garde son contenu**. D4 à D20 sont prises par la spécification.
 > **Le 29 novembre, au lot 2**, D21 : **les étiquettes d'un post restent, dans le
-> `Sticker` du design**, l'option recommandée.
+> `Sticker` du design**, l'option recommandée. **Le 30 novembre, au lot 4**, D22,
+> prise par la spécification : **la page d'un compte porte elle-même la barre
+> d'onglets**, sans qu'aucune route ne bouge.
 >
 > **26 écrans, et 2 du 32** : `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, plus
 > `u04` et `u06`, « Mon profil » après une publication, que le 32 a renvoyés ici
@@ -227,7 +229,7 @@ Dans `src/design/social/`, aux mesures de `bundle.css`, leurs règles pures et t
   un compte en commun, bloqués retirés. Accordés au nombre : « 1 abonné », « 1
   visite », « 1 même goût ». La date garde ses deux formes d'aujourd'hui.
 - **Les boutons** : sur son profil, « Modifier » (le composer) et « Partager » ; chez un
-  autre, « S'abonner », « Abonné » ou « Demandé », et « Partager » ; sans bento publié,
+  autre, « Suivre », « Abonné » ou « Demandé », et « Partager » ; sans bento publié,
   « Compose le tien ». « Partager » passe à « Préparation… » le temps de l'image (`u06`).
 - **Un compte à plusieurs bentos** (D2) : la bande de ses bentos en `Chip` sous les deux
   boutons, « Bento principal » puis ses éditions et ses autres bentos ; « Ses autres
@@ -475,21 +477,75 @@ le suivant.
 - **La CI rejouée en local** sur l'arbre du lot 3, sans cache : verte, lint et typage 8 sur 8, tests
   (mobile 1 220, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
 
+### 14.4 Lot 4 · fait le 30 novembre 2026
+
+- **La page d'un compte au design** (`app/u/[pseudo].tsx`, que l'onglet Profil rend aussi), sa logique
+  intacte (D5) : une page qui défile sur le fond clair, la `TopBar` posée dessus, sans fond tant que
+  rien ne défile et l'avatar entier dessous (D8), puis opaque, le pseudo pour titre et un filet
+  (`r02`) ; le crayon et la roue dans l'onglet, le retour et « Options pour @… » en route. Le
+  `ProfileHeader` : le nom devant la date, qui garde ses deux formes (D16), les réseaux, les nombres
+  accordés et leurs liens, les deux boutons, « Modifier » et « Partager », « Suivre », « Abonné » ou
+  « Demandé », ou « Compose le tien », et « Préparation… » le temps de l'image (`u06`). Puis le
+  plateau en `feed` (`PostPlate`, sorti de `Post`, son étiquette gardée, D21), la barre d'actions du
+  fil (`useBentoActions`), « Pourquoi ces choix », « Succès » et « Tes autres bentos » ou « Ses
+  autres bentos » en `Post`, l'en-tête de chacun disant le bento (D2).
+- **La bande des bentos** (D2) en `Chip` sous les deux boutons, « Bento principal » puis ses
+  éditions et ses autres bentos ; rien tant que le compte n'en a qu'un.
+- **Les pourquoi** : sur son profil sans pourquoi, la carte de `r02`, Popy « intello » et « Écrire
+  mes pourquoi » ; avec, ses `WhyEntry` et « Modifier » ; chez un autre, ses `WhyEntry` et leur
+  menu, « Masqué par l'équipe » gardé. **Les succès** en `Achievements`, la Popy de chaque médaille
+  sur sa teinte (D18).
+- **Les états** au gabarit du guide (D10), leurs textes d'aujourd'hui : le chargement en os (l'avatar,
+  le pseudo, la date, le plateau), « Bento introuvable », « Rien en ligne », « Connexion perdue » et
+  « Réessayer » en `EmptyState` ; sans bento publié, `r03` : l'avatar, « @… », « Pas encore
+  publié » et « Reprendre mon bento ». Les libellés lus d'avant restent (« Réessayer de charger le
+  bento de @… », « Reprendre mon bento dans le composer »), par une option nouvelle d'`EmptyState`.
+- **La barre d'onglets sous la page poussée** (D7, D22) : `RouteTabBar`, la `TabBar` du design
+  branchée sur le routeur, l'onglet d'où l'on vient actif (`originTab`, testé, qui cherche les
+  onglets sous la route `__root` dont expo-router enveloppe l'app) ; toucher un onglet referme les
+  écrans poussés et l'ouvre. Les routes des onglets passent dans `tab-routes.ts`, que la barre des
+  onglets lit aussi.
+- **Les lecteurs d'écran** : la date en toutes lettres, « Léa, bento publié le 28 septembre 2026 »,
+  « sept. » pouvant s'entendre « sept » (une option nouvelle de `ProfileHeader`, comme l'ancienne
+  page) ; la barre du haut lue d'abord, et la ligne avant le bouton d'Instagram : iOS range les
+  éléments par position, la page commence donc sous la barre et la ligne est aussi haute que le
+  bouton, sans que rien ne bouge à l'écran.
+- **Retirés de l'écran** (D17) : l'ancien en-tête, ses hauteurs et ses plafonds, la grille,
+  `YellowBg`, Extenda et Bungee ; les modules qu'il était seul à employer partent au lot 7, avec les
+  autres retraits. `font-scaling.test.ts` (D19) : la page vérifiée passer par le `Text` du design,
+  l'onglet Profil sorti de la liste des fichiers à textes, les seuils d'Extenda (8 à 5) et de ses
+  capitales (15 à 14), une grille de moins (`FeedPost`, que plus rien n'affiche).
+- **Contre `r01`, `r02`, `r04`, `r05`, `u04` et `u06`**, au 17 Pro : chaque position tombe à 3 points
+  au plus de la maquette, l'avatar entier (D8), la bande en plus pour un compte à plusieurs bentos.
+  **`r03` et `r06`** au Pixel 8, par une session dont le profil n'a pu se lire, pile débranchée :
+  la même branche qu'un compte sans pseudo, `r03` à 1 point de la maquette.
+- **Aux grandes tailles** : à 135 % et au-delà de 200 % à l'iPhone SE, à 1,3 et 2,0 au Pixel 8, la date
+  et les nombres passent à la ligne, les deux boutons l'un sous l'autre, les médailles en colonnes,
+  rien ne se coupe en son milieu.
+- **Vu en passant** : le §7 écrivait « S'abonner », la maquette et le code disent « Suivre » ; corrigé.
+- **Aucun autre écran ne change**, contre les séries du lot 3, deux séries de la tête, aux trois
+  appareils : le composer, La table, Trouver, Notifs, les réglages et les crédits, barre d'onglets
+  comprise, identiques au pixel ; seuls diffèrent les trois écrans de profil (le sien, la page d'un
+  compte, une édition). Entre deux séries de la même tête, le bruit tient en 28, 8 et 13 pixels
+  pâles, aucun franc.
+- **La CI rejouée en local** sur l'arbre du lot 4, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 223, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lots 2 et 3 : `t01` à `t07` ; restent les profils, les listes et les feuilles |
+| 1 | `t01` à `t07`, `r01` à `r15`, `s01` à `s04`, `u04`, `u06` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE | 🟡 lots 2 à 4 : `t01` à `t07`, `r01` à `r06`, `u04`, `u06` ; restent les listes et les feuilles |
 | 2 | Les composants sociaux et la densité `feed` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 200 % |
-| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | 🟡 lot 2 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides |
+| 3 | La logique inchangée : fil, recherche, abonnements, commentaires, pourquoi, signalements, blocage, visites | 🟡 lots 2 et 4 : le fil, ses pages, ses épisodes, son filtre, son erreur et ses états vides ; la page d'un compte, ses visites, ses mêmes goûts, ses abonnés, son partage, ses pourquoi, ses succès et ses autres bentos |
 | 4 | « Accepter » et « Refuser » sur la ligne, comme « Retirer » | ⬜ |
-| 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ⬜ |
+| 5 | Les comptes à plusieurs bentos, leur bande et leur liste (D2) | ✅ lot 4 : la bande en `Chip`, la liste en `Post` |
 | 6 | L'épisode du podcast à la carte du design, son contenu gardé (D3) | ✅ lot 2 |
 | 7 | Le bandeau hors connexion du design partout (D9) | ✅ lot 3 : à la racine, réservé par `Screen`, `YellowBg` et les modèles |
 | 8 | Plus aucun `Alert.alert` dans les écrans du 33 ; signaler chaque cible par la même feuille | ⬜ |
-| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 et 3 : La table et Trouver, à l'arbre, aux deux plateformes |
-| 10 | Les autres écrans inchangés au pixel, hors le bandeau | ⬜ |
-| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lots 2 et 3 : La table et Trouver sortis de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton`, `SEARCH_ICON_BOX`, `SearchIcon` retirés, la bande rouge remplacée |
+| 9 | Les lecteurs d'écran en français, les posts et les lignes annoncés en entier | 🟡 lots 2 à 4 : La table, Trouver et les profils, à l'arbre, aux deux plateformes |
+| 10 | Les autres écrans inchangés au pixel, hors le bandeau | 🟡 lots 2 à 4 : chaque lot contre le précédent, aux trois appareils ; la recette d'ensemble au lot 7 |
+| 11 | `BentoGrid`, `Tile`, `EmptyTile`, `BentoBoxSkeleton`, l'ancien `ActionSheet`, `SegmentPills` retirés ; Bungee, Extenda hors des cases et `YellowBg` sortis des fichiers du 33 | 🟡 lots 2 à 4 : La table, Trouver et les profils sortis de `YellowBg`, d'Extenda et de Bungee ; `FeedEpisodePost`, `FeedPostSkeleton`, `SEARCH_ICON_BOX`, `SearchIcon` retirés, la bande rouge remplacée |
 | 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
 
 ## 16. Décisions
@@ -517,6 +573,7 @@ le suivant.
 | **D19** | `font-scaling.test.ts` et `accessibilite.test.ts` se réécrivent avec les écrans | Leurs seuils comptent les textes d'aujourd'hui ; les écrans passent au `Text` du design. Comme au 32 |
 | **D20** | `AccountRow` à 48, le texte saisi d'un commentaire en `text-primary` | Le code du dossier et ses PNG posent 48 ; la règle qui laisse le texte en tertiaire ne vise que l'exemple |
 | **D21** | **Les étiquettes d'un post restent, dans le `Sticker` du design**, au coin du plateau, droites : « Invité » en encre, le titre d'une édition en jaune, « Coup de cœur » en riz, une seule, dans l'ordre d'aujourd'hui (`stickerFor`) ; le cadre épaissi part | Rendue par Clément en QCM le 29 novembre, l'option recommandée. La maquette n'en dessine aucune ; « Invité » est la seule information qu'un lecteur ne peut déduire de rien. En production : 32 bentos publiés, 3 coups de cœur, aucun invité ni aucune édition. Droites et non penchées : une longue édition descendait sinon sur la question de la grande case, à l'iPhone SE |
+| **D22** | **La page d'un compte, poussée sur les onglets, porte leur barre elle-même** (`RouteTabBar`) : l'onglet d'où l'on vient actif ; toucher un onglet referme les écrans poussés et l'ouvre | La D4 du 31 : aucune route ne bouge. Une pile par onglet aurait déplacé toutes les adresses des profils (liens partagés, notifications, listes) au lot 4 ; la barre portée rend le même écran que `r04`. Seule différence : un onglet quitté ne garde pas le profil ouvert sur lui |
 
 ## 17. Suivis
 

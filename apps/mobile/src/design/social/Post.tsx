@@ -70,6 +70,35 @@ export type PostProps = PostAuthor & {
 };
 
 /**
+ * Le plateau d'un post, en `feed`, et son étiquette au coin (D21 du chantier 33) :
+ * celui de La table, et celui de la page d'un compte, sous son en-tête.
+ */
+export function PostPlate({
+  slots,
+  width,
+  sticker,
+}: Pick<PostProps, 'slots' | 'width' | 'sticker'>) {
+  return (
+    <View>
+      <Bento slots={slots} density="feed" mode="view" width={width} />
+      {/* Après le plateau : il passe dessus aux deux plateformes, sans `zIndex`.
+          Droite et 14 au-dessus : penchée, une longue édition (« La semaine du
+          film qui pique ») descendait de son bout gauche sur la question de la
+          grande case, posée 20 sous le haut du plateau, à l'iPhone SE ; ainsi
+          elle s'arrête à 18, et ne monte pas plus haut que la date. */}
+      {sticker ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: -14, right: -6, maxWidth: '75%' }}
+        >
+          <Sticker label={sticker.label} tone={sticker.tone} tilt={0} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
  * Un bento dans La table ou sur un profil (chantier 33, famille sociale) :
  * l'auteur, le plateau en `feed`, la barre d'actions, en colonne d'écart 10, comme
  * `.mbp-post`. L'auteur et le plateau sont un seul élément pour le lecteur
@@ -95,22 +124,7 @@ export function Post({
       style={{ gap: 10 }}
     >
       <PostHeader {...author} />
-      <View>
-        <Bento slots={slots} density="feed" mode="view" width={width} />
-        {/* Après le plateau : il passe dessus aux deux plateformes, sans `zIndex`.
-            Droite et 14 au-dessus : penchée, une longue édition (« La semaine du
-            film qui pique ») descendait de son bout gauche sur la question de la
-            grande case, posée 20 sous le haut du plateau, à l'iPhone SE ; ainsi
-            elle s'arrête à 18, et ne monte pas plus haut que la date. */}
-        {sticker ? (
-          <View
-            pointerEvents="none"
-            style={{ position: 'absolute', top: -14, right: -6, maxWidth: '75%' }}
-          >
-            <Sticker label={sticker.label} tone={sticker.tone} tilt={0} />
-          </View>
-        ) : null}
-      </View>
+      <PostPlate slots={slots} width={width} sticker={sticker} />
     </View>
   );
   return (
