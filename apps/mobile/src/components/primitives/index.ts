@@ -1,4 +1,3 @@
-export { SettingSwitch } from './SettingSwitch';
 export { StampButton } from './StampButton';
 export { YellowBg } from './YellowBg';
 export { SectionTitle } from './SectionTitle';

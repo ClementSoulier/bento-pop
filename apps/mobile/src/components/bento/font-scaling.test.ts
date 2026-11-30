@@ -255,16 +255,15 @@ describe('écran des mêmes goûts', () => {
  */
 describe('réglages et onglet Profil', () => {
   /**
-   * Chaque fichier, et ses glyphes : des chevrons, pas des textes à lire. La
-   * section Confidentialité n'a plus de texte à elle : son titre et ses
-   * interrupteurs sont ceux de `SectionTitle` et `SettingSwitch`. L'onglet
-   * Profil non plus, depuis le lot 4 du chantier 33 : la page d'un compte et
-   * « Pas encore publié » passent par le `Text` du design (D19).
+   * Chaque fichier, et ses glyphes : des chevrons, pas des textes à lire.
+   * L'onglet Profil n'a plus de texte à lui depuis le lot 4 du chantier 33 : la
+   * page d'un compte et « Pas encore publié » passent par le `Text` du design
+   * (D19). Les réglages, leurs notifications et leur confidentialité non plus,
+   * depuis le lot 3 du 34 : des `List` et des `ListRow` du design, et
+   * `SettingSwitch` est parti (D19). Restent la modification du profil et son
+   * `SectionTitle`, refaits au lot 4.
    */
   const FILES: [string, number][] = [
-    ['app/settings.tsx', 2],
-    ['src/components/NotificationSettings.tsx', 1],
-    ['src/components/primitives/SettingSwitch.tsx', 0],
     ['app/profile/edit.tsx', 1],
     ['src/components/primitives/SectionTitle.tsx', 0],
   ];
@@ -638,12 +637,12 @@ describe('les accents d’Extenda', () => {
     // au `Text` du design au lot 4 du 33, le titre et les pseudos des mêmes goûts
     // et des abonnés au lot 5 (D19) ; les titres de case, l'étiquette d'un post et
     // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Les en-têtes du
-    // compte sont passés au `Text` du design au lot 2 du 34 (D19). Restent ceux des
-    // écrans du 34 qui suivent : les crédits, les réglages, Notifs et le profil à
-    // modifier.
-    assert.ok(titles.length >= 4, `${titles.length} titres : ${where(titles)}`);
-    // Les crédits et les réglages.
-    assert.ok(exposed.length >= 2, `${exposed.length} titres à accents : ${where(exposed)}`);
+    // compte sont passés au `Text` du design au lot 2 du 34, le titre des réglages
+    // au lot 3 (D19). Restent ceux des écrans du 34 qui suivent : les crédits,
+    // Notifs et le profil à modifier.
+    assert.ok(titles.length >= 3, `${titles.length} titres : ${where(titles)}`);
+    // Les crédits.
+    assert.ok(exposed.length >= 1, `${exposed.length} titres à accents : ${where(exposed)}`);
   });
 
   it('réserve la place des accents de tout titre qui peut en porter', () => {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { busyA11y } from '@/lib/a11y-states';
 import { usePress } from '../actions/usePress';
@@ -34,6 +35,11 @@ export type ListRowProps = {
   tone?: 'default' | 'danger';
   /** Le titre en gras. */
   strong?: boolean;
+  /**
+   * Une page hors de l'app sous un chevron, comme la politique de confidentialité
+   * des réglages (`g01`) : un lien pour le lecteur d'écran (D13 du 34).
+   */
+  link?: boolean;
   disabled?: boolean;
 };
 
@@ -61,11 +67,21 @@ export function ListRow({
   onValueChange,
   tone = 'default',
   strong,
+  link,
   disabled,
 }: ListRowProps) {
   const inList = useInList();
   const { fontScale } = useWindowDimensions();
   const { pressed, onPressIn, onPressOut } = usePress();
+  // Une ligne qui cesse d'être un bouton pendant qu'on la touche (« Export en
+  // cours… », lot 3 du 34) ne reçoit plus le relâché : son fond d'appui
+  // s'efface quand même, sinon il restait gris tout le temps de l'attente.
+  const pressable = Boolean(onPress) || trailing === 'switch';
+  useEffect(() => {
+    if (!pressable) onPressOut();
+    // `onPressOut` change à chaque rendu ; seul le passage compte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pressable]);
   const danger = tone === 'danger';
   const stacked = reachesWrapScale(fontScale);
   const hint = [subtitle, note].filter(Boolean).join(' ') || undefined;
@@ -135,7 +151,7 @@ export function ListRow({
   if (onPress) {
     return (
       <Pressable
-        accessibilityRole={trailing === 'external' ? 'link' : 'button'}
+        accessibilityRole={trailing === 'external' || link ? 'link' : 'button'}
         accessibilityLabel={label}
         accessibilityHint={hint}
         accessibilityState={busy.state}

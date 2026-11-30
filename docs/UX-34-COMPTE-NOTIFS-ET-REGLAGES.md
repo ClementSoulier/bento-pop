@@ -448,6 +448,74 @@ le suivant.
 - **La CI rejouée en local** sur l'arbre du lot 2, sans cache : verte, lint et typage 8 sur
   8, tests (mobile 1 096, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65.
 
+### 14.3 Lot 3 · fait le 30 novembre 2026
+
+- **Les réglages au design** (`app/settings.tsx`), leur logique intacte (D5) : `Screen`, et le
+  grand titre « Réglages » qui se replie au défilement (D9), par un composant que reprendront
+  les crédits, le profil à modifier et Notifs, `LargeTitlePage` : la barre au retour reste en
+  place, le grand titre défile avec la page, 4 points plus haut que dans la `TopBar` au grand
+  titre, pour tomber au même point que la maquette ; passé dessous, la barre prend le titre et
+  son filet (`g02`).
+- **Les sections en `List`**, dans l'ordre de la maquette (D15) : « À propos » (les crédits,
+  les deux pages web, des liens au lecteur d'écran sous leur chevron, D13, par une option
+  `link` de `ListRow`, l'export), « Notifications » et « Confidentialité » (`NotificationSettings`
+  et `PrivacySettings`, passés au `List`), les comptes bloqués (D3), « Compte », une liste sans
+  en-tête, et « Supprimer mon compte » en rouge, seul, sa conséquence en pied. Chaque ligne
+  porte l'icône de la maquette (D13).
+- **Les états que la maquette ne dessine pas** (D8), leurs textes d'aujourd'hui : les
+  notifications à demander, coupées par le système ou indisponibles, un type coupé par
+  Android ; les notes des interrupteurs éteints ; « Valider mes abonnés » allumé et sa note
+  (`g05`).
+- **Les comptes bloqués** (D3) : une `List` sans carte, entre Confidentialité et Compte, une
+  `AccountRow` par compte, sa Popy (D18 du 33), « Débloquer » sur la ligne, le toast « @…
+  débloqué », la phrase d'aujourd'hui en pied. La liste des blocages ne garde que le compte et
+  son pseudo : l'avatar se lit à part, et seulement s'il y a des comptes bloqués.
+- **Les trois confirmations en `Dialog`** (D2, D18) : « Retirer mon bento du fil ? » (`g07`) et
+  « Supprimer mon compte ? » (`g08`), Popy « gêné », le retour haptique d'avertissement à
+  l'ouverture de la seconde ; « Se déconnecter ? » (`a11`), Popy « content ». Ce qu'elles
+  lancent attend que la boîte soit sortie. **Les quatre erreurs en toast** : l'export
+  (« Export impossible » devient la phrase seule), le retrait du fil, la déconnexion, la
+  suppression. Restent deux `Alert.alert` sur onze : « Passer à @… ? », au lot 4, et l'erreur
+  des règles de l'accueil, au lot 6.
+- **Les attentes dans leur ligne** : « Export en cours… » et son attente (`g06`), « Retrait en
+  cours… », « Déconnexion… », « Suppression… », lues « en cours » sur iOS.
+- **Deux défauts trouvés et corrigés** : une ligne qui cessait d'être un bouton pendant qu'on
+  la touchait gardait son fond d'appui gris tout le temps de l'attente (« Export en cours… ») ;
+  `ListRow` l'efface désormais. Et « 18 h » se coupait en fin de ligne au SE au-delà de 200 % :
+  une insécable le tient d'un bloc.
+- **`SettingSwitch` retiré** avec son dernier emploi (D11). `font-scaling.test.ts` (D19) : les
+  réglages, leurs notifications et leur confidentialité sortis de la liste des fichiers à
+  textes, le seuil des titres en Extenda de 4 à 3, celui des titres à accents de 2 à 1.
+  `accessibilite.test.ts` : les titres de section lus aussi dans l'en-tête des `List`, qui le
+  rendent en titre.
+- **Contre les maquettes** : `g01`, `g02`, `g05`, `g06`, `g07` et `g08` au 17 Pro, au point
+  près, hors police (D14 du 30) ; `g03`, `g04`, `a04` et `a11` au SE, mis à l'échelle. Au SE, la
+  longue adresse de test fait passer « Compte gardé » sur deux lignes, sans couper de mot ; un
+  compte neuf montre la phrase des notifications indisponibles, que la maquette ne dessine pas.
+- **Les parcours**, sur la pile locale. Au SE : se déconnecter d'un compte gardé, par la boîte ;
+  l'app repartie sur un compte neuf, ses réglages sans bento (`g04`) ; « Garder mon compte »
+  avec une adresse de test, le code de Mailpit collé sans être affiché, le retour sur les
+  réglages et le toast « Compte gardé » (`a04`) ; puis se déconnecter de nouveau et retrouver le
+  compte du SE par son code. Les comptes créés en route effacés en base ensuite. Au 17 Pro :
+  « Valider mes abonnés » allumé puis éteint, écrit en base puis rendu ; l'export, sa ligne en
+  attente et la feuille de partage du système, refermée ; @lea.cine bloquée depuis sa page, puis vue dans les réglages, sa ligne et « Débloquer », et débloquée depuis eux, la liste repartie et la base rendue à zéro blocage ; les boîtes du
+  retrait et de la suppression ouvertes puis refermées, rien de retiré ni d'effacé.
+- **Aux grandes tailles**, au SE au-delà de 200 % et au Pixel 8 à 2,0 : les titres, les
+  descriptions et les notes vont à la ligne entre deux mots, l'adresse masquée passe sous
+  « Compte gardé » ; la barre repliée garde son titre ; rien ne se coupe.
+- **Les lecteurs d'écran** : les en-têtes de section en titres, les deux pages web en liens,
+  les interrupteurs en interrupteurs, une ligne en attente « en cours », la boîte et ses deux
+  boutons ; tout en français, aux deux plateformes.
+- **Aucun autre écran ne change**, contre les séries du lot 2, deux séries de la tête, aux trois
+  appareils : le composer, La table, Trouver, Notifs, le profil, les crédits, la page d'un compte,
+  une édition et la recherche d'une case, identiques au pixel ; seuls changent les réglages,
+  comme voulu. Restent l'heure relative d'une notification, la phase du curseur qui clignote
+  dans la recherche d'une case, et quelques pixels pâles, aucun franc.
+- **La CI rejouée en local** sur l'arbre du lot 3, sans cache : verte, lint et typage 8 sur
+  8, tests (mobile 1 093, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65 ; côté
+  mobile, trois tests de moins, ceux des fichiers des réglages sortis de la liste de
+  `font-scaling.test.ts`.
+
 ## 15. Definition of Done
 
 | # | Point | État |
@@ -457,7 +525,7 @@ le suivant.
 | 3 | La logique inchangée : garder, retrouver, reconnecter, se déconnecter, exporter, retirer du fil, supprimer, les interrupteurs, le profil, la zone de notifications | ⬜ |
 | 4 | La notification reçue app ouverte en `InAppNotice`, son tap comme celui de la notification (D6) | ⬜ |
 | 5 | Plus aucun `Alert.alert` dans l'app : les confirmations en `Dialog`, les erreurs en toast (D2) | ⬜ |
-| 6 | Les comptes bloqués dans Réglages, une `AccountRow` par compte, « Débloquer » sur la ligne (D3) | ⬜ |
+| 6 | Les comptes bloqués dans Réglages, une `AccountRow` par compte, « Débloquer » sur la ligne (D3) | ✅ lot 3 : au 17 Pro, un compte bloqué depuis sa page, vu dans les réglages, débloqué depuis eux, la base rendue |
 | 7 | La pilule « Notifications » décorative (D1), les nouvelles sur `accent-soft` sous « Nouveau » (D4) | ⬜ |
 | 8 | Ce que la maquette ne montre pas gardé, à son dessin (D7, D8) | ⬜ |
 | 9 | Les lecteurs d'écran en français, aux deux plateformes | ⬜ |

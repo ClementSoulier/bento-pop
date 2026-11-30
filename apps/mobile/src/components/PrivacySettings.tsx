@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { SectionTitle, SettingSwitch, useToast } from '@/components/primitives';
+import { List, ListRow } from '@/design';
 import { useFollowsEnabled, useFollowsRefresh } from '@/components/follows/use-follows';
 import { useSocialLinksEnabled } from '@/components/social-links/use-social-links';
 import { writeFollowApproval } from '@/lib/follow-actions';
@@ -12,6 +11,7 @@ import { SOCIAL_LINKS_ROOT, writeSocialVisible } from '@/lib/social-link-actions
 import { writeShowVisits } from '@/lib/visits';
 import { useSession } from '@/state/session';
 import { useSocial } from '@/state/social';
+import { useToast } from '@/state/toast';
 import { supabase } from '@/supabase/client';
 
 type Setting =
@@ -34,6 +34,10 @@ type Setting =
  *
  * Rien sans profil : sans pseudo, aucun bento n'est en ligne, et il n'y a
  * rien à masquer ni à retirer de la recherche.
+ *
+ * Depuis le chantier 34 (`g01` à `g05`, lot 3), une `List` du design : chaque
+ * interrupteur en `ListRow`, son icône, sa description, et sa note quand elle
+ * s'applique (D8), « Valider mes abonnés » allumé compris (`g05`).
  */
 export function PrivacySettings() {
   const profile = useSession((s) => s.profile);
@@ -85,72 +89,87 @@ export function PrivacySettings() {
   };
 
   return (
-    <View style={{ marginTop: 24, gap: 8 }}>
-      <SectionTitle>Confidentialité</SectionTitle>
-      <SettingSwitch
-        label="Afficher mes visites"
-        description="Les autres voient combien de fois ton bento a été ouvert."
-        value={profile.show_visits}
-        onChange={(on) => void toggle('show_visits', on)}
+    <List header="Confidentialité">
+      <ListRow
+        icon="eye"
+        title="Afficher mes visites"
+        subtitle="Les autres voient combien de fois ton bento a été ouvert."
         note={profile.show_visits ? undefined : 'Masquées : toi seul les vois.'}
+        trailing="switch"
+        checked={profile.show_visits}
+        onValueChange={(on) => void toggle('show_visits', on)}
         disabled={busy}
       />
-      <SettingSwitch
-        label="Apparaître dans la recherche"
-        description="On te trouve dans « Trouver » et parmi ceux qui ont les mêmes goûts."
-        value={profile.searchable}
-        onChange={(on) => void toggle('searchable', on)}
+      <ListRow
+        icon="magnifying-glass"
+        title="Apparaître dans la recherche"
+        subtitle="On te trouve dans « Trouver » et parmi ceux qui ont les mêmes goûts."
         note={
           profile.searchable
             ? undefined
             : 'Retiré de la recherche : ta page reste ouverte à qui a le lien.'
         }
+        trailing="switch"
+        checked={profile.searchable}
+        onValueChange={(on) => void toggle('searchable', on)}
         disabled={busy}
       />
-      <SettingSwitch
-        label="Accepter les commentaires"
-        description="Sur tous tes bentos."
-        value={profile.accept_comments}
-        onChange={(on) => void toggle('accept_comments', on)}
+      <ListRow
+        icon="chat-circle"
+        title="Accepter les commentaires"
+        subtitle="Sur tous tes bentos."
         note={
           profile.accept_comments
             ? undefined
             : 'Fermés : ceux déjà écrits sont masqués, et reviennent si tu les rouvres.'
         }
+        trailing="switch"
+        checked={profile.accept_comments}
+        onValueChange={(on) => void toggle('accept_comments', on)}
         disabled={busy}
       />
-      <SettingSwitch
-        label="Afficher les j'aime"
-        description="Le cœur et son nombre sur tes bentos."
-        value={profile.accept_likes}
-        onChange={(on) => void toggle('accept_likes', on)}
+      <ListRow
+        icon="heart"
+        title="Afficher les j’aime"
+        subtitle="Le cœur et son nombre sur tes bentos."
         note={profile.accept_likes ? undefined : 'Masqués : personne ne peut aimer tes bentos.'}
+        trailing="switch"
+        checked={profile.accept_likes}
+        onValueChange={(on) => void toggle('accept_likes', on)}
         disabled={busy}
       />
       {followsOn ? (
-        <SettingSwitch
-          label="Valider mes abonnés"
-          description="Chaque nouvel abonné attend ton accord."
-          value={profile.follow_approval}
-          onChange={(on) => void toggle('follow_approval', on)}
+        <ListRow
+          icon="user-check"
+          title="Valider mes abonnés"
+          subtitle="Chaque nouvel abonné attend ton accord."
           note={
             profile.follow_approval
-              ? "Les demandes t'attendent en tête de tes abonnés. L'éteindre les accepte toutes."
+              ? 'Les demandes t’attendent en tête de tes abonnés. L’éteindre les accepte toutes.'
               : undefined
           }
+          trailing="switch"
+          checked={profile.follow_approval}
+          onValueChange={(on) => void toggle('follow_approval', on)}
           disabled={busy}
         />
       ) : null}
       {socialOn ? (
-        <SettingSwitch
-          label="Afficher mes réseaux"
-          description="Ton Instagram et ton TikTok, sur ta page et sur bento-pop.com."
-          value={profile.social_visible}
-          onChange={(on) => void toggle('social_visible', on)}
-          note={profile.social_visible ? undefined : 'Masqués : ils restent enregistrés, et toi seul les vois.'}
+        <ListRow
+          icon="instagram-logo"
+          title="Afficher mes réseaux"
+          subtitle="Ton Instagram et ton TikTok, sur ta page et sur bento-pop.com."
+          note={
+            profile.social_visible
+              ? undefined
+              : 'Masqués : ils restent enregistrés, et toi seul les vois.'
+          }
+          trailing="switch"
+          checked={profile.social_visible}
+          onValueChange={(on) => void toggle('social_visible', on)}
           disabled={busy}
         />
       ) : null}
-    </View>
+    </List>
   );
 }

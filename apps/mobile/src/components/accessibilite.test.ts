@@ -229,12 +229,27 @@ describe('titres des sections', () => {
     return undefined;
   };
 
-  /** Ce que disent les `<SectionTitle>` d'un fichier, dans l'ordre. */
+  /**
+   * Ce que disent les titres de section d'un fichier, dans l'ordre : les
+   * `<SectionTitle>` d'avant, et depuis le lot 3 du 34 l'en-tête (`header`) des
+   * `List` du design, qui le rendent en titre (D19).
+   */
   const sectionTitles = (path: string): string[] => {
     const found: string[] = [];
     const visit = (node: ts.Node) => {
       if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'SectionTitle') {
         found.push(node.children.map((c) => (ts.isJsxText(c) ? c.text : '?')).join('').trim());
+      }
+      if (
+        (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+        node.tagName.getText() === 'List'
+      ) {
+        for (const attribute of node.attributes.properties) {
+          if (ts.isJsxAttribute(attribute) && attribute.name.getText() === 'header') {
+            const value = attribute.initializer;
+            found.push(value && ts.isStringLiteral(value) ? value.text : '?');
+          }
+        }
       }
       ts.forEachChild(node, visit);
     };
@@ -242,7 +257,8 @@ describe('titres des sections', () => {
     return found;
   };
 
-  it('rend un titre', () => {
+  /** Les rôles des `Text` d'un fichier, dans l'ordre. */
+  const textRoles = (path: string): (string | undefined)[] => {
     const roles: (string | undefined)[] = [];
     const visit = (node: ts.Node) => {
       if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -250,14 +266,25 @@ describe('titres des sections', () => {
       }
       ts.forEachChild(node, visit);
     };
-    visit(parse('src/components/primitives/SectionTitle.tsx'));
-    assert.deepEqual(roles, ['header']);
+    visit(parse(path));
+    return roles;
+  };
+
+  it('rend un titre', () => {
+    assert.deepEqual(textRoles('src/components/primitives/SectionTitle.tsx'), ['header']);
+    // L'en-tête d'une `List`, son premier texte ; son pied n'en est pas un.
+    assert.deepEqual(textRoles('src/design/inputs/List.tsx'), ['header', undefined]);
   });
 
   it('nomme chaque section des réglages et du profil par lui', () => {
     const expected: [string, string[]][] = [
-      ['app/settings.tsx', ['À propos', 'Comptes bloqués', 'Compte']],
-      ['src/components/NotificationSettings.tsx', ['Notifications']],
+      // « Compte » deux fois : gardé, une liste ; anonyme, deux, la seconde sans en-tête.
+      ['app/settings.tsx', ['À propos', 'Comptes bloqués', 'Compte', 'Compte']],
+      // Une `List` par état : prêt, à demander, coupé, indisponible.
+      [
+        'src/components/NotificationSettings.tsx',
+        ['Notifications', 'Notifications', 'Notifications', 'Notifications'],
+      ],
       ['src/components/PrivacySettings.tsx', ['Confidentialité']],
       // « Tes réseaux », du chantier 25, vient après dans le fichier : sa
       // section est un composant à part, rendu entre le nom et le pseudo.
