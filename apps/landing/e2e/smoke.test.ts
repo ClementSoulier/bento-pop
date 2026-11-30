@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { popyKeyForPseudo } from '@bento-pop/supabase-mobile/bento';
 import { NEWSLETTER_PUBLIC_IMAGES, pngWidth } from '../src/lib/newsletter/public-images';
-import { bentoId, startStub, type EpisodeQuery, type VisitCall } from './stub';
+import { bentoId, shopVariantId, startStub, type EpisodeQuery, type VisitCall } from './stub';
 
 /**
  * Tests d'intégration HTTP de la page bento publique.
@@ -841,5 +841,109 @@ describe('images fixes de la newsletter', () => {
       assert.equal(res.headers.get('content-type'), 'image/png', image.path);
       assert.equal(pngWidth(new Uint8Array(await res.arrayBuffer())), image.width, image.path);
     }
+  });
+});
+
+describe('la boutique', () => {
+  const post = (body: string) =>
+    fetch(`${APP_URL}/api/boutique/panier`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+
+  it('liste les articles publiés, pas les brouillons, et la nav mène à la boutique', async () => {
+    const res = await get('/boutique');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('T-shirt e2e') && html.includes('Stickers e2e'), 'les deux fiches publiées');
+    assert.ok(!html.includes('Brouillon e2e'), 'le brouillon reste caché');
+    assert.ok(html.includes('href="/boutique/tshirt-e2e"'));
+    assert.ok(html.includes('href="/boutique"'), 'lien « Boutique » de la nav');
+    assert.ok(html.includes('25,00'), 'prix en euros');
+  });
+
+  it('sert une fiche avec son offre en JSON-LD et ses tailles, épuisée comprise', async () => {
+    const res = await get('/boutique/tshirt-e2e');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('"@type":"Product"'), 'Product en JSON-LD');
+    assert.ok(html.includes('"price":"25.00"') && html.includes('"priceCurrency":"EUR"'));
+    assert.ok(html.includes('https://schema.org/InStock'));
+    assert.ok(html.includes('aria-label="S, plus que 2"'), 'stock bas affiché');
+    assert.ok(html.includes('aria-label="M, épuisé"'), 'taille épuisée');
+    assert.ok(html.includes('Coton bio, imprimé Popy.'), 'description rendue');
+    assert.ok(html.includes('Convention e2e'), 'retrait sur un événement');
+    assert.ok(html.includes('<link rel="canonical" href="https://bento-pop.test/boutique/tshirt-e2e"/>'));
+  });
+
+  it('renvoie 404 pour une fiche inconnue ou en brouillon', async () => {
+    assert.equal((await get('/boutique/inconnu-e2e')).status, 404);
+    assert.equal((await get('/boutique/brouillon-e2e')).status, 404);
+  });
+
+  it('sert le panier hors de l’index des moteurs', async () => {
+    const res = await get('/boutique/panier');
+    assert.equal(res.status, 200);
+    assert.ok((await res.text()).includes('<meta name="robots" content="noindex, follow"/>'));
+  });
+
+  it('relit le panier en base : prix et stock de la base, variante inconnue signalée', async () => {
+    const unknown = '00000000-0000-4000-b000-000000000099';
+    const res = await post(
+      JSON.stringify({
+        lines: [
+          { variantId: shopVariantId(1), quantity: 3, unitPriceCents: 1 },
+          { variantId: unknown, quantity: 1 },
+          { variantId: 'pas-un-uuid', quantity: 1 },
+          { variantId: shopVariantId(4), quantity: 1 },
+        ],
+      }),
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    const body = (await res.json()) as {
+      open: boolean;
+      paymentReady: boolean;
+      shipping: { feeCents: number; freeFromCents: number | null };
+      pickups: { title: string }[];
+      lines: { variantId: string; available: boolean; unitPriceCents?: number; stock?: number; quantity: number }[];
+    };
+    assert.equal(body.open, true);
+    assert.equal(body.paymentReady, false, 'pas de clé Stripe : paiement inactif');
+    assert.deepEqual(body.shipping, { feeCents: 590, freeFromCents: 5000, delayLabel: 'Expédié sous 5 jours ouvrés' });
+    assert.deepEqual(body.pickups.map((p) => p.title), ['Convention e2e']);
+    assert.equal(body.lines.length, 3, 'l’identifiant illisible est écarté');
+    const [tshirt, missing, draft] = body.lines;
+    assert.equal(tshirt?.available, true);
+    assert.equal(tshirt?.unitPriceCents, 2500, 'le prix vient de la base, pas du navigateur');
+    assert.equal(tshirt?.stock, 2);
+    assert.equal(tshirt?.quantity, 3, 'la quantité demandée est rendue telle quelle, le panier l’ajuste');
+    assert.deepEqual(missing, { available: false, variantId: unknown, quantity: 1 });
+    assert.equal(draft?.available, false, 'une variante d’un brouillon n’est pas en vente');
+  });
+
+  it('refuse un panier illisible, et répond 503 quand la base ne répond pas', async () => {
+    assert.equal((await post('pas du json')).status, 400);
+    await breakStub();
+    const res = await post(JSON.stringify({ lines: [{ variantId: shopVariantId(1), quantity: 1 }] }));
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    await resetStub();
+  });
+
+  it('reste debout quand la base ne répond pas : boutique vide, pas d’erreur', async () => {
+    await breakStub();
+    const res = await get('/boutique');
+    assert.equal(res.status, 200);
+    assert.ok((await res.text()).includes('Le merch arrive'));
+    await resetStub();
+  });
+
+  it('met la boutique et ses fiches au sitemap', async () => {
+    const xml = await (await get('/sitemap.xml')).text();
+    assert.ok(xml.includes('<loc>https://bento-pop.test/boutique</loc>'));
+    assert.ok(xml.includes('<loc>https://bento-pop.test/boutique/tshirt-e2e</loc>'));
+    assert.ok(!xml.includes('brouillon-e2e'));
   });
 });

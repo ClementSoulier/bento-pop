@@ -2,7 +2,7 @@
 
 Spécification de la boutique de la landing, de son catalogue et de ses commandes dans le back-office, avec un paiement par Stripe. Arbitrée le 30/11/2026 en deux séries de questions.
 
-> **Statut au 30/11/2026 : lots 1 (la base) et 2 (le catalogue au BO) faits et recettés en local** (§13 et §14), sur la branche `feat/boutique`. Restent les lots 3 à 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
+> **Statut au 30/11/2026 : lots 1 (la base), 2 (le catalogue au BO) et 3 (la vitrine) faits et recettés en local** (§13 à §15), sur la branche `feat/boutique`. Restent les lots 4 à 6. Avant le lot 4, Clément doit ouvrir le compte Stripe (le mode test suffit). Avant la mise en service, il faut régler les points juridiques du §9.
 
 ## 1. Le besoin
 
@@ -110,12 +110,14 @@ Migration `supabase/migrations/20261130120000_landing_shop.sql`, sur le Supabase
 
 ## 5. Pages publiques
 
-- **`/boutique`** : la grille des articles publiés (photo, nom, prix, « Épuisé »), dans l'habillage Bento Pop (cases crème, contours épais, ombre stamp).
-- **`/boutique/[slug]`** : photos, description, choix de la taille, quantité, « Ajouter au panier ».
-- **`/boutique/panier`** : les lignes (quantité modifiable, retrait), le choix « Envoi en France métropolitaine, X € » ou « Retrait à <événement> », le récapitulatif (articles, port, total TTC dont TVA), le délai, le rappel du droit de rétractation et le lien vers les CGV, puis « Payer » qui appelle `POST /api/boutique/checkout` et redirige vers Stripe.
+- **`/boutique`** (lot 3) : la grille des articles publiés (photo carrée, nom, prix, étiquette « Épuisé » ou « Plus que 2 »), dans l'habillage Bento Pop (cases crème, contours épais, ombre stamp), le bouton « Panier » avec le nombre d'articles, le bandeau de pause si la boutique est fermée, « Le merch arrive » sans article (ou sans base joignable).
+- **`/boutique/[slug]`** (lot 3) : photos (la grande et les vignettes), nom, prix TTC, choix de la taille (une taille épuisée reste visible, barrée ; rien à choisir pour une « Taille unique »), quantité bornée par le stock et ce qui est déjà au panier, « Ajouter au panier » avec un message et le lien vers le panier, l'encadré de livraison (forfait, seuil, délai, événements de retrait possibles), puis la description rendue par le moteur du blog. `Product` et `BreadcrumbList` en JSON-LD, Open Graph avec la première photo.
+- **`/boutique/panier`** (lot 3, hors index) : les lignes relues en base (quantité modifiable, retrait de la ligne), le choix « Envoi en France métropolitaine » ou « Retrait à <événement> », le récapitulatif (articles, port, total TTC dont TVA, ce qu'il manque pour l'envoi offert), le rappel du droit de rétractation et le lien vers les CGV, puis « Payer ». Une quantité au-delà du stock est ramenée au stock et le panier le dit ; une variante masquée ou épuisée depuis l'ajout est signalée, et bloque le paiement tant qu'elle n'est pas retirée. « Payer » reste inactif, « Paiement bientôt disponible », tant que `STRIPE_SECRET_KEY` manque ; au lot 4, il appelle `POST /api/boutique/checkout` et redirige vers Stripe.
+- **`POST /api/boutique/panier`** (lot 3) : reçoit des identifiants de variantes et des quantités, rend pour chacune le nom, la taille, le prix, le stock et la photo lus en base (ou « plus en vente »), les règles d'envoi, les événements de retrait et l'état de la boutique. Rien de ce que le navigateur croit savoir des prix n'est repris. 60 lectures par minute et par adresse, `no-store`.
 - **`/boutique/merci?session_id=…`** : « Commande BP-0042 confirmée, le reçu part à l'adresse donnée à Stripe », lue côté serveur. Le panier est vidé. Un retour par « Annuler » ramène au panier, intact.
 - **`/cgv`**, lien dans le pied de page à côté des mentions légales.
-- **Nav** : « Boutique » après « Blog » (D18).
+- **Nav** : « Boutique » après « Blog » (D18), dès qu'un article est en ligne. Sur les pages mises en cache (articles du blog et épisodes, une heure ; pages légales, jusqu'au déploiement suivant), le lien suit avec ce retard, comme les boutons d'appel de la nav.
+- **Sitemap** : `/boutique` et chaque article en ligne, seulement s'il y en a.
 
 ## 6. Écrans du BO
 
@@ -151,7 +153,7 @@ Chaque lot est recetté en local. Les lots 4 et 5 le sont contre le **mode test 
 
 1. **Base** (fait le 30/11/2026, §13) : migration, fonctions de réservation et de paiement, types partagés (`packages/supabase`). Éprouvée sur une base locale : réservation tout ou rien, deux réservations concurrentes du dernier exemplaire, rejouabilité de chaque fonction, RLS d'un non-admin.
 2. **Catalogue au BO** (fait le 30/11/2026, §14) : fiches, photos, variantes, stock, réglages, case « Retrait boutique » des événements.
-3. **Vitrine** (landing) : `/boutique`, fiche, panier, nav, SEO, sitemap. Le bouton « Payer » reste inactif tant que `STRIPE_SECRET_KEY` est absente. Ce lot peut donc partir en production avant les suivants.
+3. **Vitrine** (landing, fait le 30/11/2026, §15) : `/boutique`, fiche, panier, nav, SEO, sitemap. Le bouton « Payer » reste inactif tant que `STRIPE_SECRET_KEY` est absente. Ce lot peut donc partir en production avant les suivants, à un détail près : le lien « Conditions générales de vente » du panier mène à `/cgv`, qui n'existe qu'au lot 6.
 4. **Paiement** (landing) : création de session, webhook, page de remerciement, Discord, et les contrôles du §10. **Demande le compte Stripe en mode test.**
 5. **Commandes au BO** : listes, détail, expédition, retrait, mails Resend, liste des colis par événement.
 6. **Pages légales et recette d'ensemble** : `/cgv` (brouillon à faire relire), mise à jour des pages Confidentialité (commandes, durée de conservation, Stripe) et Mentions légales, pied de page. Puis lint, typage, tests, builds, e2e.
@@ -223,3 +225,13 @@ Sur la même pile locale que le lot 1, avec le BO du worktree lancé par `~/.cac
 - **Journaux** : aucune erreur dans la console ni dans le serveur, hors les refus d'un ancien jeton de session posé sur 127.0.0.1 par une recette précédente, avant la nouvelle session.
 - **Qualité** : lint, typage, tests (admin 316, dont 17 de la boutique ; landing 258 ; app 1 149), builds, e2e de la landing (66). Le build de la landing est d'abord tombé dans `next/font` (« Cannot read properties of null (reading '1') », passager), puis est passé seul sans rien changer.
 - **Typage** : le client Supabase typé du BO rend `never` pour les tables et les fonctions, comme partout ailleurs dans le BO ; les écrans de la boutique nomment donc les formes lues et envoyées avec les types partagés de `@bento-pop/supabase`.
+
+## 15. Recette du lot 3 (30/11/2026)
+
+Sur la même pile locale, avec la landing du worktree lancée par `~/.cache/bento-recette/boutique/landing.sh` (port 3221, configuration `landing-boutique`) et le jeu de données de `seed-vitrine.sh` : quatre fiches en ligne (t-shirt à trois tailles visibles dont XL épuisée, planche de stickers, poster dont il reste 2, tote bag épuisé), photos tirées des Popy du package brand et déposées dans `shop-media`, boutique ouverte (5,90 €, offert dès 50 €), un événement de retrait dans 40 jours et un autre dans 1 jour, que le délai de 3 jours doit écarter.
+
+- **Écrans, en 1440 et en 375 px** : grille et étiquettes (« Plus que 2 », « Épuisé » en grisé) ; lien « Boutique » de la nav ; fiche du t-shirt (XL barrée, retrait proposé sur le seul événement à plus de 3 jours) ; « Ajouter au panier » sans taille refusé ; 2 puis 1 S ajoutés, puis « Déjà tout dans ton panier » au stock atteint ; « + » bloqué au stock du poster (2) ; tote bag « Épuisé pour le moment » ; panier à trois lignes (116 €, envoi offert, TVA 19,33 €), puis à 47 € (envoi 5,90 €, 52,90 €, TVA 8,82 €, « Plus que 3,00 € pour l'envoi offert »), puis en retrait (47 €, TVA 7,83 €) ; stock de S passé à 1 en base avec 3 au panier : quantité ramenée à 1 et message ; poster masqué en base : ligne « plus en vente », paiement bloqué jusqu'à son retrait ; boutique fermée en base : bandeau de pause dans le panier et sur les pages.
+- **Réponses** : fiche inconnue en 404 ; `Product` en JSON-LD (prix `27.00`, `InStock`) ; panier en `noindex, follow` ; sitemap avec la boutique et ses quatre fiches ; API avec un panier illisible en 400 ; aucune erreur dans le journal du serveur.
+- **Corrigé pendant la recette** : un `StampButton` inactif ressemblait à un bouton actif ; il est désormais terni et sans relief au survol (aucun autre écran de la landing n'en affiche d'inactif).
+- **E2e** (bouchon PostgREST, 8 tests de plus, 74 en tout) : grille sans le brouillon et lien de la nav, fiche avec JSON-LD et tailles, 404 d'une fiche inconnue ou en brouillon, panier hors index, relecture du panier (prix de la base et non du navigateur, variante inconnue, variante d'un brouillon, identifiant illisible), 400 et 503, boutique debout sans base, sitemap.
+- **Qualité** : lint, typage, tests (landing 271 dont 13 de la boutique ; admin 316 ; app 1 149), builds : les 22 tâches passent du premier coup.
