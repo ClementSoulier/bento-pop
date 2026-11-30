@@ -1,0 +1,391 @@
+# Chantier 34 · Le compte, les notifications et les réglages, refaits
+
+> Spécification écrite le 30 novembre 2026, à partir du dossier de la refonte
+> versé dans [`docs/design-v2/`](./design-v2/LISEZMOI.md), l'export du 28
+> octobre, et du code de `feat/ux-33-table-profils` (`3275b9f`, la PR #120,
+> empilée sur la #119). Le canevas en ligne ne s'ouvre pas depuis la session de
+> développement : l'export fait foi, tant que Clément ne signale pas d'évolution
+> du canevas. Lectures seules en production ; ce chantier n'y écrit rien et n'a
+> besoin d'aucune migration.
+>
+> **Arbitrages rendus le 30 novembre 2026 par Clément**, en QCM, D1 à D4 (§16),
+> chaque fois l'option recommandée : **la pilule « Notifications » reste une
+> étiquette décorative**, comme « Recherche » (D1 du 33) ; **les onze alertes du
+> système sont remplacées**, les confirmations en `Dialog`, les erreurs en toast ;
+> **les comptes bloqués restent dans Réglages**, une ligne par compte et
+> « Débloquer » dessus ; **les nouvelles notifications sur le jaune doux**
+> (`accent-soft`), sous « Nouveau », sans point rouge. D5 à D20 sont prises par la
+> spécification.
+>
+> **26 écrans** : `a01` à `a11`, `n01` à `n05`, `g01` à `g10`. C'est le dernier
+> chantier de la refonte : après lui, plus aucun écran de l'app n'est hors du
+> design, et la sortie (13) peut commencer. Même sortie store unique que tous les
+> chantiers, qui attend la refonte entière (D25 du 29) : rien ne part vers les
+> téléphones à la fusion.
+
+---
+
+## 1. Ce que le design demande
+
+Lu dans `docs/design-v2/` : le guide (`design-system/README.md`), les composants
+`NotificationRow`, `Medallion`, `PopyPick`, `InAppNotice`, `Dialog`, `List`, `ListRow`,
+`TextField`, `CodeField`, `Button`, leur dessin dans `code-source/src/index.jsx` et
+`bundle.css`, et les 26 arbres (`ecrans/ecrans.json`). Mêmes PNG qu'au 33 : 804 × 1 748
+pixels pour un iPhone 17 Pro de 402 × 874 points.
+
+### 1.1 Garder et retrouver son compte
+
+- **Garder son compte** (`a01` à `a03`) : la `TopBar` en ligne, le retour seul ; Popy
+  « intello » de 88, penchée de 4 degrés ; « Garde ton compte » en `title-1` ; le texte
+  en 17/24 ; le `TextField` « Adresse email », « ton@adresse.fr », et sous lui l'aide
+  « Ton adresse ne sert qu'à garder ton compte… » ; « Recevoir un code », bouton plein,
+  inactif tant que le champ est vide. Puis « Ton code », sans Popy : « Code envoyé à
+  t•••@bento.test. Il est valable une heure. », le `CodeField`, « Garder mon compte », et
+  deux boutons tertiaires centrés, « Renvoyer le code dans 57 s » et « Changer
+  d'adresse ». Partout, 16 entre deux éléments, 16 de marge.
+- **Compte gardé** (`a04`) : retour sur Réglages, la ligne « Compte gardé » et
+  l'adresse masquée, le toast « Compte gardé ».
+- **J'ai déjà un compte** (`a05` à `a08`) : pour un compte qui a publié, Popy « gêné »,
+  « Le compte de ce téléphone, **@theo.pixel**, a déjà publié… », une précision en 15/21
+  secondaire, « Le garder d'abord » et, en tertiaire rouge, « Le supprimer et
+  continuer ». L'adresse (`a06`) et l'aide « Le brouillon de ce téléphone sera remplacé
+  par ton compte. » ; le code (`a07`), « Retrouver mon compte » ; « Connexion… » en
+  attente, les deux tertiaires inactifs (`a08`).
+- **Reconnecte-toi** (`a09`, `a10`) : sans barre, 52 points d'espace en haut ; Popy
+  « gêné », « Ta session a expiré sur ce téléphone… », « Recevoir un code », « Continuer
+  sans compte » en tertiaire ; puis le code, « Retrouver mon compte », « Renvoyer le code
+  dans 56 s », « Continuer sans compte ».
+- **Se déconnecter** (`a11`) : sur Réglages, un `Dialog` Popy « content », « Se
+  déconnecter ? », « Ton compte reste gardé : un code à t•••@bento.test suffira pour le
+  retrouver. », « Se déconnecter » puis « Annuler ».
+
+### 1.2 Les notifications
+
+- **App ouverte** (`n01`, `n02`) : l'`InAppNotice` en haut de l'écran, l'icône de l'app,
+  « Proposition validée », « maintenant », « « Ponyo » est au catalogue : ta case est en
+  ligne. », sur le composer comme sur un autre onglet. Le guide : 4 s en haut de
+  l'écran, app ouverte ; app fermée, la notification du système.
+- **App fermée** (`n03`) : le volet du système, inchangé. Ses trois textes, « Proposition
+  validée », « Proposition non retenue » et « Nouvelle édition », sont déjà ceux que le
+  back-office envoie (`apps/admin/src/lib/push/content.ts`, testé).
+- **Quoi de neuf ?** (`n04`) : la `TopBar` au grand titre et la pilule « Notifications »
+  et sa cloche (D1) ; le sur-titre « Plus tôt » ; une **`NotificationRow`** par sujet : le
+  **`Medallion`** de 44 (l'avatar d'un compte, un cœur sur `ume-300`, une coche sur
+  `wasabi-300`, la Popy d'un succès sur sa teinte, son trophée en coin), la phrase en
+  15/20, les pseudos et le nom d'un succès en gras, l'heure à la suite, « · il y a
+  44 min », en `text-tertiary`. Ni carte ni filet : 12 points au-dessus et au-dessous
+  de chaque ligne.
+- **Vide** (`n05`) : l'`EmptyState`, Popy « content », « Ici arrivent les likes, les
+  commentaires et les abonnés de ton bento. », « Compose le tien ».
+
+### 1.3 Les réglages
+
+- **Réglages** (`g01`) : la `TopBar` au grand titre et le retour ; des `List` à en-tête :
+  « À propos » (Crédits & attributions, Politique de confidentialité, Conditions
+  d'utilisation, Exporter mes données), « Notifications » (« Mes items » et « Les
+  éditions », deux interrupteurs, et en pied « Réglé sur ce téléphone. »),
+  « Confidentialité » (six interrupteurs, chacun son icône, son titre et sa
+  description). Au défilement (`g02`), la barre en ligne, « Réglages » et un filet.
+- **Le compte** : anonyme (`g02`), « Compte », « Garder mon compte », le pied « Pour le
+  retrouver sur un autre téléphone, ou après une réinstallation. », puis une liste sans
+  en-tête, « J'ai déjà un compte » et « Retirer mon bento du fil » ; gardé (`g03`),
+  « Compte gardé » et l'adresse masquée à droite, « Se déconnecter », « Retirer mon bento
+  du fil ». Enfin, seule dans sa liste, « Supprimer mon compte » en rouge, la conséquence
+  en pied.
+- **Sans bento** (`g04`) : ni Confidentialité ni retrait du fil.
+- **Valider mes abonnés**, allumé (`g05`) : la note « Les demandes t'attendent en tête de
+  tes abonnés. L'éteindre les accepte toutes. »
+- **Exporter mes données** (`g06`) : la ligne devient « Export en cours… » et son
+  attente, puis la feuille de partage du système.
+- **Retirer mon bento du fil** (`g07`) et **Supprimer mon compte** (`g08`) : des `Dialog`
+  Popy « gêné » ; « Retirer » puis « Annuler » ; « Supprimer » en rouge puis
+  « Annuler ».
+- **Modifier le profil** (`g09`) : le grand titre ; « Ton Popy », six **`PopyPick`** sur
+  trois colonnes, la choisie cerclée d'encre et de jaune, sa coche ; « Ton nom », le
+  `TextField` « Facultatif », « 0 / 30 », l'aide ; « Enregistrer le nom » en secondaire ;
+  « Tes réseaux », Instagram et TikTok, leur « @ » devant. Le cadre coupe l'écran après
+  TikTok (D7).
+- **Crédits** (`g10`) : le grand titre, « Mon Bento Pop · v2.0.0 » dessous ; « Légal » et
+  « Sources de données », des lignes qui sortent de l'app, chaque source en gras et son
+  explication.
+
+## 2. Ce que le code dit
+
+- **Le compte** : `app/account/keep.tsx` (181 lignes), `sign-in.tsx` (191) et
+  `reconnect.tsx` (144), leurs pièces dans `src/components/account/AccountParts.tsx`
+  (328) : la pastille retour, le titre en Extenda, le champ blanc cerclé, le champ du code
+  et son focus redemandé sur Android, le compte à rebours (`useResendCountdown`). Le code
+  se vérifie de lui-même au sixième chiffre. `AccountResponder` mène à « Reconnecte-toi »
+  quand la session d'un compte gardé est perdue (D6 du 28). Deux `Alert.alert` :
+  « Supprimer @… ? » et « Continuer sans compte ? ».
+- **Les réglages** : `app/settings.tsx` (539), `NotificationSettings` (192), ses états
+  (prêt, à demander, coupé par le système, indisponible, un type coupé par Android),
+  `PrivacySettings` (156), six interrupteurs dont quatre portent une note éteints et un
+  allumé ; `SettingSwitch`, `SectionTitle`, `YellowBg`, Extenda et Bungee en dur. La liste
+  des comptes bloqués et « Débloquer » (D4 du 33). Sept `Alert.alert` : trois
+  confirmations (retirer du fil, se déconnecter, supprimer) et quatre erreurs.
+- **Modifier le profil** : `app/profile/edit.tsx` (757) : le Popy enregistré au tap, le nom
+  (30 caractères), les réseaux (un seul bouton pour les deux) et **le pseudo**, une fois
+  tous les 30 jours, sa disponibilité lue 350 ms après la frappe, que la maquette ne montre
+  pas (D7). Un `Alert.alert` : « Passer à @… ? ».
+- **Les crédits** : `app/credits.tsx` (327) : la version et le numéro de build, « Légal »,
+  cinq sources, Wikidata comprise, « Polices » (Fredoka, Bungee, Extenda), une phrase de
+  pied.
+- **Notifs** : `app/(tabs)/notifications.tsx` (409) : `TopChip` « NOTIFICATIONS », le
+  titre en Extenda, des cartes cerclées, les nouvelles sur fond jaune avec un point rouge
+  sous « Nouveau », puis « Plus tôt ». Onze sortes de lignes (`lib/notifications.ts`,
+  testé), leur cible, la date de lecture et la pastille de l'onglet (D8, D9 du 24), les
+  pages.
+- **App ouverte** : `push-runtime.ts` demande au système sa bannière, son son et sa liste
+  (D23 du 17) ; le composer relit ses cases à une modération reçue
+  (`onItemModeratedReceived`). Quatre sortes de notifications peuvent arriver : un item
+  validé ou fusionné, un item refusé, une édition, le rappel d'un bento prêt, programmé
+  par le téléphone (D11 du 8). `InAppNotice` existe depuis le 30 (lot 4), au catalogue
+  seulement.
+- **Une autre alerte** : `app/onboarding/terms.tsx`, l'erreur à l'acceptation des règles
+  (`p02`, refait au 31). **Onze `Alert.alert` en tout dans l'app** : six confirmations,
+  dont trois que la maquette dessine, et cinq erreurs.
+- **Le design system** a `List`, `ListRow` (icône, description, note, valeur, interrupteur,
+  attente, lien sortant, ton rouge), `TextField`, `CodeField`, `Button` (secondaire,
+  tertiaire, tertiaire rouge, attente), `Dialog`, `Toast`, `InAppNotice`, `EmptyState`,
+  `Skeleton`, `AccountRow`, `Popy`, `TopBar` (grand titre, sous-titre, pilule, filet).
+  **Il lui manque `NotificationRow`, `Medallion` et `PopyPick`**, les trois derniers de la
+  famille sociale.
+- **Deux tests lisent les sources** : `font-scaling.test.ts`, où ne restent que les écrans
+  du 34 depuis le lot 7 du 33, et `accessibilite.test.ts` (les sections des réglages, leurs
+  rôles). Ils se réécrivent avec les écrans (D19 du 33).
+- **En production**, le 30 novembre, en lecture : 90 comptes, aucun blocage, aucune date de
+  lecture des notifications, aucune Popy choisie. Ces fonctions attendent la 2.0.
+
+## 3. Le périmètre
+
+- **Les 26 écrans**, sur le dessin du dossier ; `n03` est au système, seuls ses textes se
+  vérifient.
+- **La logique ne bouge pas** (D5) : les codes, leur délai, la bascule de compte, la
+  session perdue, l'export, le retrait du fil, la suppression, les interrupteurs et leurs
+  écritures, le profil et ses règles, la zone de notifications, sa lecture et sa
+  pastille.
+- **La notification reçue app ouverte** passe à `InAppNotice` (D6).
+- **Le dernier écran d'avant refait**, Bungee et les primitives d'avant partent avec leur
+  dernier emploi (D13 du 30, D11 ici).
+- **La page web ne bouge pas** (D1 du 32).
+
+## 4. Les composants (D12, D20)
+
+- **`Medallion`** : 44 de diamètre, un contour intérieur d'encre de 2. `like`, un cœur
+  plein sur `ume-300` ; `validated`, une coche sur `wasabi-300` ; `refused`, une croix
+  sur `neutral-100` ; `edition`, une étincelle sur `yolk-300` ; icônes de 22, à l'encre.
+  `achievement`, la Popy du succès sur sa teinte, à 84 % du disque, et en coin un trophée
+  plein de 12 dans un rond de 20 sur `yolk-300`, cerné d'encre et du fond de l'écran.
+  Sinon, l'`Avatar` du compte, sa Popy et sa teinte (D18 du 33).
+- **`NotificationRow`** : le médaillon, puis la phrase en 15/20, 2 points plus bas, les
+  morceaux forts en 600, l'heure à la suite, « · il y a 44 min », en `text-tertiary`.
+  12 points en haut et en bas, 16 sur les côtés, 12 entre le médaillon et la phrase. Une
+  ligne qui mène quelque part est un bouton ; elle se lit d'une traite, la phrase puis
+  l'heure, comme aujourd'hui (D20 du 24).
+- **`PopyPick`** : un disque de 84 sur `bg-surface`, un contour `border-default` de 1,5 ;
+  choisi, un contour d'encre de 3, un anneau `accent` de 4 et la coche de 26 en bas à
+  droite. La Popy à 82 % du disque, la « diable » à 100 % ; le nom en 14/18, Fredoka 500,
+  600 une fois choisi. Les six sur trois colonnes, 16 entre deux lignes, 8 entre deux
+  colonnes.
+- **Leurs règles pures, testées** : le médaillon de chaque sorte de ligne (D12), les
+  colonnes du choix aux grandes tailles. La page `Social` du catalogue les montre, leurs
+  états compris.
+
+## 5. Le compte (D2, D10, D16, D18)
+
+- **Les trois écrans du compte** passent au design, leur logique intacte (D5) : `Screen`,
+  la `TopBar` en ligne, la `Popy` de 88 où la maquette la met, le `title-1`, le texte en
+  17/24, le `TextField` et son aide, le `CodeField`, le `Button` plein et les tertiaires.
+  `AccountParts` part (D11).
+- **Les erreurs** se lisent sous leur champ, dans le `TextField` (`error`), et se disent au
+  lecteur d'écran ; après une adresse déjà prise, « J'ai déjà un compte » reste en
+  tertiaire (D10).
+- **Les attentes** : « Envoi… », « Vérification… » et « Connexion… » dans le bouton en
+  attente (`a08`) ; « Renvoyer le code dans 57 s », puis « Renvoyer le code ».
+- **« Compte gardé »**, ouvert par un lien profond sur un compte déjà gardé, garde son
+  texte, au dessin de l'écran (D8).
+- **Les deux confirmations** que la maquette ne dessine pas, « Supprimer @… ? » et
+  « Continuer sans compte ? », passent en `Dialog` (D2, D18).
+
+## 6. Les réglages (D2, D3, D8, D9, D13, D15)
+
+- **L'écran** : `Screen`, la `TopBar` au grand titre et le retour ; au défilement, la barre
+  en ligne, son titre et son filet (D9). Les sections dans l'ordre de la maquette (D15) :
+  « À propos », « Notifications », « Confidentialité », les comptes bloqués (D3),
+  « Compte », une liste sans en-tête, « Supprimer mon compte » seul.
+- **Chaque ligne** prend l'icône de la maquette (D13) ; les deux pages web s'ouvrent comme
+  des liens, le reste comme des boutons, comme aujourd'hui.
+- **Notifications** : les deux interrupteurs en `ListRow`, « Réglé sur ce téléphone. » en
+  pied. Les états que la maquette ne dessine pas (D8) : à demander, « Activer les
+  notifications » ; coupé par le système, « Ouvrir les réglages », qui sort de l'app ;
+  indisponible, la phrase d'aujourd'hui en pied ; un type coupé par Android, sa note sous
+  l'interrupteur.
+- **Confidentialité** : les six interrupteurs en `ListRow`, leur note quand elle
+  s'applique (D8). « Valider mes abonnés » et « Afficher mes réseaux » restent derrière
+  leur interrupteur de fonctionnalité.
+- **Les comptes bloqués** (D3), s'il y en a : une `List` « Comptes bloqués » entre
+  Confidentialité et Compte, une `AccountRow` par compte, sa Popy et son @pseudo,
+  « Débloquer » sur la ligne comme « Retirer » chez les abonnés, le toast « @… débloqué »,
+  et la phrase d'aujourd'hui en pied. Pour la Popy, la relecture des pseudos lit aussi
+  l'avatar, dans la même requête.
+- **Compte** : `g02`, `g03` et `g04`, selon que le compte est gardé et qu'il a un bento en
+  ligne ; « Supprimer mon compte » reste pour un compte sans bento (D7).
+- **Les attentes** : « Export en cours… » et son attente (`g06`), « Retrait en cours… »,
+  « Déconnexion… » et « Suppression… » dans leur ligne.
+- **Les confirmations** : `g07`, `g08`, `a11` en `Dialog`, leurs textes d'aujourd'hui (le
+  nom du bento retiré quand le compte en a plusieurs, l'adresse dans la suppression d'un
+  compte gardé). Les quatre erreurs passent en toast (D2).
+
+## 7. Modifier le profil et les crédits (D7, D20)
+
+- **Modifier le profil** : `Screen`, la `TopBar` au grand titre ; « Ton Popy » et ses six
+  `PopyPick`, enregistrés au tap comme aujourd'hui ; « Ton nom » en `TextField`, son
+  compteur et son aide, « Enregistrer le nom » ou « Retirer le nom » en secondaire ;
+  « Tes réseaux », deux `TextField` au « @ » devant.
+- **Sous le pli** (D7) : l'aide des réseaux et « Enregistrer tes réseaux » ; « Ton pseudo »,
+  le `TextField` au « @ » devant, l'adresse `bento-pop.com/u/…` en aide, le compteur sur
+  20, la disponibilité en aide ou en erreur, « Changer de pseudo » en secondaire ; bloqué,
+  le pseudo en lecture et « Prochain changement possible le… ». « Passer à @… ? » passe en
+  `Dialog` (D2, D18).
+- **Les crédits** : `Screen`, la `TopBar` au grand titre et son sous-titre, la version et le
+  numéro de build ; « Légal » en lignes sortantes ; les sources en gras, leur explication,
+  Wikidata comprise ; « Polices » : Fredoka et Extenda, Bungee partant (D11) ; la phrase de
+  pied.
+
+## 8. Notifs (D1, D4, D8, D12)
+
+- **L'onglet** : `Screen`, la `TopBar` au grand titre, « Quoi de neuf ? », la pilule
+  « Notifications » en étiquette décorative, sans rôle et cachée aux lecteurs d'écran
+  (D1 : l'action `label` de `TopBar` prend une icône) ; les sur-titres « Nouveau » et
+  « Plus tôt », chaque nouvelle ligne sur `accent-soft`, sans point rouge (D4) ; une
+  `NotificationRow` par ligne de la zone, son médaillon (D12) et sa cible d'aujourd'hui.
+  Le tirage pour rafraîchir et les pages restent.
+- **Les états** (D8) : sans profil, `n05` ; au chargement, le `Skeleton` « list » ; une
+  erreur, l'`EmptyState` Popy « gêné » et « Réessayer », son texte d'aujourd'hui ; rien de
+  neuf, l'`EmptyState` et son texte d'aujourd'hui, sans bouton.
+- **La date de lecture, la pastille de l'onglet, la relecture à chaque arrivée** ne
+  changent pas (D5).
+
+## 9. La notification reçue app ouverte (D6)
+
+- **App ouverte, l'app la montre elle-même** : l'`InAppNotice` en haut, son titre et son
+  texte, 4 s ; la toucher mène où mène le tap de la notification ; la glisser vers le haut
+  la ferme. Une nouvelle remplace celle qui est à l'écran.
+- **Le système ne la montre plus en bannière, ni ne sonne**, app ouverte ; elle reste dans
+  son centre de notifications. Les quatre sortes sont concernées ; le composer relit
+  toujours ses cases à une modération.
+- **App fermée** (`n03`), rien ne change.
+
+## 10. Les confirmations et les erreurs (D2, D18)
+
+- **Une confirmation** est un `Dialog` du design : une Popy (celle de la maquette, sinon
+  celle de D18), le titre et le texte d'aujourd'hui, l'action qui engage en premier, en
+  rouge si elle détruit, « Annuler » en dernier ; la boîte garde le focus, et ce qu'elle
+  lance attend qu'elle soit sortie (`onHidden`, lot 5 du 33).
+- **Une erreur** est un toast `danger`, son texte d'aujourd'hui (« Export impossible »
+  devient la phrase seule).
+
+## 11. Ce que le 34 ne fait pas
+
+- **Le sombre**, après la sortie (D1 de la refonte).
+- **La page web et l'aperçu de lien** (D1 du 32).
+- **Changer l'adresse d'un compte gardé** (D15 du 28).
+- **Le volet du système** (`n03`) et les textes des notifications, déjà justes.
+
+## 12. Tests
+
+- **Les règles pures** des trois composants, sans `react-native`, sous `node:test`.
+- **La logique** garde ses tests ; aucun ne change de sens.
+- **`font-scaling.test.ts` et `accessibilite.test.ts`** se réécrivent avec les écrans
+  (D19).
+- **Un garde** : plus aucun `Alert.alert` dans l'app (D2), vérifié par un test qui lit les
+  sources.
+- **Le catalogue** montre les trois composants, leurs états, à 100, 130 et 200 %.
+
+## 13. Recette
+
+Au simulateur iPhone 17 Pro, au simulateur iPhone SE et à l'émulateur Pixel 8, sur la pile
+locale, avec un compte anonyme, un compte gardé et un compte sans bento.
+
+- **Les 26 écrans contre leur PNG**, à 100 % au 17 Pro, en tolérant la police du système
+  (D14 du 30) et les écarts écrits ici ; à 130 et au-delà de 200 %, jusqu'à l'iPhone SE,
+  rien de coupé.
+- **Les parcours** : garder un compte (le code lu dans Mailpit sans être affiché), se
+  déconnecter, le retrouver, une session perdue et « Continuer sans compte » ; « J'ai déjà
+  un compte » d'un compte qui a publié ; exporter, retirer du fil, supprimer un compte ;
+  chaque interrupteur ; débloquer ; changer de Popy, de nom, de réseaux et de pseudo ; une
+  notification reçue app ouverte, sur le composer et sur un autre onglet, et son tap.
+- **Les états** : chargement, vide, erreur, hors connexion ; les notifications refusées
+  par le système.
+- **Les lecteurs d'écran** : les arbres relus aux deux plateformes, dans l'ordre de
+  lecture ; la pilule « Notifications » ne se dit pas (D1).
+- **Les autres écrans**, La table, Trouver, le composer, les profils, les listes et les
+  feuilles, contre la base du 34 : identiques au pixel.
+- **La CI rejouée en local**.
+- **La part du 29** : la notification reçue app ouverte et la feuille de partage de
+  l'export sur de vrais téléphones, les vrais mails, la voix des écrans du 34.
+
+## 14. Les lots
+
+1. **Les composants** : `NotificationRow`, `Medallion`, `PopyPick`, leurs règles, la page
+   au catalogue. Aucun écran ne change.
+2. **Le compte** : `a01` à `a03`, `a05` à `a10`, les deux confirmations de D2.
+3. **Les réglages** : `g01` à `g08`, `a04`, `a11`, les comptes bloqués (D3), trois
+   confirmations et quatre erreurs.
+4. **Modifier le profil et les crédits** : `g09`, `g10`.
+5. **Notifs** : `n04`, `n05`, puis `n01`, `n02` (D6), et les textes de `n03`.
+6. **La recette** du §13, les retraits (D11), le dernier `Alert.alert` (D2), la roadmap et
+   la part du 29.
+
+Comme aux 32 et 33, un compte rendu à la fin de chaque lot, et le feu vert de Clément avant
+le suivant.
+
+## 15. Definition of Done
+
+| # | Point | État |
+| --- | --- | --- |
+| 1 | `a01` à `a11`, `n01`, `n02`, `n04`, `n05`, `g01` à `g10` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE ; les textes de `n03` | ⬜ |
+| 2 | `NotificationRow`, `Medallion` et `PopyPick` au catalogue, à leurs mesures | ⬜ |
+| 3 | La logique inchangée : garder, retrouver, reconnecter, se déconnecter, exporter, retirer du fil, supprimer, les interrupteurs, le profil, la zone de notifications | ⬜ |
+| 4 | La notification reçue app ouverte en `InAppNotice`, son tap comme celui de la notification (D6) | ⬜ |
+| 5 | Plus aucun `Alert.alert` dans l'app : les confirmations en `Dialog`, les erreurs en toast (D2) | ⬜ |
+| 6 | Les comptes bloqués dans Réglages, une `AccountRow` par compte, « Débloquer » sur la ligne (D3) | ⬜ |
+| 7 | La pilule « Notifications » décorative (D1), les nouvelles sur `accent-soft` sous « Nouveau » (D4) | ⬜ |
+| 8 | Ce que la maquette ne montre pas gardé, à son dessin (D7, D8) | ⬜ |
+| 9 | Les lecteurs d'écran en français, aux deux plateformes | ⬜ |
+| 10 | Les autres écrans inchangés au pixel | ⬜ |
+| 11 | Bungee, `YellowBg`, `StampButton`, `TopChip`, `SettingSwitch`, `SectionTitle` et `AccountParts` retirés : plus aucun écran hors du design | ⬜ |
+| 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
+
+## 16. Décisions
+
+| # | Décision | Pourquoi |
+| --- | --- | --- |
+| **D1** | **La pilule « Notifications » de « Quoi de neuf ? » reste une étiquette décorative**, sa cloche comprise, sans rôle et cachée aux lecteurs d'écran | Rendue par Clément en QCM, l'option recommandée. La maquette la garde sans lui donner de rôle ; « Recherche » de Trouver suit la même règle (D1 du 33). Un bouton sans action serait annoncé pour rien |
+| **D2** | **Les onze alertes du système sont remplacées** : les six confirmations en `Dialog`, les cinq erreurs en toast `danger`, celle des règles de l'accueil comprise ; un test garde l'app sans `Alert.alert` | Rendue par Clément en QCM, l'option recommandée. Trois confirmations seulement sont dessinées (`a11`, `g07`, `g08`) ; le 33 a déjà sorti les siennes (D11 du 33). Une alerte du système ne suit ni le dessin, ni la voix, ni les gestes de l'app |
+| **D3** | **Les comptes bloqués restent dans Réglages**, entre Confidentialité et Compte, s'il y en a : une `AccountRow` par compte, sa Popy et son @pseudo, « Débloquer » sur la ligne, la phrase d'aujourd'hui en pied | Rendue par Clément en QCM, l'option recommandée. La maquette n'en montre aucun ; le 33 (D4) les renvoie aux réglages du 34. C'est leur place depuis leur ajout, sans route de plus ; en production, aucun blocage le 30 novembre |
+| **D4** | **Les nouvelles notifications sur le jaune doux** : « Nouveau » en sur-titre, chaque nouvelle ligne sur `accent-soft`, plus de point rouge | Rendue par Clément en QCM, l'option recommandée. La maquette ne montre que « Plus tôt » ; `accent-soft` est le fond de mise en avant du guide, le rouge y marque les compteurs. Le sur-titre dit aussi ce qui est neuf, la couleur n'est pas seule à le porter |
+| **D5** | La logique ne bouge pas ; seul le dessin change | « Aucune fonctionnalité ne change » (le dossier), comme la D16 du 32 et la D5 du 33 |
+| **D6** | La notification reçue app ouverte passe à l'`InAppNotice` : ni bannière ni son du système app ouverte, la notification reste dans son centre ; son tap suit le chemin du tap d'une notification ; une nouvelle remplace la précédente. La D23 du 17 change | Le guide (« Plateformes ») et `n01`, `n02`. La bannière du système recouvrait l'écran sans le style de l'app |
+| **D7** | Ce que la maquette ne montre pas sous le pli suit le dessin de ce qu'elle montre, ses textes d'aujourd'hui : « Supprimer mon compte » d'un compte sans bento (`g04`), l'enregistrement des réseaux et « Ton pseudo » (`g09`), Wikidata, « Polices », la phrase de pied et le numéro de build des crédits (`g10`) | Les écrans du dossier s'arrêtent à 874 points : `g09` coupe TikTok à mi-hauteur. Retirer une fonction n'est pas l'objet de la refonte |
+| **D8** | Les états que la maquette ne dessine pas suivent le guide, leurs textes d'aujourd'hui : chargement, erreur et vide de Notifs ; les états des notifications dans les réglages ; les notes des interrupteurs éteints ; « Compte gardé » d'un compte déjà gardé | Comme la D10 du 33 |
+| **D9** | Réglages, Modifier le profil, Crédits et Quoi de neuf ? : le grand titre défile avec la page ; passé sous la barre, elle prend le titre et un filet | `g01` puis `g02` ; la page d'un compte fait de même depuis le 33 (`r02`) |
+| **D10** | Les erreurs du compte sous leur champ, dans le `TextField` ; « J'ai déjà un compte » en tertiaire après une adresse déjà prise | Le champ du design porte son erreur ; la sortie vers « J'ai déjà un compte » existe depuis le 28 |
+| **D11** | Partent avec leur dernier emploi : Bungee (`src/lib/fonts.ts` et son paquet), `YellowBg`, `StampButton`, `TopChip`, `SettingSwitch`, `SectionTitle`, `AccountParts`, et ce qu'ils étaient seuls à employer, trouvé par l'analyse des imports du lot 7 du 33 | La D13 du 30 : Bungee et les primitives d'avant restent jusqu'au chantier qui refait leur dernier écran, qui les retire |
+| **D12** | Le médaillon d'une ligne : un compte (commentaire, abonnement, demande, bento publié d'un compte suivi), son avatar ; un j'aime, `like` ; un item validé ou un bento publié par la validation, `validated` ; un item refusé, un commentaire ou un pourquoi masqués par l'équipe, `refused` ; un succès, `achievement` | Les sept sortes du dossier pour les onze de la zone ; une décision de l'équipe qui retire se lit comme un refus |
+| **D13** | Chaque ligne des réglages prend l'icône de la maquette ; les deux pages web restent des liens au lecteur d'écran | `g01` à `g04` ; les rôles d'aujourd'hui, chantier 21 |
+| **D14** | Les toasts restent : « Compte gardé », « Compte retrouvé », « @… débloqué », le Popy, le nom, les réseaux et le pseudo enregistrés | Ce sont des retours d'une action, que le guide met en toast |
+| **D15** | L'ordre des réglages : À propos, Notifications, Confidentialité, comptes bloqués, Compte, une liste sans en-tête, Supprimer | La maquette, et la place d'aujourd'hui des comptes bloqués |
+| **D16** | « Reconnecte-toi » reste sans retour | `a09` ; il n'y a rien derrière (D6 du 28) |
+| **D17** | « Renvoyer le code dans 57 s », puis « Renvoyer le code » ; le code se vérifie de lui-même au sixième chiffre | `a03` ; le délai de la configuration (D7 du 28) |
+| **D18** | Les Popy des confirmations que la maquette ne dessine pas : « Supprimer @… ? », « gêné » ; « Continuer sans compte ? » et « Passer à @… ? », « content » | Comme `g08` pour ce qui détruit, comme `a11` pour ce qui se rattrape |
+| **D19** | `font-scaling.test.ts` et `accessibilite.test.ts` se réécrivent avec les écrans | Leurs seuils comptent les textes d'avant ; comme aux 32 et 33 |
+| **D20** | Le choix du Popy est un groupe de boutons radio : « Popy gêné, sélectionné » | `role="radiogroup"` dans la maquette ; aujourd'hui des boutons « sélectionnés » |
+
+## 17. Suivis
+
+- **La licence d'Extenda** pour une app mobile : Clément (tâche 12 ter).
+- **Les licences des icônes et des polices** (Phosphor sous MIT, Fredoka sous OFL) : une
+  mention dans les crédits, à voir avec Clément ; les crédits n'en ont aucune aujourd'hui.
+- **Une passe web après la sortie** (D1 du 32).
