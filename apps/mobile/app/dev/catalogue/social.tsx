@@ -7,6 +7,9 @@ import {
   ActionBar,
   Comment,
   CommentComposer,
+  Medallion,
+  NotificationRow,
+  PopyPicks,
   Post,
   ProfileHeader,
   Thumb,
@@ -16,6 +19,8 @@ import {
   profileStat,
   type BentoSlot,
   type BentoTileItem,
+  type MedallionKind,
+  type PopyPicksOption,
 } from '@/design';
 import { EpisodePost } from '@/components/feed';
 import type { FeedEpisode } from '@/lib/episodes';
@@ -99,6 +104,24 @@ const STICKERS = [
   { label: 'Coup de cœur', tone: 'rice' },
 ] as const;
 
+/** Les cinq médaillons de l'aperçu, dans son ordre (chantier 34). */
+const MEDALLIONS: readonly MedallionKind[] = ['like', 'validated', 'refused', 'edition', 'achievement'];
+
+/** Les six Popy de `g09`, sous leurs noms de la maquette (chantier 34). */
+const SIX: readonly PopyPicksOption[] = [
+  { key: 'content', mood: 'content', label: 'Popy content' },
+  { key: 'intello', mood: 'intello', label: 'Popy intello' },
+  { key: 'bisou', mood: 'bisou', label: 'Popy bisou' },
+  { key: 'gene', mood: 'gene', label: 'Popy gêné' },
+  { key: 'surpris', mood: 'surpris', label: 'Popy surpris' },
+  { key: 'diable', mood: 'diable', label: 'Popy diable' },
+];
+
+/** Les trois de l'aperçu de `PopyPick`. */
+const TRIO: readonly PopyPicksOption[] = SIX.filter((option) =>
+  ['content', 'gene', 'diable'].includes(option.key),
+);
+
 /** Une horloge figée, pour une date relative qui ne bouge pas d'une capture à l'autre. */
 const NOW = Date.parse('2026-11-29T12:00:00Z');
 
@@ -120,15 +143,18 @@ const EPISODE: FeedEpisode = {
 };
 
 /**
- * `bentopop://dev/catalogue/social` : les composants sociaux du chantier 33, aux
- * contenus des aperçus du dossier (`components/<Nom>/preview.html`), pour les y
- * comparer un à un (`?only=`), puis les états que les écrans demandent.
+ * `bentopop://dev/catalogue/social` : les composants sociaux des chantiers 33 et
+ * 34, aux contenus des aperçus du dossier (`components/<Nom>/preview.html`), pour
+ * les y comparer un à un (`?only=`), puis les états que les écrans demandent.
  */
 export default function SocialCatalogue() {
   // Le deuxième rang de l'aperçu : aimé, 1, et « Commenter ». Il se touche.
   const [liked, setLiked] = useState(true);
   const [comment, setComment] = useState('');
   const [why, setWhy] = useState('');
+  // Le choix de Popy se touche : « Popy gêné », comme l'aperçu et `g09`.
+  const [trio, setTrio] = useState('gene');
+  const [pick, setPick] = useState('gene');
   const heart = bar({ liked, likes: liked ? 1 : 0 }).heart;
   return (
     <CataloguePage title="Social">
@@ -332,6 +358,79 @@ export default function SocialCatalogue() {
           />
         </View>
       </Specimen>
+      <Specimen name="NotificationRow" bleed>
+        {/* Les quatre lignes de l'aperçu, sur 402 de large. */}
+        <View style={{ width: 402, maxWidth: '100%' }}>
+          <NotificationRow
+            kind="achievement"
+            parts={[{ text: 'Succès débloqué : ' }, { text: 'Premier bento', strong: true }]}
+            time="il y a 44 min"
+          />
+          <NotificationRow
+            kind="comment"
+            mood="bisou"
+            color="sakura"
+            parts={[{ text: '@rosalie', strong: true }, { text: ' a commenté ton bento' }]}
+            time="il y a 45 min"
+          />
+          <NotificationRow
+            kind="like"
+            parts={[{ text: '4 personnes ont aimé ton bento' }]}
+            time="il y a 46 min"
+          />
+          <NotificationRow
+            kind="validated"
+            parts={[{ text: 'Tes items « The Office », « Ponyo » et 1 autre sont validés' }]}
+            time="il y a 55 min"
+          />
+        </View>
+      </Specimen>
+      <Specimen name="NotificationRow, nouvelles" bleed>
+        {/* Les nouvelles sur le jaune doux (D4 du 34), le liseré du trophée compris ;
+            un refus, sa raison longue ; des lignes qui mènent quelque part. */}
+        <View>
+          <NotificationRow
+            fresh
+            kind="achievement"
+            mood="intello"
+            color="ramune"
+            parts={[{ text: 'Succès débloqué : ' }, { text: 'Défricheur', strong: true }]}
+            time="il y a 2 min"
+            onPress={noop}
+          />
+          <NotificationRow
+            fresh
+            kind="follow"
+            mood="gene"
+            color="shiso"
+            parts={[
+              { text: '@sam.joue', strong: true },
+              { text: ' et ' },
+              { text: '@noxito', strong: true },
+              { text: ' te suivent' },
+            ]}
+            time="il y a 5 min"
+            onPress={noop}
+          />
+          <NotificationRow
+            kind="refused"
+            parts={[
+              {
+                text: 'Ton item « Le Parrain » est refusé : Il est déjà au catalogue sous son titre original, The Godfather.',
+              },
+            ]}
+            time="hier"
+            onPress={noop}
+          />
+        </View>
+      </Specimen>
+      <Specimen name="Medallion">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+          {MEDALLIONS.map((kind) => (
+            <Medallion key={kind} kind={kind} />
+          ))}
+        </View>
+      </Specimen>
       <Specimen name="AccountRow">
         <View>
           <AccountRow
@@ -383,6 +482,16 @@ export default function SocialCatalogue() {
           />
           <AccountRow handle="@theo.pixel" mood="gene" color="shiso" onPress={noop} />
         </View>
+      </Specimen>
+      <Specimen name="PopyPick">
+        {/* L'aperçu : trois Popy dans la grille du choix, sur 340 de large. */}
+        <View style={{ width: 340, maxWidth: '100%' }}>
+          <PopyPicks label="Ton Popy" options={TRIO} selected={trio} onSelect={setTrio} />
+        </View>
+      </Specimen>
+      <Specimen name="PopyPick, les six">
+        {/* Les six de `g09`, qui se touchent. */}
+        <PopyPicks label="Ton Popy" options={SIX} selected={pick} onSelect={setPick} />
       </Specimen>
       <Specimen name="Thumb">
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

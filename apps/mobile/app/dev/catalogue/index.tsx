@@ -35,7 +35,8 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
   {
     href: '/dev/catalogue/social',
     title: 'Social',
-    detail: 'Post, ProfileHeader, ActionBar, Achievements, WhyEntry, Comment, AccountRow',
+    detail:
+      'Post, ProfileHeader, ActionBar, Achievements, WhyEntry, Comment, NotificationRow, AccountRow, PopyPick',
   },
 ];
 

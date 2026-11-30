@@ -38,10 +38,12 @@ export default function Structure() {
           <TopBar variant="brand" />
         </Box>
         <Box height={96}>
+          {/* L'étiquette décorative et sa cloche (D1 du 34) : le dessin de la
+              pilule de l'aperçu, sans rôle ni action. */}
           <TopBar
             variant="large"
             title="Quoi de neuf ?"
-            actions={[{ kind: 'pill', icon: 'bell', label: 'Notifications' }]}
+            actions={[{ kind: 'label', icon: 'bell', label: 'Notifications' }]}
           />
         </Box>
       </Specimen>

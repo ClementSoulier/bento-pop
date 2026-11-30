@@ -99,6 +99,15 @@ export {
   type CommentComposerProps,
   type CommentProps,
 } from './social/Comment';
+export { Medallion, type MedallionProps } from './social/Medallion';
+export { NotificationRow, type NotificationRowProps } from './social/NotificationRow';
+export {
+  PopyPick,
+  PopyPicks,
+  type PopyPickProps,
+  type PopyPicksOption,
+  type PopyPicksProps,
+} from './social/PopyPick';
 export { Post, PostHeader, PostPlate, type PostAuthor, type PostProps } from './social/Post';
 export {
   ProfileHeader,
@@ -111,9 +120,12 @@ export {
   actionTexts,
   commentLabel,
   metaLine,
+  notificationRowLabel,
   profileStat,
   statLabel,
   whyLabel,
+  type MedallionKind,
+  type NotificationRowPart,
   type ProfileStat,
   type StatKind,
 } from './social/social-rules';

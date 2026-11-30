@@ -1,10 +1,13 @@
 /**
  * Ce que disent les composants sociaux (chantier 33) : les textes de la barre
  * d'actions, les nombres d'un profil et leurs accords, ce que lit le lecteur
- * d'écran d'une ligne. Aucun import de `react-native` : les tests lisent ce
- * module sous `node:test`.
+ * d'écran d'une ligne. Le chantier 34 y ajoute le dessin des médaillons, la
+ * ligne d'une notification et les colonnes du choix de Popy. Aucun import de
+ * `react-native` : les tests lisent ce module sous `node:test`.
  */
 import { formatCount, type ActionPill } from '@/lib/social';
+import type { IconName } from '../icons';
+import type { PaletteToken } from '../tokens';
 
 /**
  * Ce que la barre écrit à côté du cœur et de la bulle, d'après le modèle de
@@ -132,4 +135,91 @@ export function buttonsStack(width: number, needs: readonly number[], gap = 8): 
 export function composerStacks(width: number, buttonWidth: number, widestWord: number): boolean {
   if (width <= 0 || buttonWidth <= 0 || widestWord <= 0) return false;
   return width - buttonWidth - 8 < widestWord + 2 * 16 + 3;
+}
+
+/**
+ * Les sortes de médaillons du dossier (`Medallion`, chantier 34), celles d'une
+ * ligne de « Quoi de neuf ? » : `follow` et `comment` sont l'avatar d'un compte.
+ */
+export type MedallionKind =
+  | 'like'
+  | 'validated'
+  | 'refused'
+  | 'edition'
+  | 'achievement'
+  | 'follow'
+  | 'comment';
+
+/** Un médaillon à icône : la sienne, en 22, à l'encre, sur son fond du garde-manger. */
+export type MedallionIcon = {
+  icon: IconName;
+  background: PaletteToken;
+  /** Le cœur plein, comme un j'aime ; les autres au trait. */
+  weight: 'bold' | 'fill';
+};
+
+const MEDALLION_ICONS: Readonly<Record<'like' | 'validated' | 'refused' | 'edition', MedallionIcon>> =
+  {
+    like: { icon: 'heart', background: 'ume-300', weight: 'fill' },
+    validated: { icon: 'check', background: 'wasabi-300', weight: 'bold' },
+    refused: { icon: 'x', background: 'neutral-100', weight: 'bold' },
+    edition: { icon: 'sparkle', background: 'yolk-300', weight: 'bold' },
+  };
+
+export type MedallionDrawing =
+  | { kind: 'icon'; icon: MedallionIcon }
+  | { kind: 'achievement' }
+  | { kind: 'avatar' };
+
+/**
+ * Le dessin d'un médaillon, comme `Medallion` dans `code-source/src/index.jsx` :
+ * une icône sur son fond, la Popy d'un succès et son trophée, ou l'avatar d'un
+ * compte, y compris sans sorte.
+ */
+export function medallionDrawing(kind: MedallionKind | undefined): MedallionDrawing {
+  if (kind === 'achievement') return { kind: 'achievement' };
+  if (kind === 'like' || kind === 'validated' || kind === 'refused' || kind === 'edition') {
+    return { kind: 'icon', icon: MEDALLION_ICONS[kind] };
+  }
+  return { kind: 'avatar' };
+}
+
+/** Un morceau de la phrase d'une notification : un pseudo ou un nom de succès en gras. */
+export type NotificationRowPart = { text: string; strong?: boolean };
+
+/** Une ligne de « Quoi de neuf ? », lue d'une traite : la phrase, puis l'heure. */
+export function notificationRowLabel(
+  parts: readonly NotificationRowPart[],
+  time?: string | null,
+): string {
+  const sentence = parts
+    .map((part) => part.text)
+    .join('')
+    .trim();
+  const when = time?.trim();
+  return when ? `${sentence}, ${when}` : sentence;
+}
+
+/**
+ * L'heure à la suite de la phrase, « · il y a 44 min ». Le dossier ne la coupe
+ * jamais (`white-space: nowrap`), et l'espace qui l'ouvre étant dedans, elle
+ * reste collée au dernier mot : « Premier / bento · il y a 44 min » (`n04`). Des
+ * espaces insécables font de même ; `glue` à `false` les rend sécables, dès 130 %,
+ * où ce bloc ne tiendrait plus sur une ligne sans couper un mot (D24 du 30).
+ */
+export function notificationTimeText(time: string, glue: boolean): string {
+  const text = ` · ${time.trim()}`;
+  return glue ? text.replace(/ /g, ' ') : text;
+}
+
+/** Le disque d'une Popy à choisir (`.mbp-pick__disc`). */
+export const POPY_PICK_DISC = 84;
+
+/**
+ * Les colonnes du choix de Popy (`.mbp-picker`) : trois, comme le dossier, ou moins
+ * quand le plus long mot d'un nom ne tiendrait plus dans sa colonne, comme les
+ * succès ; une colonne ne descend jamais sous son disque.
+ */
+export function popyPickColumns(width: number, widestWord: number): number {
+  return achievementColumns(width, Math.max(POPY_PICK_DISC, widestWord));
 }

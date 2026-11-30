@@ -11,12 +11,13 @@ import { reachesWrapScale, textStyle } from '../type';
 /**
  * Une action de droite : un bouton-icône, une pilule texte, un lien texte, ou une
  * étiquette décorative, la pilule sans rôle ni action, cachée aux lecteurs d'écran
- * (« Recherche » de Trouver, D1 du chantier 33).
+ * (« Recherche » de Trouver, D1 du chantier 33 ; « Notifications » et sa cloche
+ * dans « Quoi de neuf ? », D1 du chantier 34).
  */
 export type TopBarAction =
   | { icon: IconName; label: string; onPress?: () => void; badge?: number; active?: boolean }
   | { kind: 'pill'; label: string; icon?: IconName; onPress?: () => void }
-  | { kind: 'label'; label: string }
+  | { kind: 'label'; label: string; icon?: IconName }
   | { label: string; onPress?: () => void; tone?: 'danger' };
 
 export type TopBarProps = {
@@ -216,20 +217,25 @@ function eyebrowLineHeight(fontScale: number): number {
 function TopBarActionView({ action }: { action: TopBarAction }) {
   const { colors, radius } = useTheme();
   if ('kind' in action && action.kind === 'label') {
-    // Un bouton de 32 sans action serait annoncé pour rien (D1 du 33).
+    // Un bouton de 32 sans action serait annoncé pour rien (D1 du 33). Avec son
+    // icône, le dessin de la pilule : l'icône de 16, à 6 du libellé (D1 du 34).
     return (
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={{
-          justifyContent: 'center',
-          minHeight: 32,
-          paddingHorizontal: 12,
-          marginHorizontal: 6,
-          borderRadius: radius.full,
-          backgroundColor: colors['bg-sunken'],
-        }}
+        style={[
+          {
+            justifyContent: 'center',
+            minHeight: 32,
+            paddingHorizontal: 12,
+            marginHorizontal: 6,
+            borderRadius: radius.full,
+            backgroundColor: colors['bg-sunken'],
+          },
+          action.icon ? { flexDirection: 'row', alignItems: 'center', gap: 6 } : null,
+        ]}
       >
+        {action.icon ? <Icon name={action.icon} size={16} /> : null}
         <Text variant="label-s">{action.label}</Text>
       </View>
     );

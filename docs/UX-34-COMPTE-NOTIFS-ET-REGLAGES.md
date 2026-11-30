@@ -188,9 +188,10 @@ pixels pour un iPhone 17 Pro de 402 × 874 points.
   droite. La Popy à 82 % du disque, la « diable » à 100 % ; le nom en 14/18, Fredoka 500,
   600 une fois choisi. Les six sur trois colonnes, 16 entre deux lignes, 8 entre deux
   colonnes.
-- **Leurs règles pures, testées** : le médaillon de chaque sorte de ligne (D12), les
-  colonnes du choix aux grandes tailles. La page `Social` du catalogue les montre, leurs
-  états compris.
+- **Leurs règles pures, testées** : le dessin de chaque médaillon, l'heure collée au dernier
+  mot, les colonnes du choix aux grandes tailles ; le médaillon de chaque sorte de ligne
+  (D12) vient avec Notifs, au lot 5. La page `Social` du catalogue les montre, leurs états
+  compris.
 
 ## 5. Le compte (D2, D10, D16, D18)
 
@@ -341,12 +342,62 @@ locale, avec un compte anonyme, un compte gardé et un compte sans bento.
 Comme aux 32 et 33, un compte rendu à la fin de chaque lot, et le feu vert de Clément avant
 le suivant.
 
+### 14.1 Lot 1 · fait le 30 novembre 2026
+
+- **Les trois composants** dans `src/design/social/` : `Medallion`, `NotificationRow`, et
+  `PopyPick` avec sa grille, `PopyPicks`. Leurs règles pures, testées (`social-rules.ts`) :
+  le dessin de chaque médaillon (`medallionDrawing`), ce que lit le lecteur d'écran d'une
+  ligne (`notificationRowLabel`), l'heure à la suite de la phrase (`notificationTimeText`),
+  les colonnes du choix (`popyPickColumns`). Le médaillon de chaque sorte de ligne (D12)
+  vient avec Notifs, au lot 5.
+- **L'heure ne se coupe pas** : le dossier la garde d'un bloc (`white-space: nowrap`),
+  l'espace qui l'ouvre compris, si bien qu'elle reste collée au dernier mot de la phrase,
+  « Premier / bento · il y a 44 min » (`n04`). Des espaces insécables font de même à la
+  taille par défaut ; dès 130 %, ils redeviennent sécables, le bloc ne tenant plus sur une
+  ligne sans couper un mot (D24 du 30). Relevé contre l'aperçu, corrigé.
+- **Une nouvelle notification** (D4) sur `accent-soft`, son texte en `on-accent-soft` ; le
+  liseré du trophée d'un succès reprend le fond sous le médaillon (`surface`), sans quoi il
+  ferait une bague claire sur le jaune.
+- **Le choix de Popy** est un groupe de boutons radio (D20) : « Popy gêné, sélectionné ». Le
+  contour passe sous la Popy et la coche par-dessus, coupée par le disque, comme le dessin.
+- **Un défaut trouvé par la CI locale et corrigé** : `PopyPick` posait le rôle `radio` et
+  l'état `checked` en dur, que React Native lit en anglais sur iOS (« radio button,
+  checked ») ; `accessibilite.test.ts` l'a refusé (D18 du 30). Il passe par `radioA11y`,
+  comme `RadioRow` : sur iOS, un bouton au trait « sélectionné », lu sans un mot d'anglais ;
+  au Pixel, un vrai bouton radio, coché pour la Popy choisie ; les deux relus à l'arbre.
+- **L'étiquette décorative de `TopBar`** prend une icône (D1) : avec la cloche, elle se
+  dessine comme la pilule de l'aperçu, au pixel près (une capture de chaque, 0 pixel
+  d'écart), sans rôle ni action ; sans icône, « Recherche » de Trouver ne change pas.
+- **Contre les aperçus du dossier**, à l'échelle 1 au 17 Pro (`?only=`) : les médaillons
+  à 44 de diamètre et 14 d'écart, au point près, la Popy et le trophée en place ; les
+  lignes, le médaillon à 16, la phrase à 72, 68 points d'une ligne à l'autre, les retours à
+  la ligne de l'aperçu, hors police (D14 du 30) ; le choix, des disques de 84 dans des
+  colonnes de 108, la Popy à moins d'un point de l'aperçu, mesurée dans son disque.
+- **Aux grandes tailles**, au SE au-delà de 200 % et au Pixel 8 à 2,0 : les phrases et leur
+  heure vont à la ligne entre deux mots, les noms des Popy sur deux lignes (« Popy /
+  content »), trois colonnes gardées ; rien ne se coupe.
+- **Au catalogue**, la page `Social` : les contenus des aperçus, puis deux nouvelles et un
+  refus à la raison longue, et les six Popy de `g09`, qui se touchent. La page `Structure`
+  montre l'étiquette à la cloche.
+- **Aucun écran ne change**, prouvé au pixel contre la base du 34, la tête du 33 (`3275b9f`),
+  copiée hors du dépôt et servie par le même Metro, deux séries de chaque côté, aux trois
+  appareils : le composer, La table, Trouver, Notifs, le profil, les réglages, les crédits, la
+  page d'un compte, une édition et la recherche d'une case. La seconde série de la base est
+  identique au pixel à la seconde de la tête, hors deux écarts du 17 Pro qui ne tiennent pas
+  au code : une heure relative de Notifs, passée de « il y a 3 h » à « il y a 4 h » entre les
+  séries, et la phase du curseur qui clignote dans la recherche d'une case. La première série
+  de la base a pris au Pixel la page d'un compte en plein chargement, et le bruit connu des
+  photos du composer.
+- **La CI rejouée en local** sur l'arbre du lot 1, sans cache : verte, lint et typage 8 sur
+  8, tests (mobile 1 096, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65 ; la
+  première passe avait trouvé le défaut d'accessibilité ci-dessus.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
 | 1 | `a01` à `a11`, `n01`, `n02`, `n04`, `n05`, `g01` à `g10` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE ; les textes de `n03` | ⬜ |
-| 2 | `NotificationRow`, `Medallion` et `PopyPick` au catalogue, à leurs mesures | ⬜ |
+| 2 | `NotificationRow`, `Medallion` et `PopyPick` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 2,0 |
 | 3 | La logique inchangée : garder, retrouver, reconnecter, se déconnecter, exporter, retirer du fil, supprimer, les interrupteurs, le profil, la zone de notifications | ⬜ |
 | 4 | La notification reçue app ouverte en `InAppNotice`, son tap comme celui de la notification (D6) | ⬜ |
 | 5 | Plus aucun `Alert.alert` dans l'app : les confirmations en `Dialog`, les erreurs en toast (D2) | ⬜ |
