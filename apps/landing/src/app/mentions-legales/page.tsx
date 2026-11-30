@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage } from '@/components/LegalPage';
-import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH } from '@/content/shop-legal';
+import { SHOP_LEGAL, WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH } from '@/content/shop-legal';
 
 export const metadata: Metadata = {
   title: 'Mentions légales',
-  description: 'Mentions légales du site bento-pop.com — éditeur, hébergeur, contact.',
+  description: 'Mentions légales du site bento-pop.com : éditeur, hébergeur, contact.',
   alternates: { canonical: '/mentions-legales' },
   robots: { index: true, follow: true },
 };
@@ -37,7 +37,7 @@ export default function MentionsLegalesPage() {
             <strong>Siège social</strong> : 9 rue des Chênes, 72 300 Souvigné-sur-Sarthe
           </li>
           <li>
-            <strong>RCS / SIREN</strong> : 992 458 091
+            <strong>RCS</strong> : Le Mans 992 458 091
           </li>
           <li>
             <strong>N° TVA intracommunautaire</strong> : FR25992458091
@@ -46,14 +46,18 @@ export default function MentionsLegalesPage() {
             <strong>Email</strong> :{' '}
             <a href="mailto:contact@bento-pop.com">contact@bento-pop.com</a>
           </li>
+          <li>
+            <strong>Téléphone</strong> :{' '}
+            <a href={SHOP_LEGAL.seller.phoneHref}>{SHOP_LEGAL.seller.phone}</a>
+          </li>
         </ul>
       </section>
 
       <section>
         <h2>2. Directeur de la publication</h2>
         <p>
-          Directeur / directrice de la publication : Clément SOULIER
-          {' '}— joignable par email à{' '}
+          Directeur / directrice de la publication : Clément SOULIER, joignable par email
+          à{' '}
           <a href="mailto:contact@bento-pop.com">contact@bento-pop.com</a>.
         </p>
       </section>
@@ -69,7 +73,7 @@ export default function MentionsLegalesPage() {
           </li>
           <li>
             <strong>Base de données &amp; stockage</strong> : Supabase Inc., 970
-            Toa Payoh North #07-04, Singapore 318992 —{' '}
+            Toa Payoh North #07-04, Singapore 318992,{' '}
             <a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a>
           </li>
         </ul>
@@ -175,6 +179,18 @@ export default function MentionsLegalesPage() {
           Pour se rétracter d&apos;une commande, en ligne :{' '}
           «&nbsp;<Link href={WITHDRAWAL_PATH}>{WITHDRAWAL_LINK_LABEL}</Link>&nbsp;».
         </p>
+        {SHOP_LEGAL.mediator ? (
+          <p>
+            Médiateur de la consommation : {SHOP_LEGAL.mediator.name}, {SHOP_LEGAL.mediator.address},{' '}
+            <a href={SHOP_LEGAL.mediator.url} target="_blank" rel="noopener noreferrer">
+              {SHOP_LEGAL.mediator.url.replace(/^https?:\/\//, '')}
+            </a>
+            .
+          </p>
+        ) : null}
+        {SHOP_LEGAL.refashionIdu ? (
+          <p>Identifiant unique Refashion (filière des textiles) : {SHOP_LEGAL.refashionIdu}.</p>
+        ) : null}
       </section>
 
       <section>

@@ -47,11 +47,11 @@ export default function CgvPage() {
             <strong>{seller.name}</strong>, au capital de {seller.capital}
           </li>
           <li>Siège social : {seller.address}</li>
-          <li>SIREN : {seller.siren}</li>
+          <li>{seller.rcs}</li>
           <li>N° TVA intracommunautaire : {seller.vat}</li>
           <li>
             Service client :{' '}
-            <a href={`mailto:${seller.email}`}>{seller.email}</a>
+            <a href={`mailto:${seller.email}`}>{seller.email}</a>, <a href={seller.phoneHref}>{seller.phone}</a>
           </li>
         </ul>
       </section>
@@ -74,6 +74,11 @@ export default function CgvPage() {
           Chaque fiche de la boutique décrit l’article, ses tailles ou variantes et sa disponibilité. Les photos le montrent
           aussi fidèlement que possible, mais les couleurs peuvent varier légèrement d’un écran à l’autre. Les articles
           sont vendus dans la limite des stocks affichés.
+        </p>
+        <p>
+          Si, par exception, un article se révèle indisponible après votre paiement, nous vous prévenons par mail et vous
+          remboursons l’article manquant, ou toute la commande si vous le préférez, sans délai et au plus tard 14 jours
+          après le paiement.
         </p>
       </section>
 
@@ -105,7 +110,8 @@ export default function CgvPage() {
         </ol>
         <p>
           {seller.name} conserve la trace de chaque commande et vous la communique sur simple demande à{' '}
-          <a href={`mailto:${seller.email}`}>{seller.email}</a>.
+          <a href={`mailto:${seller.email}`}>{seller.email}</a>. Pour une commande de 120&nbsp;€ ou plus, le contrat est
+          conservé 10 ans et vous pouvez y accéder à tout moment (articles L213-1 et D213-1 du code de la consommation).
         </p>
       </section>
 
@@ -133,8 +139,24 @@ export default function CgvPage() {
         </p>
         <p>
           Les risques de perte ou d’endommagement vous sont transférés quand vous, ou la personne que vous désignez, prenez
-          physiquement possession de l’article. Si un colis arrive abîmé ou incomplet, écrivez-nous avec une photo.
+          physiquement possession de l’article. Jusque-là, ils restent à notre charge&nbsp;:
         </p>
+        <ul>
+          <li>
+            <strong>Colis perdu</strong> : si le suivi ne bouge plus ou si le colis n’arrive pas, écrivez-nous. Nous
+            ouvrons la réclamation auprès de La Poste et, sans attendre son issue, nous vous renvoyons la commande ou vous
+            la remboursons, à votre choix.
+          </li>
+          <li>
+            <strong>Colis abîmé ou incomplet</strong> : écrivez-nous avec une photo. Nous vous renvoyons les articles
+            concernés ou vous les remboursons, à votre choix.
+          </li>
+          <li>
+            <strong>Colis revenu chez nous</strong> (non réclamé au bureau de poste, ou adresse incomplète ou erronée) :
+            nous vous écrivons, et vous choisissez entre un nouvel envoi, contre le forfait d’envoi de la boutique, et le
+            remboursement de la commande, frais d’envoi compris.
+          </li>
+        </ul>
       </section>
 
       <section>
@@ -147,8 +169,10 @@ export default function CgvPage() {
         </p>
         <p>
           Si la commande n’est pas retirée pendant l’événement, nous vous écrivons : vous choisissez entre un envoi par
-          La Poste, au forfait d’envoi de la boutique, et le remboursement de la commande. Sans réponse de votre part dans
-          les 30 jours, la commande est annulée et remboursée.
+          La Poste, au forfait d’envoi de la boutique (offert si la commande atteint le montant de l’envoi offert), et le
+          remboursement de la commande. Sans réponse de votre part dans les 30 jours, la commande est annulée et
+          remboursée. Si l’événement est annulé, nous vous proposons de la même façon l’envoi, sans frais de port, ou le
+          remboursement.
         </p>
       </section>
 
@@ -287,7 +311,25 @@ export default function CgvPage() {
       </section>
 
       <section>
-        <h2>11. Données personnelles</h2>
+        <h2>11. Force majeure</h2>
+        <p>
+          {seller.name} n’est pas responsable d’un retard ou d’une inexécution dus à un cas de force majeure, au sens de
+          l’article 1218 du code civil. Nous vous en prévenons dès que possible, et vous pouvez alors mettre fin à la
+          commande et être remboursé.
+        </p>
+      </section>
+
+      <section>
+        <h2>12. Propriété intellectuelle</h2>
+        <p>
+          Les dessins, les visuels, les personnages (dont les Popy) et le logo {seller.brand} sont protégés par le droit
+          d’auteur et le droit des marques. L’achat d’un article ne donne aucun droit de les reproduire ni de les
+          exploiter.
+        </p>
+      </section>
+
+      <section>
+        <h2>13. Données personnelles</h2>
         <p>
           Les données de votre commande servent à la traiter, à vous livrer et à tenir notre comptabilité. Le détail
           (données, durées, destinataires, droits) figure dans la <Link href="/confidentialite">politique de
@@ -296,10 +338,10 @@ export default function CgvPage() {
       </section>
 
       <section>
-        <h2>12. Réclamations et médiation</h2>
+        <h2>14. Réclamations, médiation et droit applicable</h2>
         <p>
-          Pour toute réclamation, écrivez d’abord à <a href={`mailto:${seller.email}`}>{seller.email}</a> : nous vous
-          répondons au plus vite.
+          Pour toute réclamation, écrivez d’abord à <a href={`mailto:${seller.email}`}>{seller.email}</a> ou appelez le{' '}
+          <a href={seller.phoneHref}>{seller.phone}</a> : nous vous répondons au plus vite.
         </p>
         <p>
           Si le désaccord persiste, vous pouvez recourir gratuitement au médiateur de la consommation dont nous relevons
@@ -320,23 +362,23 @@ export default function CgvPage() {
           , dans un délai d’un an à compter de votre réclamation écrite.
         </p>
         <p>
-          Ces conditions sont soumises au droit français. À défaut d’accord amiable, le litige est porté devant le tribunal
-          compétent selon les règles de droit commun.
+          Ces conditions sont rédigées en français et soumises au droit français. À défaut d’accord amiable, vous pouvez
+          saisir le tribunal compétent selon les règles de droit commun, ou celui du lieu où vous demeuriez au moment de
+          la commande ou du fait dommageable (article R631-3 du code de la consommation).
         </p>
       </section>
 
-      {SHOP_LEGAL.refashionIdu || SHOP_LEGAL.draft ? (
-        <section>
-          <h2>13. Textiles</h2>
-          <p>
-            Identifiant unique Refashion (filière des textiles) :{' '}
-            {SHOP_LEGAL.refashionIdu ?? <ToComplete>IDU, si l’adhésion est requise ; sinon retirer cet article</ToComplete>}
-          </p>
-        </section>
-      ) : null}
+      <section>
+        <h2>15. Textiles</h2>
+        <p>
+          {seller.name} est inscrite auprès de Refashion, l’éco-organisme de la filière des textiles, pour les vêtements
+          qu’elle met sur le marché. Identifiant unique (IDU) :{' '}
+          {SHOP_LEGAL.refashionIdu ?? <ToComplete>IDU reçu à l’inscription</ToComplete>}.
+        </p>
+      </section>
 
       <section id="formulaire">
-        <h2>Annexe : modèle de formulaire de rétractation</h2>
+        <h2>Annexe</h2>
         <div className={box}>
           <p className="font-bold uppercase">Modèle de formulaire de rétractation</p>
           <p>

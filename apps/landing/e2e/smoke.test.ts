@@ -958,7 +958,9 @@ describe('la boutique', () => {
     assert.ok(html.includes('pendant une durée de deux ans à compter de la découverte du défaut'));
     assert.ok(html.includes('Rayez la mention inutile'), 'formulaire type');
     assert.ok(html.includes('href="/boutique/retractation"'), 'lien vers la rétractation en ligne');
-    assert.ok(html.includes('[À compléter : '), 'le médiateur reste à désigner');
+    assert.ok(html.includes('Société Médiation Professionnelle'), 'le médiateur de la consommation');
+    assert.ok(html.includes('RCS Le Mans 992 458 091') && html.includes('tel:+33677119925'), 'RCS et téléphone');
+    assert.ok(html.includes('[À compléter : '), 'l’IDU Refashion reste à recevoir');
   });
 
   it('sans clé Stripe : paiement et webhook répondent 503, le panier reste servi', async () => {

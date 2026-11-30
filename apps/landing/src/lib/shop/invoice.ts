@@ -96,7 +96,7 @@ const SELLER_LINES = [
   `${SHOP_LEGAL.seller.name} (${SHOP_LEGAL.seller.brand})`,
   `SAS au capital de ${SHOP_LEGAL.seller.capital}`,
   SHOP_LEGAL.seller.address,
-  `SIREN ${SHOP_LEGAL.seller.siren}`,
+  SHOP_LEGAL.seller.rcs,
   `TVA intracommunautaire ${SHOP_LEGAL.seller.vat}`,
   SHOP_LEGAL.seller.email,
 ];
