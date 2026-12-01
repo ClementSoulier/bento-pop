@@ -16,6 +16,10 @@
 > petit tampon Bento Pop, collé au pseudo partout où il s'affiche, dit pour
 > toujours qu'il est passé dans l'émission.
 >
+> **Lot 1, la base, fait le 1er décembre** (§9.1) : la migration, 84
+> contrôles verts, douze défauts introduits exprès tous attrapés, la
+> batterie existante inchangée ; pas encore appliquée en production.
+>
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
 > jour à distance après la 2.0.0.
@@ -412,7 +416,8 @@ Dans la liste des utilisateurs :
   code vivant (« Actif jusqu'au … », tiré par qui), « Tirer un nouveau
   code » (qui annule l'ancien, et le dit), puis le code en clair, une seule
   fois, et le message à copier ;
-- **la création** d'un bento invité pose le tampon.
+- **la création** d'un bento invité n'a rien à faire pour le tampon : la
+  base le pose (§6.2).
 
 Le message à copier, en texte brut, avec ses puces :
 
@@ -480,9 +485,15 @@ clients y sont donnés colonne par colonne depuis le 15 septembre
 (`close_privilege_gaps`, §2), une colonne neuve leur est donc fermée.
 `check-guest-claims.sql` le prouve à la clé anonyme et à la clé d'un compte.
 
-La migration pose `guest_badge_at = now()` sur tout profil `editorial` : il
-n'y en a aucun au 1er décembre (§1.2), la ligne est là pour la pile locale et
-pour ce qui naîtrait d'ici l'application.
+Un profil invité **naît avec son tampon**, quel que soit le chemin qui le
+crée : le déclencheur `users_guest_badge_on_insert` le pose avant
+l'insertion d'une ligne `editorial` qui n'en a pas. Le back-office n'a donc
+rien à écrire à la création, et la version en service aujourd'hui pose le
+tampon sans changer. La migration le pose aussi sur les profils invités déjà
+là : aucun au 1er décembre (§1.2).
+
+Un index partiel, `users_guest_badge_idx`, sert la liste des comptes à
+tampon (§6.7).
 
 ### 6.3 Les tables
 
@@ -506,29 +517,47 @@ Toutes en `security definer`, `search_path = ''`.
   avec une échéance à 30 jours, et rend le code en clair, une fois, sous la
   forme `XXXX-XXXX` (D9).
 - `admin_revoke_guest_code(p_user uuid)`, au seul rôle de service.
-- `preview_guest_claim(p_code text) returns table (pseudo, display_name,
-  avatar, bento_id, bento_slug, has_profile)`, aux comptes connectés, anonymes
-  compris : normalise le code (majuscules, sans tirets ni espaces, `O` lu `0`,
-  `I` et `L` lus `1`, comme le veut Crockford), le cherche, et rend de quoi
-  montrer l'aperçu, plus `has_profile`, qui dit à l'app si ce sera une fusion.
-  Ne consomme rien. Un code inconnu, échu, révoqué ou déjà servi rend la même
-  erreur, `guest_code_invalid`, pour ne rien apprendre à qui essaie.
-- `claim_guest_profile(p_code text, p_terms_accepted_at timestamptz) returns
-  text`, aux comptes connectés : rend le pseudo du profil obtenu. Dans
-  l'ordre :
-  1. refuse sans session, interrupteur éteint (`guest_claims_disabled`), ou
-     compte non gardé, lu comme au chantier 22 :
-     `not is_anonymous and email is not null` dans `auth.users`
-     (`guest_claim_needs_kept_account`, D11) ;
+**Un refus attendu est rendu, pas levé** : les deux fonctions ouvertes aux
+comptes rendent `{"error": "…"}`. Lever une exception annulerait
+l'enregistrement de l'essai raté, et le plafond ne compterait jamais rien.
+Seul un appel sans session lève (`guest_claim_needs_session`) : il ne peut
+venir que d'un client cassé.
+
+- `preview_guest_claim(p_code text) returns jsonb`, aux comptes connectés,
+  anonymes compris : normalise le code (majuscules, sans tirets ni espaces,
+  `O` lu `0`, `I` et `L` lus `1`, comme le veut Crockford), le cherche, et
+  rend `pseudo`, `display_name`, `avatar`, `guest_badge`, `bento_id`,
+  `bento_slug` (le principal, à défaut le plus récent) et `has_profile`, qui
+  dit à l'app si ce sera une fusion. Ne consomme rien. Un code inconnu, échu,
+  révoqué, servi ou vide rend la même erreur, `guest_code_invalid`, et compte
+  dans le plafond.
+- `claim_guest_profile(p_code text, p_terms_accepted_at timestamptz default
+  null) returns jsonb`, aux comptes connectés : rend `{"pseudo", "merged"}`.
+  Dans l'ordre :
+  1. refuse l'interrupteur éteint (`guest_claims_disabled`), puis un compte
+     non gardé, lu comme au chantier 22 : `not is_anonymous and email is not
+     null` dans `auth.users` (`guest_claim_needs_kept_account`, D11) ;
   2. plafonne : au-delà de 10 essais ratés dans l'heure, aperçu et
-     réclamation comptés ensemble, `guest_claim_rate_limited` (D13) ;
-  3. trouve et verrouille le code (`for update`) et le profil invité ;
-  4. **sans profil** à `auth.uid()` : exige `p_terms_accepted_at`, puis
-     l'`update` de §1.3, avec `claimed_at = now()` et `guest_badge_at`
-     gardé ;
-  5. **avec un profil** : la fusion de §6.5 ;
-  6. marque le code servi (`used_at`, `used_by`) ;
-  7. demande la revalidation des pages web des deux pseudos (§6.6).
+     réclamation comptés ensemble, `guest_claim_rate_limited` (D13) ; un bon
+     code ne compte pas ;
+  3. trouve et verrouille le code et le profil invité (`for update`) : deux
+     réclamations parties ensemble n'en servent qu'une ;
+  4. refuse, **avant toute écriture**, un compte sans profil qui n'envoie pas
+     ses CGU (`guest_claim_needs_terms`) et une édition composée des deux
+     côtés (`guest_claim_edition_conflict`) : le code reste vivant ;
+  5. marque le code servi (`used_at`, `used_by`), et efface les cœurs que le
+     compte avait posés sur les bentos invités ;
+  6. **sans profil** : l'`update` de §1.3, CGU à `least(p_terms_accepted_at,
+     now())` comme `publish_first_bento`, `claimed_at = now()`, tampon gardé ;
+  7. **avec un profil** : la fusion de §6.5 ;
+  8. retire les abonnés bloqués dans un sens ou dans l'autre (D10 du 23) ;
+  9. demande la revalidation des pages web (§6.6).
+
+Quatre fonctions internes, fermées à tous les clients : `guest_code_hash`
+(l'empreinte d'un code tel qu'on l'a tapé), `guest_claim_too_many` (le
+plafond, qui purge les essais de plus d'un jour), `revalidate_landing_paths`
+(une liste de chemins envoyée à la landing, comme les déclencheurs) et
+`users_guest_badge_on_insert` (§6.2).
 
 ### 6.5 La fusion (D2, D14)
 
@@ -552,7 +581,8 @@ verse, dans une seule transaction, puis disparaît :
 7. `M` prend le tampon (`guest_badge_at` de `G`, si `M` ne l'a pas) et
    `claimed_at = now()`.
 8. `G` est supprimé, et une ligne de `user_deletions` le dit
-   (`kind = 'editorial'`, motif « Fusionné avec un compte »).
+   (`kind = 'editorial'`, motif « Fusionné avec un compte »,
+   `deleted_by = 'reclamation'`).
 9. **Le pseudo de `G` entre dans les anciens pseudos de `M`** : l'adresse
    `/u/<pseudo de G>` mène à `M` pour toujours, et `M` peut le reprendre
    depuis « Modifier le profil », sous les règles du chantier 21.
@@ -573,21 +603,32 @@ quand `G` ne le porte plus.
 - La cascade réveille aussi, sur `bentos`, `achievements_on_bento` et
   `touch_updated_at`, et sur `account_follows`, `achievements_on_follow`.
   Les succès qu'ils accordent reviennent au compte qui réclame, ce qui est
-  voulu ; `updated_at` qui avance sur les bentos est à vérifier contre le tri
-  de « La table » (§7.1).
+  voulu. `updated_at` qui avance sur les bentos ne déplace rien : « La
+  table » trie par `published_at` (`src/lib/feed.ts` l. 302), qui ne bouge
+  pas, contrôle 7.
+- Le déclencheur de `users` voit les bentos déjà déplacés quand
+  l'identifiant change : les actions des clés étrangères passent avant lui.
+  Le contrôle 13 le prouve, chemins des bentos compris.
 
-### 6.7 Les lectures du tampon (D17)
+### 6.7 Les lectures du tampon (D17, révisée au lot 1)
 
-Le tampon se lit dans `users.guest_badge_at`, à côté du pseudo :
+**L'app lit d'un coup la liste des comptes à tampon** :
+`users?select=id,pseudo&guest_badge_at=not.is.null`, à la clé anonyme,
+servie par l'index partiel de §6.2, gardée en cache et relue au retour au
+premier plan. Chaque surface de §5.5 regarde si l'identifiant ou le pseudo
+qu'elle affiche y est.
 
-- par les sélections PostgREST de l'app et de la landing, qui lisent déjà
-  `kind` : une colonne de plus ;
-- par les six fonctions qui rendent un pseudo : `search_bentos`,
-  `bento_matches`, `follow_list`, `list_bento_comments`, `post_comment`,
-  `list_notifications`. Changer leur forme de retour demande un `drop` puis
-  un `create`, et leurs droits redonnés à l'identique ; une colonne de plus en
-  fin de ligne, que la 1.1 et la 0.1.0 ignorent, comme au chantier 21 (D14 du
-  21).
+La première version de cette spécification faisait rendre le tampon par les
+six fonctions qui rendent un pseudo (`search_bentos`, `bento_matches`,
+`follow_list`, `list_bento_comments`, `post_comment`, `list_notifications`).
+Écrire la migration a montré ce que cela coûtait : un `drop` puis un `create`
+de six fonctions en service, et, pour les notifications, un tableau de
+tampons à aligner sur `actor_pseudos`. Les comptes à tampon se comptent en
+dizaines, pas en milliers : une liste lue une fois couvre toutes les surfaces,
+sans toucher à une seule fonction en service.
+
+La landing lit `guest_badge_at` dans sa sélection (`BENTO_SELECT`), à côté
+de `kind` : une colonne de plus, pour la seule page qu'elle rend.
 
 ### 6.8 L'ordre de mise en service
 
@@ -602,40 +643,54 @@ publiée** : le back-office le rappelle sous le bouton.
 
 ### 7.1 Les contrôles de la base
 
-`check-guest-claims.sql` et `check-guest-claims.mjs`, contre une pile
-Supabase locale à part (`RECETTE-MOBILE.md`), sur une base peuplée d'un
-profil invité qui a deux bentos, des cases, des cœurs, des commentaires, des
-pourquoi, des abonnés, une demande en attente, un succès, des liens sociaux
-et un ancien pseudo :
+Deux scripts, dans `apps/mobile/scripts/` :
 
-1. Toute clé vers `public.users(id)` est en `on update cascade`.
-2. Les deux colonnes de `users` et les deux tables sont fermées aux clés
-   anonyme et `authenticated` ; seules les fonctions y écrivent.
-3. Un code tiré par `admin_issue_guest_code` n'est rangé qu'haché ; en tirer
-   un second révoque le premier ; un profil membre est refusé.
-4. L'aperçu rend le profil sans rien changer ; un code inconnu, échu,
-   révoqué ou servi rend la même erreur.
-5. Le onzième essai raté de l'heure est refusé, le bon code compris.
-6. Un compte anonyme est refusé ; un compte gardé est accepté.
-7. **Sans profil** : après réclamation, `users.id = auth.uid()`,
-   `kind = 'member'`, CGU, `claimed_at` et tampon posés ; chaque ligne de la
-   base peuplée a suivi ; les politiques RLS laissent le compte écrire sur
-   son bento.
-8. **Avec un profil** : la fusion de §6.5, ligne par ligne : principal
-   gardé, slugs renommés, cœurs sur soi effacés, abonnés sans doublon ni
-   soi-même, demande en attente gardée, succès réunis, liens, anciens
-   pseudos, pseudo de l'invité redirigé par `resolve_pseudo`, ligne de
-   `user_deletions`.
-9. Une édition commune refuse la fusion, et rien n'a bougé.
-10. Un code ne sert qu'une fois, même par deux appels simultanés.
-11. L'interrupteur éteint refuse l'aperçu et la réclamation.
-12. Les six fonctions rendent le tampon ; leurs droits sont ceux d'avant.
-13. Les lectures embarquées de la 1.1 et de la 0.1.0 rendent comme avant.
-14. `updated_at` des bentos déplacés ne fait pas remonter un vieux bento en
-    tête de « La table » ; sinon, la réclamation le rétablit.
+- **`check-guest-claims.sql`**, en lecture seule, à jouer en production juste
+  après l'application : le détail, puis une ligne de sept verdicts, tous à
+  `true` (fonctions et droits, tables fermées, clés en cascade, colonnes
+  fermées, déclencheurs, interrupteur, données intactes).
+- **`check-guest-claims.mjs`**, contre une pile Supabase locale à part
+  (`RECETTE-MOBILE.md`), par le vrai `supabase-js`, à la clé anonyme, avec de
+  vrais comptes, en treize sections :
 
-Chaque contrôle est vérifié avec un défaut introduit exprès, qui doit le
-faire tomber.
+1. le tampon : posé d'office sur un profil invité, même quand le créateur ne
+   le pose pas ; lisible à la clé anonyme ; ni lui ni la date de réclamation
+   ne s'écrivent par un compte ;
+2. aucun accès client aux deux tables, ni aux fonctions du back-office, ni
+   aux quatre fonctions internes ; l'aperçu et la réclamation exigent une
+   session ;
+3. tirer un code : la forme `XXXX-XXXX` en base 32 de Crockford, l'échéance
+   à 30 jours, l'empreinte seule, l'admin noté, un seul vivant, un profil
+   invité seulement ;
+4. l'aperçu : il ne consomme rien, lit le code comme on le tape, dit s'il y
+   aura fusion, et rend la même erreur pour un code inconnu, échu, révoqué
+   ou vide ;
+5. le plafond : le onzième essai raté de l'heure refusé, bon code compris ;
+   un autre compte épargné ; un bon code jamais compté ;
+6. un compte anonyme refusé, des CGU exigées sans profil, et le code
+   toujours vivant après ces refus ;
+7. **sans profil** : l'identifiant pris, l'ancien disparu, CGU datées,
+   bentos, abonnés (demande en attente comprise), cœurs, commentaires,
+   succès, liens et anciens pseudos suivis, la date de publication
+   inchangée, son propre cœur effacé, le code servi, les règles RLS qui le
+   reconnaissent, le web qui lit le bento sous son compte, sans l'étiquette ;
+8. **la fusion** : son principal gardé, `mon-bento-2`, un seul principal,
+   jamais soi-même, un abonné des deux compté une fois, l'accepté qui
+   l'emporte sur la demande, le compte bloqué écarté, son cœur effacé, les
+   succès réunis, les liens de l'invité à défaut des siens, le tampon et la
+   date, les deux anciens pseudos qui mènent à lui et que personne ne prend,
+   le registre, le code parti avec le profil invité ;
+9. l'édition en double, qui refuse sans rien bouger ;
+10. deux réclamations simultanées du même code : une seule passe ;
+11. l'interrupteur éteint refuse tout, le tampon reste, rallumé tout repasse ;
+12. un compte réclamé se supprime comme un autre ; un profil invité qui a un
+    code aussi, son code avec ;
+13. la revalidation des pages web, lue par un petit serveur local qui joue la
+    landing : les pages du pseudo sans profil, celles des deux pseudos en
+    fusion, avec le jeton.
+
+Chaque contrôle est éprouvé par un défaut introduit exprès dans une copie de
+la migration, qui doit le faire tomber (§9.1).
 
 ### 7.2 Aux appareils
 
@@ -690,7 +745,80 @@ pile locale :
 
 ## 9. Livraison
 
-À faire.
+Sur `feat/ux-35-reclamation`, partie de `main` après la fusion de la
+spécification (PR #145).
+
+### 9.1 Lot 1 · La base
+
+Fait le 1er décembre 2026, contre une pile Supabase locale à part
+(`bento-pop-c35`, API sur 54351, base sur 54352, montée comme le dit
+`RECETTE-MOBILE.md`), à côté de celles des autres sessions, sans y toucher.
+
+- **`20261202100000_guest_claims.sql`** : les neuf clés en cascade, les deux
+  colonnes et leur index, le tampon posé d'office, l'interrupteur, les deux
+  tables, les deux fonctions du back-office, l'aperçu, la réclamation et sa
+  fusion, quatre fonctions internes, le déclencheur des pages web étendu.
+  Rejouable : appliquée deux fois de suite, elle ne change rien de plus.
+- **`check-guest-claims.mjs`** : 84 contrôles en treize sections (§7.1),
+  tous verts. Le ménage de fin retire tout, et la pile en ressort vide.
+- **`check-guest-claims.sql`** : sept verdicts, tous à `true` sur la pile
+  locale.
+
+**Douze défauts introduits exprès**, un par un, dans une copie de la
+migration : une clé sans cascade, un code échu accepté, la fusion qui perd
+les abonnés, la colonne du tampon ouverte aux clients, le plafond à 100, un
+compte anonyme qui réclame, l'aperçu qui consomme le code, l'abonnement à
+soi-même gardé, un profil invité sans tampon, la fusion qui ne revalide pas
+le web, un compte bloqué devenu abonné, le déclencheur des pages web qui
+ignore la réclamation. **Tous attrapés** par au moins un contrôle du script ;
+trois aussi par les verdicts SQL.
+
+Les défauts ont trouvé **deux failles dans les contrôles eux-mêmes**,
+corrigées avant le second passage :
+
+- le ménage oubliait un profil invité pris par un compte de test quand un
+  défaut laissait passer la réclamation : il retire maintenant tout profil
+  qui porte l'identifiant d'un compte de test ;
+- le contrôle 13 se laissait tromper : créer un bento publié revalide déjà
+  ses pages, en différé, et ces demandes arrivaient après le début du
+  contrôle. Il attend maintenant que plus rien n'arrive avant de réclamer.
+
+**Décidé en écrivant la base**, et reporté plus haut :
+
+- **D17 révisée** : l'app lit d'un coup la liste des comptes à tampon,
+  plutôt que de faire rendre le tampon par six fonctions en service (§6.7) ;
+- un refus attendu est **rendu**, pas levé, pour que l'essai raté reste
+  compté (§6.4) ;
+- la base pose le tampon à la naissance d'un profil invité, le back-office
+  n'a rien à écrire (§6.2) ;
+- le registre des suppressions note `deleted_by = 'reclamation'` pour un
+  profil fusionné (§6.5).
+
+**Compatible : la batterie existante, avant et après.** Les treize contrôles
+de `apps/mobile/scripts` qui tournent sur cette pile, joués sur la base remise
+à la migration d'avant (`20261201190000`), puis après `migration up` :
+**mêmes résultats, script par script**. `check-privileges.ts` (75 contrôles,
+dont les lectures et écritures des versions publiées), `check-types.ts`,
+`check-achievements.mjs`, `check-admin-users.mjs`, `check-follows.mjs`,
+`check-notifications.mjs`, `check-popular-items.mjs`,
+`check-social-links.mjs`, `check-social.mjs`, `check-whys.mjs` et
+`check-write-path.mjs` passent des deux côtés. Deux échecs existaient déjà
+avant la migration, à l'identique :
+
+- `check-search-bentos.mjs` attend des items que le catalogue local, vide,
+  n'a pas ;
+- `check-public-bento.ts` bute sur le profil invité `invite<horodatage>` que
+  chaque passage de `check-privileges.ts` laisse derrière lui, avec un bento
+  publié : un après le premier passage, deux après le second. Sur une base
+  neuve migrée, il n'a rien à vérifier et passe.
+
+`check-account.mjs` n'a pas tourné : il lit ses codes dans Mailpit, que
+cette pile ne démarre pas. La migration ne touche ni l'authentification ni
+`delete_own_account`, que le contrôle 12 rejoue.
+
+
+**Pas encore en production.** La migration attend que Clément l'applique,
+dans l'éditeur SQL de « My Bento Pop », puis joue `check-guest-claims.sql`.
 
 ---
 
@@ -738,9 +866,9 @@ pile locale :
 | **D12** | Un aperçu vérifie le code sans le consommer ; toutes les causes de refus rendent la même erreur | On montre « C'est bien toi ? » avant d'engager le compte ; une erreur unique n'apprend rien à qui essaie |
 | **D13** | 10 essais ratés par compte et par heure, aperçu et réclamation comptés ensemble | Arrête un script, ne gêne pas une faute de frappe ; un compte anonyme neuf coûte un captcha |
 | **D14** | En fusion, le membre garde son pseudo, son principal et ses liens ; les bentos invités deviennent secondaires ; le pseudo invité entre dans ses anciens pseudos | Son identité dans l'app ne change pas sous ses pieds ; les liens partagés de l'invité mènent à lui, et la règle du 21 lui rend le pseudo s'il le veut |
-| **D15** | Le tampon est une colonne, `users.guest_badge_at`, écrite par le service seul ; `kind` garde l'étiquette | `kind` passe à `member` à la réclamation, il ne peut pas porter le tampon ; une colonne fermée aux clients empêche de se le poser soi-même |
+| **D15** | Le tampon est une colonne, `users.guest_badge_at`, écrite par le service seul et posée par la base à la naissance d'un profil invité ; `kind` garde l'étiquette | `kind` passe à `member` à la réclamation, il ne peut pas porter le tampon ; une colonne fermée aux clients empêche de se le poser soi-même |
 | **D16** | `users.claimed_at` date la réclamation | Le back-office le montre ; le registre des codes le dit aussi, mais un profil fusionné y perd sa trace |
-| **D17** | Le tampon se lit par les sélections et par les six fonctions qui rendent un pseudo, refaites avec une colonne de plus | Partout où un pseudo s'affiche (D5) ; une colonne en fin de ligne est ignorée des versions publiées (21) |
+| **D17** | **Révisée au lot 1** : l'app lit d'un coup la liste des comptes à tampon, et chaque surface y regarde ; la landing lit la colonne dans sa sélection | Partout où un pseudo s'affiche (D5), sans refaire six fonctions en service ; les comptes à tampon se comptent en dizaines (§6.7) |
 | **D18** | Le parcours : code, aperçu, compte gardé par l'écran existant, CGU s'il n'y a pas de profil, réclamation, profil | Réutiliser `keep.tsx` tel quel évite un second parcours d'adresse à tenir |
 | **D19** | Un brouillon local non publié est remplacé par le bento invité, et l'aperçu le dit | Le profil réclamé porte déjà son bento ; garder les deux demanderait un second parcours de publication |
 | **D20** | À l'accueil, un lien tertiaire sous « J'ai déjà un compte » ; dans les réglages, une ligne dans les deux états du compte | Même place que l'entrée voisine ; un membre gardé doit pouvoir fusionner aussi |
@@ -748,7 +876,7 @@ pile locale :
 | **D22** | Le tampon se pose sur chaque surface d'identité de §5.5, pas dans les phrases | Une marque d'identité suit le nom, pas le texte qui le cite |
 | **D23** | Le lecteur d'écran lit « invité de Bento Pop » dans le libellé des lignes ; le tampon n'est un bouton que dans l'en-tête du profil | Un bouton de plus dans chaque ligne alourdirait la lecture de tout le fil |
 | **D24** | Sur le web, le tampon suit le `<h1>`, avec une bulle au clic, et l'image OG le porte ; la pastille « ◆ Invité » reste pour un profil non réclamé | Le web suit le profil de l'app (21) |
-| **D25** | Au back-office : le code dans un dialogue, avec un message à copier en texte brut à puces, le tampon dans « Modifier », la date de réclamation et un filtre « Avec tampon » ; la création d'un bento invité pose le tampon | Pas de page de détail aujourd'hui (§4.8) : la liste et ses dialogues suffisent |
+| **D25** | Au back-office : le code dans un dialogue, avec un message à copier en texte brut à puces, le tampon dans « Modifier », la date de réclamation et un filtre « Avec tampon » ; la base pose le tampon à la création d'un bento invité (§6.2) | Pas de page de détail aujourd'hui (§4.8) : la liste et ses dialogues suffisent |
 | **D26** | Le chantier ne retient pas la sortie store : la base, le back-office et la landing partent quand ils sont prêts, l'app par une mise à jour à distance après la 2.0.0 ; aucun code envoyé avant | **Une exception à la règle du 17 septembre**, qui attend tous les chantiers de la roadmap avant la sortie : celui-ci, ajouté après la refonte, n'a besoin d'aucune build (§4.10), et le compter retarderait une 2.0.0 qui n'attend plus que sa build de production. **Confirmée par Clément le 1er décembre** |
 | **D27** | `app_config.guest_claims_enabled` coupe la réclamation sans nouvelle version ; le tampon reste | Comme `follows_enabled` (23) et `comments_enabled` (22) |
 
