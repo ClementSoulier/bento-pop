@@ -771,14 +771,17 @@ Le même jour, sur la demande de Clément :
     3D All-Stars pour Super Mario 64, Tomb Raider I-III Remastered, DOOM +
     DOOM II, PAC-MAN Museum+.
 
-  Les 6 jaquettes Steam sont servies par Steam. Les 38 autres images sont
-  proposées en suggestion (crédits `Image : Nintendo eShop`, `Icône : App
-  Store`, `Image : site officiel (hôte)`), mais le back-office redéployé le
-  même jour, avec la double authentification, n'accepte plus que des images
-  de Wikimedia Commons. Elles attendent une décision : les servir depuis leur
-  vitrine, comme Steam, ou élargir la liste du back-office.
+  Toutes sont servies par leur vitrine, comme les jaquettes Steam (crédits
+  `Image : Nintendo eShop`, `Icône : App Store`, `Image : site officiel
+  (hôte)`). Le back-office, redéployé le même jour avec la double
+  authentification, n'accepte plus que des images de Wikimedia Commons :
+  les 38 images hors Steam ont donc été posées par SQL, sur le feu vert
+  explicite de Clément, et leurs suggestions marquées acceptées. Leurs cinq
+  hôtes ont rejoint ceux de la landing : `www.nintendo.com`,
+  `is1-ssl.mzstatic.com`, `image.api.playstation.com`,
+  `blz-contentstack-images.akamaized.net` et `cmsassets.rgpub.io`.
 - 44 jeux passent de brouillon à validé
   (`corrections/20261201200000_jeux_vitrines_officielles.sql`). Restent en
   brouillon, faute d'image fiable : Gran Turismo (1997), Tekken 3 et
   Mortal Kombat (1992). Le type Jeu vidéo compte alors 108 items validés,
-  GTA VI compris.
+  GTA VI compris, dont 107 illustrés ; le catalogue, 1 022 items validés.

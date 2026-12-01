@@ -220,3 +220,33 @@ begin
 end
 $jeux$;
 
+
+-- ═══ C. Images servies par leur vitrine (feu vert de Clément, après le refus du back-office) ═══
+-- Le back-office n'accepte plus que des images de Wikimedia Commons (durcissement
+-- du 1er décembre 2026) : les 38 images officielles sont servies par leur
+-- vitrine, comme les jaquettes Steam, et leur suggestion passe acceptée.
+-- Base : « My Bento Pop ».
+with s as (
+  select x.id, x.item_id, x.source_url, x.attribution
+    from public.item_image_suggestions x
+    join public.items i on i.id = x.item_id
+   where x.status = 'pending'
+     and i.external_source = 'admin'
+     and i.external_id like 'starter:video_game:%'
+     and i.image_url is null
+),
+u as (
+  update public.items i
+     set image_url = s.source_url, image_credit = s.attribution
+    from s
+   where i.id = s.item_id and i.image_url is null
+  returning i.id
+),
+m as (
+  update public.item_image_suggestions x
+     set status = 'accepted'
+    from s
+   where x.id = s.id
+  returning x.id
+)
+select (select count(*) from u) as images_posees, (select count(*) from m) as suggestions_acceptees;

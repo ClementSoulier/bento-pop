@@ -37,7 +37,9 @@ function hostnameOf(rawUrl: string | undefined): string | null {
  * pochettes des chansons et photos des artistes sans photo libre, servies
  * par le CDN de Deezer comme les affiches le sont par TMDb. Depuis
  * l'enrichissement du même mois : `shared.akamai.steamstatic.com` (jaquettes
- * des jeux vidéo) et `covers.openlibrary.org` (couvertures des livres).
+ * des jeux vidéo) et `covers.openlibrary.org` (couvertures des livres), puis,
+ * pour les jeux absents de Steam, les vitrines officielles : Nintendo eShop,
+ * App Store, playstation.com, Blizzard et Riot.
  *
  * Les items historiques pointent encore vers les APIs externes ; le
  * rapatriement vers le Storage est progressif. Sans ces hôtes, les trois
@@ -70,6 +72,11 @@ const imagePatterns: Array<{ hostname: string; pathname: string }> = [
   { hostname: 'cdn-images.dzcdn.net', pathname: '/images/artist/**' },
   { hostname: 'shared.akamai.steamstatic.com', pathname: '/store_item_assets/steam/apps/**' },
   { hostname: 'covers.openlibrary.org', pathname: '/b/id/**' },
+  { hostname: 'www.nintendo.com', pathname: '/eu/media/images/**' },
+  { hostname: 'is1-ssl.mzstatic.com', pathname: '/image/thumb/**' },
+  { hostname: 'image.api.playstation.com', pathname: '/vulcan/**' },
+  { hostname: 'blz-contentstack-images.akamaized.net', pathname: '/v3/assets/**' },
+  { hostname: 'cmsassets.rgpub.io', pathname: '/sanity/images/**' },
 ];
 
 /**

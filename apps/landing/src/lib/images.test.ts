@@ -42,5 +42,18 @@ test('un hôte connu hors de ses chemins d’images retombe sur un <img> brut', 
   assert.equal(isOptimizableImage('https://shared.akamai.steamstatic.com/autre/chose.jpg'), false);
   assert.equal(isOptimizableImage('https://covers.openlibrary.org/b/id/12345-L.jpg'), true);
   assert.equal(isOptimizableImage('https://covers.openlibrary.org/a/olid/OL1A-M.jpg'), false);
+  assert.equal(
+    isOptimizableImage('https://www.nintendo.com/eu/media/images/11_square_images/jeu.jpg'),
+    true,
+  );
+  assert.equal(isOptimizableImage('https://www.nintendo.com/fr-fr/jeux/'), false);
+  assert.equal(
+    isOptimizableImage('https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a/b/c/512x512bb.jpg'),
+    true,
+  );
+  assert.equal(
+    isOptimizableImage('https://image.api.playstation.com/vulcan/img/rnd/202011/0713/a.png'),
+    true,
+  );
   assert.equal(isOptimizableImage('https://img.youtube.com/vi/x/0.jpg'), true);
 });
