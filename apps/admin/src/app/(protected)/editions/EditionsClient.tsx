@@ -6,29 +6,17 @@ import { useRouter } from 'next/navigation';
 import { EDITION_STATUS_LABELS, EDITION_TITLE_MAX, type EditionRow } from '@/lib/editions';
 import { createEditionAction, deleteEditionAction } from './actions';
 
-/** Jeudi 18 h de Paris, la sortie retenue au chantier 13 (D4). */
-const JOUR_DE_SORTIE = 4;
-const HEURE_DE_SORTIE = 18;
-
 /**
- * Le prochain jeudi 18 h, en heure locale, au format d'un `datetime-local`.
+ * La date de sortie, toujours à l'heure de Paris.
  *
- * Le champ HTML travaille en heure locale et sans fuseau : c'est la même
- * heure que celle de l'équipe, donc celle de Paris. La conversion en instant
- * se fait à l'enregistrement, par `new Date(valeur).toISOString()`.
+ * Le fuseau est explicite : rendue d'abord sur le serveur, dont le conteneur
+ * tourne en UTC, la date s'affichait avec une heure d'écart, puis le
+ * navigateur la corrigeait au prix d'une erreur d'hydratation.
  */
-function prochaineSortie(depuis: Date = new Date()): string {
-  const d = new Date(depuis);
-  d.setHours(HEURE_DE_SORTIE, 0, 0, 0);
-  const avance = (JOUR_DE_SORTIE - d.getDay() + 7) % 7;
-  d.setDate(d.getDate() + (avance === 0 && d <= depuis ? 7 : avance));
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
 function formatDate(iso: string | null): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleString('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
   });
 }
@@ -143,18 +131,13 @@ function NewEditionForm({ setError }: { setError: (e: string | null) => void }) 
   const [pending, startTransition] = useTransition();
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
-  const [releasedAt, setReleasedAt] = useState('');
 
   const onCreate = () => {
     setError(null);
     startTransition(async () => {
-      const res = await createEditionAction({
-        title,
-        slug,
-        releasedAt: releasedAt ? new Date(releasedAt).toISOString() : null,
-      });
+      const res = await createEditionAction({ title, slug });
       if (!res.ok) { setError(res.error); return; }
-      setTitle(''); setSlug(''); setReleasedAt('');
+      setTitle(''); setSlug('');
       router.push(`/editions/${res.id}`);
     });
   };
@@ -191,27 +174,6 @@ function NewEditionForm({ setError }: { setError: (e: string | null) => void }) 
           />
         </label>
 
-        <label className="block">
-          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
-            Sortie
-          </span>
-          <input
-            id="edition-released"
-            type="datetime-local"
-            className="admin-input h-[34px] w-[210px] py-0 font-mono text-[13px]"
-            value={releasedAt}
-            onChange={(e) => setReleasedAt(e.target.value)}
-          />
-        </label>
-
-        <button
-          type="button"
-          className="admin-btn admin-btn-sm h-[34px] py-0"
-          onClick={() => setReleasedAt(prochaineSortie())}
-        >
-          Jeudi 18 h
-        </button>
-
         <button
           type="button"
           className="admin-btn admin-btn-primary h-[34px] py-0"
@@ -222,8 +184,9 @@ function NewEditionForm({ setError }: { setError: (e: string | null) => void }) 
         </button>
       </div>
       <p className="mt-3 text-[12px] text-admin-muted">
-        Sans date, l’édition reste un brouillon que personne ne voit. Une date à venir
-        l’annonce sans dévoiler ses cases : elles ne sont pas lisibles avant l’heure.
+        L’édition naît en brouillon, que personne ne voit. Écris ses cases, puis pose sa date de
+        sortie dans son cadre : avant cette heure-là, ni l’édition ni ses cases ne sont lisibles
+        dans l’app.
       </p>
     </section>
   );

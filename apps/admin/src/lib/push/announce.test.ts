@@ -10,12 +10,17 @@ import {
 // Jeudi 24 septembre 2026, 18 h 05 à Paris.
 const maintenant = new Date('2026-09-24T16:05:00Z');
 
-const edition = (id: number, released_at: string | null, over: Partial<AnnounceableEdition> = {}) => ({
+const edition = (
+  id: number,
+  released_at: string | null,
+  over: Partial<AnnounceableEdition> = {},
+): AnnounceableEdition => ({
   id,
   slug: `edition-${id}`,
   title: `Édition ${id}`,
   released_at,
   announced_at: null,
+  cases: 6,
   ...over,
 });
 
@@ -48,6 +53,23 @@ describe('une édition s’annonce dans les 24 heures qui suivent sa sortie (D16
 
   it('une date illisible ne s’annonce pas', () => {
     assert.equal(isAnnounceable(edition(1, 'jeudi'), maintenant), false);
+  });
+
+  it('sortie sans case, elle ne s’annonce pas : ce serait une boîte vide', () => {
+    // L'édition du 1er décembre 2026, créée pour sortir tout de suite.
+    const vide = edition(1, '2026-09-24T16:00:00Z', { cases: 0 });
+    assert.equal(isAnnounceable(vide, maintenant), false);
+  });
+});
+
+describe('une édition sans case', () => {
+  it('n’est ni annoncée, ni marquée : elle s’annoncera si ses cases arrivent', () => {
+    const plan = planAnnouncements(
+      [edition(1, '2026-09-24T16:00:00Z', { cases: 0 }), edition(2, '2026-09-24T08:00:00Z')],
+      maintenant,
+    );
+    assert.equal(plan.announce?.id, 2);
+    assert.deepEqual(plan.skip, []);
   });
 });
 

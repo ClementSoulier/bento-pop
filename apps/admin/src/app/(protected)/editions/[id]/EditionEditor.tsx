@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { BoxPreview } from '@/components/BoxPreview';
 import {
+  EDITION_MIN_CASES,
   EDITION_STATUS_LABELS,
   EDITION_TITLE_MAX,
   type EditionCase,
@@ -15,6 +16,26 @@ import {
 import { saveCasesAction, updateEditionAction } from '../actions';
 
 export type TypeOption = { id: number; label: string; active: boolean };
+
+/** Jeudi 18 h de Paris, la sortie retenue au chantier 13 (D4). */
+const JOUR_DE_SORTIE = 4;
+const HEURE_DE_SORTIE = 18;
+
+/**
+ * Le prochain jeudi 18 h, en heure locale, au format d'un `datetime-local`.
+ *
+ * Le champ HTML travaille en heure locale et sans fuseau : c'est la même
+ * heure que celle de l'équipe, donc celle de Paris. La conversion en instant
+ * se fait à l'enregistrement, par `new Date(valeur).toISOString()`.
+ */
+function prochaineSortie(depuis: Date = new Date()): string {
+  const d = new Date(depuis);
+  d.setHours(HEURE_DE_SORTIE, 0, 0, 0);
+  const avance = (JOUR_DE_SORTIE - d.getDay() + 7) % 7;
+  d.setDate(d.getDate() + (avance === 0 && d <= depuis ? 7 : avance));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 
 /** Une case neuve, dans le type le plus courant. */
 function caseVierge(order: number, typeId: number): EditionCase {
@@ -53,6 +74,20 @@ export function EditionEditor({
 
   const statut = editionStatus(releasedAt ? new Date(releasedAt).toISOString() : null);
   const sortie = statut === 'sortie';
+  /**
+   * Le verrou suit la composition, pas la date : une édition sortie que
+   * personne n'a composée n'a aucun item à protéger. Verrouillée sur sa
+   * seule date, une édition créée pour sortir tout de suite naissait vide et
+   * ne se décrivait plus (1er décembre 2026).
+   */
+  const verrouillee = detail.composed > 0;
+  /**
+   * Pas de date sans cases enregistrées : datée, une édition sort dans l'app
+   * et s'annonce à tout le monde. Un champ déjà rempli reste modifiable, pour
+   * qu'on puisse toujours le vider.
+   */
+  const dateBloquee =
+    verrouillee || (detail.cases.length < EDITION_MIN_CASES && releasedAt === '');
 
   const verdicts = useMemo(() => caseVerdicts(cases), [cases]);
   const verdictPar = useMemo(
@@ -144,12 +179,23 @@ export function EditionEditor({
         </div>
       )}
 
-      {sortie && (
+      {verrouillee ? (
         <div className="admin-card border-admin-border bg-admin-yellow-soft px-4 py-3 text-[13px]">
-          <strong>Cette édition est sortie.</strong> Ses cases ne se modifient plus : des personnes
-          ont pu y poser des items, et les remplacer les effacerait. Retire sa date de sortie pour
-          la masquer de tout le monde, puis modifie.
+          <strong>
+            {detail.composed === 1
+              ? 'Une personne a composé cette édition.'
+              : `${detail.composed} personnes ont composé cette édition.`}
+          </strong>{' '}
+          Ses cases, son adresse et sa date de sortie ne se modifient plus : des items sont posés
+          sur ses cases, et son adresse est celle de leurs bentos. Son titre se corrige encore.
         </div>
+      ) : (
+        sortie && (
+          <div className="admin-card border-admin-border bg-admin-yellow-soft px-4 py-3 text-[13px]">
+            <strong>Cette édition est sortie.</strong> Personne ne l’a encore composée : ses cases
+            se modifient encore, mais plus dès la première composition.
+          </div>
+        )
       )}
 
       {/* ─── Le cadre ─────────────────────────────────────────────── */}
@@ -177,6 +223,7 @@ export function EditionEditor({
               className="admin-input h-[34px] w-[200px] py-0 font-mono text-[13px]"
               value={slug}
               maxLength={40}
+              disabled={verrouillee}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
             />
           </label>
@@ -189,9 +236,18 @@ export function EditionEditor({
               type="datetime-local"
               className="admin-input h-[34px] w-[210px] py-0 font-mono text-[13px]"
               value={releasedAt}
+              disabled={dateBloquee}
               onChange={(e) => setReleasedAt(e.target.value)}
             />
           </label>
+          <button
+            type="button"
+            className="admin-btn admin-btn-sm h-[34px] py-0"
+            onClick={() => setReleasedAt(prochaineSortie())}
+            disabled={dateBloquee}
+          >
+            Jeudi 18 h
+          </button>
           <span className="inline-block h-[34px] rounded-full border-2 border-bento-ink px-3 py-[7px] font-mono text-[9px] uppercase tracking-[0.12em]">
             {EDITION_STATUS_LABELS[statut]}
           </span>
@@ -204,10 +260,16 @@ export function EditionEditor({
             {cadrePending ? 'Enregistrement…' : 'Enregistrer le cadre'}
           </button>
         </div>
+        {dateBloquee && !verrouillee && (
+          <p className="mt-3 text-[12px] font-semibold">
+            Pas encore de date : enregistre d’abord les cases ci-dessous. Datée, une édition sort
+            dans l’app à cette heure-là et s’annonce à tout le monde par notification.
+          </p>
+        )}
         <p className="mt-3 text-[12px] text-admin-muted">
           L’adresse devient celle du bento de chaque personne qui compose l’édition :{' '}
           <code className="font-mono">/u/&lt;pseudo&gt;/{slug || '…'}</code>. Elle est partagée, donc
-          elle ne se change plus une fois l’édition sortie.
+          elle ne se change plus dès la première composition.
         </p>
       </section>
 
@@ -223,7 +285,7 @@ export function EditionEditor({
                 type="button"
                 className="admin-btn admin-btn-sm h-[28px] py-0"
                 onClick={ajouter}
-                disabled={cases.length >= 6 || sortie}
+                disabled={cases.length >= 6 || verrouillee}
               >
                 Ajouter
               </button>
@@ -231,7 +293,7 @@ export function EditionEditor({
                 type="button"
                 className="admin-btn admin-btn-primary admin-btn-sm h-[28px] py-0"
                 onClick={enregistrerCases}
-                disabled={casesPending || sortie || !validation.ok}
+                disabled={casesPending || verrouillee || !validation.ok}
               >
                 {casesPending ? 'Enregistrement…' : 'Enregistrer les cases'}
               </button>
@@ -260,13 +322,13 @@ export function EditionEditor({
                         <button
                           type="button" aria-label={`Monter la case ${c.order}`}
                           className="admin-btn admin-btn-ghost admin-btn-sm h-[22px] px-1.5 py-0"
-                          onClick={() => deplacer(c.order, -1)} disabled={c.order === 1 || sortie}
+                          onClick={() => deplacer(c.order, -1)} disabled={c.order === 1 || verrouillee}
                         >↑</button>
                         <button
                           type="button" aria-label={`Descendre la case ${c.order}`}
                           className="admin-btn admin-btn-ghost admin-btn-sm h-[22px] px-1.5 py-0"
                           onClick={() => deplacer(c.order, 1)}
-                          disabled={c.order === cases.length || sortie}
+                          disabled={c.order === cases.length || verrouillee}
                         >↓</button>
                       </span>
                     </td>
@@ -274,7 +336,7 @@ export function EditionEditor({
                       <input
                         id={`case-prompt-${c.order}`}
                         className="admin-input h-[30px] w-full py-0 text-[12px]"
-                        value={c.prompt} maxLength={120} disabled={sortie}
+                        value={c.prompt} maxLength={120} disabled={verrouillee}
                         placeholder="Le film qui t’a fait pleurer"
                         onChange={(e) => majCase(c.order, { prompt: e.target.value })}
                       />
@@ -283,7 +345,7 @@ export function EditionEditor({
                       <input
                         id={`case-stamp-${c.order}`}
                         className="admin-input h-[30px] w-[80px] py-0 font-mono text-[12px] uppercase"
-                        value={c.stamp} maxLength={8} disabled={sortie} placeholder="FILM"
+                        value={c.stamp} maxLength={8} disabled={verrouillee} placeholder="FILM"
                         onChange={(e) => majCase(c.order, { stamp: e.target.value.toUpperCase() })}
                       />
                     </td>
@@ -291,7 +353,7 @@ export function EditionEditor({
                       <select
                         id={`case-gender-${c.order}`}
                         className="admin-select h-[30px] w-[78px] py-0 text-[12px]"
-                        value={c.gender} disabled={sortie}
+                        value={c.gender} disabled={verrouillee}
                         onChange={(e) => majCase(c.order, { gender: e.target.value as 'm' | 'f' })}
                       >
                         <option value="m">un</option>
@@ -302,7 +364,7 @@ export function EditionEditor({
                       <select
                         id={`case-type-${c.order}`}
                         className="admin-select h-[30px] w-[130px] py-0 text-[12px]"
-                        value={c.typeId} disabled={sortie}
+                        value={c.typeId} disabled={verrouillee}
                         onChange={(e) => majCase(c.order, { typeId: Number(e.target.value) })}
                       >
                         {types.map((t) => (
@@ -333,7 +395,7 @@ export function EditionEditor({
               <button
                 type="button"
                 className="admin-btn admin-btn-sm ml-3 h-[24px] py-0"
-                onClick={() => retirer(cases.length)} disabled={sortie}
+                onClick={() => retirer(cases.length)} disabled={verrouillee}
               >
                 Retirer la dernière
               </button>

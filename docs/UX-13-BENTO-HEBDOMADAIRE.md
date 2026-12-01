@@ -641,6 +641,23 @@ Un écran Éditions : créer, décrire les cases une à une (intitulé, tampon,
 genre, type, position), prévisualiser la boîte **au rendu réel** et non en
 tableau, programmer la sortie, dépublier.
 
+**Ordre imposé, et verrou à la composition** (correctif du 1er décembre
+2026). Une édition créée pour sortir tout de suite naissait sortie, sans
+case, et l'écran la verrouillait aussitôt : le verrou suivait la date. Elle
+serait apparue vide dans l'app, composable, et annoncée par notification au
+battement suivant. Depuis :
+
+- une édition **naît en brouillon** : le formulaire de création n'a plus de
+  date ;
+- sa date ne se pose qu'une fois **ses cases enregistrées** (deux au moins),
+  refusé côté serveur par `checkCadre` ;
+- ses cases, son adresse et sa date se figent à **la première composition**,
+  sortie ou pas (`checkCasesEditable`), et seul son titre se corrige ensuite.
+  Dépublier une édition composée n'est plus proposé : ses cases portent des
+  items que `bento_items.category_id` référence sans cascade ;
+- filets : l'app ne liste que les éditions qui ont des cases, et une édition
+  sans case ne s'annonce pas.
+
 La prévisualisation est le seul endroit du back-office qui dessine une boîte :
 aujourd'hui `bentos/[id]/page.tsx` rend un tableau HTML et l'assume
 (commentaire lignes 12-17). Elle réutilise la grille web, qui devient un

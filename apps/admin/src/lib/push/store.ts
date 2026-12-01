@@ -135,7 +135,22 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
         .lte('released_at', now.toISOString())
         .gt('released_at', new Date(now.getTime() - EDITION_ANNOUNCE_WINDOW_MS).toISOString());
       fail('lecture des éditions à annoncer', error);
-      return data ?? [];
+      const editions = data ?? [];
+      if (editions.length === 0) return [];
+
+      // Leurs cases, pour ne pas annoncer une boîte vide (`isAnnounceable`).
+      // Peu d'éditions tombent dans la fenêtre de 24 heures : une lecture.
+      const cases = await db
+        .from('bento_categories')
+        .select('edition_id')
+        .in('edition_id', editions.map((e) => e.id));
+      fail('lecture des cases des éditions à annoncer', cases.error);
+      const parEdition = new Map<number, number>();
+      for (const row of cases.data ?? []) {
+        const id = row.edition_id as number | null;
+        if (id !== null) parEdition.set(id, (parEdition.get(id) ?? 0) + 1);
+      }
+      return editions.map((e) => ({ ...e, cases: parEdition.get(e.id) ?? 0 }));
     },
 
     async claimEdition(id, at) {

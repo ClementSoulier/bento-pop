@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  EDITION_MIN_CASES,
   type EditionCase,
+  type EditionState,
   caseKey,
   caseVerdicts,
+  checkCadre,
+  checkCasesEditable,
   editionStatus,
   explainEditionError,
   validateCases,
@@ -77,6 +81,87 @@ describe('le cadre d’une édition', () => {
 
   it('refuse une date illisible', () => {
     assert.equal(validateEdition({ ...bon, releasedAt: 'jeudi prochain' }).ok, false);
+  });
+});
+
+describe('une date ne se pose que sur une édition décrite', () => {
+  // L'édition du 1er décembre 2026 : créée pour sortir tout de suite, née
+  // sortie et sans case, elle se verrouillait avant d'avoir été décrite.
+  const cadre = { title: 'La semaine du film qui pique', slug: 'semaine-38', releasedAt: null };
+  const jeudi = '2026-12-03T17:00:00.000Z';
+  const etat = (over: Partial<EditionState> = {}): EditionState => ({
+    slug: 'semaine-38',
+    releasedAt: null,
+    cases: 0,
+    composed: 0,
+    ...over,
+  });
+
+  it('à la création, une édition naît en brouillon', () => {
+    assert.deepEqual(checkCadre(cadre, null), { ok: true });
+    const datee = checkCadre({ ...cadre, releasedAt: jeudi }, null);
+    assert.equal(datee.ok, false);
+    assert.match(datee.ok ? '' : datee.error, /brouillon/);
+  });
+
+  it('sans ses cases, pas de date', () => {
+    const res = checkCadre({ ...cadre, releasedAt: jeudi }, etat({ cases: 0 }));
+    assert.equal(res.ok, false);
+    assert.match(res.ok ? '' : res.error, /cases/);
+  });
+
+  it(`avec ${EDITION_MIN_CASES} cases enregistrées, la date se pose, même passée`, () => {
+    assert.deepEqual(checkCadre({ ...cadre, releasedAt: jeudi }, etat({ cases: 2 })), { ok: true });
+    const maintenant = '2026-12-01T14:50:00.000Z';
+    assert.deepEqual(checkCadre({ ...cadre, releasedAt: maintenant }, etat({ cases: 6 })), { ok: true });
+  });
+
+  it('une date déjà posée se retire toujours', () => {
+    assert.deepEqual(checkCadre(cadre, etat({ releasedAt: jeudi, cases: 0 })), { ok: true });
+  });
+});
+
+describe('une édition composée garde son adresse et sa date', () => {
+  const sortie = '2026-11-26T17:00:00.000Z';
+  const cadre = { title: 'La semaine du film qui pique', slug: 'semaine-38', releasedAt: sortie };
+  const composee: EditionState = { slug: 'semaine-38', releasedAt: sortie, cases: 6, composed: 3 };
+
+  it('son titre se corrige', () => {
+    assert.deepEqual(checkCadre({ ...cadre, title: 'Le film qui pique' }, composee), { ok: true });
+  });
+
+  it('son adresse ne change plus', () => {
+    const res = checkCadre({ ...cadre, slug: 'semaine-39' }, composee);
+    assert.equal(res.ok, false);
+    assert.match(res.ok ? '' : res.error, /3 personnes .* adresse/);
+  });
+
+  it('sa date ne se retire plus, ni ne bouge', () => {
+    assert.equal(checkCadre({ ...cadre, releasedAt: null }, composee).ok, false);
+    assert.equal(checkCadre({ ...cadre, releasedAt: '2026-12-03T17:00:00.000Z' }, composee).ok, false);
+  });
+
+  it('la même date, relue à la minute du champ, passe', () => {
+    // Une date posée à la seconde en base revient du champ sans ses secondes.
+    const aLaSeconde = { ...composee, releasedAt: '2026-11-26T17:00:42.000Z' };
+    assert.deepEqual(checkCadre(cadre, aLaSeconde), { ok: true });
+  });
+
+  it('au singulier pour une seule personne', () => {
+    const res = checkCadre({ ...cadre, slug: 'semaine-39' }, { ...composee, composed: 1 });
+    assert.match(res.ok ? '' : res.error, /^Une personne a composé/);
+  });
+});
+
+describe('les cases se figent à la première composition, pas à la sortie', () => {
+  it('personne ne l’a composée : elles se modifient, sortie ou pas', () => {
+    assert.deepEqual(checkCasesEditable(0), { ok: true });
+  });
+
+  it('dès une composition, elles ne se modifient plus', () => {
+    const res = checkCasesEditable(1);
+    assert.equal(res.ok, false);
+    assert.match(res.ok ? '' : res.error, /items/);
   });
 });
 
@@ -204,6 +289,18 @@ describe('les erreurs de la base, en français', () => {
     assert.match(
       explainEditionError('duplicate key value violates unique constraint "editions_slug_key"'),
       /déjà prise/,
+    );
+  });
+
+  it('traduit des cases qui portent des items', () => {
+    // `bento_items.category_id` référence la case sans cascade : la
+    // suppression échoue au lieu d'emporter les items.
+    assert.match(
+      explainEditionError(
+        'update or delete on table "bento_categories" violates foreign key constraint ' +
+          '"bento_items_category_id_fkey" on table "bento_items"',
+      ),
+      /items sont posés/,
     );
   });
 

@@ -14,10 +14,19 @@ export type AnnounceableEdition = {
   title: string;
   released_at: string | null;
   announced_at: string | null;
+  /** Cases enregistrées. */
+  cases: number;
 };
 
+/**
+ * Une édition sans case ne s'annonce pas : la notification ouvrirait une
+ * boîte vide. Le back-office refuse de la dater, mais une date posée à la
+ * main en base passerait ; elle reste alors non annoncée, et s'annonce si
+ * ses cases arrivent dans la fenêtre.
+ */
 export function isAnnounceable(edition: AnnounceableEdition, now: Date): boolean {
   if (edition.announced_at !== null || edition.released_at === null) return false;
+  if (edition.cases === 0) return false;
   const released = Date.parse(edition.released_at);
   if (Number.isNaN(released)) return false;
   const age = now.getTime() - released;
