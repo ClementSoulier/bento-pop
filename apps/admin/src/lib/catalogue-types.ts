@@ -112,60 +112,6 @@ export function normalizeTitle(title: string): string {
     .trim();
 }
 
-export type DuplicateCandidate = {
-  id: string;
-  title: string;
-  typeId: number;
-  status: ItemStatus;
-  bentoCount: number;
-  hasImage: boolean;
-  createdAt: string;
-};
-
-export type DuplicateGroup = {
-  typeId: number;
-  normalized: string;
-  /** L'item à garder, en tête ; les autres sont à fusionner dedans. */
-  items: DuplicateCandidate[];
-};
-
-/** Rang d'un item pour être le canonique : validé, présent, illustré, ancien. */
-function canonicalRank(a: DuplicateCandidate, b: DuplicateCandidate): number {
-  const validated = Number(b.status === 'validated') - Number(a.status === 'validated');
-  if (validated !== 0) return validated;
-  if (b.bentoCount !== a.bentoCount) return b.bentoCount - a.bentoCount;
-  const image = Number(b.hasImage) - Number(a.hasImage);
-  if (image !== 0) return image;
-  return a.createdAt.localeCompare(b.createdAt);
-}
-
-/**
- * Les items d'un même type qui portent le même titre, une fois normalisé.
- *
- * Les items fusionnés ou refusés sont écartés : ils ne sortent plus nulle
- * part. Le premier de chaque groupe est le canonique proposé.
- */
-export function findDuplicateGroups(items: readonly DuplicateCandidate[]): DuplicateGroup[] {
-  const groups = new Map<string, DuplicateCandidate[]>();
-  for (const item of items) {
-    if (item.status === 'merged' || item.status === 'rejected') continue;
-    const normalized = normalizeTitle(item.title);
-    if (normalized.length === 0) continue;
-    const key = `${item.typeId}:${normalized}`;
-    const list = groups.get(key) ?? [];
-    list.push(item);
-    groups.set(key, list);
-  }
-  return [...groups.entries()]
-    .filter(([, list]) => list.length > 1)
-    .map(([key, list]) => ({
-      typeId: list[0]!.typeId,
-      normalized: key.slice(key.indexOf(':') + 1),
-      items: [...list].sort(canonicalRank),
-    }))
-    .sort((a, b) => a.normalized.localeCompare(b.normalized, 'fr'));
-}
-
 // ─── Changer le type d'un item ─────────────────────────────────────────
 
 export type ItemUsage = { bentoId: string; caseKey: string; caseLabel: string; caseTypeId: number };
@@ -396,37 +342,3 @@ export async function caseKeyForType(
   return (data?.key as CategoryKey | undefined) ?? null;
 }
 
-/** Les items d'un type qui partagent un titre, pour l'encart « Doublons probables ». */
-export async function loadDuplicateGroups(client: MobileClient): Promise<DuplicateGroup[]> {
-  const [items, usage] = await Promise.all([
-    readAll((from, to) =>
-      client
-        .from('items')
-        .select('id, title, type_id, status, image_url, created_at')
-        .in('status', ['draft', 'pending', 'validated'])
-        .order('id')
-        .range(from, to),
-    ),
-    readAll((from, to) =>
-      client
-        .from('bento_items')
-        .select('item_id')
-        .order('bento_id')
-        .order('category_id')
-        .range(from, to),
-    ),
-  ]);
-  const counts = new Map<string, number>();
-  for (const row of usage) counts.set(row.item_id, (counts.get(row.item_id) ?? 0) + 1);
-  return findDuplicateGroups(
-    items.map((i) => ({
-      id: i.id,
-      title: i.title,
-      typeId: i.type_id,
-      status: i.status as ItemStatus,
-      bentoCount: counts.get(i.id) ?? 0,
-      hasImage: Boolean(i.image_url),
-      createdAt: i.created_at,
-    })),
-  );
-}

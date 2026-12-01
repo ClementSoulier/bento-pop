@@ -173,7 +173,7 @@ function StarterRow({
       </span>
       {drafts > 0 ? (
         <Link
-          href={`/catalogue?type=${starter.typeKey}&statut=draft#tout-le-catalogue`}
+          href={`/catalogue?vue=tout&type=${starter.typeKey}&statut=draft`}
           className="font-mono text-[10px] uppercase tracking-[0.12em] text-admin-muted underline-offset-2 hover:text-admin-ink hover:underline"
         >
           Relire {plural(drafts, 'brouillon')}
