@@ -51,6 +51,17 @@ case "$PLATFORM" in
     echo "$PWD/$APP"
     ;;
   android)
+    # Gradle exige Java 17 ou plus, et un shell non interactif trouve parfois un Java
+    # plus ancien (Java 8 à la répétition du 1er décembre) : le JDK d'Android Studio, alors.
+    JAVA_MAJOR=$( ("${JAVA_HOME:+$JAVA_HOME/bin/}java" -version 2>&1 || true) \
+      | sed -n 's/.* version "\(1\.\)\{0,1\}\([0-9]*\).*/\2/p' | head -1)
+    if [ "${JAVA_MAJOR:-0}" -lt 17 ]; then
+      JBR="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+      [ -x "$JBR/bin/java" ] \
+        || { echo "Gradle demande Java 17 ou plus, et Android Studio n'en fournit pas ici." >&2; exit 1; }
+      export JAVA_HOME="$JBR"
+      echo "Java ${JAVA_MAJOR:-introuvable} trop ancien pour Gradle : celui d'Android Studio."
+    fi
     CI=1 npx expo prebuild --platform android --no-install
     MANIFEST=android/app/src/main/AndroidManifest.xml
     grep -q 'usesCleartextTraffic="true"' "$MANIFEST" \
