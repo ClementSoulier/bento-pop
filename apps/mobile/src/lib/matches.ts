@@ -3,6 +3,7 @@ import { withAbortTimeout } from './abort-timeout';
 import { bentoRoute } from './bento-address';
 import { cleanTitle } from './text';
 import { isBlockedAccount, type BlockedAccounts } from './blocked-accounts';
+import { isViewerAccount, type ViewerAccount } from './viewer-account';
 import type { Database } from '@/supabase/types';
 
 /**
@@ -141,14 +142,24 @@ export function bentoMatchesQueryOptions(
 }
 
 /**
+ * Les matchs que l'écran montre, et que le nombre de la page compte : la même
+ * fonction pour les deux, qui ne peuvent pas se contredire.
+ *
  * Sans les comptes bloqués sur cet appareil (D13), comme le fil : la liste est
- * locale, la base ne la connaît pas.
+ * locale, la base ne la connaît pas. Et sans les bentos de qui regarde (retour
+ * de recette de la 2.0.0, 1er décembre 2026) : `bento_matches` écarte le
+ * compte du bento comparé, pas celui du lecteur, qu'il ne connaît pas, la
+ * réponse étant la même pour tous ; sur la page d'un autre, « Ils ont les
+ * mêmes goûts » le comptait.
  */
-export function withoutBlocked(
+export function visibleMatches(
   matches: readonly BentoMatch[],
   blocked: BlockedAccounts,
+  viewer: ViewerAccount,
 ): BentoMatch[] {
-  return matches.filter((match) => !isBlockedAccount(blocked, match));
+  return matches.filter(
+    (match) => !isBlockedAccount(blocked, match) && !isViewerAccount(viewer, match),
+  );
 }
 
 /** L'adresse du bento d'un match, celle de « Trouver » et du fil. */

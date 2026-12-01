@@ -31,6 +31,7 @@ import {
 import { cleanTitle } from '@/lib/text';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useBlocked } from '@/state/blocked';
+import { useViewerAccount } from '@/state/session';
 import type { CategoryKey } from '@/supabase/types';
 import { supabase } from '@/supabase/client';
 
@@ -76,8 +77,13 @@ export default function SearchTab() {
 
   // Le découpage et le filtre des bloqués sont testés dans `lib/search.ts`.
   // `blocked` change quand on bloque quelqu'un depuis sa page : la
-  // dépendance le fait disparaître des résultats sans refaire la requête.
-  const { accounts, viaItems } = useMemo(() => splitResults(rows, blocked), [rows, blocked]);
+  // dépendance le fait disparaître des résultats sans refaire la requête. Son
+  // propre bento ne sort que sur son pseudo, jamais dans « Dans les bentos ».
+  const viewer = useViewerAccount();
+  const { accounts, viaItems } = useMemo(
+    () => splitResults(rows, blocked, viewer),
+    [rows, blocked, viewer],
+  );
 
   /**
    * Les items présents dans au moins deux bentos publiés.

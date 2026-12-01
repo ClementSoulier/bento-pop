@@ -108,7 +108,14 @@ export {
   type PopyPicksOption,
   type PopyPicksProps,
 } from './social/PopyPick';
-export { Post, PostHeader, PostPlate, type PostAuthor, type PostProps } from './social/Post';
+export {
+  Post,
+  PostHeader,
+  PostPlate,
+  STICKER_RISE,
+  type PostAuthor,
+  type PostProps,
+} from './social/Post';
 export {
   ProfileHeader,
   type ProfileHeaderProps,

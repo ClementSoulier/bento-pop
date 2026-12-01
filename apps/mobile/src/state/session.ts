@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { Session, User } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
@@ -23,6 +24,7 @@ import {
   serializeDeviceAccount,
 } from '@/lib/boot-session';
 import { sessionEventAction } from '@/lib/session-events';
+import type { ViewerAccount } from '@/lib/viewer-account';
 
 type Profile = Database['public']['Tables']['users']['Row'];
 
@@ -283,6 +285,18 @@ export const useSession = create<SessionState>((set, get) => {
     },
   };
 });
+
+/**
+ * Qui regarde, pour s'écarter des listes qui parlent des autres : « Dans les
+ * bentos » de « Trouver » et « Ils ont les mêmes goûts », cf.
+ * `lib/viewer-account.ts`. Le même objet tant que ni le compte ni le pseudo ne
+ * changent : les listes filtrées en dépendent.
+ */
+export function useViewerAccount(): ViewerAccount {
+  const userId = useSession((s) => s.user?.id ?? null);
+  const pseudo = useSession((s) => s.profile?.pseudo ?? null);
+  return useMemo(() => ({ userId, pseudo }), [userId, pseudo]);
+}
 
 /**
  * Charge les bentos du compte et hydrate le store local.

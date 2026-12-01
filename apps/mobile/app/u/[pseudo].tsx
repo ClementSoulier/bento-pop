@@ -23,6 +23,7 @@ import {
   EmptyState,
   PostPlate,
   ProfileHeader,
+  STICKER_RISE,
   Screen,
   SectionHeader,
   StatusPill,
@@ -45,7 +46,7 @@ import { useToast } from '@/components/primitives';
 import {
   bentoMatchesQueryOptions,
   matchesPillAccessibilityLabel,
-  withoutBlocked,
+  visibleMatches,
 } from '@/lib/matches';
 import type { PublicBento, PublicBentoRef } from '@/lib/public-bento';
 import { publicBentoQueryOptions } from '@/lib/public-bento-query';
@@ -70,7 +71,7 @@ import {
   useViewer,
 } from '@/components/follows/use-follows';
 import { useBlocked } from '@/state/blocked';
-import { useSession } from '@/state/session';
+import { useSession, useViewerAccount } from '@/state/session';
 import { publicSupabase, supabase } from '@/supabase/client';
 import { redirectPath, resolvePseudoQueryOptions } from '@/lib/pseudo-redirect';
 import { accountBentosQueryOptions } from '@/lib/account-bentos';
@@ -93,6 +94,9 @@ const TITLE_AFTER = 120;
 
 /** À cette distance du bas, la page suivante de la liste se charge. */
 const LIST_NEAR_END = 600;
+
+/** L'écart de la page entre les boutons de l'en-tête et le plateau, le 14 de `r01`. */
+const PLATE_GAP = 14;
 
 /**
  * Page publique d'un compte, `/u/<pseudo>`, et d'un bento nommé,
@@ -160,13 +164,15 @@ export function AccountScreen({
 
   // Chantier 20 : les mêmes goûts, une requête à part elle aussi, par le client
   // sans session, les matchs étant les mêmes pour tous. Sans les comptes bloqués
-  // sur l'appareil (D13 du 20).
+  // sur l'appareil (D13 du 20), ni les bentos de qui regarde : le nombre est
+  // celui de la liste qu'il ouvre.
   const { data: matches } = useQuery({
     ...bentoMatchesQueryOptions(publicSupabase, state.kind === 'found' ? state.bento.id : ''),
     enabled: state.kind === 'found',
   });
   const blocked = useBlocked((s) => s.index);
-  const matchCount = matches ? withoutBlocked(matches, blocked).length : 0;
+  const viewer = useViewerAccount();
+  const matchCount = matches ? visibleMatches(matches, blocked, viewer).length : 0;
 
   // De retour en ligne après un échec, la page se recharge d'elle-même : sans
   // ça, « Connexion perdue » resterait affiché une fois le bandeau hors ligne
@@ -603,6 +609,8 @@ function FoundPage({
   }));
 
   const popy = popyKeyFor(bento.pseudo, bento.avatar);
+  // Une édition dit déjà son titre devant la date : l'étiquette le tait.
+  const sticker = stickerFor(bento, { edition: false });
 
   return (
     // La page commence sous la barre, l'avatar remontant de 18 dessous : elle y
@@ -627,13 +635,12 @@ function FoundPage({
           actions={[main, share]}
         />
         <BentoStrip pseudo={bento.pseudo} others={others} sideInset={sideInset} />
-        <View style={{ marginTop: 14 }}>
-          {/* Une édition dit déjà son titre devant la date : l'étiquette le tait. */}
-          <PostPlate
-            slots={shareSlots}
-            width={plateWidth}
-            sticker={stickerFor(bento, { edition: false })}
-          />
+        {/* L'étiquette dépasse du plateau de `STICKER_RISE` : il descend d'autant,
+            et elle garde sous les boutons l'écart de 14 de la page, au lieu de
+            se coller à « Partager » et de couvrir son ombre (retour de recette
+            de la 2.0.0, 1er décembre 2026). */}
+        <View style={{ marginTop: PLATE_GAP + (sticker ? STICKER_RISE : 0) }}>
+          <PostPlate slots={shareSlots} width={plateWidth} sticker={sticker} />
         </View>
         <View style={{ marginTop: 10 }}>
           <ActionBar heart={heart} bubble={bubble} onLike={onLike} onComment={onComment} />
