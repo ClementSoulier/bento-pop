@@ -559,8 +559,9 @@ export default function ConfidentialitePage() {
             l&apos;appareil, le titre et le texte de la notification, et
             service des mises à jour de l&apos;app, qui reçoit un identifiant
             d&apos;installation, la plateforme et la version. Le transfert hors
-            de l&apos;Union européenne est encadré par son accord de traitement
-            des données.
+            de l&apos;Union européenne est encadré par les clauses
+            contractuelles types de la Commission européenne, reprises dans ses
+            conditions d&apos;utilisation.
           </li>
           <li>
             <strong>Apple Inc.</strong> et <strong>Google LLC</strong> — pour
