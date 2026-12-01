@@ -132,6 +132,22 @@ export default function ConfidentialitePage() {
             écrire autre chose. Resend, qui envoie ces mails, la reçoit (§5).
           </li>
           <li>
+            <strong>Vérification anti-robot</strong> : à la création du
+            compte anonyme et à chaque envoi d&apos;un code de connexion,
+            l&apos;app ouvre une page de vérification de Cloudflare Turnstile,
+            le plus souvent invisible ; une case à toucher ne s&apos;affiche
+            que si Cloudflare a un doute. Cloudflare reçoit l&apos;adresse IP
+            de l&apos;appareil et des signaux techniques du navigateur intégré
+            à l&apos;app (user-agent, empreinte de la connexion chiffrée,
+            résultats de petits tests exécutés dans la page), et peut y garder
+            ses propres cookies et un stockage local, uniquement pour
+            distinguer une personne d&apos;un robot. La page ne voit ni le
+            pseudo, ni l&apos;adresse email, ni rien de ce qui est saisi dans
+            l&apos;app. Elle rend un jeton à usage unique, que Supabase fait
+            vérifier par Cloudflare avant de créer le compte ou d&apos;envoyer
+            le code. Bento Pop ne garde ni ces signaux ni le jeton (§5).
+          </li>
+          <li>
             <strong>Pseudonyme</strong> : choisi par l&apos;utilisateur à la
             publication de son premier bento (3 à 20 caractères). Visible
             publiquement sur sa page et ses bentos. Il peut en changer une
@@ -328,6 +344,12 @@ export default function ConfidentialitePage() {
             et retiré en supprimant son compte).
           </li>
           <li>
+            <strong>Vérification anti-robot</strong> : protéger la création
+            des comptes et l&apos;envoi des codes de connexion contre les
+            robots (intérêt légitime). Ses cookies, strictement nécessaires à
+            la sécurité de la connexion, ne demandent pas de consentement.
+          </li>
+          <li>
             <strong>Pseudonyme + composition de bento</strong> : exécution du
             service de partage culturel (consentement, recueilli à
             l&apos;acceptation des règles, avant la première publication, et
@@ -459,6 +481,14 @@ export default function ConfidentialitePage() {
             Accusés d&apos;envoi des notifications : 30 jours.
           </li>
           <li>
+            <strong>Vérification anti-robot</strong> : Bento Pop ne garde rien,
+            le jeton ne sert qu&apos;une fois. Cloudflare garde les signaux le
+            temps nécessaire à la protection et à l&apos;amélioration de sa
+            détection des robots, selon ses propres règles, qui ne fixent pas
+            de durée ; ses cookies et son stockage local restent dans
+            l&apos;app jusqu&apos;à leur expiration ou la désinstallation.
+          </li>
+          <li>
             <strong>Données techniques de l&apos;app</strong> et{' '}
             <strong>anciens pseudos</strong> : tant que le compte existe.
           </li>
@@ -571,6 +601,31 @@ export default function ConfidentialitePage() {
             de l&apos;Union européenne est encadré par les clauses
             contractuelles types de la Commission européenne, reprises dans ses
             conditions d&apos;utilisation.
+          </li>
+          <li>
+            <strong>Cloudflare, Inc.</strong> (San Francisco, États-Unis) :
+            vérification anti-robot de l&apos;app (Turnstile), à la création
+            du compte anonyme et à l&apos;envoi d&apos;un code de connexion.
+            Cloudflare reçoit de l&apos;appareil son adresse IP et les signaux
+            techniques de son navigateur intégré (§2.2), puis de Supabase le
+            jeton de la vérification et l&apos;adresse IP de la demande ;
+            jamais le pseudo, l&apos;adresse email ni l&apos;identifiant du
+            compte. Il traite ces données pour notre compte, et aussi pour le
+            sien afin d&apos;améliorer sa détection des robots, sans chercher à
+            identifier, profiler ni cibler personne, selon son{' '}
+            <a
+              href="https://www.cloudflare.com/turnstile-privacy-policy/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              avenant de confidentialité pour Turnstile
+            </a>
+            . Le transfert hors de l&apos;Union européenne repose sur la
+            certification de Cloudflare au cadre de protection des données
+            entre l&apos;Union européenne et les États-Unis (Data Privacy
+            Framework) et, à défaut, sur les clauses contractuelles types de la
+            Commission européenne, prévues par son accord de traitement des
+            données.
           </li>
           <li>
             <strong>Apple Inc.</strong> et <strong>Google LLC</strong> — pour
