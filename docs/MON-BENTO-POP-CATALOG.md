@@ -812,3 +812,34 @@ ouverts mais vides ont reçu leurs listes de départ du chantier 15
 - **Résultat** : 114 plats validés et 1 brouillon, 108 activités validées et
   3 brouillons, 217 photos. Aucun sous-titre, comme le veut le §11. Le
   catalogue compte alors 1 244 items validés.
+
+### 13.6 Les derniers items sans image
+
+Des 27 items validés encore sans image, 13 en ont reçu une
+(`corrections/20261201220000_items_restants_images.sql`) :
+
+- 10 photos Commons copiées dans le bucket : des gravures du domaine public
+  pour Candide (Moreau), Le Comte de Monte-Cristo (Gavarni), Les Misérables
+  (Cosette, Bayard) et Les Trois Mousquetaires (Leloir), la place centrale de
+  Rovaniemi, un panini, une boîte de géocaching, la musculation, un sentier de
+  randonnée et le logo Samsung ;
+- 3 images servies par leur fournisseur : les pochettes Cover Art Archive de
+  « Waka Waka Waka » et « Y Y Y », retrouvées par l'identifiant MusicBrainz
+  de l'item, et l'affiche officielle de GTA VI sur rockstargames.com.
+
+Les 14 restants n'ont pas d'image sûre :
+
+- introuvables ou impossibles à identifier : « [unknown] », « J. »,
+  « dawns7 », « Marko Ventura », « Interstate Intercourse », « Lease » ;
+- chansons introuvables sur Deezer, sans pochette dans Cover Art Archive :
+  « G G. G » et « The Secret » ;
+- chansons ambiguës, sans artiste : « Si loin de toi » et « Wake Up World » ;
+- sans photo libre : Eiichirō Oda, qui ne se laisse pas photographier, et
+  Edgar-Yves ; Disneyland Paris, dont Commons n'offre que les châteaux
+  d'Anaheim, d'Ussé ou de Neuschwanstein ; Collection de figurines.
+
+Une adresse de vignette Commons se prend dans l'API (`iiurlwidth=960`), pas
+en la construisant : les noms de fichier cachent parfois un caractère
+invisible, et une image plus étroite que 960 px se sert depuis son original.
+Un 429 sur le poste de travail ne vaut que pour lui : le back-office
+télécharge depuis son propre serveur.
