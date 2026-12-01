@@ -12,6 +12,7 @@ import {
   withdrawalAckMail,
   withdrawalDiscordMessage,
   type WithdrawalField,
+  type WithdrawalPageReceipt,
   type WithdrawalReceipt,
 } from '@/lib/shop/withdrawal';
 import type { ShopRecordWithdrawalResult } from '@bento-pop/supabase/types';
@@ -28,7 +29,7 @@ import type { ShopRecordWithdrawalResult } from '@bento-pop/supabase/types';
  */
 
 export type WithdrawalResult =
-  | { status: 'done'; receipt: WithdrawalReceipt; ackSent: boolean }
+  | { status: 'done'; receipt: WithdrawalPageReceipt; ackSent: boolean }
   | { status: 'invalid'; errors: Partial<Record<WithdrawalField, string>> }
   | { status: 'error'; reason: 'rate_limited' | 'unavailable' };
 
@@ -59,7 +60,9 @@ export async function submitWithdrawal(formData: FormData): Promise<WithdrawalRe
     p_items: input.items,
   });
   if (error || !data) {
-    console.error(`[boutique] rétractation refusée par la base : ${error?.code ?? '?'} ${error?.message ?? ''}`);
+    console.error(
+      `[boutique] rétractation refusée par la base : ${error?.code ?? '?'} ${error?.message ?? ''}`,
+    );
     return { status: 'error', reason: 'unavailable' };
   }
   const recorded = data as ShopRecordWithdrawalResult;
@@ -75,12 +78,19 @@ export async function submitWithdrawal(formData: FormData): Promise<WithdrawalRe
   });
   const { error: ackError } = await supabase
     .from('shop_withdrawals')
-    .update(sent.ok ? { ack_sent_at: new Date().toISOString() } : { ack_error: sent.error.slice(0, 500) })
+    .update(
+      sent.ok ? { ack_sent_at: new Date().toISOString() } : { ack_error: sent.error.slice(0, 500) },
+    )
     .eq('id', recorded.id);
-  if (ackError) console.error(`[boutique] état de l’accusé non noté : ${ackError.code} ${ackError.message}`);
+  if (ackError)
+    console.error(`[boutique] état de l’accusé non noté : ${ackError.code} ${ackError.message}`);
   if (!sent.ok) console.error(`[boutique] accusé de rétractation non parti : ${sent.error}`);
 
-  after(() => postToDiscord(process.env.BOUTIQUE_DISCORD_WEBHOOK_URL, withdrawalDiscordMessage(receipt)));
+  after(() =>
+    postToDiscord(process.env.BOUTIQUE_DISCORD_WEBHOOK_URL, withdrawalDiscordMessage(receipt)),
+  );
 
-  return { status: 'done', receipt, ackSent: sent.ok };
+  // Le rapprochement avec une commande ne repart pas vers le navigateur.
+  const { matched: _matched, ...pageReceipt } = receipt;
+  return { status: 'done', receipt: pageReceipt, ackSent: sent.ok };
 }

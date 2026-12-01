@@ -4,10 +4,16 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { submitWithdrawal, type WithdrawalResult } from '@/app/boutique/retractation/actions';
 import { StampButton } from '@/components/StampButton';
 import { clsx } from '@/lib/clsx';
-import { declarationLines, WITHDRAWAL_MAX, type WithdrawalField, type WithdrawalReceipt } from '@/lib/shop/withdrawal';
+import {
+  declarationLines,
+  WITHDRAWAL_MAX,
+  type WithdrawalField,
+  type WithdrawalPageReceipt,
+} from '@/lib/shop/withdrawal';
 
 const ERRORS = {
-  rate_limited: 'Trop d’envois à la suite. Réessaie dans un quart d’heure, ou écris-nous à contact@bento-pop.com.',
+  rate_limited:
+    'Trop d’envois à la suite. Réessaie dans un quart d’heure, ou écris-nous à contact@bento-pop.com.',
   unavailable:
     'L’envoi ne répond pas pour le moment. Écris-nous à contact@bento-pop.com : ta rétractation comptera à la date de ton mail.',
 } as const;
@@ -26,7 +32,8 @@ export function WithdrawalForm() {
   const [result, setResult] = useState<WithdrawalResult | null>(null);
   const [scope, setScope] = useState<'all' | 'partial'>('all');
 
-  if (result?.status === 'done') return <WithdrawalDone receipt={result.receipt} ackSent={result.ackSent} />;
+  if (result?.status === 'done')
+    return <WithdrawalDone receipt={result.receipt} ackSent={result.ackSent} />;
 
   const errors = result?.status === 'invalid' ? result.errors : {};
   const fieldError = (field: WithdrawalField) =>
@@ -35,7 +42,8 @@ export function WithdrawalForm() {
         {errors[field]}
       </p>
     ) : null;
-  const describedBy = (field: WithdrawalField) => (errors[field] ? `${id}-${field}-erreur` : undefined);
+  const describedBy = (field: WithdrawalField) =>
+    errors[field] ? `${id}-${field}-erreur` : undefined;
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -168,11 +176,21 @@ export function WithdrawalForm() {
         </div>
       ) : null}
 
-      <StampButton type="submit" variant="primary" size="lg" className="w-full justify-center" disabled={pending}>
+      <StampButton
+        type="submit"
+        variant="primary"
+        size="lg"
+        className="w-full justify-center"
+        disabled={pending}
+      >
         {pending ? 'Envoi…' : 'Confirmer la rétractation'}
       </StampButton>
 
-      <p role="status" aria-live="polite" className="min-h-[1.5em] text-[14px] font-semibold text-bento-red">
+      <p
+        role="status"
+        aria-live="polite"
+        className="min-h-[1.5em] text-[14px] font-semibold text-bento-red"
+      >
         {result?.status === 'error' ? ERRORS[result.reason] : null}
       </p>
     </form>
@@ -180,15 +198,29 @@ export function WithdrawalForm() {
 }
 
 /** La déclaration envoyée, telle que l'accusé la reprend. Le titre prend le focus. */
-function WithdrawalDone({ receipt, ackSent }: { receipt: WithdrawalReceipt; ackSent: boolean }) {
+function WithdrawalDone({
+  receipt,
+  ackSent,
+}: {
+  receipt: WithdrawalPageReceipt;
+  ackSent: boolean;
+}) {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
   }, []);
   return (
-    <section aria-labelledby={`${id}-ok`} className="rounded-[22px] border-[3px] border-bento-ink bg-bento-cream p-6 shadow-stamp">
-      <h2 ref={heading} id={`${id}-ok`} tabIndex={-1} className="font-display-sm text-[24px] leading-tight">
+    <section
+      aria-labelledby={`${id}-ok`}
+      className="rounded-[22px] border-[3px] border-bento-ink bg-bento-cream p-6 shadow-stamp"
+    >
+      <h2
+        ref={heading}
+        id={`${id}-ok`}
+        tabIndex={-1}
+        className="font-display-sm text-[24px] leading-tight"
+      >
         Ta rétractation est envoyée
       </h2>
       <dl className="mt-4 grid gap-x-5 gap-y-1.5 text-[15px] sm:grid-cols-[auto_1fr]">
@@ -204,12 +236,10 @@ function WithdrawalDone({ receipt, ackSent }: { receipt: WithdrawalReceipt; ackS
           ? `L’accusé de réception part à ${receipt.email}, avec ce contenu.`
           : 'L’accusé de réception n’a pas pu partir par mail : garde cette page (une capture suffit). L’équipe te l’enverra.'}
       </p>
-      {receipt.matched ? null : (
-        <p className="mt-3 text-[15px] leading-[1.55]">
-          Nous ne retrouvons pas encore la commande {receipt.orderNumber} avec cette adresse : l’équipe vérifie et te
-          répond très vite. Ta rétractation compte bien à cette date.
-        </p>
-      )}
+      <p className="mt-3 text-[15px] leading-[1.55]">
+        L’équipe rapproche ta déclaration de la commande {receipt.orderNumber} et te répond si
+        quelque chose manque. Ta rétractation compte bien à cette date.
+      </p>
     </section>
   );
 }

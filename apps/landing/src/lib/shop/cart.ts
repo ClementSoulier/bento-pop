@@ -8,8 +8,12 @@
 
 export type CartLine = { variantId: string; quantity: number };
 
-/** 10 exemplaires au plus par variante, comme `shop_reserve_order`. */
-export const MAX_PER_VARIANT = 10;
+/**
+ * 5 exemplaires au plus par variante et par commande. `shop_reserve_order` en
+ * accepte 10 ; la landing, seule à l'appeler, s'arrête à 5 pour qu'un même
+ * visiteur ne bloque pas tout le stock d'un lancement.
+ */
+export const MAX_PER_VARIANT = 5;
 /** 20 lignes au plus, comme `shop_reserve_order`. */
 export const MAX_LINES = 20;
 
@@ -24,7 +28,7 @@ const clamp = (n: number) => Math.min(MAX_PER_VARIANT, Math.max(1, Math.trunc(n)
 /**
  * Relit un panier venu du stockage du navigateur, qui peut être vieux, abîmé
  * ou retouché à la main : identifiants valides seulement, une ligne par
- * variante (les doublons s'additionnent), quantités ramenées entre 1 et 10,
+ * variante (les doublons s'additionnent), quantités ramenées entre 1 et `MAX_PER_VARIANT`,
  * 20 lignes au plus.
  */
 export function parseCart(raw: unknown): CartLine[] {
@@ -42,7 +46,7 @@ export function parseCart(raw: unknown): CartLine[] {
   return [...byVariant].map(([variantId, quantity]) => ({ variantId, quantity }));
 }
 
-/** Ajoute des exemplaires d'une variante, sans dépasser 10 ni 20 lignes. */
+/** Ajoute des exemplaires d'une variante, sans dépasser `MAX_PER_VARIANT` ni 20 lignes. */
 export function addToCart(cart: CartLine[], variantId: string, quantity: number): CartLine[] {
   return parseCart([...cart, { variantId, quantity }]);
 }
@@ -51,7 +55,9 @@ export function addToCart(cart: CartLine[], variantId: string, quantity: number)
 export function setQuantity(cart: CartLine[], variantId: string, quantity: number): CartLine[] {
   if (quantity < 1) return removeLine(cart, variantId);
   const key = variantId.toLowerCase();
-  return cart.map((line) => (line.variantId === key ? { ...line, quantity: clamp(quantity) } : line));
+  return cart.map((line) =>
+    line.variantId === key ? { ...line, quantity: clamp(quantity) } : line,
+  );
 }
 
 export function removeLine(cart: CartLine[], variantId: string): CartLine[] {

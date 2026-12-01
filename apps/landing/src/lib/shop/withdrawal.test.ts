@@ -17,13 +17,24 @@ const form = (fields: Record<string, string>) => {
   return data;
 };
 
-const valid = { name: '  Ada   Lovelace ', orderNumber: ' bp-42 ', email: ' Ada@Exemple.fr ', scope: 'all' };
+const valid = {
+  name: '  Ada   Lovelace ',
+  orderNumber: ' bp-42 ',
+  email: ' Ada@Exemple.fr ',
+  scope: 'all',
+};
 
 test('parseWithdrawal : nettoie une déclaration complète, sans articles pour toute la commande', () => {
   const r = parseWithdrawal(form({ ...valid, items: 'ignoré' }));
   assert.deepEqual(r, {
     ok: true,
-    value: { name: 'Ada Lovelace', orderNumber: 'bp-42', email: 'Ada@Exemple.fr', scope: 'all', items: null },
+    value: {
+      name: 'Ada Lovelace',
+      orderNumber: 'bp-42',
+      email: 'Ada@Exemple.fr',
+      scope: 'all',
+      items: null,
+    },
   });
 });
 
@@ -36,7 +47,9 @@ test('parseWithdrawal : une rétractation partielle exige ses articles', () => {
 });
 
 test('parseWithdrawal : signale chaque champ manquant ou invalide', () => {
-  const r = parseWithdrawal(form({ name: 'A', orderNumber: '', email: 'pas-une-adresse', scope: 'tout' }));
+  const r = parseWithdrawal(
+    form({ name: 'A', orderNumber: '', email: 'pas-une-adresse', scope: 'tout' }),
+  );
   assert.equal(r.ok, false);
   assert.ok(!r.ok);
   if (r.ok) return;
@@ -48,15 +61,52 @@ test('parseWithdrawal : refuse un lien dans le nom ou les articles, repris par l
     const r = parseWithdrawal(form({ ...valid, name }));
     assert.ok(!r.ok && r.errors.name, name);
   }
-  const items = parseWithdrawal(form({ ...valid, scope: 'partial', items: 'voir http://piege.test' }));
+  const items = parseWithdrawal(
+    form({ ...valid, scope: 'partial', items: 'voir http://piege.test' }),
+  );
   assert.ok(!items.ok && items.errors.items);
+});
+
+test('parseWithdrawal : refuse aussi un domaine nu ou une adresse mail, que les webmails rendent cliquables', () => {
+  for (const name of [
+    'Service client exemple.fr/connexion',
+    'Ada bit.ly/x',
+    'Ada ada@piege.test',
+  ]) {
+    const r = parseWithdrawal(form({ ...valid, name }));
+    assert.ok(!r.ok && r.errors.name, name);
+  }
+  for (const text of [
+    'Commande bloquée, règle les frais sur bit.ly/abc',
+    'écris à support@piege.test',
+  ]) {
+    const r = parseWithdrawal(form({ ...valid, scope: 'partial', items: text }));
+    assert.ok(!r.ok && r.errors.items, text);
+  }
+});
+
+test('parseWithdrawal : un nom et des articles ordinaires passent', () => {
+  for (const items of [
+    'T-shirt Popy (M), poster A3',
+    '1 sticker, le t-shirt taille L.',
+    'Le tote bag',
+  ]) {
+    assert.equal(parseWithdrawal(form({ ...valid, scope: 'partial', items })).ok, true, items);
+  }
+  assert.equal(parseWithdrawal(form({ ...valid, name: 'Jean-Paul de La Tour' })).ok, true);
 });
 
 test('parseWithdrawal : bornes de longueur', () => {
   assert.equal(parseWithdrawal(form({ ...valid, name: 'a'.repeat(121) })).ok, false);
   assert.equal(parseWithdrawal(form({ ...valid, orderNumber: 'B'.repeat(41) })).ok, false);
-  assert.equal(parseWithdrawal(form({ ...valid, scope: 'partial', items: 'x'.repeat(501) })).ok, false);
-  assert.equal(parseWithdrawal(form({ ...valid, scope: 'partial', items: 'x'.repeat(500) })).ok, true);
+  assert.equal(
+    parseWithdrawal(form({ ...valid, scope: 'partial', items: 'x'.repeat(501) })).ok,
+    false,
+  );
+  assert.equal(
+    parseWithdrawal(form({ ...valid, scope: 'partial', items: 'x'.repeat(500) })).ok,
+    true,
+  );
 });
 
 test('formatSubmittedAt : date et heure de Paris, à la seconde', () => {
@@ -99,8 +149,15 @@ test('withdrawalAckMail : reprend la déclaration, échappée, et la suite', () 
 });
 
 test('withdrawalAckMail : commande introuvable, l’équipe vérifie', () => {
-  const mail = withdrawalAckMail({ ...receipt, matched: false, scope: 'all', items: null }, 'https://bento-pop.com');
-  assert.ok(mail.text.includes('Nous ne retrouvons pas encore la commande BP-0042 avec l’adresse ada@exemple.fr'));
+  const mail = withdrawalAckMail(
+    { ...receipt, matched: false, scope: 'all', items: null },
+    'https://bento-pop.com',
+  );
+  assert.ok(
+    mail.text.includes(
+      'Nous ne retrouvons pas encore la commande BP-0042 avec l’adresse ada@exemple.fr',
+    ),
+  );
   assert.ok(mail.text.includes('Rétractation : toute la commande'));
   assert.ok(!mail.text.includes('à tes frais'));
 });
@@ -119,27 +176,35 @@ test('withdrawalDiscordMessage : jamais de nom ni d’adresse, ni de numéro sai
 
 test('sendShopMail : sans clé, rien ne part', async () => {
   let called = false;
-  const r = await sendShopMail('a@b.fr', { subject: 's', html: 'h', text: 't' }, {
-    env: {},
-    fetchImpl: (async () => {
-      called = true;
-      return new Response('{}');
-    }) as typeof fetch,
-  });
+  const r = await sendShopMail(
+    'a@b.fr',
+    { subject: 's', html: 'h', text: 't' },
+    {
+      env: {},
+      fetchImpl: (async () => {
+        called = true;
+        return new Response('{}');
+      }) as typeof fetch,
+    },
+  );
   assert.deepEqual(r, { ok: false, error: MAIL_NOT_CONFIGURED });
   assert.equal(called, false);
 });
 
 test('sendShopMail : expéditeur de la boutique, réponses vers contact@, clé d’idempotence', async () => {
   let seen: { url: string; init: RequestInit } | null = null;
-  const r = await sendShopMail('a@b.fr', { subject: 's', html: 'h', text: 't' }, {
-    env: { RESEND_BOUTIQUE_API_KEY: ' re_test ', RESEND_API_URL: 'http://127.0.0.1:8798/' },
-    idempotencyKey: 'retractation-1',
-    fetchImpl: (async (url: string, init: RequestInit) => {
-      seen = { url, init };
-      return new Response('{"id":"x"}');
-    }) as unknown as typeof fetch,
-  });
+  const r = await sendShopMail(
+    'a@b.fr',
+    { subject: 's', html: 'h', text: 't' },
+    {
+      env: { RESEND_BOUTIQUE_API_KEY: ' re_test ', RESEND_API_URL: 'http://127.0.0.1:8798/' },
+      idempotencyKey: 'retractation-1',
+      fetchImpl: (async (url: string, init: RequestInit) => {
+        seen = { url, init };
+        return new Response('{"id":"x"}');
+      }) as unknown as typeof fetch,
+    },
+  );
   assert.deepEqual(r, { ok: true });
   assert.ok(seen);
   const { url, init } = seen as { url: string; init: RequestInit };
@@ -155,16 +220,24 @@ test('sendShopMail : expéditeur de la boutique, réponses vers contact@, clé d
 
 test('sendShopMail : une erreur de Resend ou du réseau est rendue, jamais levée', async () => {
   const env = { RESEND_BOUTIQUE_API_KEY: 're_test' };
-  const refused = await sendShopMail('a@b.fr', { subject: 's', html: 'h', text: 't' }, {
-    env,
-    fetchImpl: (async () => new Response('quota', { status: 429 })) as typeof fetch,
-  });
+  const refused = await sendShopMail(
+    'a@b.fr',
+    { subject: 's', html: 'h', text: 't' },
+    {
+      env,
+      fetchImpl: (async () => new Response('quota', { status: 429 })) as typeof fetch,
+    },
+  );
   assert.deepEqual(refused, { ok: false, error: 'Resend a répondu 429.' });
-  const down = await sendShopMail('a@b.fr', { subject: 's', html: 'h', text: 't' }, {
-    env,
-    fetchImpl: (async () => {
-      throw new Error('ECONNREFUSED');
-    }) as typeof fetch,
-  });
+  const down = await sendShopMail(
+    'a@b.fr',
+    { subject: 's', html: 'h', text: 't' },
+    {
+      env,
+      fetchImpl: (async () => {
+        throw new Error('ECONNREFUSED');
+      }) as typeof fetch,
+    },
+  );
   assert.deepEqual(down, { ok: false, error: 'Resend injoignable : ECONNREFUSED' });
 });

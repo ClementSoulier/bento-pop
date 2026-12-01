@@ -14,3 +14,15 @@ test('assets locaux acceptés, hôte inconnu ou adresse illisible refusés', () 
   assert.equal(isOptimizableImage('https://exemple.test/a.png'), false);
   assert.equal(isOptimizableImage('pas une url'), false);
 });
+
+test('un hôte connu hors de ses chemins d’images retombe sur un <img> brut', () => {
+  assert.equal(isOptimizableImage('https://image.tmdb.org/t/p/w500/affiche.jpg'), true);
+  assert.equal(isOptimizableImage('https://image.tmdb.org/autre/chose.jpg'), false);
+  assert.equal(
+    isOptimizableImage('https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo.jpg'),
+    true,
+  );
+  assert.equal(isOptimizableImage('https://coverartarchive.org/release/0000/1-500.jpg'), true);
+  assert.equal(isOptimizableImage('https://coverartarchive.org/api/doc'), false);
+  assert.equal(isOptimizableImage('https://img.youtube.com/vi/x/0.jpg'), true);
+});

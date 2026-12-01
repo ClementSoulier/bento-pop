@@ -94,12 +94,11 @@ export default async function OpenGraphImage({ params }: ImageParams) {
     // Un ancien pseudo : l'aperçu est celui du compte sous son pseudo
     // d'aujourd'hui, comme la page vers laquelle il redirige (chantier 21).
     if (lookup.kind === 'moved') lookup = await lookupPublicBento(lookup.pseudo, slug ?? null);
-    const pseudo =
-      lookup.kind === 'not-found'
-        ? requested
-        : lookup.kind === 'published'
-          ? lookup.bento.pseudo
-          : lookup.pseudo;
+    // Un compte introuvable : l'image de marque, sans texte. Reprendre le
+    // pseudo demandé ferait écrire n'importe quoi aux couleurs de Bento Pop,
+    // et chaque texte inédit coûterait un rendu complet.
+    if (lookup.kind === 'not-found') return brandFallback();
+    const pseudo = lookup.kind === 'published' ? lookup.bento.pseudo : lookup.pseudo;
     const slots: BentoSlots = lookup.kind === 'published' ? lookup.bento.slots : {};
     // Les cases du bento, vides comprises : leur nombre décide de la
     // disposition, comme dans l'app et sur la page web.
@@ -113,7 +112,9 @@ export default async function OpenGraphImage({ params }: ImageParams) {
     const rendered = [
       `@${pseudo}`,
       lookup.kind === 'published' ? (lookup.bento.displayName ?? '') : '',
-      ...Object.values(slots).flatMap((tile) => (tile ? [cleanTitle(tile.title), tile.subtitle ?? ''] : [])),
+      ...Object.values(slots).flatMap((tile) =>
+        tile ? [cleanTitle(tile.title), tile.subtitle ?? ''] : [],
+      ),
       // Les étiquettes du bento dessiné, questions d'édition comprises.
       ...cases.flatMap((c) => [c.stamp, c.prompt]),
     ];
@@ -175,7 +176,13 @@ export default async function OpenGraphImage({ params }: ImageParams) {
  * plutôt que d'un littéral `[1, 2, 3]` qui ne disait rien de leur taille.
  * `layout.test.ts` verrouille la somme.
  */
-function BentoBox({ cases, images }: { cases: readonly PublicCase[]; images: Map<string, string> }) {
+function BentoBox({
+  cases,
+  images,
+}: {
+  cases: readonly PublicCase[];
+  images: Map<string, string>;
+}) {
   const places = boxPlacements(cases.length);
   const rowHeights = boxRowHeights(cases.length);
   return (
@@ -194,31 +201,30 @@ function BentoBox({ cases, images }: { cases: readonly PublicCase[]; images: Map
       }}
     >
       {rowHeights.map((rowHeight, index) => (
-        <div
-          key={index + 1}
-          style={{ display: 'flex', gap: u(FRAME.gap), height: u(rowHeight) }}
-        >
-          {places.filter((place) => place.row === index + 1).map((place) => {
-            const item = cases[place.index];
-            if (!item) return null;
-            const tile = item.tile;
-            return tile ? (
-              <Tile
-                key={item.key}
-                // Le tampon pour le bento principal, la question pour une
-                // édition, comme dans l'app et sur la page web.
-                stamp={filledCaseLabel(item)}
-                question={!isMainCaseKey(item.key)}
-                title={cleanTitle(tile.title, TITLE_MAX[place.size])}
-                subtitle={tile.subtitle}
-                image={tile.imageUrl ? images.get(tile.imageUrl) : undefined}
-                paletteKey={tile.paletteKey}
-                size={place.size}
-              />
-            ) : (
-              <EmptyTile key={item.key} label={item.prompt} />
-            );
-          })}
+        <div key={index + 1} style={{ display: 'flex', gap: u(FRAME.gap), height: u(rowHeight) }}>
+          {places
+            .filter((place) => place.row === index + 1)
+            .map((place) => {
+              const item = cases[place.index];
+              if (!item) return null;
+              const tile = item.tile;
+              return tile ? (
+                <Tile
+                  key={item.key}
+                  // Le tampon pour le bento principal, la question pour une
+                  // édition, comme dans l'app et sur la page web.
+                  stamp={filledCaseLabel(item)}
+                  question={!isMainCaseKey(item.key)}
+                  title={cleanTitle(tile.title, TITLE_MAX[place.size])}
+                  subtitle={tile.subtitle}
+                  image={tile.imageUrl ? images.get(tile.imageUrl) : undefined}
+                  paletteKey={tile.paletteKey}
+                  size={place.size}
+                />
+              ) : (
+                <EmptyTile key={item.key} label={item.prompt} />
+              );
+            })}
         </div>
       ))}
     </div>

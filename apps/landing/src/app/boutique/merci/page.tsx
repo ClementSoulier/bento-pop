@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import type { ShopOrderStatus, ShopPickupSnapshot } from '@bento-pop/supabase/types';
 import { Nav } from '@/sections/Nav/Nav';
@@ -10,6 +11,9 @@ import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH } from '@/content/shop-legal';
 import { CHECKOUT_SOURCE, lineName } from '@/lib/shop/checkout';
 import { formatEuros, formatEventDate } from '@/lib/shop/pricing';
 import { stripeFromEnv } from '@/lib/shop/stripe';
+import { clientAddress } from '@/lib/bento/visits';
+import { createRateLimiter } from '@/lib/newsletter/rate-limit';
+import { addressKey } from '@/lib/shop/request-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 export const metadata: Metadata = {
@@ -33,6 +37,14 @@ type State = { kind: 'confirmed'; order: Order } | { kind: 'pending' } | { kind:
 
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
+/**
+ * Une session que la base ne connaît pas n'est demandée à Stripe que cinq fois
+ * par adresse et par quart d'heure : le compte Stripe est partagé avec
+ * Liventure, et une boucle d'identifiants inventés userait sa limite d'appels.
+ * Le cas légitime est rare (la session n'a pas pu être notée sur la commande).
+ */
+const unknownSessionLimiter = createRateLimiter({ limit: 5, windowMs: 15 * 60_000 });
+
 /** La commande payée, retrouvée par sa session ; sinon l'état du paiement chez Stripe. */
 async function stateOf(sessionId: string | undefined): Promise<State> {
   if (!sessionId || !SESSION.test(sessionId)) return { kind: 'unpaid' };
@@ -40,11 +52,17 @@ async function stateOf(sessionId: string | undefined): Promise<State> {
   if (supabase) {
     const { data } = await supabase
       .from('shop_orders')
-      .select('number, status, delivery, pickup_snapshot, total_cents, invoice_token, shop_order_items(product_name, variant_label, quantity)')
+      .select(
+        'number, status, delivery, pickup_snapshot, total_cents, invoice_token, shop_order_items(product_name, variant_label, quantity)',
+      )
       .eq('stripe_session_id', sessionId)
       .maybeSingle();
     const order = data as unknown as Order | null;
-    if (order && order.status !== 'pending' && order.status !== 'expired') return { kind: 'confirmed', order };
+    if (order && order.status !== 'pending' && order.status !== 'expired')
+      return { kind: 'confirmed', order };
+    if (!order && !unknownSessionLimiter.take(addressKey(clientAddress(await headers())))) {
+      return { kind: 'unpaid' };
+    }
   }
   // Le webhook n'est pas encore passé : Stripe dit si le paiement est acquis.
   const stripe = stripeFromEnv();
@@ -60,19 +78,30 @@ async function stateOf(sessionId: string | undefined): Promise<State> {
 }
 
 /** Le retour de Stripe après le paiement (docs/BOUTIQUE.md, §5). */
-export default async function ThanksPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
+export default async function ThanksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ session_id?: string }>;
+}) {
   const state = await stateOf((await searchParams).session_id);
 
   return (
     <>
       <Nav />
-      <main id="main" tabIndex={-1} className="min-h-screen bg-bento-yellow px-5 pt-12 pb-20 md:px-7 md:pt-16">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="min-h-screen bg-bento-yellow px-5 pt-12 pb-20 md:px-7 md:pt-16"
+      >
         <div className="mx-auto max-w-[760px]">
           {state.kind === 'unpaid' ? (
             <>
               <SectionHead eyebrow="La boutique" title="Paiement non abouti" align="left" />
               <div className="rounded-[22px] border-[3px] border-bento-ink bg-bento-cream p-6 text-[16px] leading-[1.6] shadow-stamp">
-                <p>Le paiement n’a pas abouti, ou il a expiré. Rien n’a été débité, et ton panier est toujours là.</p>
+                <p>
+                  Le paiement n’a pas abouti, ou il a expiré. Rien n’a été débité, et ton panier est
+                  toujours là.
+                </p>
                 <div className="mt-5">
                   <StampLink href="/boutique/panier" variant="primary">
                     Revenir au panier
@@ -87,8 +116,9 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
               <div className="rounded-[22px] border-[3px] border-bento-ink bg-bento-cream p-6 text-[16px] leading-[1.6] shadow-stamp">
                 {state.kind === 'pending' ? (
                   <p>
-                    Ton paiement est bien reçu. La confirmation de ta commande arrive : recharge cette page dans quelques
-                    secondes. Ta facture part par mail à l’adresse donnée au paiement.
+                    Ton paiement est bien reçu. La confirmation de ta commande arrive : recharge
+                    cette page dans quelques secondes. Ta facture part par mail à l’adresse donnée
+                    au paiement.
                   </p>
                 ) : (
                   <Confirmed order={state.order} />
@@ -137,7 +167,12 @@ function Confirmed({ order }: { order: Order }) {
           <>
             {' '}
             (
-            <a href={`/boutique/facture/${order.invoice_token}`} className="underline" target="_blank" rel="noopener">
+            <a
+              href={`/boutique/facture/${order.invoice_token}`}
+              className="underline"
+              target="_blank"
+              rel="noopener"
+            >
               la voir maintenant
             </a>
             )

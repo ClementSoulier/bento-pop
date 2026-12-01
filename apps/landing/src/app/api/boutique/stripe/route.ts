@@ -25,6 +25,10 @@ export async function POST(request: Request) {
 
   const signature = request.headers.get('stripe-signature');
   if (!signature) return reply({ error: 'Signature absente.' }, 400);
+  // Un événement Stripe pèse quelques Ko : au-delà de 512 Ko, refusé avant d'être lu.
+  if (Number(request.headers.get('content-length') ?? '0') > 512 * 1024) {
+    return reply({ error: 'Corps trop volumineux.' }, 413);
+  }
   const payload = await request.text();
 
   let event;
@@ -37,12 +41,13 @@ export async function POST(request: Request) {
   const supabase = createAdminClient();
   if (!supabase) return reply({ error: 'Base injoignable.' }, 503);
 
-  const rpc = async <T,>(name: string, args: Record<string, unknown>): Promise<T> => {
+  const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
     const { data, error } = await supabase.rpc(name as never, args as never);
     if (error) throw new Error(`${name} : ${error.code} ${error.message}`);
     return data as T;
   };
-  const discord = (content: string) => postToDiscord(process.env.BOUTIQUE_DISCORD_WEBHOOK_URL, content);
+  const discord = (content: string) =>
+    postToDiscord(process.env.BOUTIQUE_DISCORD_WEBHOOK_URL, content);
 
   try {
     const outcome = await handleStripeEvent(event, {
@@ -58,7 +63,8 @@ export async function POST(request: Request) {
           p_terms_accepted: a.termsAccepted,
           p_billing_address: a.billingAddress,
         }),
-      release: (orderId, sessionId) => rpc<boolean>('shop_release_order', { p_order_id: orderId, p_session_id: sessionId }),
+      release: (orderId, sessionId) =>
+        rpc<boolean>('shop_release_order', { p_order_id: orderId, p_session_id: sessionId }),
       recordRefund: (paymentIntentId, amount) =>
         rpc<ShopRecordRefundResult>('shop_record_refund', {
           p_payment_intent_id: paymentIntentId,
@@ -66,13 +72,19 @@ export async function POST(request: Request) {
         }),
       onPaid: (result) =>
         after(async () => {
-          await Promise.all([sendInvoiceMail(supabase, result.order_id), discord(paidMessage(result))]);
+          await Promise.all([
+            sendInvoiceMail(supabase, result.order_id),
+            discord(paidMessage(result)),
+          ]);
         }),
       onRefund: (result) => after(() => discord(refundMessage(result))),
     });
     return reply({ received: true, outcome });
   } catch (e) {
-    console.error(`[boutique] événement ${event.type} (${event.id}) non traité :`, e instanceof Error ? e.message : e);
+    console.error(
+      `[boutique] événement ${event.type} (${event.id}) non traité :`,
+      e instanceof Error ? e.message : e,
+    );
     return reply({ error: 'Traitement impossible, à renvoyer.' }, 500);
   }
 }
