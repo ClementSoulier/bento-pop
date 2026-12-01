@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { queryClient } from '@/lib/query-client';
 import { FONTS } from '@/lib/fonts';
 import { useSession } from '@/state/session';
@@ -20,8 +20,6 @@ import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
-import { runStartupUpdateWithExpo } from '@/lib/ota-runtime';
-import type { OtaPhase } from '@/lib/ota';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
 import { AccountResponder } from '@/components/account/AccountResponder';
 import { THEMES, ThemeProvider } from '@/design';
@@ -49,11 +47,6 @@ export default function RootLayout() {
   const initAppStatus = useAppStatus((s) => s.init);
   const stopAppStatusLoading = useAppStatus((s) => s.stopLoading);
 
-  // Phase de mise à jour à distance. On démarre en 'checking' plutôt qu'en
-  // 'done' : sinon le premier rendu passerait le splash avant que l'effet
-  // n'ait démarré, et l'app clignoterait juste avant un rechargement.
-  const [otaPhase, setOtaPhase] = useState<OtaPhase | 'done'>('checking');
-
   // Chantier 9 : le brouillon d'avant compte, dans les deux sens.
   useEffect(() => startDraft(), []);
 
@@ -80,25 +73,11 @@ export default function RootLayout() {
     useBlocked.getState().load();
   }, [init, setInitialized, initAppStatus]);
 
-  // Mise à jour à distance au lancement. La vérification est plafonnée court
-  // et se cache derrière le boot déjà payé ; l'écran de téléchargement
-  // n'apparaît que si une mise à jour existe VRAIMENT. Tous les chemins
-  // d'échec sont dans `ota.ts` et mènent ici au même endroit : 'done', donc
-  // l'app démarre. Cf. `docs/MISES-A-JOUR-APP.md`.
-  useEffect(() => {
-    runStartupUpdateWithExpo(setOtaPhase)
-      .then((outcome) => {
-        // 'reloading' est le seul cas où l'on ne reprend pas la main :
-        // laisser le splash évite un clignotement avant le redémarrage.
-        if (outcome !== 'reloading') setOtaPhase('done');
-      })
-      .catch((err) => {
-        // `runStartupUpdate` ne lève pas, mais on ne parie pas là-dessus :
-        // c'est exactement ce genre de pari qui bloque un splash.
-        console.error('[ota] failed', err);
-        setOtaPhase('done');
-      });
-  }, []);
+  // Les mises à jour à distance ne se rechargent plus au lancement (12 quater,
+  // décidé le 1er décembre 2026) : un rechargement pendant le montage peut
+  // fermer l'app, défaut de React Native encore ouvert (facebook/react-native#58601).
+  // `expo-updates` vérifie et télécharge seul, en arrière-plan, et la mise à
+  // jour s'applique au démarrage suivant. Cf. `docs/MISES-A-JOUR-APP.md` §3.5.
 
   // Garde-fou ultime : si pour une raison X le splash dure plus de 12 s,
   // on force l'entrée dans l'app. Évite le rejet App Store « stuck on
@@ -112,20 +91,15 @@ export default function RootLayout() {
     const t = setTimeout(() => {
       setInitialized(true);
       stopAppStatusLoading();
-      setOtaPhase('done');
     }, 12000);
     return () => clearTimeout(t);
   }, [setInitialized, stopAppStatusLoading]);
 
-  if (!fontsLoaded || !initialized || appStatusLoading || otaPhase !== 'done') {
+  if (!fontsLoaded || !initialized || appStatusLoading) {
     // Splash custom (logo + Popy animé) tant que les fonts ne sont pas
     // chargées ET que la session anonymous n'est pas démarrée. Voilà
     // ce que l'utilisateur voit pendant ~500ms-2s au boot.
-    //
-    // La légende n'apparaît qu'au téléchargement d'une mise à jour : pendant
-    // la vérification, qui a lieu à chaque lancement, le splash reste
-    // strictement identique à d'habitude.
-    return <Splash caption={otaPhase === 'downloading' ? 'Mise à jour…' : undefined} />;
+    return <Splash />;
   }
 
   // Verdict app-config : maintenance ou force update bloquent tout accès
