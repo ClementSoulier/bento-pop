@@ -44,7 +44,7 @@ const preset: Partial<Config> = {
         reveal: '0 12px 0 var(--bento-ink), 0 24px 60px rgba(0,0,0,0.4)',
       },
       fontFamily: {
-        display: ['var(--font-extenda)', 'var(--font-bungee)', 'sans-serif'],
+        display: ['var(--font-gasoek)', 'var(--font-bungee)', 'sans-serif'],
         body: ['var(--font-fredoka)', 'system-ui', 'sans-serif'],
       },
       transitionTimingFunction: {

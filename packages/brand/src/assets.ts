@@ -36,7 +36,7 @@ export const texturePaths = {
 } as const;
 
 export const fontPaths = {
-  extendaYotta: 'fonts/extenda-100-yotta.otf',
+  gasoekOne: 'fonts/google/gasoek-one.ttf',
 } as const;
 
 /** Photos plateau / convention — utilisées en backgrounds décoratifs. */

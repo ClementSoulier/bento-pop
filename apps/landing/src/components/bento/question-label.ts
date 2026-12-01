@@ -4,7 +4,7 @@ import {
   fitLabel,
   type LabelFit,
 } from '@bento-pop/supabase-mobile/bento';
-import { extendaTextWidth } from '@bento-pop/supabase-mobile/extenda';
+import { GASOEK_CAP_MATCH, gasoekTextWidth } from '@bento-pop/supabase-mobile/gasoek';
 import { CASES_PAR_RANGEE, TILE, TILE_TYPO, type TileSize } from './layout';
 
 /**
@@ -51,7 +51,8 @@ export function webQuestionLabel(question: string, size: TileSize) {
 
 /**
  * Aperçu de lien, en pixels : la boîte y est dessinée à l'échelle `scale`, et
- * satori n'y embarque qu'Extenda. `round` reproduit l'arrondi de ses
+ * satori n'y embarque que Gasoek One, dessinée à 0,862 de chaque taille
+ * (`loadGasoek`), comme la mesure. `round` reproduit l'arrondi de ses
  * dimensions, deux décimales.
  */
 export function ogQuestionLabel(
@@ -65,7 +66,7 @@ export function ogQuestionLabel(
   const textWidth =
     tileWidth - round(TILE.border) * 2 - round(typo.padding) * 2 - round(QUESTION_PADDING_H) * 2;
   const fit = fitLabel(question, textWidth, round(typo.stamp + 1), {
-    measure: (line, fontSize) => extendaTextWidth(line, fontSize, 0.6),
+    measure: (line, fontSize) => gasoekTextWidth(line, fontSize * GASOEK_CAP_MATCH, 0.6),
   });
   return { fit, textWidth, boxTextWidth: labelBoxTextWidth(fit, textWidth) };
 }

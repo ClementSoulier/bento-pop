@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import * as ts from 'typescript';
-import { extendaAccentRoom } from '@/lib/display-title';
+import { displayAccentRoom } from '@/lib/display-title';
 import { fontScaleFor, scaledType } from './font-scaling';
 
 /**
@@ -217,10 +217,10 @@ describe('écran des mêmes goûts', () => {
     assert.match(source, /\bAccountRow\b/);
   });
 
-  it('ne garde rien de ses plafonds ni d’Extenda', () => {
+  it('ne garde rien de ses plafonds ni de la police d’affiche', () => {
     assert.doesNotMatch(
       source,
-      /\b(?:maxFontSizeMultiplier|fontScaleFor|scaledType|adjustsFontSizeToFit)\b|'Extenda'/,
+      /\b(?:maxFontSizeMultiplier|fontScaleFor|scaledType|adjustsFontSizeToFit)\b|'(?:Extenda|GasoekOne)'/,
     );
   });
 });
@@ -261,7 +261,7 @@ describe('réglages, onglet Profil, profil à modifier, crédits et Notifs', () 
       assert.equal(native.length, 0, `sans variante : ${linesOf(native)}`);
       assert.doesNotMatch(
         source,
-        /\b(?:maxFontSizeMultiplier|fontScaleFor|scaledType|adjustsFontSizeToFit)\b|'Extenda'|'Bungee'/,
+        /\b(?:maxFontSizeMultiplier|fontScaleFor|scaledType|adjustsFontSizeToFit)\b|'(?:Extenda|GasoekOne)'|'Bungee'/,
       );
     });
   }
@@ -462,10 +462,10 @@ describe('toute l’app', () => {
    * case de l'ancienne grille, coupé par l'app sur une ellipse qu'elle mesurait
    * (`fittedTitle`), est parti avec elle au lot 7 du chantier 33.
    */
-  it('ne laisse jamais la plateforme tronquer un texte en Extenda', () => {
+  it('ne laisse jamais la plateforme tronquer un texte dans la police d’affiche', () => {
     const extenda = texts.filter(
       (t) =>
-        /fontFamily:\s*'Extenda'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
+        /fontFamily:\s*'(?:Extenda|GasoekOne)'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
         t.attributes.has('numberOfLines'),
     );
     // Plus aucun depuis le lot 4 du 34, qui a refait les crédits, le dernier :
@@ -571,7 +571,9 @@ const WITHOUT_ACCENTS = [
 ];
 
 /**
- * Extenda dessine les accents de ses capitales au-dessus de son ascendante, et
+ * Extenda, la police d'affiche jusqu'au 1er décembre 2026, dessinait les accents
+ * de ses capitales au-dessus de son ascendante ; Gasoek One, qui la remplace,
+ * garde la même réserve. Et
  * iOS commence la ligne à l'ascendante, même sans hauteur de ligne posée : un
  * titre en capitales perd l'accent de sa première ligne s'il ne réserve pas sa
  * place, cf. `display-title.ts`.
@@ -583,11 +585,11 @@ const WITHOUT_ACCENTS = [
  * en capitales réserve donc cette place, sauf un titre fixe sans accent en
  * première ligne, et ce que l'app n'écrit jamais avec un accent.
  */
-describe('les accents d’Extenda', () => {
+describe('les accents de la police d’affiche', () => {
   const titles = appTexts().flatMap((t) => {
     const declarations = moduleDeclarations(t.path);
     const style = fullStyleSource(t, declarations);
-    if (!/fontFamily:\s*'Extenda'/.test(style) || !/textTransform:\s*'uppercase'/.test(style)) {
+    if (!/fontFamily:\s*'(?:Extenda|GasoekOne)'/.test(style) || !/textTransform:\s*'uppercase'/.test(style)) {
       return [];
     }
     const shown = t.children.map((child) => child.getText()).join('');
@@ -596,7 +598,7 @@ describe('les accents d’Extenda', () => {
   const exposed = titles.filter((t) =>
     t.fixed === undefined
       ? !WITHOUT_ACCENTS.some((pattern) => pattern.test(t.shown))
-      : extendaAccentRoom(t.fixed, 1) > 0,
+      : displayAccentRoom(t.fixed, 1) > 0,
   );
 
   it('n’en trouve plus aucun écrit à la main, feuilles de style comprises', () => {
@@ -606,7 +608,7 @@ describe('les accents d’Extenda', () => {
     // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Les en-têtes du
     // compte sont passés au `Text` du design au lot 2 du 34, le titre des réglages
     // au lot 3, ceux des crédits et du profil à modifier au lot 4, celui de
-    // Notifs, le dernier, au lot 5 (D19). Extenda ne s'écrit plus que par le
+    // Notifs, le dernier, au lot 5 (D19). La police d'affiche ne s'écrit plus que par le
     // design, dont l'affiche (`Display`) réserve elle-même la place des accents ;
     // la règle qui suit reste pour qui en écrirait un à la main.
     assert.equal(titles.length, 0, `${titles.length} titres : ${where(titles)}`);
@@ -614,7 +616,7 @@ describe('les accents d’Extenda', () => {
 
   it('réserve la place des accents de tout titre qui peut en porter', () => {
     const clipped = exposed.filter(
-      (t) => !/\bpaddingTop\b/.test(t.style) || !/\bextendaAccentRoom\(/.test(t.style),
+      (t) => !/\bpaddingTop\b/.test(t.style) || !/\bdisplayAccentRoom\(/.test(t.style),
     );
     assert.equal(clipped.length, 0, `accents rognés : ${where(clipped)}`);
   });

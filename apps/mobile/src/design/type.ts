@@ -12,6 +12,7 @@ import {
   READING_MAX_FONT_MULTIPLIER,
   scaledType,
 } from '@/components/bento/font-scaling';
+import { GASOEK_CAP_MATCH } from '@/components/bento/gasoek-metrics';
 import { type as TYPE } from './tokens';
 
 export type TextVariant = keyof typeof TYPE;
@@ -38,6 +39,17 @@ export const CATEGORY_MAX_FONT_MULTIPLIER: Record<TextCategory, number> = {
 
 /** Dès 130 %, un bouton passe à la ligne plutôt que de couper son libellé. */
 export const WRAP_FONT_SCALE = 1.3;
+
+/**
+ * La part de sa taille que garde la police d'affiche. Gasoek One a remplacé
+ * Extenda le 1er décembre 2026 (tâche 12 ter), que sa licence de bureau ne
+ * laissait pas embarquer dans l'app. Les tailles du design, dessinées en
+ * Extenda, restent celles des styles ; or les capitales de Gasoek One montent à
+ * 0,77 em, celles d'Extenda à 0,664 (1 360 sur 2 048). Rendue à 0,862 de sa
+ * taille, elle garde la hauteur de capitales du design, son interligne et sa
+ * place, et elle y est 10 % plus étroite qu'Extenda.
+ */
+export const DISPLAY_CAP_MATCH = GASOEK_CAP_MATCH;
 
 /**
  * Le texte du système atteint-il 130 % ? Android donne sa taille en flottant
@@ -82,7 +94,7 @@ export function displayFit(width: number, widest: number): number {
 function fontFamilyOf(family: string, weight: number): string | undefined {
   switch (family) {
     case 'display':
-      return 'Extenda';
+      return 'GasoekOne';
     case 'tile':
       return 'FredokaSemiCondensed-Bold';
     case 'heading':
@@ -118,7 +130,13 @@ export function textStyle(
 ): DesignTextStyle {
   const style: (typeof TYPE)[TextVariant] = TYPE[variant];
   const cap = CATEGORY_MAX_FONT_MULTIPLIER[categoryOf(variant)];
-  const { fontSize, lineHeight } = scaledType(fontScale, cap, style.fontSize, style.lineHeight);
+  const scaled = scaledType(fontScale, cap, style.fontSize, style.lineHeight);
+  const { lineHeight } = scaled;
+  // La police d'affiche à la hauteur de capitales du design, cf. `DISPLAY_CAP_MATCH`.
+  const fontSize =
+    style.family === 'display'
+      ? Math.round(scaled.fontSize * DISPLAY_CAP_MATCH * 100) / 100
+      : scaled.fontSize;
   const result: DesignTextStyle = { fontSize, lineHeight };
   const fontWeight = weight ?? style.fontWeight;
   const fontFamily = fontFamilyOf(style.family, fontWeight);

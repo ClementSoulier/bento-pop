@@ -58,7 +58,7 @@ button {
 
 /* ---------- Typography helpers ---------- */
 .font-display {
-  font-family: var(--font-extenda), var(--font-bungee), sans-serif;
+  font-family: var(--font-gasoek), var(--font-bungee), sans-serif;
   font-weight: 900;
   letter-spacing: 0.01em;
   line-height: 0.95;
@@ -295,11 +295,11 @@ button {
   }
 }
 
-/* ---------- Citation Team : guillemets décoratifs Extenda ---------- */
+/* ---------- Citation Team : guillemets décoratifs, police d'affiche ---------- */
 .team-quote::before,
 .team-quote::after {
   content: '"';
-  font-family: var(--font-extenda), serif;
+  font-family: var(--font-gasoek), serif;
   color: var(--bento-red);
   font-size: 44px;
   vertical-align: -10px;
@@ -340,32 +340,33 @@ button {
  *
  * La chaîne de repli n'est pas décorative : le catalogue contient des
  * titres japonais (稲葉曇, ロストアンブレラ) et des symboles (★, tiret
- * U+2010) qu'Extenda ne couvre pas. Sans `system-ui` en bout de chaîne, le
+ * U+2010) que la police d'affiche ne couvre pas. Sans `system-ui` en bout de chaîne, le
  * navigateur choisirait une police arbitraire, voire afficherait des carrés.
  *
  * `overflow-wrap: anywhere` : certains titres sont un seul mot très long
  * (« Anticonstitutionnellement ») qui déborderait d'un petit compartiment.
  *
- * Accents et hauteur de ligne 1. Extenda occupe pile 1 em (table `hhea`, 1521
- * et 527 sur 2048) : la ligne de base tombe à 0,743 em du haut de chaque ligne,
- * quand É monte à 0,830 em et Å à 0,897. Chaque accent dépasse donc de sa
+ * Accents et hauteur de ligne 1. La police d'affiche, Gasoek One depuis le
+ * 1er décembre 2026, reçoit les métriques verticales d'Extenda, qu'elle remplace
+ * (`layout.tsx`) : elle occupe pile 1 em, et la ligne de base tombe à 0,743 em du
+ * haut de chaque ligne, quand É monte à 0,855 em et Å à 0,875 (Extenda : 0,830
+ * et 0,897). Chaque accent dépasse donc de sa
  * ligne, et `overflow: hidden`, qui coupe la boîte pile à deux lignes, rognait
  * ceux de la 1re ligne, 13 des 162 cases publiées le 17 septembre 2026
  * (« SACRÉ GRAAL », « ARDÈCHE »). `padding-top` agrandit la zone visible vers
  * le haut et `margin-top` rend la place : aucune ligne ne bouge. 0,4 em couvre
- * le plus haut glyphe de la police, 1,062 em, arrondis au pixel compris.
+ * le plus haut glyphe d'Extenda, 1,062 em, arrondis au pixel compris, et celui
+ * de Gasoek One, plus bas : 0,875 em une fois réduite (`head.yMax`, 1015 sur 1000).
  *
  * Vers le bas, la 3e ligne que `-webkit-line-clamp` dessine quand même laissait
  * dépasser ses accents sous la 2e : cf. `.bento-tile-title-clamped`.
  *
- * `--font-extenda-titre` est Extenda aux métriques `hhea` imposées
- * (`layout.tsx`). Sous Windows, Chrome, Edge et Firefox lisent sinon
- * `usWinAscent` et `usWinDescent`, qui descendent la ligne de base de 0,164 em :
- * le rognage du bas y couperait le pied des lettres. WebKit ignore ces
- * descripteurs, mais lit déjà `hhea`. */
+ * `--font-gasoek-titre` est Gasoek One aux métriques d'Extenda imposées
+ * (`layout.tsx`), sous Windows comme ailleurs. Les relevés de `title-clamp.test.ts`
+ * ont été refaits avec elle, dans Chromium et WebKit, le 1er décembre 2026. */
 .bento-tile-title {
   font-family:
-    var(--font-extenda-titre), var(--font-bungee), var(--font-fredoka), system-ui, sans-serif;
+    var(--font-gasoek-titre), var(--font-bungee), var(--font-fredoka), system-ui, sans-serif;
   font-weight: 900;
   text-transform: uppercase;
   line-height: 1;
@@ -401,7 +402,7 @@ button {
  * items du catalogue). Décalée en haut à droite et très peu opaque pour
  * meubler le dégradé sans concurrencer le titre. */
 .bento-tile-initial {
-  font-family: var(--font-extenda), var(--font-bungee), system-ui, sans-serif;
+  font-family: var(--font-gasoek), var(--font-bungee), system-ui, sans-serif;
   font-weight: 900;
   text-transform: uppercase;
   line-height: 0.85;

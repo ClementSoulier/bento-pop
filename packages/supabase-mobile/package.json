@@ -9,7 +9,7 @@
     ".": "./src/index.ts",
     "./types": "./src/types.ts",
     "./bento": "./src/bento.ts",
-    "./extenda": "./src/extenda.ts"
+    "./gasoek": "./src/gasoek.ts"
   },
   "files": ["src"],
   "scripts": {

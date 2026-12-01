@@ -1,5 +1,5 @@
 import { boxTileWidth } from '@bento-pop/supabase-mobile/bento';
-import { extendaTextWidth } from '@bento-pop/supabase-mobile/extenda';
+import { GASOEK_CAP_MATCH, gasoekTextWidth } from '@bento-pop/supabase-mobile/gasoek';
 import { CASES_PAR_RANGEE, TILE, TILE_TYPO, type TileSize } from './layout';
 
 /**
@@ -19,8 +19,8 @@ import { CASES_PAR_RANGEE, TILE, TILE_TYPO, type TileSize } from './layout';
  *
  * **Elle ne compte jamais moins de lignes que le navigateur**, pour qu'aucun
  * titre coupé ne garde sa trace :
- * - les largeurs d'Extenda, sans crénage, majorent le rendu, cf.
- *   `extendaTextWidth` ; un caractère absent de la police compte pour son plus
+ * - les largeurs de Gasoek One, sans crénage, majorent le rendu, cf.
+ *   `gasoekTextWidth`, à 0,862 de la taille comme sur la page (`GASOEK_CAP_MATCH`) ; un caractère absent de la police compte pour son plus
  *   large glyphe, un idéogramme pour 1 em ;
  * - elle ne coupe la ligne qu'aux endroits où tout navigateur le peut aussi.
  *   Avec moins de coupures possibles que lui, le compte ne peut que s'allonger ;
@@ -111,14 +111,14 @@ function titleChunks(text: string): Chunk[] {
   return glued;
 }
 
-/** Largeur d'une ligne, en unités de design : Extenda, ou 1 em par idéogramme. */
+/** Largeur d'une ligne, en unités de design : Gasoek One rendue à 0,862, ou 1 em par idéogramme. */
 function lineWidth(text: string, fontSize: number, letterSpacing: number): number {
   let width = 0;
   for (const char of text) {
     width +=
       BREAKS_BETWEEN_CHARACTERS.test(char) || SMALL_KANA.test(char)
         ? fontSize + letterSpacing
-        : extendaTextWidth(char, fontSize, letterSpacing);
+        : gasoekTextWidth(char, fontSize * GASOEK_CAP_MATCH, letterSpacing);
   }
   return width;
 }

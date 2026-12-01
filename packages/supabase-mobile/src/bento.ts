@@ -547,7 +547,7 @@ export type LabelFit = {
 export type LabelFitOptions = {
   /**
    * Largeur d'une ligne telle que le rendu la dessine : Bungee dans l'app et
-   * sur la page web, Extenda dans l'aperçu de lien. Bungee, interlettrage 1,
+   * sur la page web, Gasoek One dans l'aperçu de lien. Bungee, interlettrage 1,
    * par défaut.
    */
   readonly measure?: (line: string, fontSize: number) => number;

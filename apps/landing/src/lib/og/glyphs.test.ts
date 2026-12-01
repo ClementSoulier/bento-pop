@@ -4,14 +4,14 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { coveredCodePoints, missingGlyphs, normalizeForOg } from './glyphs';
 
-const EXTENDA = readFileSync(
-  path.join(process.cwd(), '../../packages/brand/assets/fonts/extenda-100-yotta.otf'),
+const GASOEK = readFileSync(
+  path.join(process.cwd(), '../../packages/brand/assets/fonts/google/gasoek-one.ttf'),
 );
 
 describe('normalizeForOg', () => {
   it('ramène les tirets typographiques au tiret ASCII', () => {
-    // `C‐C‐C` est un titre réel du catalogue, avec un U+2010 qu'Extenda
-    // ne couvre pas alors qu'il est visuellement indiscernable d'un `-`.
+    // `C‐C‐C` est un titre réel du catalogue, avec un U+2010 que les polices
+    // couvrent mal, alors qu'il est visuellement indiscernable d'un `-`.
     assert.equal(normalizeForOg('C‐C‐C'), 'C-C-C');
     assert.equal(normalizeForOg('a–b—c'), 'a-b-c');
   });
@@ -39,10 +39,10 @@ describe('normalizeForOg', () => {
 });
 
 describe('coveredCodePoints', () => {
-  const covered = coveredCodePoints(EXTENDA);
+  const covered = coveredCodePoints(GASOEK);
 
   /**
-   * Verrouille le relevé qui a dicté la stratégie de polices. Si Extenda
+   * Verrouille le relevé qui a dicté la stratégie de polices. Si Gasoek One
    * est un jour remplacée par une version à couverture différente, ce test
    * échoue et oblige à reconsidérer le repli plutôt qu'à découvrir des
    * carrés vides dans un aperçu de partage.
@@ -71,7 +71,7 @@ describe('coveredCodePoints', () => {
 });
 
 describe('missingGlyphs', () => {
-  const covered = coveredCodePoints(EXTENDA);
+  const covered = coveredCodePoints(GASOEK);
 
   it('ne signale rien sur du texte entièrement couvert', () => {
     assert.equal(missingGlyphs(['Inception', 'Orelsan', '@keremasan'], covered), '');

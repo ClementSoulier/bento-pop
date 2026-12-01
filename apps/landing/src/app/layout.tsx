@@ -4,33 +4,47 @@ import './globals.css';
 import { JsonLd } from '@/components/JsonLd';
 import { organizationSchema, websiteSchema } from '@/lib/seo/structured-data';
 
-const extenda = localFont({
-  src: '../../../../packages/brand/assets/fonts/extenda-100-yotta.otf',
-  variable: '--font-extenda',
+/**
+ * Gasoek One, la police d'affiche depuis le 1er décembre 2026, à la place
+ * d'Extenda, que sa licence de bureau ne laissait pas servir sur le site
+ * (tâche 12 ter). Police libre (SIL Open Font License 1.1), son sous-ensemble
+ * latin servi en local comme les polices Google ci-dessous.
+ *
+ * Les tailles du site sont écrites pour Extenda : `size-adjust` rend Gasoek One
+ * à 86,2 %, où ses capitales prennent la hauteur de celles d'Extenda, 0,664 em
+ * (`GASOEK_CAP_MATCH`). Une seule graisse, déclarée de 100 à 900 : le site la
+ * demande en 900, qu'aucun navigateur n'épaissit alors.
+ */
+const gasoek = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/gasoek-one-latin.woff2',
+  variable: '--font-gasoek',
   display: 'swap',
-  weight: '900',
+  weight: '100 900',
+  declarations: [{ prop: 'size-adjust', value: '86.2%' }],
 });
 
 /**
- * Extenda pour les titres des cases du bento public, métriques verticales
- * imposées : celles de sa table `hhea`, que macOS, iOS et Android lisent déjà.
- * Sous Windows, les navigateurs lisent `usWinAscent` et `usWinDescent`, 2293 et
- * 627, qui descendent la ligne de base de 0,164 em ; le rognage d'un titre
- * coupé y entamerait le pied des lettres. Cf. `.bento-tile-title`.
+ * Gasoek One pour les titres des cases du bento public, avec les métriques
+ * verticales d'Extenda, que les réglages de `.bento-tile-title` supposent
+ * (place des accents, rognage de la 3e ligne) : ascendante, descendante et
+ * interligne de 1521, 527 et 872 sur 2048. `size-adjust` agit aussi sur ces
+ * valeurs, mesuré dans Chrome le 1er décembre 2026 : elles sont donc divisées
+ * par 0,862, pour retomber à l'écran sur celles d'Extenda. Imposées, elles
+ * valent aussi sous Windows, où les navigateurs liraient sinon `usWinAscent`.
  *
- * Même fichier que `extenda`, donc même adresse une fois construit : un seul
+ * Même fichier que `gasoek`, donc même adresse une fois construit : un seul
  * téléchargement.
  */
-const extendaTitre = localFont({
-  src: '../../../../packages/brand/assets/fonts/extenda-100-yotta.otf',
-  variable: '--font-extenda-titre',
+const gasoekTitre = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/gasoek-one-latin.woff2',
+  variable: '--font-gasoek-titre',
   display: 'swap',
-  weight: '900',
-  // 1521, 527 et 872 unités sur 2048, valeurs exactes.
+  weight: '100 900',
   declarations: [
-    { prop: 'ascent-override', value: '74.267578125%' },
-    { prop: 'descent-override', value: '25.732421875%' },
-    { prop: 'line-gap-override', value: '42.578125%' },
+    { prop: 'size-adjust', value: '86.2%' },
+    { prop: 'ascent-override', value: '86.157%' },
+    { prop: 'descent-override', value: '29.852%' },
+    { prop: 'line-gap-override', value: '49.395%' },
   ],
 });
 
@@ -163,7 +177,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="fr"
-      className={`${extenda.variable} ${extendaTitre.variable} ${fredoka.variable} ${bungee.variable} ${yujiSyuku.variable}`}
+      className={`${gasoek.variable} ${gasoekTitre.variable} ${fredoka.variable} ${bungee.variable} ${yujiSyuku.variable}`}
     >
       <body suppressHydrationWarning>
         <a href="#main" className="skip-link">

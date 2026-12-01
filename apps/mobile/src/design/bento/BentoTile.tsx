@@ -12,7 +12,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { extendaAccentRoom } from '@/lib/display-title';
+import { displayAccentRoom } from '@/lib/display-title';
 import type { CategoryKey } from '@/supabase/types';
 import { Icon } from '../Icon';
 import { PopShadow } from '../PopShadow';
@@ -263,7 +263,7 @@ function FilledTile({
   });
 
   const ink = hasImage ? colors['text-on-media'] : palette['nori-900'];
-  const accentRoom = extendaAccentRoom(
+  const accentRoom = displayAccentRoom(
     item.title,
     fit.title.fontSize,
     Platform.OS === 'android' ? PixelRatio.get() : undefined,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { extendaTextWidth } from '@/components/bento/extenda-metrics';
-import { EXTENDA_ACCENT_ROOM_EM, displayTitleScale, extendaAccentRoom } from './display-title';
+import { gasoekTextWidth } from '@/components/bento/gasoek-metrics';
+import { DISPLAY_ACCENT_ROOM_EM, displayTitleScale, displayAccentRoom } from './display-title';
 
 /** Ligne d'un titre d'accueil sur iPhone 17 Pro : 402 pt moins deux marges de 24. */
 const LINE_17_PRO = 354;
@@ -22,7 +22,7 @@ describe('displayTitleScale', () => {
     assert.ok(scale < 1, `${scale}`);
     const widest = Math.max(
       ...['COMPOSE', 'TON', 'BENTO', 'POP', 'CULTURE.'].map((w) =>
-        extendaTextWidth(w, fontSize * scale, -1),
+        gasoekTextWidth(w, fontSize * scale, -1),
       ),
     );
     assert.ok(widest <= room, `${widest.toFixed(1)} pour ${room}`);
@@ -35,7 +35,7 @@ describe('displayTitleScale', () => {
     const fontSize = 80;
     const android = displayTitleScale('CULTURE.', room, fontSize, -1, 2.625);
     const rendered = Math.ceil(fontSize * android * 2.625) / 2.625;
-    assert.ok(extendaTextWidth('CULTURE.', rendered, -1) <= room);
+    assert.ok(gasoekTextWidth('CULTURE.', rendered, -1) <= room);
   });
 
   it('lit des mesures absurdes comme « ne rien toucher »', () => {
@@ -45,26 +45,26 @@ describe('displayTitleScale', () => {
   });
 });
 
-describe('extendaAccentRoom', () => {
+describe('displayAccentRoom', () => {
   it('réserve la place d’un accent de la première ligne', () => {
-    assert.equal(extendaAccentRoom('Les règles\ndu jeu.', 30), Math.ceil(30 * EXTENDA_ACCENT_ROOM_EM));
-    assert.equal(extendaAccentRoom('Une boîte.\nSix envies.', 28), Math.ceil(28 * EXTENDA_ACCENT_ROOM_EM));
-    assert.equal(extendaAccentRoom('Crédits', 36), Math.ceil(36 * EXTENDA_ACCENT_ROOM_EM));
+    assert.equal(displayAccentRoom('Les règles\ndu jeu.', 30), Math.ceil(30 * DISPLAY_ACCENT_ROOM_EM));
+    assert.equal(displayAccentRoom('Une boîte.\nSix envies.', 28), Math.ceil(28 * DISPLAY_ACCENT_ROOM_EM));
+    assert.equal(displayAccentRoom('Crédits', 36), Math.ceil(36 * DISPLAY_ACCENT_ROOM_EM));
   });
 
   it('ne réserve rien sans accent en première ligne, pour ne rien déplacer', () => {
-    assert.equal(extendaAccentRoom('Mon bento', 28), 0);
-    assert.equal(extendaAccentRoom('Compose\nton bento\npop culture.', 56), 0);
+    assert.equal(displayAccentRoom('Mon bento', 28), 0);
+    assert.equal(displayAccentRoom('Compose\nton bento\npop culture.', 56), 0);
     // L'accent de la seconde ligne tient dans la boîte de la première.
-    assert.equal(extendaAccentRoom('Tout le monde\nà table.', 28), 0);
+    assert.equal(displayAccentRoom('Tout le monde\nà table.', 28), 0);
   });
 
   it('ignore la cédille, dessinée sous la lettre', () => {
-    assert.equal(extendaAccentRoom('Ça coince', 22), 0);
+    assert.equal(displayAccentRoom('Ça coince', 22), 0);
   });
 
   it('reconnaît un accent écrit en caractère décomposé', () => {
-    assert.equal(extendaAccentRoom('Re\u0300gles', 30), Math.ceil(30 * EXTENDA_ACCENT_ROOM_EM));
+    assert.equal(displayAccentRoom('Re\u0300gles', 30), Math.ceil(30 * DISPLAY_ACCENT_ROOM_EM));
   });
 
   /**
@@ -80,17 +80,17 @@ describe('extendaAccentRoom', () => {
     ] as const;
     for (const pixelRatio of [2, 2.625, 3, 3.5]) {
       for (const [titre, taille] of titres) {
-        const reserve = extendaAccentRoom(titre, taille, pixelRatio);
+        const reserve = displayAccentRoom(titre, taille, pixelRatio);
         const pixels = reserve * pixelRatio;
         assert.ok(Math.abs(pixels - Math.round(pixels)) < 1e-9, `${titre} : ${pixels} px`);
-        assert.ok(reserve >= taille * EXTENDA_ACCENT_ROOM_EM, `${titre} : ${reserve}`);
+        assert.ok(reserve >= taille * DISPLAY_ACCENT_ROOM_EM, `${titre} : ${reserve}`);
         assert.ok(
-          reserve < taille * EXTENDA_ACCENT_ROOM_EM + 1 / pixelRatio,
+          reserve < taille * DISPLAY_ACCENT_ROOM_EM + 1 / pixelRatio,
           `${titre} : ${reserve}`,
         );
       }
     }
-    assert.equal(extendaAccentRoom('Édition de recette', 28, 2.625), 19 / 2.625);
-    assert.equal(extendaAccentRoom('Mon bento', 28, 2.625), 0);
+    assert.equal(displayAccentRoom('Édition de recette', 28, 2.625), 19 / 2.625);
+    assert.equal(displayAccentRoom('Mon bento', 28, 2.625), 0);
   });
 });

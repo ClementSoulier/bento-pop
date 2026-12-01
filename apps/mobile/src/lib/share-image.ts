@@ -76,7 +76,7 @@ export async function shareBentoImage(
       await preloadImages(imageUrls);
     }
     // 2. Petit délai pour laisser le layout/paint final se faire (police
-    //    Extenda offscreen + nouvelles images chargées). L'image est
+    //    Gasoek One offscreen + nouvelles images chargées). L'image est
     //    déplacée par `translateX`, jamais transparente, cf. `ShareCard`.
     await new Promise((resolve) => setTimeout(resolve, 80));
     // JPEG et non PNG. `captureRef` rastérise à la densité de l'écran :
