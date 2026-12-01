@@ -87,13 +87,16 @@ la page embarquée dans l'app ; mode « Managed » ; pré-autorisation éteinte.
 a deux clés :
 
 - la **clé de site**, publique, lue par l'app : `0x4AAAAAAGbcbdlTiao3_joi`.
-  Elle va dans l'environnement `production` d'EAS, en clair ;
+  Elle est dans les environnements `production` et `preview` d'EAS, en
+  clair, comme l'adresse de Supabase : posée le 1er décembre 2026 ;
 - la **clé secrète**, qui ne sort de Cloudflare que pour Supabase, le jour de
   la sortie. Jamais dans le dépôt, ni dans EAS.
 
+À refaire seulement si la clé change :
+
 ```bash
 cd apps/mobile
-npx eas-cli env:create --environment production --name EXPO_PUBLIC_TURNSTILE_SITE_KEY --value 0x4AAAAAAGbcbdlTiao3_joi --visibility plaintext
+npx eas-cli env:create --environment production --environment preview --name EXPO_PUBLIC_TURNSTILE_SITE_KEY --value 0x4AAAAAAGbcbdlTiao3_joi --visibility plaintext
 ```
 
 **Garde-fou.** `app.config.ts` arrête une build `production` dont
