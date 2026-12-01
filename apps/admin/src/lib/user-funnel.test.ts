@@ -361,3 +361,35 @@ describe('plusieurs bentos par compte', () => {
     assert.equal(z?.slots, 0);
   });
 });
+
+describe('buildUserRows, chantier 35', () => {
+  it('porte le tampon et la date de réclamation, sur tout compte', () => {
+    const [row] = buildUserRows(
+      [profile('1', { guest_badge_at: '2026-12-01T10:00:00Z', claimed_at: '2026-12-02T10:00:00Z' })],
+      [],
+      new Set(['1']),
+    );
+    assert.equal(row?.guestBadge, true);
+    assert.equal(row?.claimedAt, '2026-12-02T10:00:00Z');
+  });
+
+  it('lit un profil sans les colonnes, avant la migration', () => {
+    const [row] = buildUserRows([profile('1')], [], new Set(['1']));
+    assert.equal(row?.guestBadge, false);
+    assert.equal(row?.claimedAt, null);
+  });
+
+  it("donne l'état du code aux seuls profils invités, « aucun » par défaut", () => {
+    const rows = buildUserRows(
+      [profile('1', { kind: 'editorial' }), profile('2', { kind: 'editorial' }), profile('3')],
+      [],
+      new Set(['3']),
+      new Map(),
+      new Map([['1', { kind: 'revoked', revokedAt: '2026-12-01T10:00:00Z' }]]),
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    assert.equal(byId.get('1')?.guestCode?.kind, 'revoked');
+    assert.deepEqual(byId.get('2')?.guestCode, { kind: 'none' });
+    assert.equal(byId.get('3')?.guestCode, null);
+  });
+});

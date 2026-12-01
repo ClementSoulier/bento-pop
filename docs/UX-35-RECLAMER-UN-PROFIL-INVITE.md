@@ -16,9 +16,10 @@
 > petit tampon Bento Pop, collé au pseudo partout où il s'affiche, dit pour
 > toujours qu'il est passé dans l'émission.
 >
-> **Lot 1, la base, fait le 1er décembre** (§9.1) : la migration, 84
-> contrôles verts, douze défauts introduits exprès tous attrapés, la
-> batterie existante inchangée ; pas encore appliquée en production.
+> **Lots 1 et 2 faits le 1er décembre** (§9.1, §9.2) : la base, avec 84
+> contrôles verts, douze défauts introduits exprès tous attrapés et la
+> batterie existante inchangée ; le back-office, recetté dans le navigateur
+> contre la pile locale. Migration pas encore appliquée en production.
 >
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
@@ -413,9 +414,12 @@ Dans la liste des utilisateurs :
 - **un filtre de plus**, « Avec tampon » ;
 - **« Modifier »** gagne une case « Tampon d'invité », pour tout compte ;
 - **« Code »**, sur un profil invité seulement, ouvre un dialogue : l'état du
-  code vivant (« Actif jusqu'au … », tiré par qui), « Tirer un nouveau
-  code » (qui annule l'ancien, et le dit), puis le code en clair, une seule
-  fois, et le message à copier ;
+  dernier code (aucun, actif jusqu'au … et tiré par qui, échu, annulé),
+  « Tirer un code », ou « Tirer un nouveau code » qui demande confirmation
+  puisqu'il annule l'actif, et « Annuler le code » ; puis le code en clair,
+  une seule fois, et le message à copier, avec « Copier le message » ;
+- **la ligne** d'un profil invité dit « Code actif jusqu'au … » tant qu'un
+  code vit ;
 - **la création** d'un bento invité n'a rien à faire pour le tampon : la
   base le pose (§6.2).
 
@@ -819,6 +823,44 @@ cette pile ne démarre pas. La migration ne touche ni l'authentification ni
 
 **Pas encore en production.** La migration attend que Clément l'applique,
 dans l'éditeur SQL de « My Bento Pop », puis joue `check-guest-claims.sql`.
+
+### 9.2 Lot 2 · Le back-office
+
+Fait le 1er décembre 2026, sur la même branche.
+
+- **`src/lib/guest-claim.ts`**, fonctions pures : l'état du dernier code de
+  chaque profil, le message à copier (texte brut, trois puces, l'échéance à
+  l'heure de Paris), la traduction des refus de la base, et
+  `GUEST_CLAIM_APP_LIVE`, faux jusqu'à la mise à jour de l'app (lot 6) :
+  tant qu'il l'est, le dialogue demande de ne rien envoyer. 12 tests.
+- **La liste** (`utilisateurs/page.tsx`) lit le tampon et la date de
+  réclamation, et relit sans eux si la migration n'est pas encore appliquée
+  (`42703`) ; elle lit les codes sans leur empreinte, et une table absente
+  (`PGRST205`) rend une liste vide : le back-office peut partir avant la
+  migration sans casser l'écran.
+- **Trois actions serveur**, chacune au journal (`invite.code_tire`,
+  `invite.code_annule`, `compte.tampon`), inscrites au test de couverture du
+  journal : `issueGuestCode`, `revokeGuestCode`, `setGuestBadge`. Le code en
+  clair n'entre ni au journal ni dans les journaux du serveur.
+- **L'écran** : la pastille « Tampon », « Réclamé le … » et « Code actif
+  jusqu'au … » dans la cellule du pseudo ; le filtre « Avec tampon » ; la
+  case « Tampon d'invité » dans « Modifier » ; le dialogue « Code ».
+- **La page « Nouveau bento invité »** ne dit plus que personne ne pourra
+  jamais s'y connecter : l'invité pourra le réclamer.
+- **Les types** de `packages/supabase-mobile` portent les deux colonnes,
+  l'interrupteur, la table des codes et les quatre fonctions.
+
+**Recetté** contre la pile c35, session d'admin simulée, dans le navigateur :
+la liste et ses pastilles, un code tiré dont l'empreinte rangée est bien
+celle du code affiché, un nouveau tirage qui demande confirmation et révoque
+l'ancien en base, l'annulation, le tampon posé puis retiré, le filtre. **Deux
+défauts trouvés et corrigés** : le presse-papiers refusé par le navigateur
+intégré laissait l'admin sans copie (repli sur la sélection et la copie
+classique, qui a marché) ; la confirmation coupait « ? » seul sur sa ligne
+et renvoyait « Fermer » à la ligne (espace insécable, dialogue élargi).
+
+Lint, typage, 378 tests et `next build` du back-office au vert ; typage de
+l'app et de la landing au vert avec les types étendus.
 
 ---
 

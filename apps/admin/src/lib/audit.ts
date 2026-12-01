@@ -18,6 +18,10 @@ export type AuditAction =
   | 'compte.modifie'
   | 'compte.banni'
   | 'comptes.orphelins_supprimes'
+  // Chantier 35 : les codes des profils invités, et le tampon
+  | 'invite.code_tire'
+  | 'invite.code_annule'
+  | 'compte.tampon'
   | 'registre_suppressions.purge'
   | 'moderation.signalement_classe'
   | 'moderation.commentaire_masque'

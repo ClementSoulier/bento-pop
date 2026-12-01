@@ -1,11 +1,19 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { publicBentoUrl } from '@/lib/bento-url';
 import { checkPseudoShape } from '@/lib/pseudo-rules';
 import { DELETION_REASONS, type DeletionReasonId } from '@/lib/deletion-reasons';
-import { deleteMobileUser, deleteOrphanAccounts, updateMobileUser } from './actions';
+import {
+  deleteMobileUser,
+  deleteOrphanAccounts,
+  issueGuestCode,
+  revokeGuestCode,
+  setGuestBadge,
+  updateMobileUser,
+} from './actions';
+import { GUEST_CLAIM_APP_LIVE, parisDate, type GuestCodeState } from '@/lib/guest-claim';
 import {
   filterUsers,
   funnelShare,
@@ -15,7 +23,7 @@ import {
 } from '@/lib/user-funnel';
 
 type Tab = 'profils' | 'orphelins';
-type Filter = 'tous' | 'publies' | 'sans-bento' | 'editorial';
+type Filter = 'tous' | 'publies' | 'sans-bento' | 'editorial' | 'tampon';
 
 type UsersClientProps = {
   funnel: Funnel;
@@ -30,12 +38,11 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
   const [rows, setRows] = useState(initialRows);
   const [editing, setEditing] = useState<UserListRow | null>(null);
   const [deleting, setDeleting] = useState<UserListRow | null>(null);
+  const [coding, setCoding] = useState<UserListRow | null>(null);
   const [orphanRows, setOrphanRows] = useState(orphans);
 
-  const applyEdit = (userId: string, pseudo: string, displayName: string | null) => {
-    setRows((prev) =>
-      prev.map((r) => (r.id === userId ? { ...r, pseudo, displayName } : r)),
-    );
+  const applyEdit = (userId: string, patch: Partial<UserListRow>) => {
+    setRows((prev) => prev.map((r) => (r.id === userId ? { ...r, ...patch } : r)));
   };
 
   const visible = useMemo(() => {
@@ -49,6 +56,8 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
         return searched.filter((r) => r.bentoCount === 0);
       case 'editorial':
         return searched.filter((r) => r.kind === 'editorial');
+      case 'tampon':
+        return searched.filter((r) => r.guestBadge);
       default:
         return searched;
     }
@@ -87,6 +96,7 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
               <option value="publies">Bento publié</option>
               <option value="sans-bento">Sans bento</option>
               <option value="editorial">Profils éditoriaux</option>
+              <option value="tampon">Avec tampon</option>
             </select>
             <span className="text-[12px] text-admin-muted">
               {visible.length} sur {rows.length}
@@ -101,7 +111,7 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
             </div>
           ) : null}
 
-          <ProfilesTable rows={visible} onEdit={setEditing} onDelete={setDeleting} />
+          <ProfilesTable rows={visible} onEdit={setEditing} onDelete={setDeleting} onCode={setCoding} />
         </>
       ) : (
         <OrphansTable rows={orphanRows} onPurged={(ids) => setOrphanRows((p) => p.filter((o) => !ids.includes(o.id)))} />
@@ -122,9 +132,20 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
         <EditDialog
           row={editing}
           onClose={() => setEditing(null)}
-          onSaved={(pseudo, displayName) => {
-            applyEdit(editing.id, pseudo, displayName);
+          onSaved={(patch) => {
+            applyEdit(editing.id, patch);
             setEditing(null);
+          }}
+        />
+      ) : null}
+
+      {coding ? (
+        <CodeDialog
+          row={coding}
+          onClose={() => setCoding(null)}
+          onChanged={(guestCode) => {
+            applyEdit(coding.id, { guestCode });
+            setCoding((prev) => (prev ? { ...prev, guestCode } : prev));
           }}
         />
       ) : null}
@@ -133,11 +154,12 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
 }
 
 /**
- * Édition du pseudo et du nom affiché.
+ * Édition du pseudo, du nom affiché et du tampon d'invité.
  *
- * Deux champs seulement : ce sont les deux demandes prévisibles, un pseudo
- * insultant et une coquille. Tout le reste est du contenu, qui a ses propres
- * écrans.
+ * Le pseudo et le nom : les deux demandes prévisibles, un pseudo insultant et
+ * une coquille. Le tampon (chantier 35, D7) : un invité qui avait déjà son
+ * compte, ou une erreur à retirer. Tout le reste est du contenu, qui a ses
+ * propres écrans.
  *
  * Le contrôle de forme est immédiat, mais **la base reste l'arbitre** :
  * l'unicité et les motifs de modération ne se vérifient pas ici, et le refus
@@ -150,26 +172,44 @@ function EditDialog({
 }: {
   row: UserListRow;
   onClose: () => void;
-  onSaved: (pseudo: string, displayName: string | null) => void;
+  onSaved: (patch: Partial<UserListRow>) => void;
 }) {
   const [pseudo, setPseudo] = useState(row.pseudo);
   const [displayName, setDisplayName] = useState(row.displayName ?? '');
+  const [badge, setBadge] = useState(row.guestBadge);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const shape = checkPseudoShape(pseudo);
   const pseudoChanged = pseudo.trim() !== row.pseudo;
-  const nothingChanged = !pseudoChanged && (displayName.trim() === (row.displayName ?? ''));
+  const identityChanged = pseudoChanged || displayName.trim() !== (row.displayName ?? '');
+  const badgeChanged = badge !== row.guestBadge;
+  const nothingChanged = !identityChanged && !badgeChanged;
 
   const submit = () => {
     setError(null);
     startTransition(async () => {
-      const res = await updateMobileUser({ userId: row.id, pseudo: pseudo.trim(), displayName });
-      if (res.ok) {
-        onSaved(pseudo.trim(), displayName.trim() === '' ? null : displayName.trim());
-      } else {
-        setError(res.error);
+      const patch: Partial<UserListRow> = {};
+      if (identityChanged) {
+        const res = await updateMobileUser({ userId: row.id, pseudo: pseudo.trim(), displayName });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        patch.pseudo = pseudo.trim();
+        patch.displayName = displayName.trim() === '' ? null : displayName.trim();
       }
+      if (badgeChanged) {
+        const res = await setGuestBadge({ userId: row.id, on: badge });
+        if (!res.ok) {
+          // Le pseudo, s'il a changé, est déjà enregistré : la liste le reprend.
+          if (identityChanged) onSaved(patch);
+          setError(res.error);
+          return;
+        }
+        patch.guestBadge = badge;
+      }
+      onSaved(patch);
     });
   };
 
@@ -213,6 +253,22 @@ function EditDialog({
           />
         </label>
 
+        <label className="mt-4 flex items-start gap-2 text-[13px]">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={badge}
+            onChange={(e) => setBadge(e.target.checked)}
+          />
+          <span>
+            Tampon d&apos;invité
+            <span className="block text-[12px] text-admin-muted">
+              Le petit tampon Bento Pop à côté du pseudo, dans l&apos;app et sur le web : il est
+              passé dans l&apos;émission.
+            </span>
+          </span>
+        </label>
+
         {error ? (
           <p className="mt-4 rounded border border-bento-red bg-bento-red/10 px-3 py-2 text-[12px] text-bento-red">
             {error}
@@ -227,7 +283,7 @@ function EditDialog({
             type="button"
             className="admin-btn admin-btn-primary"
             onClick={submit}
-            disabled={pending || !shape.ok || nothingChanged}
+            disabled={pending || (identityChanged && !shape.ok) || nothingChanged}
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
@@ -312,10 +368,12 @@ function ProfilesTable({
   rows,
   onEdit,
   onDelete,
+  onCode,
 }: {
   rows: UserListRow[];
   onEdit: (row: UserListRow) => void;
   onDelete: (row: UserListRow) => void;
+  onCode: (row: UserListRow) => void;
 }) {
   if (rows.length === 0) {
     return (
@@ -355,6 +413,13 @@ function ProfilesTable({
                   {r.kind === 'editorial' ? (
                     <span className="admin-badge admin-badge-info">Invité</span>
                   ) : null}
+                  {/* Chantier 35 : le tampon d'invité, que l'app et le web
+                      posent à côté du pseudo. */}
+                  {r.guestBadge ? (
+                    <span className="admin-badge admin-badge-live" title="Tampon d'invité posé">
+                      Tampon
+                    </span>
+                  ) : null}
                   {/* Un membre sans compte d'authentification est anormal :
                       il vient d'une suppression faite hors du back-office. */}
                   {r.kind === 'member' && !r.hasAuthAccount ? (
@@ -375,6 +440,16 @@ function ProfilesTable({
                     {r.keptEmail}
                   </span>
                 ) : null}
+                {r.claimedAt ? (
+                  <span className="mt-0.5 block text-[11px] font-normal text-admin-muted">
+                    Réclamé le {parisDate(r.claimedAt)}
+                  </span>
+                ) : null}
+                {r.guestCode?.kind === 'live' ? (
+                  <span className="mt-0.5 block text-[11px] font-normal text-admin-muted">
+                    Code actif jusqu&apos;au {parisDate(r.guestCode.expiresAt)}
+                  </span>
+                ) : null}
               </td>
               <td className="px-4 py-3 text-admin-muted">{r.displayName ?? '—'}</td>
               <td className="px-4 py-3">
@@ -389,6 +464,11 @@ function ProfilesTable({
               </td>
               <td className="px-4 py-3 text-right">
                 <span className="inline-flex gap-2">
+                  {r.kind === 'editorial' ? (
+                    <button type="button" className="admin-btn admin-btn-sm admin-btn-ghost" onClick={() => onCode(r)}>
+                      Code
+                    </button>
+                  ) : null}
                   <button type="button" className="admin-btn admin-btn-sm admin-btn-ghost" onClick={() => onEdit(r)}>
                     Modifier
                   </button>
@@ -652,6 +732,190 @@ function DeleteDialog({
       </div>
     </div>
   );
+}
+
+/**
+ * Le code de récupération d'un profil invité. Chantier 35, §5.9.
+ *
+ * Le code n'est montré qu'une fois, au tirage : la base n'en garde que
+ * l'empreinte. Le dialogue le dit, et donne le message à copier tout de suite.
+ * En tirer un nouveau annule le précédent, ce qu'il fait confirmer.
+ */
+function CodeDialog({
+  row,
+  onClose,
+  onChanged,
+}: {
+  row: UserListRow;
+  onClose: () => void;
+  onChanged: (state: GuestCodeState) => void;
+}) {
+  const [issued, setIssued] = useState<{ code: string; expiresAt: string; message: string } | null>(null);
+  const [confirmRenew, setConfirmRenew] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+
+  const state: GuestCodeState = row.guestCode ?? { kind: 'none' };
+  const live = state.kind === 'live';
+
+  const issue = () => {
+    if (live && !confirmRenew) {
+      setConfirmRenew(true);
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const res = await issueGuestCode({ userId: row.id });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setIssued({ code: res.code, expiresAt: res.expiresAt, message: res.message });
+      setConfirmRenew(false);
+      onChanged({
+        kind: 'live',
+        createdAt: new Date().toISOString(),
+        createdBy: res.createdBy,
+        expiresAt: res.expiresAt,
+      });
+    });
+  };
+
+  const revoke = () => {
+    setError(null);
+    startTransition(async () => {
+      const res = await revokeGuestCode({ userId: row.id });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      onChanged({ kind: 'revoked', revokedAt: new Date().toISOString() });
+    });
+  };
+
+  /**
+   * Le presse-papiers moderne d'abord ; refusé (permission, navigateur
+   * intégré), la sélection du message et la copie classique. Le message reste
+   * sélectionné si les deux échouent : il ne reste qu'à copier à la main.
+   */
+  const copy = async () => {
+    if (!issued) return;
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(issued.message);
+      setCopied(true);
+      return;
+    } catch {
+      // On tente la copie classique plus bas.
+    }
+    const area = messageRef.current;
+    area?.focus();
+    area?.select();
+    if (area && document.execCommand('copy')) {
+      setCopied(true);
+      return;
+    }
+    setError('Copie refusée par le navigateur : le message est sélectionné, copie-le à la main.');
+  };
+
+  return (
+    <div className="admin-modal-overlay" onClick={onClose} role="presentation">
+      <div
+        className="admin-modal-content max-w-xl p-6"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Code d'invité de @${row.pseudo}`}
+      >
+        <h2 className="text-[16px] font-semibold">Code d&apos;invité · @{row.pseudo}</h2>
+
+        {GUEST_CLAIM_APP_LIVE ? null : (
+          <p className="mt-4 rounded border border-bento-red bg-bento-red/10 px-3 py-2 text-[12px] text-bento-red">
+            Ne l&apos;envoie qu&apos;une fois la mise à jour de l&apos;app publiée : l&apos;app en
+            service ne sait pas encore saisir un code.
+          </p>
+        )}
+
+        {issued ? (
+          <div className="mt-5 space-y-3">
+            <div className="font-mono text-[28px] font-semibold tracking-[0.12em]">{issued.code}</div>
+            <p className="text-[12px] text-admin-muted">
+              Valable une fois, jusqu&apos;au {parisDate(issued.expiresAt)}.{' '}
+              <strong>Il ne sera plus jamais affiché</strong> : copie le message maintenant.
+            </p>
+            <textarea
+              ref={messageRef}
+              className="admin-input h-40 w-full font-mono text-[12px]"
+              readOnly
+              value={issued.message}
+              onFocus={(e) => e.currentTarget.select()}
+              aria-label="Message à envoyer à l'invité"
+            />
+          </div>
+        ) : (
+          <div className="mt-5 space-y-2 text-[13px]">
+            <p>{describeCode(state)}</p>
+            <p className="text-[12px] text-admin-muted">
+              L&apos;invité saisit le code dans l&apos;app, à la première ouverture ou dans les
+              réglages, puis garde son compte avec son adresse : le profil et son bento deviennent les
+              siens.
+            </p>
+            {confirmRenew ? (
+              <p className="rounded border border-bento-red bg-bento-red/10 px-3 py-2 text-[12px] text-bento-red">
+                Le code actif cessera de marcher. Tirer quand même un nouveau code&nbsp;?
+              </p>
+            ) : null}
+          </div>
+        )}
+
+        {error ? (
+          <p className="mt-4 rounded border border-bento-red bg-bento-red/10 px-3 py-2 text-[12px] text-bento-red">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          {issued ? (
+            <button type="button" className="admin-btn admin-btn-primary" onClick={copy}>
+              {copied ? 'Message copié' : 'Copier le message'}
+            </button>
+          ) : (
+            <>
+              {live ? (
+                <button type="button" className="admin-btn admin-btn-danger" onClick={revoke} disabled={pending}>
+                  Annuler le code
+                </button>
+              ) : null}
+              <button type="button" className="admin-btn admin-btn-primary" onClick={issue} disabled={pending}>
+                {pending ? 'Tirage…' : confirmRenew ? 'Oui, tirer un nouveau code' : live ? 'Tirer un nouveau code' : 'Tirer un code'}
+              </button>
+            </>
+          )}
+          <button type="button" className="admin-btn admin-btn-ghost" onClick={onClose} disabled={pending}>
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Où en est le dernier code, en une phrase. */
+function describeCode(state: GuestCodeState): string {
+  switch (state.kind) {
+    case 'none':
+      return 'Aucun code tiré pour ce profil.';
+    case 'live':
+      return `Un code est actif jusqu'au ${parisDate(state.expiresAt)}, tiré par ${state.createdBy}. Il n'est montré qu'au tirage : en tirer un nouveau annule celui-ci.`;
+    case 'expired':
+      return `Le dernier code a expiré le ${parisDate(state.expiresAt)}.`;
+    case 'revoked':
+      return `Le dernier code a été annulé le ${parisDate(state.revokedAt)}.`;
+    case 'used':
+      return `Le dernier code a servi le ${parisDate(state.usedAt)}.`;
+  }
 }
 
 function shortDate(iso: string): string {

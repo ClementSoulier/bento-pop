@@ -7,6 +7,8 @@
  * décisions.
  */
 
+import type { GuestCodeState } from './guest-claim';
+
 export type UserKind = 'member' | 'editorial';
 
 /** Ce que l'admin sait d'un compte d'authentification. */
@@ -26,6 +28,13 @@ export type ProfileRow = {
   last_seen_at: string | null;
   platform: 'ios' | 'android' | null;
   app_version: string | null;
+  /**
+   * Chantier 35 : le tampon d'invité et la date de réclamation. Absents tant
+   * que la migration `20261202100000_guest_claims.sql` n'est pas appliquée :
+   * la page lit alors sans eux, et la liste reste utilisable.
+   */
+  guest_badge_at?: string | null;
+  claimed_at?: string | null;
 };
 
 /** Une ligne de `user_telemetry`, telle que lue par le service-role. */
@@ -78,6 +87,15 @@ export type UserListRow = {
   bentoCount: number;
   /** Combien sont en ligne. */
   publishedCount: number;
+  /** Chantier 35 (D7) : le tampon d'invité, sur tout compte. */
+  guestBadge: boolean;
+  /** Chantier 35 (D16) : la date à laquelle l'invité a réclamé ce profil. */
+  claimedAt: string | null;
+  /**
+   * Chantier 35 (D9) : l'état du dernier code d'un profil invité ; `null`
+   * pour un membre, qui n'en a jamais.
+   */
+  guestCode: GuestCodeState | null;
 };
 
 /**
@@ -178,6 +196,7 @@ export function buildUserRows(
   bentos: BentoRow[],
   authIds: ReadonlySet<string>,
   keptEmails: ReadonlyMap<string, string> = new Map(),
+  codeStates: ReadonlyMap<string, GuestCodeState> = new Map(),
 ): UserListRow[] {
   // Tous les bentos d'une personne, et non le dernier arrivé. Le `Map` que
   // ce groupement remplace écrasait silencieusement les précédents : une
@@ -212,6 +231,9 @@ export function buildUserRows(
         isFeatured: bento?.is_featured ?? false,
         bentoCount: siens.length,
         publishedCount: siens.filter((b) => b.published_at !== null).length,
+        guestBadge: Boolean(p.guest_badge_at),
+        claimedAt: p.claimed_at ?? null,
+        guestCode: p.kind === 'editorial' ? (codeStates.get(p.id) ?? { kind: 'none' }) : null,
       };
     })
     .sort((a, b) => {

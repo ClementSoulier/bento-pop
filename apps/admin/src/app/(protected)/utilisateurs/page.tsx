@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { latestCodeStates, type GuestCodeRow } from '@/lib/guest-claim';
 import {
   attachTelemetry,
   buildOrphanRows,
@@ -55,10 +56,11 @@ export default async function UtilisateursPage() {
   // suivant. Cf. la décision D8 de la spec.
   void purgeDeletionRegistry();
 
-  const [accounts, profiles, bentos] = await Promise.all([
+  const [accounts, profiles, bentos, codes] = await Promise.all([
     listAuthAccounts(mobile),
     loadProfiles(mobile),
     loadBentos(mobile),
+    loadGuestCodes(mobile),
   ]);
 
   const funnel = computeFunnel(accounts, profiles, bentos);
@@ -66,7 +68,13 @@ export default async function UtilisateursPage() {
   const keptEmails = new Map(
     accounts.flatMap((a) => (a.email ? [[a.id, a.email] as const] : [])),
   );
-  const rows = buildUserRows(profiles, bentos, new Set(accounts.map((a) => a.id)), keptEmails);
+  const rows = buildUserRows(
+    profiles,
+    bentos,
+    new Set(accounts.map((a) => a.id)),
+    keptEmails,
+    latestCodeStates(codes),
+  );
   const orphans = buildOrphanRows(accounts, profiles);
 
   return (
@@ -112,15 +120,45 @@ async function listAuthAccounts(mobile: Mobile): Promise<AuthAccount[]> {
   }
 }
 
+const PROFILE_COLUMNS = 'id, pseudo, display_name, kind, created_at, last_seen_at, platform, app_version';
+
 async function loadProfiles(mobile: Mobile): Promise<ProfileRow[]> {
-  const [{ data, error }, telemetry] = await Promise.all([
-    mobile
-      .from('users')
-      .select('id, pseudo, display_name, kind, created_at, last_seen_at, platform, app_version'),
-    loadTelemetry(mobile),
-  ]);
+  const [profiles, telemetry] = await Promise.all([readProfiles(mobile), loadTelemetry(mobile)]);
+  return attachTelemetry(profiles, telemetry);
+}
+
+/**
+ * Les profils, avec le tampon et la date de réclamation du chantier 35.
+ *
+ * Une colonne encore absente fait échouer toute la lecture (`42703`) : on
+ * relit alors sans elles. Le back-office peut ainsi partir avant la
+ * migration `20261202100000_guest_claims.sql`, sans casser la liste.
+ */
+async function readProfiles(mobile: Mobile): Promise<ProfileRow[]> {
+  const withGuest = await mobile
+    .from('users')
+    .select(`${PROFILE_COLUMNS}, guest_badge_at, claimed_at`);
+  if (!withGuest.error) return withGuest.data ?? [];
+  if (withGuest.error.code !== '42703') {
+    throw new Error(`Lecture des profils échouée : ${withGuest.error.message}`);
+  }
+  const { data, error } = await mobile.from('users').select(PROFILE_COLUMNS);
   if (error) throw new Error(`Lecture des profils échouée : ${error.message}`);
-  return attachTelemetry(data ?? [], telemetry);
+  return data ?? [];
+}
+
+/**
+ * Les codes de récupération des profils invités, sans leur empreinte : le
+ * back-office n'en a pas l'usage. Une table encore absente (`PGRST205`) rend
+ * une liste vide, comme la télémétrie plus bas.
+ */
+async function loadGuestCodes(mobile: Mobile): Promise<GuestCodeRow[]> {
+  const { data, error } = await mobile
+    .from('guest_claim_codes')
+    .select('id, user_id, created_at, created_by, expires_at, revoked_at, used_at');
+  if (error?.code === 'PGRST205') return [];
+  if (error) throw new Error(`Lecture des codes d'invité échouée : ${error.message}`);
+  return data ?? [];
 }
 
 /**

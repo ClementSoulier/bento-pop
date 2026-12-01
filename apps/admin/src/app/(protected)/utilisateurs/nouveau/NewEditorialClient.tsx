@@ -51,9 +51,11 @@ export function NewEditorialClient({ categories }: { categories: Category[] }) {
   return (
     <div className="max-w-3xl space-y-5">
       <div className="admin-card p-5 text-[13px] text-admin-muted">
-        Ce profil <strong>n&apos;aura pas de compte</strong> : personne ne pourra s&apos;y
-        connecter, et il ne comptera pas dans les utilisateurs. Son bento apparaîtra dans
-        le fil comme les autres, avec une étiquette « Invité ».
+        Ce profil <strong>n&apos;a pas de compte au départ</strong>, et ne compte pas dans
+        les utilisateurs. Son bento apparaîtra dans le fil comme les autres, avec une
+        étiquette « Invité » et le tampon d&apos;invité à côté du pseudo. L&apos;invité pourra
+        le réclamer avec un code, à tirer ensuite depuis la liste des utilisateurs (bouton
+        « Code »).
       </div>
 
       <div className="admin-card space-y-4 p-5">

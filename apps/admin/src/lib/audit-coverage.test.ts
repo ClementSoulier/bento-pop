@@ -34,6 +34,10 @@ const EXPECTED: Expected[] = [
     fn: 'purgeDeletionRegistry',
     action: 'registre_suppressions.purge',
   },
+  // Chantier 35 : les codes des profils invités, et le tampon
+  { file: 'utilisateurs/actions.ts', fn: 'issueGuestCode', action: 'invite.code_tire' },
+  { file: 'utilisateurs/actions.ts', fn: 'revokeGuestCode', action: 'invite.code_annule' },
+  { file: 'utilisateurs/actions.ts', fn: 'setGuestBadge', action: 'compte.tampon' },
   { file: 'reports/actions.ts', fn: 'banUser', action: 'compte.banni' },
   { file: 'reports/actions.ts', fn: 'dismissReport', action: 'moderation.signalement_classe' },
   { file: 'reports/actions.ts', fn: 'hideComment', action: 'moderation.commentaire_masque' },
@@ -122,7 +126,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 35);
+  assert.equal(EXPECTED.length, 38);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];
