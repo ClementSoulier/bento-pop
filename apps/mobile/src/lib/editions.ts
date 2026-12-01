@@ -52,11 +52,16 @@ export type Edition = {
  *
  * Aucun filtre de date ici : la policy `editions_read_released` s'en charge,
  * et la refaire côté client laisserait croire que c'est l'app qui décide.
+ *
+ * Seulement celles qui ont des cases (`!inner`) : une édition datée avant
+ * d'être décrite s'ouvrirait sur une boîte vide, et sa composition créerait
+ * un bento qu'on ne peut pas remplir. Le back-office refuse désormais de la
+ * dater, ce filtre est le filet (1er décembre 2026).
  */
 export async function loadReleasedEditions(): Promise<Edition[]> {
   const { data, error } = await supabase
     .from('editions')
-    .select('id, slug, title, released_at')
+    .select('id, slug, title, released_at, bento_categories!inner ( id )')
     .order('released_at', { ascending: false });
 
   if (error) throw new Error(`Editions failed: ${error.message}`);

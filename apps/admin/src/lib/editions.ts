@@ -88,6 +88,8 @@ export const EDITION_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
  */
 export const EDITION_TITLE_MAX = 30;
 export const STAMP_MAX = 8;
+/** Le moins de cases qu'une édition compte : la plus petite boîte dessinée. */
+export const EDITION_MIN_CASES = Math.min(...Object.keys(BOX_LAYOUTS).map(Number));
 
 export type EditionInput = { title: string; slug: string; releasedAt: string | null };
 
@@ -117,6 +119,93 @@ export function validateEdition(input: EditionInput): Result {
     return { ok: false, error: 'Date de sortie illisible.' };
   }
 
+  return { ok: true };
+}
+
+/** Ce que la base dit d'une édition, au moment d'y écrire. */
+export type EditionState = {
+  slug: string;
+  releasedAt: string | null;
+  /** Cases enregistrées. */
+  cases: number;
+  /** Personnes qui l'ont composée. */
+  composed: number;
+};
+
+/** « Une personne a composé cette édition », accordé au nombre. */
+function composeePar(n: number): string {
+  return n === 1
+    ? 'Une personne a composé cette édition'
+    : `${n} personnes ont composé cette édition`;
+}
+
+/** Deux dates de sortie égales à la minute près, la précision du champ. */
+function memeMinute(a: string | null, b: string | null): boolean {
+  if (a === null || b === null) return a === b;
+  return Math.floor(Date.parse(a) / 60_000) === Math.floor(Date.parse(b) / 60_000);
+}
+
+/**
+ * Le cadre qu'on veut écrire, face à l'état de l'édition (`null` à la
+ * création).
+ *
+ * Deux règles, posées le 1er décembre 2026 après une édition créée pour
+ * sortir tout de suite : née sortie, sans case, et aussitôt verrouillée.
+ *
+ * - **Une date ne se pose que sur une édition décrite.** Datée, une édition
+ *   sort dans l'app à cette heure-là, se compose, et s'annonce par
+ *   notification à tout le monde : sans ses cases, ce serait une boîte vide.
+ *   À la création elle n'en a aucune, elle naît donc en brouillon.
+ * - **Une édition composée garde son adresse et sa date.** L'adresse est
+ *   celle des bentos déjà composés, et retirer ou repousser la date
+ *   masquerait l'édition avec les cases de ces bentos. Le titre se corrige.
+ */
+export function checkCadre(input: EditionInput, state: EditionState | null): Result {
+  const forme = validateEdition(input);
+  if (!forme.ok) return forme;
+
+  if (state && state.composed > 0) {
+    if (input.slug.trim() !== state.slug) {
+      return { ok: false, error: `${composeePar(state.composed)} : son adresse ne change plus.` };
+    }
+    if (!memeMinute(input.releasedAt, state.releasedAt)) {
+      return {
+        ok: false,
+        error: `${composeePar(state.composed)} : sa date de sortie ne change plus.`,
+      };
+    }
+    return { ok: true };
+  }
+
+  if (input.releasedAt !== null && (state?.cases ?? 0) < EDITION_MIN_CASES) {
+    return {
+      ok: false,
+      error:
+        state === null
+          ? 'Une édition naît en brouillon : écris ses cases, puis pose sa date de sortie.'
+          : `Enregistre d’abord ses cases, ${EDITION_MIN_CASES} au moins, puis pose sa date ` +
+            'de sortie : datée, une édition sort dans l’app et s’annonce à tout le monde.',
+    };
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Les cases d'une édition ne se remplacent plus dès sa première composition.
+ *
+ * C'est la composition qui compte, pas la date : une édition sortie que
+ * personne n'a composée n'a aucun item à protéger, et la verrouiller sur sa
+ * seule date bloquait une édition sortie sans case, qu'on ne pouvait alors
+ * plus décrire.
+ */
+export function checkCasesEditable(composed: number): Result {
+  if (composed > 0) {
+    return {
+      ok: false,
+      error: `${composeePar(composed)} : ses cases ne se modifient plus, des items y sont posés.`,
+    };
+  }
   return { ok: true };
 }
 
@@ -253,6 +342,9 @@ export function explainEditionError(message: string): string {
   if (message.includes('editions_slug_key')) return 'Cette adresse est déjà prise par une autre édition.';
   if (message.includes('bento_categories_key_key')) return 'Deux cases portent la même clé.';
   if (message.includes('bento_categories_edition_order')) return 'Deux cases portent le même rang.';
+  if (message.includes('bento_items_category_id_fkey')) {
+    return 'Des items sont posés sur ces cases : elles ne se remplacent plus.';
+  }
   if (message.includes('editions_slug_check')) {
     return 'Adresse invalide : 3 à 40 caractères, minuscules, chiffres et tirets.';
   }
@@ -298,7 +390,10 @@ export async function listEditions(client: MobileClient): Promise<Result<Edition
 
 export type EditionDetail = {
   edition: Omit<EditionRow, 'cases' | 'composed'>;
+  /** Les cases enregistrées, dans l'ordre de la boîte. */
   cases: EditionCase[];
+  /** Personnes qui l'ont composée : dès la première, les cases se figent. */
+  composed: number;
 };
 
 /** Une édition et ses cases, dans l'ordre de la boîte. */
@@ -306,18 +401,20 @@ export async function loadEdition(
   client: MobileClient,
   id: number,
 ): Promise<Result<EditionDetail>> {
-  const [edition, cases] = await Promise.all([
+  const [edition, cases, bentos] = await Promise.all([
     client.from('editions').select('id, slug, title, released_at').eq('id', id).maybeSingle(),
     client
       .from('bento_categories')
       .select('id, prompt, stamp, gender, display_order, type_id')
       .eq('edition_id', id)
       .order('display_order'),
+    client.from('bentos').select('id', { count: 'exact', head: true }).eq('edition_id', id),
   ]);
 
   if (edition.error) return { ok: false, error: edition.error.message };
   if (!edition.data) return { ok: false, error: 'Édition introuvable.' };
   if (cases.error) return { ok: false, error: cases.error.message };
+  if (bentos.error) return { ok: false, error: bentos.error.message };
 
   const releasedAt = (edition.data.released_at as string | null) ?? null;
   return {
@@ -330,6 +427,7 @@ export async function loadEdition(
         releasedAt,
         status: editionStatus(releasedAt),
       },
+      composed: bentos.count ?? 0,
       cases: (cases.data ?? []).map((c) => ({
         id: c.id as number,
         order: c.display_order as number,
@@ -342,16 +440,47 @@ export async function loadEdition(
   };
 }
 
+/**
+ * L'état d'une édition au moment d'y écrire : son cadre en base, ses cases
+ * enregistrées, et combien de personnes l'ont composée.
+ */
+export async function loadEditionState(
+  client: MobileClient,
+  id: number,
+): Promise<Result<EditionState>> {
+  const [edition, cases, bentos] = await Promise.all([
+    client.from('editions').select('slug, released_at').eq('id', id).maybeSingle(),
+    client.from('bento_categories').select('id', { count: 'exact', head: true }).eq('edition_id', id),
+    client.from('bentos').select('id', { count: 'exact', head: true }).eq('edition_id', id),
+  ]);
+
+  if (edition.error) return { ok: false, error: edition.error.message };
+  if (!edition.data) return { ok: false, error: 'Édition introuvable.' };
+  if (cases.error) return { ok: false, error: cases.error.message };
+  if (bentos.error) return { ok: false, error: bentos.error.message };
+
+  return {
+    ok: true,
+    value: {
+      slug: edition.data.slug as string,
+      releasedAt: (edition.data.released_at as string | null) ?? null,
+      cases: cases.count ?? 0,
+      composed: bentos.count ?? 0,
+    },
+  };
+}
+
+/** Crée une édition, toujours en brouillon : elle n'a encore aucune case. */
 export async function createEdition(
   client: MobileClient,
   input: EditionInput,
 ): Promise<Result<number>> {
-  const check = validateEdition(input);
+  const check = checkCadre(input, null);
   if (!check.ok) return check;
 
   const { data, error } = await client
     .from('editions')
-    .insert({ title: input.title.trim(), slug: input.slug.trim(), released_at: input.releasedAt })
+    .insert({ title: input.title.trim(), slug: input.slug.trim(), released_at: null })
     .select('id')
     .single();
 
@@ -364,7 +493,9 @@ export async function updateEdition(
   id: number,
   input: EditionInput,
 ): Promise<Result> {
-  const check = validateEdition(input);
+  const state = await loadEditionState(client, id);
+  if (!state.ok) return state;
+  const check = checkCadre(input, state.value);
   if (!check.ok) return check;
 
   const { error } = await client
@@ -384,21 +515,27 @@ export async function updateEdition(
  * rapprochement introduirait des états intermédiaires où deux cases
  * partageraient un rang.
  *
- * ⚠️ Une case supprimée emporte les items déjà posés dessus, par
- * `bento_items.category_id` en cascade. C'est sans danger tant que l'édition
- * n'est pas sortie, et c'est pourquoi l'appelant refuse la modification d'une
- * édition sortie.
+ * ⚠️ Les items posés sur une case l'empêchent d'être supprimée :
+ * `bento_items.category_id` la référence **sans** cascade (vérifié en
+ * production le 1er décembre 2026), et la suppression échouerait sur une
+ * erreur Postgres. La fonction refuse donc d'abord une édition composée,
+ * avec un message lisible ; la clé étrangère reste le filet.
  */
 export async function saveCases(
   client: MobileClient,
   editionId: number,
   cases: readonly EditionCase[],
 ): Promise<Result> {
+  const state = await loadEditionState(client, editionId);
+  if (!state.ok) return state;
+  const editable = checkCasesEditable(state.value.composed);
+  if (!editable.ok) return editable;
+
   const check = validateCases(cases);
   if (!check.ok) return check;
 
   const suppression = await client.from('bento_categories').delete().eq('edition_id', editionId);
-  if (suppression.error) return { ok: false, error: suppression.error.message };
+  if (suppression.error) return { ok: false, error: explainEditionError(suppression.error.message) };
 
   const lignes = [...cases]
     .sort((a, b) => a.order - b.order)

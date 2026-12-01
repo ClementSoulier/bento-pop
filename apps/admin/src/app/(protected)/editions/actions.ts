@@ -33,25 +33,30 @@ function refresh(id?: number) {
   if (id !== undefined) revalidatePath(`/editions/${id}`);
 }
 
-/** Crée une édition, en brouillon ou déjà datée. */
+/**
+ * Crée une édition, toujours en brouillon : sa date se pose dans son cadre,
+ * une fois ses cases enregistrées.
+ */
 export async function createEditionAction(input: {
   title: string;
   slug: string;
-  releasedAt: string | null;
 }): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
   await requireAdmin();
-  const parsed = editionSchema.safeParse(input);
+  const parsed = editionSchema.omit({ releasedAt: true }).safeParse(input);
   if (!parsed.success) return { ok: false, error: 'Inputs invalides' };
   const mobile = createMobileClient();
   if (!mobile) return { ok: false, error: 'Supabase mobile non configuré' };
 
-  const res = await createEdition(mobile, parsed.data);
+  const res = await createEdition(mobile, { ...parsed.data, releasedAt: null });
   if (!res.ok) return res;
   refresh(res.value);
   return { ok: true, id: res.value };
 }
 
-/** Titre, adresse et date de sortie. */
+/**
+ * Titre, adresse et date de sortie. La date attend les cases ; l'adresse et
+ * la date se figent à la première composition (`checkCadre`).
+ */
 export async function updateEditionAction(input: {
   id: number;
   title: string;
@@ -73,9 +78,8 @@ export async function updateEditionAction(input: {
 /**
  * Remplace les cases d'une édition.
  *
- * Refusée sur une édition sortie : les cases sont supprimées puis réinsérées,
- * ce qui emporterait en cascade les items déjà posés par les personnes qui
- * l'ont composée.
+ * Refusée dès que quelqu'un l'a composée, sortie ou pas : c'est la
+ * composition qui pose des items sur les cases, pas la date (`saveCases`).
  */
 export async function saveCasesAction(input: {
   id: number;
@@ -88,24 +92,6 @@ export async function saveCasesAction(input: {
   if (!parsed.success) return { ok: false, error: 'Inputs invalides' };
   const mobile = createMobileClient();
   if (!mobile) return { ok: false, error: 'Supabase mobile non configuré' };
-
-  const { data, error } = await mobile
-    .from('editions')
-    .select('released_at')
-    .eq('id', parsed.data.id)
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  if (!data) return { ok: false, error: 'Édition introuvable.' };
-
-  const sortie = data.released_at !== null && new Date(data.released_at as string) <= new Date();
-  if (sortie) {
-    return {
-      ok: false,
-      error:
-        'Cette édition est sortie : ses cases ne se modifient plus. ' +
-        'Retire sa date de sortie d’abord, ce qui la masquera de tout le monde.',
-    };
-  }
 
   const res = await saveCases(mobile, parsed.data.id, parsed.data.cases);
   if (!res.ok) return res;

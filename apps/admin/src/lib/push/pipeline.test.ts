@@ -331,6 +331,7 @@ describe('le battement annonce l’édition sortie', () => {
     title: 'Les films de l’été',
     released_at: '2026-09-24T16:00:00Z',
     announced_at: null,
+    cases: 6,
     ...over,
   });
 

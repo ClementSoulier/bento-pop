@@ -230,7 +230,16 @@ export type Database = {
           gender: 'm' | 'f';
         };
         Update: Partial<Database['public']['Tables']['bento_categories']['Insert']>;
-        Relationships: [];
+        Relationships: [
+          {
+            // Ce qui type `editions … bento_categories!inner ( id )` : l'app ne
+            // liste que les éditions qui ont des cases (1er décembre 2026).
+            foreignKeyName: 'bento_categories_edition_id_fkey';
+            columns: ['edition_id'];
+            referencedRelation: 'editions';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       /**
        * Les éditions hebdomadaires, modèles de bento.
