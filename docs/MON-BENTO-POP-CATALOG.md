@@ -668,3 +668,86 @@ collée puis contrôlée par son empreinte SHA-1 avant d'être lancée :
 
 Le catalogue ne comptait ni brouillon ni proposition en attente : les 359
 items validés sont tout le catalogue.
+
+## 13. Enrichissement du catalogue (décembre 2026)
+
+Le 1er décembre 2026, juste après la relecture (§12), le catalogue est passé
+de 359 à 978 items validés.
+
+### 13.1 Les arbitrages
+
+Arbitrés par Clément le 1er décembre 2026 :
+
+- **Répartition** : environ 670 candidats, livres compris. 168 films, 89
+  séries, 174 chansons, 44 personnes et 33 lieux rédigés pour l'occasion, avec
+  une part Noël pour l'édition en cours ; les 110 jeux vidéo et 110 livres des
+  listes du chantier 15 (`apps/admin/src/lib/starter-lists/`), jamais
+  importées jusque-là.
+- **Statut** : validé quand le candidat concorde avec sa source d'image,
+  brouillon sinon, à trancher au back-office.
+- **Image des jeux vidéo** : la jaquette de la fiche Steam, servie par le CDN
+  de Steam. Pour les livres, sur le même principe, la couverture d'Open
+  Library.
+
+Les données restent internes (§1 et chantier 15) : les listes sont saisies à
+la main, les sources externes ne servent qu'à vérifier un candidat et à
+l'illustrer.
+
+### 13.2 La vérification, type par type
+
+| Type | Source | Concordance | Image | Crédit |
+|---|---|---|---|---|
+| Film, Série | TMDb | titre (FR ou original) à 0,75, année à un an près | affiche, CDN TMDb | `Affiche : The Movie Database (TMDb)` |
+| Chanson | Deezer | titre et artiste ; l'album d'origine plutôt qu'un live ou une compilation | pochette, CDN Deezer | `Pochette : Deezer` |
+| Jeu vidéo | Steam | nom exact, ou suffixe de réédition (Remastered, Director's Cut, Royal…) ; quelques compilations choisies à la main | jaquette `library_600x900`, sinon `header`, CDN Steam | `Jaquette : Steam` |
+| Livre | Open Library | titre et auteur | couverture, CDN Open Library | `Couverture : Open Library` |
+| Personne, Lieu | Wikipédia FR | article existant, hors homonymie | photo Commons en 960 px, copiée dans le bucket | `Photo : auteur (licence), via Wikimedia Commons` |
+
+Chaque image a été regardée sur une planche contact. Les pièges relevés :
+
+- un titre seul trompe : « Mortal Kombat » tombe sur Mortal Kombat 1, « Tomb
+  Raider » (Core Design, 1996) sur le reboot de 2013, « Doom » sur celui de
+  2016. Dans le doute, brouillon sans image ;
+- une pochette de compilation ou une reprise remonte souvent en premier
+  (« Bande organisée 2 », une reprise de « Snake Eater ») : l'album d'origine
+  se cherche explicitement ;
+- l'image de tête d'un article de ville est souvent un drapeau ou un blason
+  (Vienne, Berlin, Rio…) : remplacée par une photo choisie sur Commons ;
+- Wikimedia limite le débit de son API : grouper les titres (jusqu'à 50 par
+  requête) plutôt qu'une requête par item ;
+- une vignette servie par `thumb.wikimedia.org` échoue à l'acceptation au
+  back-office ; le même chemin sur `upload.wikimedia.org` passe.
+
+Les hôtes `shared.akamai.steamstatic.com` (`/store_item_assets/steam/apps/`)
+et `covers.openlibrary.org` (`/b/id/`) ont rejoint ceux de la landing, comme
+Deezer au §12.
+
+### 13.3 Le résultat
+
+`apps/mobile/supabase/corrections/20261201180000_enrichissement_catalogue.sql`,
+généré depuis les listes vérifiées (hors dépôt, dans
+`~/.cache/bento-recette/catalogue-relecture/enrichissement/`). Chaque item
+arrive en source `admin`, sans case d'origine, avec un identifiant
+`starter:<type>:<titre>` (plus l'année pour un film ou une série, l'artiste
+pour une chanson) : relancer l'écriture ne crée rien de plus. Un candidat dont
+le titre existe déjà dans le type, quel que soit son statut, est sauté.
+
+**Appliqué en production le 1er décembre 2026**, par l'éditeur SQL du
+dashboard, après une épreuve en local dans une transaction annulée :
+
+| Type | Validés | Brouillons | Illustrés |
+|---|---|---|---|
+| Films | 161 | 0 | 161 |
+| Séries | 82 | 0 | 82 |
+| Chansons | 163 | 6 | 163 |
+| Jeux vidéo | 63 | 47 | 63 |
+| Livres | 73 | 37 | 69 |
+| Personnes | 44 | 0 | 43 |
+| Lieux | 33 | 0 | 31 |
+| **Total** | **619** | **90** | **612** |
+
+Les 90 brouillons sont surtout des exclusivités Nintendo et des jeux absents
+de Steam, des livres qu'Open Library ne connaît que sous leur titre anglais,
+cinq musiques de jeu absentes de Deezer en version originale et « Ces soirées-là ». Ils restent
+invisibles dans la recherche jusqu'à leur validation au back-office. Les jeux
+vidéo et les livres ne sont cherchables que lorsque leur type est actif.

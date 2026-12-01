@@ -39,6 +39,10 @@ const CATALOG_IMAGE_PATHS: Record<string, readonly string[]> = {
   'upload.wikimedia.org': ['/wikipedia/'],
   'coverartarchive.org': ['/release/', '/release-group/'],
   'cdn-images.dzcdn.net': ['/images/cover/', '/images/artist/'],
+  // Jaquettes Steam des jeux vidéo et couvertures Open Library des livres
+  // (enrichissement du catalogue, décembre 2026).
+  'shared.akamai.steamstatic.com': ['/store_item_assets/steam/apps/'],
+  'covers.openlibrary.org': ['/b/id/'],
 };
 
 function hostnameOf(rawUrl: string | undefined): string | null {

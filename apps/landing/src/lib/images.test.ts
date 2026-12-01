@@ -33,5 +33,14 @@ test('un hôte connu hors de ses chemins d’images retombe sur un <img> brut', 
     true,
   );
   assert.equal(isOptimizableImage('https://cdn-images.dzcdn.net/autre/chose.jpg'), false);
+  assert.equal(
+    isOptimizableImage(
+      'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/library_600x900.jpg',
+    ),
+    true,
+  );
+  assert.equal(isOptimizableImage('https://shared.akamai.steamstatic.com/autre/chose.jpg'), false);
+  assert.equal(isOptimizableImage('https://covers.openlibrary.org/b/id/12345-L.jpg'), true);
+  assert.equal(isOptimizableImage('https://covers.openlibrary.org/a/olid/OL1A-M.jpg'), false);
   assert.equal(isOptimizableImage('https://img.youtube.com/vi/x/0.jpg'), true);
 });
