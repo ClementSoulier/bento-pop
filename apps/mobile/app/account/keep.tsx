@@ -174,7 +174,7 @@ export default function KeepAccountScreen() {
         Ton code
       </Text>
       <Text variant="body-l">
-        {`Code envoyé à ${maskEmail(sentTo)}. Il est valable une heure.`}
+        {`Code envoyé à ${maskEmail(sentTo)}. Il est valable 10 minutes.`}
       </Text>
       <CodeField
         ref={codeInput}

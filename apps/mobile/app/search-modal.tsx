@@ -38,7 +38,7 @@ import { useBento } from '@/state/bento';
 import { useOwnWhys } from '@/state/own-whys';
 import { useSession } from '@/state/session';
 import { fillsBento } from '@/lib/compose-slots';
-import { searchItems, submitItem, type ItemSearchResult } from '@/lib/items';
+import { ItemQuotaError, searchItems, submitItem, type ItemSearchResult } from '@/lib/items';
 import { offerPushAfterProposal } from '@/lib/push-runtime';
 import { clearBentoSlot, editableBentoId, setBentoSlot } from '@/lib/bento-actions';
 
@@ -462,11 +462,15 @@ export default function SearchModal() {
       // sera validé » a un sens. Ne bloque rien, ne lève pas.
       void offerPushAfterProposal(title);
     } catch (e) {
-      reportWriteFailure("soumission d'item", e);
-      showToast("La proposition n'a pas pu être envoyée. Réessaie.", {
-        variant: 'danger',
-        durationMs: 5000,
-      });
+      // Le plafond du jour n'est pas une panne : rien à signaler, et réessayer ne servirait à rien.
+      const quota = e instanceof ItemQuotaError;
+      if (!quota) reportWriteFailure("soumission d'item", e);
+      showToast(
+        quota
+          ? 'Tu as fait beaucoup de propositions aujourd’hui : réessaie demain.'
+          : "La proposition n'a pas pu être envoyée. Réessaie.",
+        { variant: 'danger', durationMs: 5000 },
+      );
     } finally {
       setSubmitting(false);
     }
