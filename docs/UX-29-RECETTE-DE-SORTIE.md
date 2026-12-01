@@ -681,7 +681,7 @@ sa détection des robots, une mesure de sécurité, sans pistage.
 
 | Type de données | Ce que c'est dans l'app | Lié à l'utilisateur | Finalités |
 |---|---|---|---|
-| Contact Info · Email Address | l'adresse d'un compte gardé, facultative (28) | Oui | App Functionality |
+| Contact Info · Email Address | l'adresse d'un compte gardé, facultative (28) ; la newsletter, si la personne s'y abonne depuis Notifs (D11 de NEWSLETTER.md) | Oui | App Functionality, Developer's Advertising or Marketing |
 | Contact Info · Name | le nom affiché, facultatif, qui peut porter un vrai nom (21) | Oui | App Functionality |
 | Contact Info · Other User Contact Info | les pseudos Instagram et TikTok, facultatifs (25) | Oui | App Functionality |
 | User Content · Other User Content | bentos, items proposés, pourquoi, commentaires, détail d'un signalement | Oui | App Functionality |
@@ -763,7 +763,7 @@ compte de l'éditeur : **aucune donnée n'est partagée**.
 | Catégorie · type | Ce que c'est dans l'app | Obligatoire ou facultative | Finalités |
 |---|---|---|---|
 | Informations personnelles · Nom | le nom affiché | Facultative | Fonctionnement de l'app, gestion du compte |
-| Informations personnelles · Adresse e-mail | l'adresse d'un compte gardé | Facultative | Fonctionnement de l'app, gestion du compte, prévention des fraudes, sécurité et conformité |
+| Informations personnelles · Adresse e-mail | l'adresse d'un compte gardé ; la newsletter, si la personne s'y abonne depuis Notifs (D11 de NEWSLETTER.md) | Facultative | Fonctionnement de l'app, gestion du compte, prévention des fraudes, sécurité et conformité, **communications du développeur, publicité ou marketing** |
 | Informations personnelles · ID utilisateur | l'identifiant du compte, le pseudo | Obligatoire | Fonctionnement de l'app, gestion du compte |
 | Informations personnelles · Autres informations | les pseudos Instagram et TikTok | Facultative | Fonctionnement de l'app |
 | Activité dans l'app · Interactions avec l'app | dernier lancement, visites comptées, lecture de « Notifs » | Obligatoire | Fonctionnement de l'app, analyses |

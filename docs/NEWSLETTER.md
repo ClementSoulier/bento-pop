@@ -65,8 +65,8 @@ La provenance `app` (D11) vient de `20261201210000_newsletter_source_app.sql`, q
 
 1. Jouer `supabase/migrations/20261201210000_newsletter_source_app.sql` dans le Studio de `supabase.bento-pop.com`, avant la mise en ligne du code.
 2. Aucune variable nouvelle : la route lit `NEXT_PUBLIC_MOBILE_SUPABASE_URL` et `MOBILE_SUPABASE_ANON_KEY`, déjà posées sur l'app landing pour les pages `/u/[pseudo]`. Sans elles, la route répond 503 et l'app ne montre pas le bandeau.
-3. Fusionner : la landing se redéploie seule ; redéployer le back-office à la main pour le libellé « App » de la provenance.
-4. Côté app, le bandeau vient avec la prochaine build. Aux stores, l'adresse email d'un compte gardé sert désormais aussi, avec son accord, à lui envoyer la newsletter : cocher « communications du développeur » (Google Play, sécurité des données) et « marketing du développeur » (App Store, confidentialité de l'app) pour l'adresse email.
+3. Fusionner : la landing et le back-office se redéploient seuls.
+4. Côté app, le bandeau vient avec la prochaine build. Aux stores, l'adresse email d'un compte gardé sert désormais aussi, avec son accord, à lui envoyer la newsletter : les finalités à cocher en plus sont dans les fiches de la sortie, `UX-29-RECETTE-DE-SORTIE.md` §6.2 (Apple) et §6.4 (Google). Apple n'accepte de changer sa fiche qu'avec une nouvelle version de l'app : tout se remplit en une fois, à la sortie de la 2.0.0.
 
 ## 6. Le jour du premier envoi
 
