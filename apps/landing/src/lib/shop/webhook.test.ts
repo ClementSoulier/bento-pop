@@ -6,7 +6,7 @@ import type { ShopMarkPaidResult, ShopRecordRefundResult } from '@bento-pop/supa
 import { CHECKOUT_SOURCE } from './checkout';
 import { stripeFromEnv } from './stripe';
 import { paidMessage, refundMessage } from './team';
-import { handleStripeEvent, shippingAddressOf, type MarkPaidArgs, type WebhookDeps } from './webhook';
+import { billingAddressOf, handleStripeEvent, shippingAddressOf, type MarkPaidArgs, type WebhookDeps } from './webhook';
 
 const ORDER_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -86,10 +86,30 @@ test('paiement : la commande est marquée payée avec l’acheteur, l’adresse 
       name: 'Ada Lovelace',
       phone: null,
       shippingAddress: { name: 'Ada Lovelace', line1: '1 rue du Test', postal_code: '75011', city: 'Paris', country: 'FR' },
+      billingAddress: null,
       termsAccepted: true,
     },
   ]);
   assert.equal(calls.paid.length, 1);
+});
+
+test('paiement : le nom et l’adresse de facturation de Stripe partent avec la commande (D28)', async () => {
+  const { d, calls } = deps();
+  const customer = {
+    email: 'ada@exemple.fr',
+    name: ' Ada Carte ',
+    phone: null,
+    address: { line1: '5 avenue du Client', line2: '', postal_code: '69001', city: 'Lyon', state: null, country: 'FR' },
+  };
+  await handleStripeEvent(event('checkout.session.completed', session({ customer_details: customer })), d);
+  assert.deepEqual(calls.markPaid[0]?.billingAddress, {
+    name: 'Ada Carte',
+    line1: '5 avenue du Client',
+    postal_code: '69001',
+    city: 'Lyon',
+    country: 'FR',
+  });
+  assert.equal(billingAddressOf(session({ customer_details: { ...customer, address: { country: 'FR' } } })), null, 'adresse incomplète');
 });
 
 test('paiement rejoué : rien ne repart', async () => {

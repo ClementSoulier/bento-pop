@@ -56,6 +56,7 @@ export async function POST(request: Request) {
           p_phone: a.phone,
           p_shipping_address: a.shippingAddress,
           p_terms_accepted: a.termsAccepted,
+          p_billing_address: a.billingAddress,
         }),
       release: (orderId, sessionId) => rpc<boolean>('shop_release_order', { p_order_id: orderId, p_session_id: sessionId }),
       recordRefund: (paymentIntentId, amount) =>

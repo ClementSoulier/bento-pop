@@ -1,4 +1,4 @@
--- Contrôles de la base de la boutique (docs/BOUTIQUE.md, lots 1, 2, 4, 5 et 6).
+-- Contrôles de la base de la boutique (docs/BOUTIQUE.md, lots 1, 2, 4, 5 et 6, D28).
 --
 -- À rejouer sur un Supabase LOCAL de la landing, migrations du dépôt
 -- appliquées. Tout se passe dans une transaction annulée à la fin : le script
@@ -291,7 +291,8 @@ begin
                       '6.3 l''expiration d''une autre session ne rend rien');
 
   r := public.shop_mark_paid(v_o1, 'cs_test_1', 'pi_test_1', 'acheteur@test.local', 'Ada Test', '0600000000',
-                             '{"line1": "1 rue du Test", "postal_code": "75001", "city": "Paris", "country": "FR"}'::jsonb, true);
+                             '{"line1": "1 rue du Test", "postal_code": "75001", "city": "Paris", "country": "FR"}'::jsonb, true,
+                             '{"name": "Ada Carte", "line1": "5 avenue du Client", "postal_code": "69001", "city": "Lyon", "country": "FR"}'::jsonb);
   perform pg_temp.chk((r->>'changed')::boolean and (r->>'items')::int = 3 and not (r->>'shortage')::boolean,
                       '6.4 paiement reçu : commande payée, 3 articles', r::text);
   select count(*) into v_n from public.shop_orders where id = v_o1 and status = 'paid'
@@ -862,6 +863,22 @@ begin
   end;
 
   perform set_config('role', 'postgres', true);
+
+  -- ── 15. Adresse de facturation (D28) ───────────────────────────────
+  select count(*) into v_n from public.shop_orders
+  where id = v_o1 and billing_address->>'city' = 'Lyon' and billing_address->>'name' = 'Ada Carte'
+    and shipping_address->>'city' = 'Paris';
+  perform pg_temp.chk(v_n = 1, '15.1 envoi payé : adresse de facturation gardée à côté de celle de livraison', v_n::text);
+  select count(*) into v_n from public.shop_orders where id = v_o3 and status <> 'pending' and billing_address is null;
+  perform pg_temp.chk(v_n = 1, '15.2 appel à huit arguments (landing d''avant D28) toujours accepté, sans adresse', v_n::text);
+  select count(*) into v_n from pg_proc
+  where proname = 'shop_mark_paid' and pronamespace = 'public'::regnamespace;
+  perform pg_temp.chk(v_n = 1, '15.3 une seule fonction shop_mark_paid (l''ancienne retirée)', v_n::text);
+  perform pg_temp.chk(
+    has_function_privilege('service_role', 'public.shop_mark_paid(uuid,text,text,text,text,text,jsonb,boolean,jsonb)', 'execute')
+    and not has_function_privilege('authenticated', 'public.shop_mark_paid(uuid,text,text,text,text,text,jsonb,boolean,jsonb)', 'execute')
+    and not has_function_privilege('anon', 'public.shop_mark_paid(uuid,text,text,text,text,text,jsonb,boolean,jsonb)', 'execute'),
+    '15.4 shop_mark_paid réservée au service-role');
 end;
 $$;
 

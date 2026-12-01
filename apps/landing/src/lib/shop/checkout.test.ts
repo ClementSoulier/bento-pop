@@ -91,6 +91,7 @@ test('checkoutSessionParams : envoi, prix de la base, adresse en France, port, C
   assert.equal(p.shipping_options?.[0]?.shipping_rate_data?.fixed_amount?.amount, 590);
   assert.equal(p.phone_number_collection, undefined, 'pas de téléphone pour un envoi');
   assert.deepEqual(p.consent_collection, { terms_of_service: 'required' });
+  assert.equal(p.billing_address_collection, 'required', 'adresse de facturation pour la facture (D28)');
   assert.match(messageOf(p.custom_text?.terms_of_service_acceptance), /\(https:\/\/bento-pop\.com\/cgv\)/);
   assert.equal(p.success_url, 'https://bento-pop.com/boutique/merci?session_id={CHECKOUT_SESSION_ID}');
   assert.equal(p.cancel_url, 'https://bento-pop.com/boutique/panier');
@@ -110,6 +111,7 @@ test('checkoutSessionParams : retrait sans adresse ni port, téléphone demandé
   assert.equal(p.shipping_address_collection, undefined);
   assert.equal(p.shipping_options, undefined);
   assert.deepEqual(p.phone_number_collection, { enabled: true });
+  assert.equal(p.billing_address_collection, 'required', 'un retrait aussi a son adresse sur la facture');
   assert.match(messageOf(p.custom_text?.submit), /Japan Expo, le samedi 3 juillet\./);
   assert.equal('images' in (p.line_items?.[0]?.price_data?.product_data ?? {}), false);
 });

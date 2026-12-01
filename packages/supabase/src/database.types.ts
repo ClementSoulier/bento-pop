@@ -415,6 +415,8 @@ type ShopOrderFields = {
   phone: string | null;
   /** Adresse donnée à Stripe, envoi seulement. */
   shipping_address: Json | null;
+  /** Nom et adresse de facturation donnés à Stripe au paiement (D28). */
+  billing_address: Json | null;
   subtotal_cents: number;
   shipping_cents: number;
   total_cents: number;
@@ -981,6 +983,7 @@ export type Database = {
           p_phone?: string | null;
           p_shipping_address?: Json | null;
           p_terms_accepted?: boolean;
+          p_billing_address?: Json | null;
         };
         Returns: ShopMarkPaidResult;
       };
