@@ -1,19 +1,22 @@
 /**
  * Familles typographiques Bento Pop.
  *
- * - **Extenda 100 Yotta** : titre signature, gros impact (logo, CTA, reveal).
- *   Police custom OTF — chargée via `next/font/local` côté app, en pointant
- *   vers `@bento-pop/brand/assets/fonts/extenda-100-yotta.otf`.
+ * - **Gasoek One** : titre signature, gros impact (logo, CTA, reveal), depuis le
+ *   1er décembre 2026, à la place d'Extenda 100 Yotta, que sa licence de bureau
+ *   ne laissait ni embarquer ni servir. Police libre (OFL), `assets/fonts/google/` :
+ *   `gasoek-one-latin.woff2` pour le web, `gasoek-one.ttf` pour l'app et les
+ *   aperçus de lien. Rendue à 86,2 % de la taille demandée, la hauteur de
+ *   capitales d'Extenda (`GASOEK_CAP_MATCH`).
  * - **Fredoka** : UI courante (boutons, étiquettes, corps de texte).
- * - **Bungee** : fallback display si Extenda Yotta n'est pas dispo.
+ * - **Bungee** : fallback display si Gasoek One n'est pas dispo.
  *
- * Fredoka, Bungee, Yuji Syuku et JetBrains Mono viennent de Google Fonts, mais
+ * Gasoek One, Fredoka, Bungee, Yuji Syuku et JetBrains Mono viennent de Google Fonts, mais
  * leurs fichiers sont copiés dans `assets/fonts/google/` et chargés par
  * `next/font/local` : aucun build ne télécharge de police (cf. le README).
  */
 
 export const fontFamilies = {
-  display: ['var(--font-extenda)', 'var(--font-bungee)', 'sans-serif'],
+  display: ['var(--font-gasoek)', 'var(--font-bungee)', 'sans-serif'],
   body: ['var(--font-fredoka)', 'system-ui', 'sans-serif'],
 } as const;
 

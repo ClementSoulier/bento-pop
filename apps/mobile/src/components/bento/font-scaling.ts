@@ -26,7 +26,7 @@ export const READING_MAX_FONT_MULTIPLIER = 2;
 export const ACTION_MAX_FONT_MULTIPLIER = 2;
 
 /**
- * Fixe : les titres de cases, les titres en Extenda et les libellés d'onglets,
+ * Fixe : les titres de cases, les titres d'affiche et les libellés d'onglets,
  * posés dans une hauteur qu'ils ne décident pas. Le design arrête les cases à
  * 130 % ; la règle vaut pour les deux autres, pour la même raison.
  */

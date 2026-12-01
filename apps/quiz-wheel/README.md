@@ -78,7 +78,7 @@ Plus léger en disque que le build offline mais nécessite que `pnpm install` ai
 ```
 src/
 ├── app/
-│   ├── layout.tsx           # Polices (Extenda Yotta locale + Fredoka + Bungee)
+│   ├── layout.tsx           # Polices (Gasoek One + Fredoka + Bungee, locales)
 │   ├── page.tsx             # Page racine — monte <QuizWheel />
 │   └── globals.css          # Reset + tokens
 ├── components/

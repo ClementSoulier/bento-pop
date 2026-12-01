@@ -2,11 +2,19 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 
-const extenda = localFont({
-  src: '../../../../packages/brand/assets/fonts/extenda-100-yotta.otf',
-  variable: '--font-extenda',
+/**
+ * Gasoek One, la police d'affiche depuis le 1er décembre 2026, à la place
+ * d'Extenda, que sa licence de bureau ne laissait pas servir (tâche 12 ter).
+ * Police libre (OFL), sous-ensemble latin servi en local. `size-adjust` la rend à
+ * 86,2 %, à la hauteur de capitales d'Extenda, pour laquelle les tailles sont
+ * écrites ; une seule graisse, déclarée de 100 à 900, jamais épaissie.
+ */
+const gasoek = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/gasoek-one-latin.woff2',
+  variable: '--font-gasoek',
   display: 'swap',
-  weight: '900',
+  weight: '100 900',
+  declarations: [{ prop: 'size-adjust', value: '86.2%' }],
 });
 
 /**
@@ -49,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="fr"
-      className={`${extenda.variable} ${fredoka.variable} ${jetbrains.variable}`}
+      className={`${gasoek.variable} ${fredoka.variable} ${jetbrains.variable}`}
     >
       <body suppressHydrationWarning>{children}</body>
     </html>

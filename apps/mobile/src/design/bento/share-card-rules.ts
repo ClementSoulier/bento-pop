@@ -3,7 +3,7 @@
  * `bundle.css` (`.mbp-share`), et ce qui tient dans ses zones sûres. Aucun
  * import de `react-native` : les tests lisent ce module sous `node:test`.
  */
-import { extendaTextWidth } from '@bento-pop/supabase-mobile/extenda';
+import { gasoekTextWidth } from '@bento-pop/supabase-mobile/gasoek';
 import { PLATE, plateMinHeight } from './bento-rules';
 import { tagLabelWidth } from './tile-metrics';
 
@@ -24,8 +24,13 @@ export const SHARE_CARD = {
    * la hauteur de sa ligne : le PNG fait foi (D19 du 30).
    */
   sticker: { height: 30, paddingH: 26, radius: 16, fontSize: 30, letterSpacing: 1.8, rotate: -2 },
-  /** Le pseudo, Extenda de 104 sur un interligne de 0,95 et une approche de 0,01 em. */
-  handle: { marginTop: 14, fontSize: 104, lineHeight: 98.8, letterSpacing: 1.04 },
+  /**
+   * Le pseudo : le dossier le dessine en Extenda de 104, sur un interligne de
+   * 98,8 et une approche de 0,01 em. En Gasoek One depuis le 1er décembre 2026,
+   * il en garde la hauteur de capitales, à 0,862 de sa taille, son interligne et
+   * son approche de 0,01 em (`DISPLAY_CAP_MATCH`).
+   */
+  handle: { marginTop: 14, fontSize: 89.65, lineHeight: 98.8, letterSpacing: 0.9 },
   foot: {
     icon: 104,
     gap: 28,
@@ -109,14 +114,14 @@ export function shareHandle(pseudo: string): string {
 /**
  * Le pseudo tient sur une ligne, en rétrécissant (D14) : la maquette le
  * coupe, mais un pseudo de 20 caractères ne doit ni repousser le plateau ni
- * se couper. Son interligne reste celui de 104, le plateau ne bouge pas.
- * Extenda, mesuré sans crénage, majore le rendu.
+ * se couper. Son interligne reste celui du dossier, le plateau ne bouge pas.
+ * Gasoek One, mesurée sans crénage, majore le rendu.
  */
 export function shareHandleType(handle: string): LineType & { lineHeight: number } {
   const { fontSize, letterSpacing, lineHeight } = SHARE_CARD.handle;
   const upper = handle.toLocaleUpperCase('fr');
   const fit = fitLine(
-    (size, spacing) => extendaTextWidth(upper, size, spacing),
+    (size, spacing) => gasoekTextWidth(upper, size, spacing),
     SHARE_PLATE_WIDTH,
     fontSize,
     letterSpacing,

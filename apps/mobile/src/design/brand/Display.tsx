@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PixelRatio, Platform, useWindowDimensions, View } from 'react-native';
-import { extendaAccentRoom } from '@/lib/display-title';
+import { displayAccentRoom } from '@/lib/display-title';
 import { Text } from '../Text';
 import { useTheme } from '../theme';
 import { displayFit, textStyle, type TextVariant } from '../type';
@@ -29,7 +29,8 @@ const LAYERS: [number, number][] = [
 ];
 
 /**
- * Le titre d'affiche en Extenda, réservé aux moments de marque (chantier 30,
+ * Le titre d'affiche, en Gasoek One depuis le 1er décembre 2026, réservé aux
+ * moments de marque (chantier 30,
  * famille de la marque), fixe à 130 %.
  *
  * Le design cerne sa fin d'un trait de 5 et d'une ombre de 3. React Native ne
@@ -44,7 +45,7 @@ const LAYERS: [number, number][] = [
  *
  * Son interligne est plus court que sa police : l'accent d'une première ligne
  * y serait coupé, le « Î » de « BOÎTE » relevé au lot 3 du 31. Il a donc sa place
- * réservée au-dessus de la ligne, sans rien déplacer (`extendaAccentRoom`).
+ * réservée au-dessus de la ligne, sans rien déplacer (`displayAccentRoom`).
  */
 export function Display({ text, size = 'xl', outline, align = 'left' }: DisplayProps) {
   const { palette } = useTheme();
@@ -64,7 +65,7 @@ export function Display({ text, size = 'xl', outline, align = 'left' }: DisplayP
       : null;
   const words = [text, outline ?? ''].join(' ').trim().split(/\s+/);
   const accent = (line: string) => {
-    const room = extendaAccentRoom(
+    const room = displayAccentRoom(
       line,
       fitted?.fontSize ?? base.fontSize,
       Platform.OS === 'android' ? PixelRatio.get() : undefined,

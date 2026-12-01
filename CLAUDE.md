@@ -74,7 +74,7 @@ pnpm --filter quiz-wheel start:offline  # lance le serveur standalone (Node, san
 - **Imports** : alias `@/` configuré dans `apps/*/tsconfig.json`. Pour les packages partagés, importer depuis `@bento-pop/<package>`.
 - **Assets** : source unique dans `packages/brand/assets/`. Côté app Next.js, importer via `@bento-pop/brand/assets/...` (le subpath export est défini, et `next.config.ts` transpile le package).
 - **Tokens** : ne jamais hardcoder de couleurs Bento Pop. Utiliser le preset Tailwind (classes `bg-bento-yellow`, `border-bento-ink`, `shadow-stamp`, …) ou les variables CSS `--bento-*` exposées par `@bento-pop/brand/tokens.css`.
-- **Polices** : chargées via `next/font/local` côté app, en pointant vers `packages/brand/assets/fonts/` pour la police custom **Extenda 100 Yotta**. Les polices Google (Fredoka, Bungee, Yuji Syuku, JetBrains Mono) sont copiées dans `packages/brand/assets/fonts/google/` et chargées de la même façon : ne pas revenir à `next/font/google`, qui télécharge au build et faisait tomber la CI quand Google ne répondait pas.
+- **Polices** : chargées via `next/font/local` côté app. La police d'affiche est **Gasoek One** (libre, OFL) depuis le 1er décembre 2026, à la place d'Extenda 100 Yotta, que sa licence de bureau ne laissait ni embarquer ni servir : ne pas y revenir. Elle est rendue à 86,2 % de la taille demandée (`size-adjust` sur le web, `GASOEK_CAP_MATCH` ailleurs), la hauteur de capitales d'Extenda pour laquelle les tailles sont écrites. Les polices Google (Gasoek One, Fredoka, Bungee, Yuji Syuku, JetBrains Mono) sont copiées dans `packages/brand/assets/fonts/google/` et chargées de la même façon : ne pas revenir à `next/font/google`, qui télécharge au build et faisait tomber la CI quand Google ne répondait pas.
 - **Conventional Commits** : `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, etc.
 - **Branches** : `main` protégée, branches feature `feat/<sujet>`, `fix/<sujet>`, `chore/<sujet>`.
 - **Composants client** : marquer `'use client'` en tête de fichier dès qu'il y a un hook React, des handlers d'événements ou de l'animation. Garder un maximum de composants serveur quand possible (mais l'app `quiz-wheel` est essentiellement client à cause du tirage).
@@ -116,4 +116,4 @@ Palette principale (vars CSS dans `@bento-pop/brand/tokens.css`) :
 
 - Spec produit : [`docs/SCAFFOLDING.md`](./docs/SCAFFOLDING.md)
 - Design source (Claude Design) : « Bento Quiz » — direction artistique Bento Pop avec Popys comme plats.
-- Police custom : `packages/brand/assets/fonts/extenda-100-yotta.otf` (logo + CTA).
+- Police d'affiche : `packages/brand/assets/fonts/google/gasoek-one-latin.woff2` (web) et `gasoek-one.ttf` (app, aperçus de lien), logo + CTA.

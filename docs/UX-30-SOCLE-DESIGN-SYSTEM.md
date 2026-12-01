@@ -166,7 +166,8 @@ Relevé le 28 octobre 2026 sur `76bc053`, dans les 65 fichiers `.tsx` de
   texte soit la même sur iOS et Android (chantier 7).
 - **La licence d'Extenda pour une app mobile** reste à vérifier par Clément
   (tâche 12 ter). Elle ne bloque pas le 30 : la 1.1 l'embarque déjà pour ses
-  titres.
+  titres. **Tranché le 1er décembre 2026 (D25)** : Extenda est remplacée partout
+  par Gasoek One.
 
 ### 4.3 La taille de texte (D1, D8)
 
@@ -636,10 +637,12 @@ couvert, et l'émulateur Pixel 8.
 | **D22** | Les feuilles et `Dialog` se posent dans une `Modal` ; `Toast` et `InAppNotice` dans leur parent, la racine de l'app au 31 ; au catalogue, tous dans le cadre de leur aperçu (`inline`) | Prise au lot 4. La `Modal` couvre la barre d'onglets, que le design veut sous le voile, se ferme au retour d'Android, et garde le focus : dans les arbres d'accessibilité des deux appareils, il ne reste qu'elle. Un toast ou une notification ne prennent pas le focus |
 | **D23** | Aucun composant ne joue d'haptique : le succès des confettis, l'avertissement d'une confirmation destructive, la sélection d'un interrupteur reviennent à l'écran | Prise au lot 4, dans la ligne de D11 et des composants du lot 3, qui n'en jouent pas. L'écran sait si l'événement en mérite un ; le catalogue, lui, n'en joue aucun |
 | **D24** | Quand le mot le plus long d'une affiche (`Display`) dépasse sa largeur, toute l'affiche rapetisse juste assez pour qu'il tienne ; ses mots sont mesurés dans une copie invisible, à la taille du style (`displayFit`) | Prise au lot 5 : à l'iPhone SE, dès 130 %, « COMPOSE » passait à la ligne en deux morceaux. Une affiche ne peut ni défiler ni passer à la ligne au milieu d'un mot ; l'écart reste petit, 4 % au SE à 130 %, nul à 100 % et sur les écrans plus larges |
+| **D25** | **Gasoek One remplace Extenda partout**, l'app, le site, le back-office, la roue et les aperçus de lien, à la hauteur de capitales d'Extenda : rendue à 0,862 de la taille demandée (`GASOEK_CAP_MATCH`), par la taille des styles dans l'app, par `size-adjust` sur le web, en agrandissant la grille de la police en mémoire pour satori. Sur le site, les titres des cases gardent en plus les métriques verticales d'Extenda, que leurs réglages supposent | Rendue par Clément le 1er décembre 2026, en QCM, sur une planche de quatre polices (tâche 12 ter) : la licence de bureau d'Extenda, la seule trouvée, ne couvre ni l'embarquement dans une app ni le service sur un site (Zetafonts vend pour cela App/eBook, 350 €, et Web, 70 €), et le dépôt, public, la redistribuait. Gasoek One, libre (OFL 1.1), est la plus proche d'aspect avec Climate Crisis, et 10 % plus étroite qu'Extenda à hauteur égale, là où Climate Crisis est 21 % plus large : tout ce qui tenait tient. Clément n'a pas demandé l'avis de Rob. La table des largeurs est tirée du fichier et relue par un test, crénage de `GPOS` compris ; les relevés de coupure du site sont refaits dans Chromium et WebKit |
 
 ## 13. Suivis
 
 - **La licence d'Extenda** pour une app mobile : Clément (tâche 12 ter).
+  Tranché le 1er décembre 2026 : Gasoek One la remplace partout (D25).
 - **La D17 du 29**, l'haptique attendue à la recette, à reprendre à mesure
   que les écrans adoptent les retours du design.
 - **Les types du 15** (jeux vidéo, livres, plats, activités) n'ont pas de

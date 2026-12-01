@@ -1281,7 +1281,7 @@ Détail au passage : la pagination affiche 3 points (`splash.tsx:169` actif 0, `
 - La taille de texte : le système veut 200 % (les boutons passent à la ligne dès 130 %, les titres de cases s'arrêtent à 130 %), l'app plafonne aujourd'hui à 140 % et 120 % (chantier 11).
 - Le thème en contexte React ou en constantes ; NativeWind, installé et inemployé, gardé ou retiré.
 - Bungee retirée de l'app : ses tests de métriques remplacés par ceux de Fredoka.
-- La licence d'Extenda pour une app mobile, que la 1.1 embarque déjà pour ses titres.
+- La licence d'Extenda pour une app mobile, que la 1.1 embarque déjà pour ses titres. **Tranché le 1er décembre 2026** : Gasoek One, libre, remplace Extenda partout (D25 du 30).
 
 **Fait quand** : les tokens clairs sont branchés, les polices et les icônes posées, chaque composant est identique à son aperçu au simulateur iPhone 17 Pro et à l'émulateur Pixel 8, et les tests de règles passent sur le système.
 

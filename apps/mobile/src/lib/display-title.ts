@@ -1,5 +1,7 @@
 /**
- * Titres display en Extenda : jamais un mot coupé, et des accents entiers.
+ * Titres d'affiche : jamais un mot coupé, et des accents entiers. En Gasoek One
+ * depuis le 1er décembre 2026 (tâche 12 ter) ; les relevés ci-dessous datent
+ * d'Extenda, la police d'avant.
  *
  * Deux défauts relevés au chantier 11, sur l'accueil et le composer :
  *
@@ -16,7 +18,7 @@
  *   `paddingTop`, et la rend en `marginTop` négative : la mise en page ne bouge
  *   pas, seul le dessin gagne la place de ses accents.
  *
- * La réserve vaut pour **tout titre en Extenda et en capitales**, et pas
+ * La réserve vaut pour **tout titre d'affiche en capitales**, et pas
  * seulement pour ceux dont l'interligne est serré : iOS commence la ligne
  * d'Extenda à son ascendante, 0,743 em, même à hauteur de ligne égale à la
  * taille ou sans hauteur posée, et les accents montent à 0,83 em, 0,85 pour un
@@ -28,7 +30,7 @@
  * Aucun import de `react-native` : testé sous `node:test`.
  */
 
-import { extendaTextWidth } from '@/components/bento/extenda-metrics';
+import { gasoekTextWidth } from '@/components/bento/gasoek-metrics';
 
 /**
  * Retiré à la ligne avant de mesurer : un mot qui la remplirait exactement ne
@@ -43,7 +45,7 @@ const TITLE_ROUNDING_SLACK = 0.1;
  * taille par défaut ne bouge pas d'un point.
  *
  * Même mesure que les titres de l'ancienne case, retirée au chantier 33 :
- * largeur des glyphes d'Extenda, sans crénage, espacement des lettres à part, et
+ * largeur des glyphes de la police d'affiche, sans crénage, espacement des lettres à part, et
  * taille arrondie au pixel supérieur sur Android (`pixelRatio`).
  */
 export function displayTitleScale(
@@ -62,7 +64,7 @@ export function displayTitleScale(
   for (const word of words) {
     const spacing = letterSpacing * [...word].length;
     // Largeur des glyphes pour une police de 1, espacement à part.
-    const glyphs = (extendaTextWidth(word, fontSize, letterSpacing) - spacing) / fontSize;
+    const glyphs = (gasoekTextWidth(word, fontSize, letterSpacing) - spacing) / fontSize;
     if (glyphs * rendered(fontSize * scale) + spacing <= room) continue;
     const largest = (room - spacing) / glyphs;
     const size =
@@ -73,7 +75,7 @@ export function displayTitleScale(
 }
 
 /**
- * Place réservée au-dessus d'une ligne d'Extenda pour les accents de ses
+ * Place réservée au-dessus d'une ligne d'affiche pour les accents de ses
  * capitales, en em.
  *
  * Mesuré au lot 1 du chantier 11, au pixel, sur les titres de l'accueil à
@@ -82,7 +84,7 @@ export function displayTitleScale(
  * « RÈGLES » de 4,3 pt et de 3,1 dp, soit 0,10 à 0,15 em. Un quart d'em couvre
  * le plus haut avec de la marge, sans rien coûter : la réserve ne déplace rien.
  */
-export const EXTENDA_ACCENT_ROOM_EM = 0.25;
+export const DISPLAY_ACCENT_ROOM_EM = 0.25;
 
 /**
  * Diacritiques dessinés au-dessus de la lettre, une fois le texte décomposé :
@@ -92,7 +94,7 @@ export const EXTENDA_ACCENT_ROOM_EM = 0.25;
 const ABOVE_MARKS = /[\u0300-\u030a]/;
 
 /**
- * Place à réserver au-dessus d'un titre en Extenda pour les accents de sa
+ * Place à réserver au-dessus d'un titre d'affiche pour les accents de sa
  * première ligne, à la taille rendue. Nulle quand elle n'en porte aucun :
  * « MON BENTO » ne bouge pas d'un point. La première ligne est comptée jusqu'au
  * premier saut de ligne : si elle passe elle-même à la ligne, la réserve est
@@ -104,7 +106,7 @@ const ABOVE_MARKS = /[\u0300-\u030a]/;
  * mesuré sur l'émulateur Pixel 8 le 26 septembre 2026. Sur iOS, un point entier
  * tombe sur un pixel.
  */
-export function extendaAccentRoom(
+export function displayAccentRoom(
   title: string,
   renderedFontSize: number,
   pixelRatio?: number,
@@ -112,6 +114,6 @@ export function extendaAccentRoom(
   const firstLine = title.split('\n')[0] ?? '';
   const hasAccent = ABOVE_MARKS.test(firstLine.toUpperCase().normalize('NFD'));
   if (!hasAccent) return 0;
-  const room = renderedFontSize * EXTENDA_ACCENT_ROOM_EM;
+  const room = renderedFontSize * DISPLAY_ACCENT_ROOM_EM;
   return pixelRatio === undefined ? Math.ceil(room) : Math.ceil(room * pixelRatio) / pixelRatio;
 }

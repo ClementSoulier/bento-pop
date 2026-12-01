@@ -119,7 +119,11 @@ export default function CreditsPage() {
               trailing="external"
               onPress={() => openUrl('https://fonts.google.com/specimen/Fredoka')}
             />
-            <ListRow title="Extenda Yotta · design custom Bento Pop" trailing="none" />
+            <ListRow
+              title="Gasoek One"
+              trailing="external"
+              onPress={() => openUrl('https://fonts.google.com/specimen/Gasoek+One')}
+            />
           </List>
 
           <Text variant="footnote" color="text-secondary" style={{ textAlign: 'center' }}>

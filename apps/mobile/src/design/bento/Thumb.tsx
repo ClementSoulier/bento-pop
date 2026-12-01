@@ -4,6 +4,7 @@ import { PixelRatio, StyleSheet, View } from 'react-native';
 import type { CategoryKey } from '@/supabase/types';
 import { itemImageUrl } from '@/lib/item-image';
 import { Text } from '../Text';
+import { DISPLAY_CAP_MATCH } from '../type';
 import { useTheme } from '../theme';
 import { tileInitial } from './bento-rules';
 import { CATEGORY_STYLES } from './categories';
@@ -19,7 +20,7 @@ export type ThumbProps = {
 
 /**
  * La vignette d'un item (chantier 33, famille du bento) : son image, ou la
- * couleur de sa catégorie et son initiale en Extenda ; rayon 12, cerclée d'un
+ * couleur de sa catégorie et son initiale dans la police d'affiche ; rayon 12, cerclée d'un
  * filet d'encre de 1,5, comme `.mbp-thumb`. Décorative : le texte voisin la dit.
  */
 export function Thumb({ title, imageUrl, category, size = 44 }: ThumbProps) {
@@ -56,7 +57,8 @@ export function Thumb({ title, imageUrl, category, size = 44 }: ThumbProps) {
           variant="display-m"
           fixed
           style={{
-            fontSize: 22,
+            // 22 du dossier, dessinés en Extenda : la même hauteur de capitales en Gasoek One.
+            fontSize: Math.round(22 * DISPLAY_CAP_MATCH * 100) / 100,
             lineHeight: 22,
             letterSpacing: 0,
             color: style ? colors[style.deep] : palette['nori-900'],

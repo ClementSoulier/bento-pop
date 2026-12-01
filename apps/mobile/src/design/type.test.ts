@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { type } from './tokens';
 import {
+  DISPLAY_CAP_MATCH,
   categoryOf,
   displayFit,
   reachesWrapScale,
@@ -51,23 +52,32 @@ describe('styles de texte du design system v2', () => {
     }
   });
 
-  it('arrêtent à 130 % les cases, les titres en Extenda et les onglets', () => {
+  it('arrêtent à 130 % les cases, les titres d’affiche et les onglets', () => {
     for (const variant of ['tile-xl', 'display-xl', 'tab-label'] as const) {
       const base = type[variant];
       const { fontSize, lineHeight } = textStyle(variant, 2);
-      assert.equal(fontSize, base.fontSize * 1.3, variant);
+      const match = variant === 'display-xl' ? DISPLAY_CAP_MATCH : 1;
+      assert.equal(fontSize, Math.round(base.fontSize * 1.3 * match * 100) / 100, variant);
       assert.equal(lineHeight, base.lineHeight * 1.3, variant);
     }
   });
 
+  /** Gasoek One à la hauteur de capitales qu'Extenda avait dans le design : 0,664 em. */
+  it('rendent la police d’affiche à la hauteur de capitales du design', () => {
+    const extendaCaps = (1360 / 2048) * type['display-xl'].fontSize;
+    const gasoekCaps = 0.77 * textStyle('display-xl', 1).fontSize;
+    assert.ok(Math.abs(gasoekCaps - extendaCaps) < 0.05, `${gasoekCaps} pour ${extendaCaps}`);
+    assert.equal(textStyle('display-xl', 1).lineHeight, type['display-xl'].lineHeight);
+  });
+
   it('font grandir l’approche avec la taille', () => {
-    assert.equal(textStyle('display-xl', 1).letterSpacing, 0.44);
-    assert.equal(textStyle('display-xl', 2).letterSpacing, 0.57);
+    assert.equal(textStyle('display-xl', 1).letterSpacing, 0.38);
+    assert.equal(textStyle('display-xl', 2).letterSpacing, 0.49);
     assert.equal(textStyle('body', 2).letterSpacing, undefined);
   });
 
   it('donnent à chaque rôle sa police, une famille par graisse', () => {
-    assert.equal(textStyle('display-xl', 1).fontFamily, 'Extenda');
+    assert.equal(textStyle('display-xl', 1).fontFamily, 'GasoekOne');
     assert.equal(textStyle('tile-m', 1).fontFamily, 'FredokaSemiCondensed-Bold');
     assert.equal(textStyle('title-1', 1).fontFamily, 'Fredoka-SemiBold');
     assert.equal(textStyle('tab-label', 1).fontFamily, 'Fredoka-Medium');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { extendaTextWidth } from '@bento-pop/supabase-mobile/extenda';
+import { gasoekTextWidth } from '@bento-pop/supabase-mobile/gasoek';
 import { PLATE, plateMinHeight, plateRows } from './bento-rules';
 import {
   SHARE_CARD,
@@ -103,10 +103,11 @@ describe('le pseudo', () => {
     assert.equal(shareHandle(' '), '@anonyme');
   });
 
-  it('garde ses 104 quand il tient, comme sur la maquette', () => {
+  /** Les 104 de la maquette, dessinés en Extenda : 89,65 en Gasoek One, à hauteur de capitales égale. */
+  it('garde sa taille quand il tient, comme sur la maquette', () => {
     assert.deepEqual(shareHandleType('@theo.pixel'), {
-      fontSize: 104,
-      letterSpacing: 1.04,
+      fontSize: 89.65,
+      letterSpacing: 0.9,
       lineHeight: 98.8,
     });
   });
@@ -120,7 +121,7 @@ describe('le pseudo', () => {
     ]) {
       const handle = shareHandle(pseudo);
       const type = shareHandleType(handle);
-      const width = extendaTextWidth(handle.toUpperCase(), type.fontSize, type.letterSpacing);
+      const width = gasoekTextWidth(handle.toUpperCase(), type.fontSize, type.letterSpacing);
       assert.ok(width <= SHARE_PLATE_WIDTH, `${handle} : ${width}`);
       assert.ok(type.fontSize < 104, handle);
       assert.ok(type.fontSize > 35, `${handle} lisible : ${type.fontSize}`);

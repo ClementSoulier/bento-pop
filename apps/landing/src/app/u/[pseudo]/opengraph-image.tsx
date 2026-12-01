@@ -21,7 +21,7 @@ import type { BentoSlots } from '@/lib/bento/map';
 import {
   coveredCodePoints,
   fetchFallbackFont,
-  loadExtenda,
+  loadGasoek,
   missingGlyphs,
   normalizeForOg,
 } from '@/lib/og/fonts';
@@ -105,8 +105,8 @@ export default async function OpenGraphImage({ params }: ImageParams) {
     // disposition, comme dans l'app et sur la page web.
     const cases = lookup.kind === 'published' ? lookup.bento.cases : MAIN_CASES;
 
-    const extenda = await loadExtenda();
-    const covered = coveredCodePoints(extenda);
+    const gasoek = await loadGasoek();
+    const covered = coveredCodePoints(gasoek);
 
     // Textes réellement rendus, pour ne demander en repli que les glyphes
     // qui manquent vraiment.
@@ -124,7 +124,7 @@ export default async function OpenGraphImage({ params }: ImageParams) {
     ]);
 
     const fonts = [
-      { name: 'Extenda', data: extenda, weight: 900 as const, style: 'normal' as const },
+      { name: 'GasoekOne', data: gasoek, weight: 900 as const, style: 'normal' as const },
       ...(fallbackFont
         ? [{ name: 'Noto', data: fallbackFont, weight: 700 as const, style: 'normal' as const }]
         : []),
@@ -139,7 +139,7 @@ export default async function OpenGraphImage({ params }: ImageParams) {
             display: 'flex',
             alignItems: 'center',
             background: YELLOW,
-            fontFamily: 'Extenda, Noto',
+            fontFamily: 'GasoekOne, Noto',
             padding: '0 44px',
           }}
         >
@@ -375,7 +375,7 @@ function Tile({
  * La question d'une édition, là où le bento principal écrit « FILM ».
  *
  * Une ligne par élément, coupée et dimensionnée par `ogQuestionLabel` avec les
- * largeurs d'Extenda : satori ne sait ni rétrécir un texte ni ajuster un fond
+ * largeurs de Gasoek One : satori ne sait ni rétrécir un texte ni ajuster un fond
  * à sa plus longue ligne, et coupe à sa façon ce qu'on lui laisse couper. Une
  * question que le back-office a acceptée tient en deux lignes ; sinon, la
  * seconde s'arrête sur des points de suspension.

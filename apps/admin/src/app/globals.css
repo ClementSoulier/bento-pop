@@ -46,7 +46,7 @@ a {
 
 /* ---------- Helpers de typographie ---------- */
 .font-display {
-  font-family: var(--font-extenda), var(--font-bungee), sans-serif;
+  font-family: var(--font-gasoek), var(--font-bungee), sans-serif;
   font-weight: 900;
   letter-spacing: 0.01em;
   line-height: 0.95;

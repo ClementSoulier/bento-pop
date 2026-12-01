@@ -34,7 +34,7 @@ const { width, height, inset, gap, head, sticker, handle, foot, dots } = SHARE_C
 
 /**
  * L'image partagée au format story, 1 080 × 1 920 points (chantier 32, D14) :
- * le jaune à pois, le logo et Popy, l'autocollant, le pseudo en Extenda, le
+ * le jaune à pois, le logo et Popy, l'autocollant, le pseudo en Gasoek One, le
  * plateau `share`, l'icône d'app, l'adresse et l'invitation. Rendue hors de
  * l'écran et capturée par `shareBentoImage`, ses images chargées d'abord.
  *
