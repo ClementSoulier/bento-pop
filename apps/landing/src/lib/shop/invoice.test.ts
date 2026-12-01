@@ -48,7 +48,7 @@ test('invoiceBodyHtml : mentions obligatoires, totaux de la commande, saisie éc
     'commande BP-0042',
     'Liventure SAS (Bento Pop)',
     'SAS au capital de 4 000 €',
-    'SIREN 992 458 091',
+    'RCS Le Mans 992 458 091',
     'TVA intracommunautaire FR25992458091',
     '9 rue des Chênes',
     'Ada &lt;Lovelace&gt;',
