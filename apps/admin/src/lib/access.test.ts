@@ -39,3 +39,12 @@ test('un compte sans adresse garde une adresse vide', () => {
   const state = decideAccess({ id: 'u2', email: null }, { ok: true, role: null });
   assert.equal(state.kind === 'denied' && state.email, '');
 });
+
+test('session anonyme de Supabase : refusée, même présente dans admin_users', () => {
+  const state = decideAccess(
+    { id: 'u3', email: null, is_anonymous: true },
+    { ok: true, role: 'admin' },
+  );
+  assert.deepEqual(state, { kind: 'denied', email: '', reason: 'anonymous_account' });
+  assert.equal(deniedRedirect(state), '/acces-refuse');
+});

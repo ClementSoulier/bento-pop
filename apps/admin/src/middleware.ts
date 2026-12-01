@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { isPushWebhookPath } from '@/lib/push/paths';
+import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
 
 /**
  * Middleware d'auth Supabase, suivant le pattern officiel @supabase/ssr :
@@ -27,6 +28,7 @@ export async function middleware(request: NextRequest) {
   if (!url || !anonKey) return supabaseResponse;
 
   const supabase = createServerClient(url, anonKey, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => request.cookies.getAll().map(({ name, value }) => ({ name, value })),
       setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {

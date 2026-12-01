@@ -4,6 +4,7 @@ import { parseRecipients } from '@/lib/moderation/digest';
 import { createMailer } from '@/lib/moderation/mailer';
 import { purgeModeration } from '@/lib/moderation/store';
 import { ModerationClient, type CommentRow, type ReportRow, type WhyRow } from './ReportsClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,8 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{ onglet?: string }>;
 }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { onglet } = await searchParams;
   const tab = onglet === 'commentaires' ? 'comments' : onglet === 'pourquoi' ? 'whys' : 'reports';
 

@@ -202,6 +202,7 @@ export async function deleteOrphanAccounts(input: {
  * personne de travailler, et elle repassera au chargement suivant.
  */
 export async function purgeDeletionRegistry(): Promise<number> {
+  await requireAdmin();
   const mobile = createMobileClient();
   if (!mobile) return 0;
   const { data, error } = await mobile.rpc('purge_user_deletions');

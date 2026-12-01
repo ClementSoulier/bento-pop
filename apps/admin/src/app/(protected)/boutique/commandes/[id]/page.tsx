@@ -25,6 +25,7 @@ import {
 import { WithdrawalHandledButton } from '@/components/shop/WithdrawalHandledButton';
 import { invoiceMailState, invoiceMailto, invoiceUrl, landingUrl } from '@/lib/shop/invoices';
 import { OrderActions } from './OrderActions';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,6 +86,8 @@ const when = (iso: string | null) => (iso ? DATE.format(new Date(iso)) : null);
 type Params = Promise<{ id: string }>;
 
 export default async function ShopOrderPage({ params }: { params: Params }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const supabase = await createServerClient();

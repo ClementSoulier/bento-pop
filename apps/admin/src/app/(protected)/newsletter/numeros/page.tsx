@@ -8,6 +8,7 @@ import { formatParisDate } from '@/lib/newsletter/issue';
 import { ISSUE_SUMMARY_COLUMNS, refreshIssue, type IssueSummary } from '@/lib/newsletter/issues';
 import { newsletterResendFromEnv } from '@/lib/newsletter/resend';
 import { createServerClient } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,8 @@ function when(issue: IssueSummary): string {
 
 /** L'historique des numéros (docs/NEWSLETTER-ENVOI.md, D11). */
 export default async function IssuesPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
   const { data, error } = await supabase
     .from('newsletter_issues')

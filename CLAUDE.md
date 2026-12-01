@@ -78,6 +78,7 @@ pnpm --filter quiz-wheel start:offline  # lance le serveur standalone (Node, san
 - **Conventional Commits** : `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, etc.
 - **Branches** : `main` protégée, branches feature `feat/<sujet>`, `fix/<sujet>`, `chore/<sujet>`.
 - **Composants client** : marquer `'use client'` en tête de fichier dès qu'il y a un hook React, des handlers d'événements ou de l'animation. Garder un maximum de composants serveur quand possible (mais l'app `quiz-wheel` est essentiellement client à cause du tirage).
+- **Accès au back-office** : chaque page de `(protected)` et chaque fichier qui appelle `createMobileClient()` commence par `await requireAdmin()`. Le layout ne suffit pas : Next peut rendre une page sans lui. `src/lib/page-guards.test.ts` le vérifie.
 
 ## Identité visuelle (rappel)
 

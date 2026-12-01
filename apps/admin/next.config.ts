@@ -1,7 +1,32 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
 
+/**
+ * En-têtes de sécurité de toutes les réponses du back-office : HTTPS imposé,
+ * jamais affiché dans un cadre (un clic piégé sur une action d'administration),
+ * pas de devinette de type, aucun référent vers l'extérieur.
+ */
+const securityHeaders = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'same-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=(), usb=(), payment=()',
+  },
+  {
+    key: 'Content-Security-Policy',
+    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  },
+];
+
 const nextConfig: NextConfig = {
+  // Pas d'en-tête `X-Powered-By: Next.js`.
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
   transpilePackages: ['@bento-pop/brand', '@bento-pop/ui'],
   // Le SDK d'Expo 6.1.0 relit son `package.json` à chaque envoi, par un
   // `createRequire` que webpack ne suit pas : empaqueté, il le cherche à un

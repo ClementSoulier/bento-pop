@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { createServerClient as createSupabaseServerClient, type CookieOptions } from '@supabase/ssr';
+import { SESSION_COOKIE_OPTIONS } from './cookie-options';
 import type { Database } from '@bento-pop/supabase/types';
 
 /**
@@ -15,6 +16,7 @@ export async function createServerClient() {
 
   const cookieStore = await cookies();
   return createSupabaseServerClient<Database>(url, anonKey, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => cookieStore.getAll().map(({ name, value }) => ({ name, value })),
       setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {

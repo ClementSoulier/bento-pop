@@ -1,6 +1,7 @@
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createServerClient } from '@/lib/supabase/server';
 import { PollsClient, type PollRow, type PollOption } from './PollsClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,8 @@ type WeekRow = {
 };
 
 export default async function PollsPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
   const [weeksRes, resultsRes] = await Promise.all([
     supabase

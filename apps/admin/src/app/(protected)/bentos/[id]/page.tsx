@@ -4,6 +4,7 @@ import { publicBentoPath, publicBentoUrl } from '@/lib/bento-url';
 import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,8 @@ type Params = Promise<{ id: string }>;
  * fiche catalogue d'un item.
  */
 export default async function AdminBentoDetailPage({ params }: { params: Params }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { id } = await params;
 
   const mobile = createMobileClient();

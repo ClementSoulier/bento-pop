@@ -1,6 +1,7 @@
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { MobileConfigClient, type MobileConfigRow } from './MobileConfigClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ const FALLBACK: MobileConfigRow = {
 };
 
 export default async function MobileConfigPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const mobile = createMobileClient();
   if (!mobile) {
     return (

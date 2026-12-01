@@ -6,10 +6,13 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { createServerClient } from '@/lib/supabase/server';
 import { formatDateBlock, formatNumber } from '@/lib/format';
 import { ChevronRightIcon } from '@/components/icons';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
 
   // Listings limités pour la home (plus de détails dans /events et /polls).

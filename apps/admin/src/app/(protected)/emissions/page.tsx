@@ -2,10 +2,13 @@ import { PageShell } from '@/components/AppShell/PageShell';
 import { createServerClient } from '@/lib/supabase/server';
 import { EmissionsClient, type ShowEpisodeRow } from './EmissionsClient';
 import type { TeamMemberOption } from '@/components/episodes/HostsField';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function EmissionsPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
 
   const [episodesRes, hostsRes, teamRes] = await Promise.all([

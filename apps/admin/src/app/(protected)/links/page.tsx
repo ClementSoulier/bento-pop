@@ -6,6 +6,7 @@ import {
   type HeroTiktokRow,
   type LinkRow,
 } from './LinksClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ const HERO_TIKTOK_FALLBACK: HeroTiktokRow = {
 };
 
 export default async function LinksPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
   const [linksRes, ctasRes, heroTiktokRes] = await Promise.all([
     supabase

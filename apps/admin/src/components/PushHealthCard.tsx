@@ -3,6 +3,7 @@ import { formatNumber } from '@/lib/format';
 import { formatAgo, formatParis, recentError, tickState, type TickState } from '@/lib/push/health';
 import { type PushHealthView, readPushHealth } from '@/lib/push/store';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { requireAdmin } from '@/lib/auth';
 
 /**
  * Le contrôle de santé des notifications push (D19 du chantier 17).
@@ -25,6 +26,8 @@ const KIND_LABEL = {
 } as const;
 
 export async function PushHealthCard() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const db = createMobileClient();
   if (!db) {
     return (

@@ -3,6 +3,7 @@ import { PageShell } from '@/components/AppShell/PageShell';
 import { EMPTY_PRODUCT_DOC, type ProductDoc } from '@/lib/shop/description';
 import { createServerClient } from '@/lib/supabase/server';
 import { ProductEditor, type EditableProduct } from './ProductEditor';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Params = Promise<{ id: string }>;
 
 export default async function ShopProductPage({ params }: { params: Params }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { id } = await params;
   const isNew = id === 'nouveau';
   if (!isNew && !UUID.test(id)) notFound();

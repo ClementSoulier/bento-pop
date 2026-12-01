@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { safeNextPath } from '@/lib/next-path';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -43,7 +44,7 @@ export function LoginForm({ next, initialError }: Props) {
         setError('Identifiants incorrects.');
         return;
       }
-      router.replace(next);
+      router.replace(safeNextPath(next));
       router.refresh();
     });
   };

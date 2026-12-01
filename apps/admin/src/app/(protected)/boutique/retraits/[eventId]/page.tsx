@@ -6,6 +6,7 @@ import { createServerClient } from '@/lib/supabase/server';
 import { formatEuros } from '@/lib/shop/money';
 import { ORDER_STATUS_LABELS, formatPickupDate } from '@/lib/shop/orders';
 import { HandButton, PrintButton } from './PickupControls';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,8 @@ type Row = {
  * tenir sur le téléphone avec le bouton « Remise ».
  */
 export default async function PickupListPage({ params }: { params: Params }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { eventId } = await params;
   if (!UUID.test(eventId)) notFound();
   const supabase = await createServerClient();
