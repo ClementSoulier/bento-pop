@@ -1,7 +1,7 @@
 import { hide as hideNativeSplash } from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
-import { BrandGround, Logo, Popy, Text } from '@/design';
+import { BrandGround, Logo, Popy } from '@/design';
 
 /**
  * Le lancement côté JavaScript, tant que les polices, la session anonyme et la
@@ -12,19 +12,13 @@ import { BrandGround, Logo, Popy, Text } from '@/design';
  * (`assets/splash-icon.png`, 176 points), qui prend ses pois, son logo et son
  * dandinement, sans saut.
  *
- * La légende sert au téléchargement d'une mise à jour à distance. Réutiliser
- * le splash plutôt que dessiner un écran dédié garantit la continuité avec le
- * splash natif qui le précède, et c'est justement ce qu'on veut pendant un
- * rechargement. Pas de barre de progression : `fetchUpdateAsync` ne rapporte
- * aucun avancement, une barre serait un mensonge.
+ * Sa légende « Mise à jour… » est partie avec le rechargement au lancement
+ * (12 quater, 1er décembre 2026) : une mise à jour à distance s'applique au
+ * démarrage suivant, sans rien montrer.
  *
  * Rendu hors de l'arbre de l'app : le thème y est celui par défaut.
  */
-type SplashProps = {
-  caption?: string;
-};
-
-export function Splash({ caption }: SplashProps) {
+export function Splash() {
   return (
     <BrandGround
       onLayout={() => hideNativeSplash()}
@@ -36,21 +30,6 @@ export function Splash({ caption }: SplashProps) {
           <Logo height={40} />
         </View>
         <Popy mood="content" size={176} wiggle />
-        {caption ? (
-          <Text
-            variant="label-s"
-            numberOfLines={1}
-            style={{
-              position: 'absolute',
-              top: '100%',
-              marginTop: 20,
-              width: 240,
-              textAlign: 'center',
-            }}
-          >
-            {caption}
-          </Text>
-        ) : null}
       </View>
     </BrandGround>
   );

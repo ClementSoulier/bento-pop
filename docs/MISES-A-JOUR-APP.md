@@ -7,6 +7,10 @@
 >
 > Les deux doivent être dans **cette** build. Le second surtout : le livrer
 > par mise à jour à distance serait circulaire.
+>
+> **Le 1er décembre 2026, le second est retiré** (§3.5) : un rechargement au
+> lancement peut fermer l'app, défaut de React Native encore ouvert. Une mise
+> à jour à distance s'applique de nouveau au démarrage suivant.
 
 ---
 
@@ -246,6 +250,30 @@ justement ce qu'on veut pendant un rechargement.
 Pas de barre de progression : `fetchUpdateAsync` ne rapporte pas d'avancement.
 Une fausse barre serait un mensonge.
 
+### 3.5 Retiré le 1er décembre 2026
+
+Le 30 octobre, la session du plantage à la saisie du pseudo a trouvé le défaut
+de React Native facebook/react-native#58601, toujours ouvert : un rechargement
+du bundle pendant le montage de l'arbre Fabric peut fermer l'app. Le
+`reloadAsync()` de ce lot en est un, au pire moment, juste après le splash.
+L'app se fermerait sur « Mise à jour… », et la relance suivante tournerait sur
+la nouvelle version. Probabilité non mesurée chez nous.
+
+Deux voies : allumer par un plugin la garde de React Native 0.86.3, éteinte
+par défaut et absente de la 0.88, ou ne plus recharger au lancement.
+**Clément a choisi la seconde le 1er décembre** (tâche 12 quater de sa page),
+l'option recommandée.
+
+Retirés : `src/lib/ota.ts`, `src/lib/ota-runtime.ts` et leurs tests, la phase
+de mise à jour du root layout et de son garde-fou, la légende de `Splash` et
+son spécimen au catalogue. `expo-updates` reste, réglé par défaut
+(`checkAutomatically` à `ON_LOAD`, `fallbackToCacheTimeout` à 0) : il vérifie
+et télécharge en arrière-plan à chaque lancement, sans rien retenir, et la
+mise à jour s'applique au démarrage à froid suivant. C'est le comportement du
+§0, le compromis du §3.1 tranché dans l'autre sens : un correctif urgent
+atteint chacun un lancement plus tard, et le démarrage n'attend plus la
+vérification, jusqu'à 1,5 s de moins.
+
 ---
 
 ## 4. Recette
@@ -277,6 +305,11 @@ recette a été supprimé côté profil **puis** côté auth, dans cet ordre.
 
 ### 4.2 Reste à faire, sur build de production
 
+Le lot B retiré (§3.5), il reste à voir, sur la build de production, une mise
+à jour publiée sur la branche `production` arriver au deuxième lancement à
+froid, et rien au premier. Ce qui suit vaut pour l'ancien lot B, gardé pour
+l'histoire.
+
 Le lot B **ne se recette pas au simulateur** : `Updates.isEnabled` est faux en
 développement, ce qui vient d'être vérifié. Il se recette sur la build de
 production, en publiant une mise à jour à distance sur la branche
@@ -306,5 +339,6 @@ réseau.
 - [x] rien ne s'affiche hors ligne
 - [x] pas de régression sur le blocage dur `min_version`
 - [x] `pnpm test` (166), `pnpm lint`, `pnpm typecheck` verts
-- [ ] **recette avion et recette réseau lent, sur build de production**
+- [x] le lot B retiré le 1er décembre 2026 (§3.5), contre le défaut de React Native
+- [ ] **recette sur build de production : une mise à jour publiée arrive au deuxième lancement**
 - [ ] **`app_config` réglé après déploiement**, sans quoi tout ceci dort

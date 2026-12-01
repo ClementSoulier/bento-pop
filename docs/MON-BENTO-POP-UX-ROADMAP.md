@@ -140,7 +140,10 @@ Back-office → Configuration → Mobile.
 Le **lot B, la mise à jour appliquée au lancement, n'a jamais tourné pour de
 vrai**. Onze tests unitaires et sa garde `__DEV__` vérifiée, mais aucun
 `checkForUpdateAsync` réel. Il ne se recette qu'en publiant une vraie mise à
-jour sur la branche `production`, une fois la build installée.
+jour sur la branche `production`, une fois la build installée. **Retiré le 1er
+décembre 2026** (12 quater, `MISES-A-JOUR-APP.md` §3.5) : un rechargement au
+lancement peut fermer l'app, défaut de React Native encore ouvert ; une mise
+à jour s'applique de nouveau au démarrage suivant, et c'est ce qui se recette.
 
 **La checklist appareil, allégée par le chantier 11.** Tranchés au simulateur et
 à l'émulateur : la taille de police système sur tous les écrans (§4.2 à §4.4 de

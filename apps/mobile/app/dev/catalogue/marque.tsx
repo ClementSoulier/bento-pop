@@ -91,7 +91,7 @@ export default function Marque() {
       </Specimen>
       <Specimen name="Lancement">
         <View style={{ height: 460, borderRadius: 16, overflow: 'hidden' }}>
-          <Splash caption="Mise à jour…" />
+          <Splash />
         </View>
       </Specimen>
       <Specimen name="Petite icône de notification">

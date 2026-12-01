@@ -98,7 +98,7 @@ la mise à jour à distance active au lancement, cf.
 | 7 | Les fiches des stores du §6, les notes de version du §7 | Clément, dans les deux consoles | chaque fiche enregistrée |
 | 8 | La soumission : l'App Store en revue, Play du canal interne à la production | Clément | les deux stores servent la 2.0.0, à 100 % (D3) |
 | 9 | Le jour même : `ios_latest_version` et `android_latest_version` à `2.0.0` | Clément, au back-office | le bandeau de mise à jour s'affiche dans la 1.1 |
-| 10 | Après : le plancher de version (D8 du 13), la première édition, une vraie mise à jour à distance (lot B) | Clément, l'agent pour la mise à jour | cf. §4, passe G |
+| 10 | Après : le plancher de version (D8 du 13), la première édition, une vraie mise à jour à distance, appliquée au démarrage suivant depuis le 1er décembre (12 quater) | Clément, l'agent pour la mise à jour | cf. §4, passe G |
 
 **Une correction trouvée à l'étape 6** repart de l'étape 4 : correctif,
 répétition, nouvelle build. Le numéro de build suit tout seul
@@ -536,7 +536,8 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
 
 Ce qui demande une édition, un bento secondaire ou une mise à jour à distance en production, interdits avant (D15). Sur la 2.0.0 en ligne, dans les jours qui suivent.
 
-- **M-a · La mise à jour appliquée au lancement, qui « n'a jamais tourné pour de vrai ».** Les deux. Versé par l'en-tête de la roadmap, absent du §29.
+- **M-a · La mise à jour à distance, qui « n'a jamais tourné pour de vrai ».** Les deux. Versé par l'en-tête de la roadmap, absent du §29.
+  - **Changé le 1er décembre (12 quater, `MISES-A-JOUR-APP.md` §3.5) : plus de rechargement au lancement. Attendu désormais : rien au premier lancement à froid qui suit la publication, la mise à jour appliquée au deuxième, jamais d'écran « Mise à jour… », et un démarrage qui n'attend pas le réseau ; elle se reconnaît au journal d'`expo-updates` ou aux lancements que compte EAS. Les attendus ci-dessous sont ceux de l'ancien lot B.**
   - Prérequis : P1 ; un accès EAS ; une mise à jour à publier (D22) ; un vrai mauvais réseau, ou le conditionneur réseau.
   - Gestes : Installer la build de production ; publier une vraie mise à jour à distance sur la branche `production`, pour la `runtimeVersion` de cette build ; vérifier ce que sert le serveur par le `curl` de la roadmap ; relancer à froid ; refaire sur un réseau très lent.
   - Attendu : Téléchargée et appliquée au lancement courant ; la légende de mise à jour n'apparaît qu'au téléchargement ; jamais de `reloadAsync` sur un téléchargement incomplet ; réseau très lent : « l'app doit démarrer au bout des 1500 ms, sans attendre ». Le mode avion est en 11-b.
@@ -1100,7 +1101,7 @@ bento-pop.com le 27 octobre à 20:00 UTC.
 | **D19** | 12-b et 12-c sont acceptés | 12-b est l'ellipse prévue par `tile-title.ts`, sous le plancher de taille, TalkBack lisant le titre entier ; 12-c, le comportement d'Android pour toute l'app, déjà décrit |
 | **D20** | 13-a se constate sur un vrai SE seulement si une case Créateur masquée existe en production ; 13-c est remplacé par les comparaisons au pixel du simulateur | L'intitulé ne paraît que sur une case vide ; la build « d'avant » de 13-c n'existe sur aucun store |
 | **D21** | Deux messageries suffisent : iMessage et WhatsApp | Les plus utilisées ; les spécifications en demandaient deux, trois ou six |
-| **D22** | La mise à jour au lancement (lot B) s'éprouve après la mise en ligne, par une mise à jour sans changement visible, publiée avec `--environment production` | Aucune mise à jour ne doit viser la runtime 2.0.0 avant la sortie ; sans `--environment`, et sans les variables dans l'environnement de la machine, le code publié perdrait l'adresse de Supabase. Corrigé dans `DEPLOIEMENT-MOBILE.md` §6, qui l'omettait |
+| **D22** | La mise à jour à distance (au lancement par le lot B, au démarrage suivant depuis le 1er décembre, 12 quater) s'éprouve après la mise en ligne, par une mise à jour sans changement visible, publiée avec `--environment production` | Aucune mise à jour ne doit viser la runtime 2.0.0 avant la sortie ; sans `--environment`, et sans les variables dans l'environnement de la machine, le code publié perdrait l'adresse de Supabase. Corrigé dans `DEPLOIEMENT-MOBILE.md` §6, qui l'omettait |
 | **D23** | L'âge minimum de l'app est de **15 ans**, écrit dans les règles, la politique et les mentions légales, sans contrôle d'âge | Rendue par Clément en QCM le 27 octobre, l'option recommandée. Aucun texte n'en fixait ; Apple et Play classeront l'app 13+ ; la politique fonde le pseudo et le bento sur le consentement, et la loi Informatique et Libertés fixe à 15 ans l'âge d'un consentement seul. Ce n'est pas un avis juridique |
 | **D24** | La phrase d'autorisation Face ID est retirée de l'Info.plist | Posée en anglais par le plugin d'`expo-secure-store`, que l'app n'importe plus, sans aucun usage ; `faceIDPermission: false` la supprime, vérifié sur l'Info.plist régénéré |
 | **D25** | La sortie attend aussi la refonte visuelle, chantiers 30 à 34 de la roadmap | Rendue par Clément en QCM le 28 octobre, l'option recommandée (D1 de la refonte) : les écrans refaits ne passent qu'une fois par la recette sur deux vrais téléphones, et les captures des stores se prennent dans l'app refaite, avec sa nouvelle icône. La répétition se refait après elle ; le thème sombre attend après la sortie (D3 de la refonte) |
