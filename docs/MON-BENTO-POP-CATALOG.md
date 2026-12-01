@@ -752,6 +752,98 @@ cinq musiques de jeu absentes de Deezer en version originale et « Ces soirées-
 invisibles dans la recherche jusqu'à leur validation au back-office. Les jeux
 vidéo et les livres ne sont cherchables que lorsque leur type est actif.
 
+### 13.4 Les types ouverts et les jeux sans fiche Steam
+
+Le même jour, sur la demande de Clément :
+
+- **Les quatre types du chantier 15 sont actifs** (`item_types.is_active`) :
+  Jeu vidéo, Livre, Plat et Activité. Avant, la case « Jeu au pied du
+  sapin » de l'édition de Noël ne trouvait aucun jeu : `search_items` et
+  `popular_items` ignorent un type inactif. Plat et Activité restent vides ;
+  leurs listes de départ attendent dans `starter-lists/`.
+- **Les jeux absents de Steam ont une image officielle** :
+  - l'eShop européen de Nintendo, par sa recherche publique
+    (`searching.nintendo-europe.com`) ;
+  - l'App Store pour les jeux mobiles, par l'API de recherche d'iTunes ;
+  - les pages de jeu de playstation.com et les sites officiels (balise
+    `og:image`) ;
+  - pour un vieux jeu, une compilation ou une réédition récente : Super Mario
+    3D All-Stars pour Super Mario 64, Tomb Raider I-III Remastered, DOOM +
+    DOOM II, PAC-MAN Museum+.
+
+  Toutes sont servies par leur vitrine, comme les jaquettes Steam (crédits
+  `Image : Nintendo eShop`, `Icône : App Store`, `Image : site officiel
+  (hôte)`). Le back-office, redéployé le même jour avec la double
+  authentification, n'accepte plus que des images de Wikimedia Commons :
+  les 38 images hors Steam ont donc été posées par SQL, sur le feu vert
+  explicite de Clément, et leurs suggestions marquées acceptées. Leurs cinq
+  hôtes ont rejoint ceux de la landing : `www.nintendo.com`,
+  `is1-ssl.mzstatic.com`, `image.api.playstation.com`,
+  `blz-contentstack-images.akamaized.net` et `cmsassets.rgpub.io`.
+- 44 jeux passent de brouillon à validé
+  (`corrections/20261201200000_jeux_vitrines_officielles.sql`). Restent en
+  brouillon, faute d'image fiable : Gran Turismo (1997), Tekken 3 et
+  Mortal Kombat (1992). Le type Jeu vidéo compte alors 108 items validés,
+  GTA VI compris, dont 107 illustrés ; le catalogue, 1 022 items validés.
+
+### 13.5 Les listes Plat et Activité
+
+Toujours le 1er décembre 2026, sur la demande de Clément, les deux types
+ouverts mais vides ont reçu leurs listes de départ du chantier 15
+(`corrections/20261201210000_plats_activites.sql`) :
+
+- **Vérification** : l'article Wikipédia FR, en requêtes groupées par 45
+  titres. Un nom de liste n'est pas toujours celui de l'article (« Burger »
+  pour Hamburger, « Croissant » pour Croissant (viennoiserie), « Pêche » pour
+  Pêche de loisir). Une page d'homonymie ou un mauvais sens ne compte pas :
+  Cookie, Crochet, Blind test (l'article traite du test à l'aveugle) et
+  Marathon de films restent en brouillon.
+- **Photos** : l'image de tête de l'article, sur Commons, copiée dans le
+  bucket par `/catalogue/illustrations`. Pour un sport, l'image de tête est
+  souvent un pictogramme olympique qui s'affiche en noir. D'autres images ne
+  vont pas : un lac pour l'île flottante, des santons pour les figurines, une
+  statue sumérienne pour l'écriture. Toutes ont été remplacées par une photo
+  choisie sur Commons. Panini, Géocaching, Collection de figurines, Randonnée
+  et Musculation restent sans image, faute d'une photo convenable.
+- **Vignettes Commons** : 960 px pour une photo. Il faut le suffixe `.png`
+  pour un SVG (`…/960px-LEGO_logo.svg.png`) et la forme `960px--…webm.jpg`
+  pour une vidéo. Sinon, Wikimedia répond 400 et le back-office refuse
+  l'image.
+- **Résultat** : 114 plats validés et 1 brouillon, 108 activités validées et
+  3 brouillons, 217 photos. Aucun sous-titre, comme le veut le §11. Le
+  catalogue compte alors 1 244 items validés.
+
+### 13.6 Les derniers items sans image
+
+Des 27 items validés encore sans image, 13 en ont reçu une
+(`corrections/20261201220000_items_restants_images.sql`) :
+
+- 10 photos Commons copiées dans le bucket : des gravures du domaine public
+  pour Candide (Moreau), Le Comte de Monte-Cristo (Gavarni), Les Misérables
+  (Cosette, Bayard) et Les Trois Mousquetaires (Leloir), la place centrale de
+  Rovaniemi, un panini, une boîte de géocaching, la musculation, un sentier de
+  randonnée et le logo Samsung ;
+- 3 images servies par leur fournisseur : les pochettes Cover Art Archive de
+  « Waka Waka Waka » et « Y Y Y », retrouvées par l'identifiant MusicBrainz
+  de l'item, et l'affiche officielle de GTA VI sur rockstargames.com.
+
+Les 14 restants n'ont pas d'image sûre :
+
+- introuvables ou impossibles à identifier : « [unknown] », « J. »,
+  « dawns7 », « Marko Ventura », « Interstate Intercourse », « Lease » ;
+- chansons introuvables sur Deezer, sans pochette dans Cover Art Archive :
+  « G G. G » et « The Secret » ;
+- chansons ambiguës, sans artiste : « Si loin de toi » et « Wake Up World » ;
+- sans photo libre : Eiichirō Oda, qui ne se laisse pas photographier, et
+  Edgar-Yves ; Disneyland Paris, dont Commons n'offre que les châteaux
+  d'Anaheim, d'Ussé ou de Neuschwanstein ; Collection de figurines.
+
+Une adresse de vignette Commons se prend dans l'API (`iiurlwidth=960`), pas
+en la construisant : les noms de fichier cachent parfois un caractère
+invisible, et une image plus étroite que 960 px se sert depuis son original.
+Un 429 sur le poste de travail ne vaut que pour lui : le back-office
+télécharge depuis son propre serveur.
+
 ## 14. Centre de tri du back-office (décembre 2026)
 
 Demande de Clément, le 1er décembre 2026 : revoir l'ergonomie du catalogue

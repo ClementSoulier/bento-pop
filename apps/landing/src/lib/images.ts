@@ -43,6 +43,13 @@ const CATALOG_IMAGE_PATHS: Record<string, readonly string[]> = {
   // (enrichissement du catalogue, décembre 2026).
   'shared.akamai.steamstatic.com': ['/store_item_assets/steam/apps/'],
   'covers.openlibrary.org': ['/b/id/'],
+  // Jeux absents de Steam : vitrines officielles (Nintendo eShop, App Store,
+  // playstation.com) et sites des éditeurs.
+  'www.nintendo.com': ['/eu/media/images/'],
+  'is1-ssl.mzstatic.com': ['/image/thumb/'],
+  'image.api.playstation.com': ['/vulcan/'],
+  'blz-contentstack-images.akamaized.net': ['/v3/assets/'],
+  'cmsassets.rgpub.io': ['/sanity/images/'],
 };
 
 function hostnameOf(rawUrl: string | undefined): string | null {
