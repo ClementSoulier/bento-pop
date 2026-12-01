@@ -1,5 +1,7 @@
 import type { HeroBentoCell as HeroBentoCellType } from '@/lib/content/schemas';
+import popyFille from '@bento-pop/brand/assets/mascot/popy-fille.png';
 import { clsx } from '@/lib/clsx';
+import { TikTokFacade } from './TikTokFacade';
 
 type HeroBentoCellProps = { cell: HeroBentoCellType };
 
@@ -42,7 +44,7 @@ export function HeroBentoCell({ cell }: HeroBentoCellProps) {
         rel="noopener noreferrer"
         className={clsx(
           cellBase,
-          'group cursor-pointer transition-transform duration-200 hover:scale-[1.02] hover:-rotate-1',
+          'group cursor-pointer transition-transform duration-200 hover:-rotate-1',
           'bg-gradient-to-br from-[#ff6b6b] to-[#c41e3a]',
         )}
         style={{ gridArea: cell.gridArea }}
@@ -97,37 +99,10 @@ export function HeroBentoCell({ cell }: HeroBentoCellProps) {
   }
 
   if (cell.kind === 'tiktok') {
-    /**
-     * Player v1 (vs embed v2) : iframe vidéo épurée, sans username, sans
-     * panneau « Vidéos similaires », exactement 9:16. On cache la track
-     * audio et la description pour rester sobre dans la cellule du bento.
-     * Les contrôles et le bouton plein-écran restent dispo.
-     */
-    const params = new URLSearchParams({
-      music_info: '0',
-      description: '0',
-      rel: '0',
-      loop: '1',
-      controls: '1',
-      progress_bar: '1',
-      play_button: '1',
-      volume_control: '1',
-      fullscreen_button: '1',
-    });
-    const src = `https://www.tiktok.com/player/v1/${cell.videoId}?${params.toString()}`;
+    // Façade : TikTok ne se charge qu'au clic (cf. TikTokFacade).
     return (
-      <div
-        className={clsx(cellBase, 'bg-bento-ink')}
-        style={{ gridArea: cell.gridArea }}
-      >
-        <iframe
-          src={src}
-          title="Vidéo TikTok"
-          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-          referrerPolicy="strict-origin-when-cross-origin"
-          loading="lazy"
-          className="absolute inset-0 h-full w-full border-0"
-        />
+      <div className={clsx(cellBase, 'bg-[#ffd98a]')} style={{ gridArea: cell.gridArea }}>
+        <TikTokFacade videoId={cell.videoId} mascotSrc={popyFille.src} />
       </div>
     );
   }
@@ -150,13 +125,7 @@ export function HeroBentoCell({ cell }: HeroBentoCellProps) {
         <img
           src={cell.photoPath}
           alt={`${cell.title} · ${cell.subtitle}`}
-          /*
-           * `bp-bento-photo` + `data-tone` déclenchent une dérive lente
-           * différente par cellule (cf. globals.css). Le scale(1.1) de base
-           * laisse la marge nécessaire à la translation sans gap visible.
-           */
-          className="bp-bento-photo absolute inset-0 h-full w-full object-cover"
-          data-tone={cell.tone}
+          className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
         />
       ) : (

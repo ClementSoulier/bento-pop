@@ -2,7 +2,8 @@ import { Eyebrow } from './Eyebrow';
 import { clsx } from '@/lib/clsx';
 
 type SectionHeadProps = {
-  eyebrow: string;
+  /** Facultatif : seulement quand il apprend quelque chose que le titre ne dit pas. */
+  eyebrow?: string;
   /** Texte, ou nœud pour un mot d'accent (ex. section Invités). */
   title: React.ReactNode;
   description?: string;
@@ -32,7 +33,7 @@ export function SectionHead({
         className,
       )}
     >
-      <Eyebrow tone={isDark ? 'yellow' : 'red'}>{eyebrow}</Eyebrow>
+      {eyebrow ? <Eyebrow tone={isDark ? 'yellow' : 'red'}>{eyebrow}</Eyebrow> : null}
       <h2
         className={clsx(
           'font-display mt-3 mb-3.5',

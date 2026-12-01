@@ -49,7 +49,7 @@ export async function Invites() {
           title={
             <span id="invites-titre">
               Le Bento Pop de nos{' '}
-              <span className="inline-block -rotate-2 text-bento-yellow">invités !</span>
+              <span className="inline-block -rotate-2 text-bento-yellow">invités</span>
             </span>
           }
           description="Chaque invité compose son bento pop culture en direct. Lance un short, découvre ce qu'il a mis dans sa boîte."

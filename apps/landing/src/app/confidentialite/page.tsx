@@ -15,7 +15,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="30/11/2026"
+      updatedAt="01/12/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
@@ -638,7 +638,9 @@ export default function ConfidentialitePage() {
           mesure d&apos;audience YouTube/Spotify/TikTok). Pour le lecteur
           YouTube, nous utilisons le domaine{' '}
           <code>youtube-nocookie.com</code> qui ne dépose pas de cookie tant que
-          la vidéo n&apos;est pas lancée.
+          la vidéo n&apos;est pas lancée. Le lecteur TikTok, lui, n&apos;est
+          chargé que lorsque vous cliquez sur la vidéo : rien n&apos;est demandé
+          à TikTok avant.
         </p>
         <p>
           Vous pouvez gérer ces cookies tiers via les paramètres de votre

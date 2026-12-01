@@ -188,7 +188,7 @@ export type TeamMember = {
 };
 
 export type TeamContent = {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   members: TeamMember[];
   quote: string;

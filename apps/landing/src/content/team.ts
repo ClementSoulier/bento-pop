@@ -8,8 +8,7 @@ import type {
 import { createAnonServerClient } from '@/lib/supabase/server';
 
 const STATIC_FALLBACK: TeamContent = {
-  eyebrow: 'La Team Bento',
-  title: 'Une vraie équipe de passionnés',
+  title: 'Les cuistots du bento',
   members: [
     { id: 'dark-hifus', name: 'Dark Hifus', nick: 'Le Captain',  bio: "Capitaine du plateau et voix de l'émission. Il pose les bonnes questions, et les piquantes aussi.", photo: { kind: 'gradient', from: '#2a3142', to: '#4a5266', initials: 'DH' }, rotation: -2,  order: 1, socials: {} },
     { id: 'todalf',     name: 'ToDalf',     nick: 'Le Pilier',   bio: "Mémoire vivante du gaming et du cinéma. Si c'est sorti, il l'a vu, joué, ou démonté.",            photo: { kind: 'gradient', from: '#c41e3a', to: '#882a3a', initials: 'TD' }, rotation: 1.5, order: 2, socials: {} },

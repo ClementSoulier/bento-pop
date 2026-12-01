@@ -62,7 +62,7 @@ export function BentoUnpublishedView({
           </div>
           <p className="mt-6 text-center text-[15px] leading-[1.55] text-bento-ink/80">
             <span className="font-display block text-[clamp(20px,5vw,26px)] text-bento-ink">
-              Ce bento n&apos;est pas encore terminé !
+              Ce bento n&apos;est pas encore terminé
             </span>
             <span className="mt-2 block">
               @{pseudo} n&apos;a pas fini de garnir sa boîte. Repasse dans quelques jours, elle

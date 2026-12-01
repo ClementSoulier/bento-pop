@@ -13,7 +13,7 @@ export function Polaroid({ member }: PolaroidProps) {
         'group bg-white border-[3px] border-bento-ink px-3.5 pb-4 pt-3.5',
         'shadow-[0_8px_0_var(--bento-ink),0_16px_30px_rgba(0,0,0,0.15)]',
         'transition-transform duration-200',
-        'hover:!rotate-0 hover:-translate-y-1.5 hover:z-10',
+        'hover:!rotate-0 hover:-translate-y-1 hover:z-10',
       )}
       style={{ transform: `rotate(${member.rotation}deg)` }}
     >
