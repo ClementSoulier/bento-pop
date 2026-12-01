@@ -36,6 +36,11 @@ export type TextFieldProps = Omit<
   /** Ce qui va, sous le champ, avec une icône : « Libre » pour un pseudo (chantier 32, D12). */
   success?: string;
   multiline?: boolean;
+  /**
+   * Une valeur qu'on ne peut pas changer, en creux sur `bg-sunken`, comme un
+   * bouton inactif : le pseudo bloqué 30 jours (chantier 34, D7).
+   */
+  readOnly?: boolean;
   /** L'apparence du champ actif, que le focus lui donne de lui-même : pour le catalogue. */
   focused?: boolean;
   ref?: Ref<TextInput>;
@@ -47,7 +52,8 @@ export type TextFieldProps = Omit<
  * Le champ de saisie (chantier 30, famille des listes et de la saisie) : son
  * libellé au-dessus, un cadre de 52 aux coins de 14, l'aide ou l'erreur
  * dessous. Actif, un contour d'encre de 2 et un halo jaune pâle de 4 ; en
- * erreur, un contour rouge, et le message, dit dès qu'il paraît.
+ * erreur, un contour rouge, et le message, dit dès qu'il paraît ; en lecture,
+ * en creux, que la maquette ne dessine pas (chantier 34, D7).
  *
  * Le texte saisi est en `body-l`, 17 sur 24 quand le CSS du dossier écrit 17
  * sur 22 (D17) : le cadre garde sa hauteur de 53, le CSS posant 14 de marge
@@ -65,6 +71,7 @@ export function TextField({
   error,
   success,
   multiline,
+  readOnly,
   focused,
   style,
   onFocus,
@@ -78,13 +85,15 @@ export function TextField({
   const { colors, border, radius, size } = theme;
   const { fontScale } = useWindowDimensions();
   const [hasFocus, setHasFocus] = useState(false);
-  const active = focused ?? hasFocus;
+  const active = !readOnly && (focused ?? hasFocus);
   const { font, lineHeight } = fieldFont(fontScale);
   const ring = error
     ? colors['text-danger']
     : active
       ? colors['focus-ring']
-      : colors['border-strong'];
+      : readOnly
+        ? colors['border-subtle']
+        : colors['border-strong'];
   const hint =
     [error, success, helper, helperRight, counter, accessibilityHint].filter(Boolean).join('. ') ||
     undefined;
@@ -108,7 +117,7 @@ export function TextField({
             borderRadius: radius.md,
             borderWidth: active || error ? 2 : border.control,
             borderColor: ring,
-            backgroundColor: colors['bg-surface'],
+            backgroundColor: readOnly ? colors['bg-sunken'] : colors['bg-surface'],
           }}
         >
           {prefix ? (
@@ -125,6 +134,7 @@ export function TextField({
           <TextInput
             {...input}
             ref={ref}
+            readOnly={readOnly}
             multiline={multiline}
             placeholder={placeholder}
             placeholderTextColor={colors['text-tertiary']}

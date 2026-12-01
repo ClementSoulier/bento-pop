@@ -184,13 +184,6 @@ describe('éléments tapables', () => {
   });
 });
 
-/**
- * Chantier 21 : les sections des réglages et de la modification du profil
- * s'annoncent comme des titres, que VoiceOver et TalkBack parcourent de l'un
- * à l'autre. Celles que rendaient leurs propres composants, Notifications et
- * Confidentialité, ne l'étaient pas, à la recette du lot 3 : toutes passent
- * maintenant par `SectionTitle`.
- */
 describe('champs de saisie', () => {
   /**
    * Fabric recycle un champ de saisie sans remettre à zéro ses attributs de
@@ -208,6 +201,13 @@ describe('champs de saisie', () => {
   });
 });
 
+/**
+ * Chantier 21 : les sections des réglages et de la modification du profil
+ * s'annoncent comme des titres, que VoiceOver et TalkBack parcourent de l'un
+ * à l'autre. Celles que rendaient leurs propres composants, Notifications et
+ * Confidentialité, ne l'étaient pas, à la recette du lot 3 : toutes passaient
+ * par `SectionTitle`, parti au lot 4 du 34 avec son dernier emploi (D11).
+ */
 describe('titres des sections', () => {
   const parse = (path: string) =>
     ts.createSourceFile(
@@ -230,14 +230,19 @@ describe('titres des sections', () => {
   };
 
   /**
-   * Ce que disent les titres de section d'un fichier, dans l'ordre : les
-   * `<SectionTitle>` d'avant, et depuis le lot 3 du 34 l'en-tête (`header`) des
-   * `List` du design, qui le rendent en titre (D19).
+   * Ce que disent les titres de section d'un fichier, dans l'ordre : l'en-tête
+   * (`header`) des `List` du design, qui le rendent en titre, depuis le lot 3 du
+   * 34, et les sur-titres posés en titre, depuis le lot 4 (D19).
    */
   const sectionTitles = (path: string): string[] => {
     const found: string[] = [];
     const visit = (node: ts.Node) => {
-      if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'SectionTitle') {
+      if (
+        ts.isJsxElement(node) &&
+        node.openingElement.tagName.getText() === 'Text' &&
+        roleOf(node.openingElement) === 'header' &&
+        /\bvariant="eyebrow"/.test(node.openingElement.getText())
+      ) {
         found.push(node.children.map((c) => (ts.isJsxText(c) ? c.text : '?')).join('').trim());
       }
       if (
@@ -271,7 +276,6 @@ describe('titres des sections', () => {
   };
 
   it('rend un titre', () => {
-    assert.deepEqual(textRoles('src/components/primitives/SectionTitle.tsx'), ['header']);
     // L'en-tête d'une `List`, son premier texte ; son pied n'en est pas un.
     assert.deepEqual(textRoles('src/design/inputs/List.tsx'), ['header', undefined]);
   });
@@ -286,9 +290,11 @@ describe('titres des sections', () => {
         ['Notifications', 'Notifications', 'Notifications', 'Notifications'],
       ],
       ['src/components/PrivacySettings.tsx', ['Confidentialité']],
-      // « Tes réseaux », du chantier 25, vient après dans le fichier : sa
-      // section est un composant à part, rendu entre le nom et le pseudo.
-      ['app/profile/edit.tsx', ['Ton Popy', 'Ton nom', 'Ton pseudo', 'Tes réseaux']],
+      // Les sur-titres de `g09` ; « Ton nom » et « Ton pseudo » sont devenus les
+      // libellés de leur champ, que le champ lit (lot 4 du 34). « Tes réseaux »,
+      // du chantier 25, est un composant à part, rendu entre le nom et le pseudo.
+      ['app/profile/edit.tsx', ['Ton Popy', 'Tes réseaux']],
+      ['app/credits.tsx', ['Légal', 'Sources de données', 'Polices']],
     ];
     for (const [path, titles] of expected) {
       assert.deepEqual(sectionTitles(path), titles, path);

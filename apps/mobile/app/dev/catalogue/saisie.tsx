@@ -160,6 +160,13 @@ export default function Saisie() {
           autoCapitalize="none"
         />
         <TextField
+          label="Ton pseudo"
+          prefix="@"
+          value="theo.pixel"
+          readOnly
+          helper="Prochain changement possible le 30 décembre."
+        />
+        <TextField
           label="Un détail, si tu veux"
           placeholder="Ce qui s’est passé"
           multiline

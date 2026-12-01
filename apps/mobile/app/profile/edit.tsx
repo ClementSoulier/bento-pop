@@ -1,36 +1,20 @@
-import { useEffect, useState } from 'react';
-import {
-  Alert,
-  Image,
-  Keyboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import {
-  CONTENT_MAX_FONT_MULTIPLIER,
-  CONTROL_MAX_FONT_MULTIPLIER,
-  TITLE_MAX_FONT_MULTIPLIER,
-  fontScaleFor,
-  scaledType,
-} from '@/components/bento/font-scaling';
-import {
-  INK_MUTED,
-  INK_PLACEHOLDER,
-  SHADOWS,
-  SectionTitle,
-  YellowBg,
-  useToast,
-} from '@/components/primitives';
-import { busyA11y } from '@/lib/a11y-states';
+  Button,
+  Dialog,
+  FieldError,
+  PopyPicks,
+  Screen,
+  Text,
+  TextField,
+  type PopyPicksOption,
+} from '@/design';
+import { LargeTitlePage } from '@/components/LargeTitlePage';
+import { useToast } from '@/components/primitives';
 import { POPY_CHOICES, type Popy } from '@/lib/popy-avatar';
 import { PSEUDO_MAX, checkPseudoAvailability, type PseudoCheck } from '@/lib/pseudo';
 import {
@@ -67,45 +51,22 @@ import { useSession } from '@/state/session';
 import { supabase } from '@/supabase/client';
 
 const TITLE = 'Modifier le profil';
-const TITLE_SIZE = 30;
 
-/** Un Popy de la grille, trois par ligne jusqu'au plus petit écran. */
-const POPY_SIZE = 84;
-
-/** La taille d'une saisie, en points, à la taille système par défaut. */
-const INPUT_SIZE = 16;
-
-/**
- * La hauteur d'un champ de saisie, en tailles de police : posée par l'écran,
- * elle suit une taille système changée écran ouvert. Mesurée sinon, le champ
- * gardait sa hauteur de la plus grande taille, 9 points de trop, une fois
- * revenu à la taille par défaut (recette du lot 4).
- */
-const INPUT_LINE = 1.3;
-
-/** Un champ de saisie : blanc, cerclé, comme celui du pseudo à la publication. */
-const FIELD = {
-  backgroundColor: '#ffffff',
-  borderWidth: 3,
-  borderColor: '#0a0a0a',
-  borderRadius: 16,
-  paddingVertical: 14,
-  paddingHorizontal: 16,
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 8,
-} as const;
-
-/** La pastille d'une phrase sous un champ : la couleur double le texte, sans le remplacer. */
-const TONES: Readonly<Record<FieldMessage['tone'], string>> = {
-  ok: '#2ec4b6',
-  error: '#e63946',
-  neutral: INK_MUTED,
-};
+/** Les six Popy de `g09`, sous leurs noms : les clés sont des humeurs du design. */
+const POPY_OPTIONS: readonly PopyPicksOption[] = POPY_CHOICES.map((popy) => ({
+  key: popy.key,
+  mood: popy.key,
+  label: popy.name,
+}));
 
 function failureReason(e: unknown): ProfileWriteError {
   return e instanceof ProfileWriteFailure ? e.reason : { kind: 'unknown' };
 }
+
+const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'));
+
+/** Un pseudo qui attend sa confirmation, et le changement suivant s'il part. */
+type PseudoAsk = { next: string; after: Date | null };
 
 /**
  * Modifier son profil, chantier 21 (D4, D5, D7) : le Popy, le nom affiché et
@@ -118,8 +79,12 @@ function failureReason(e: unknown): ProfileWriteError {
  * confirme : ses anciens liens mèneront au nouveau, et le suivant attendra
  * 30 jours.
  *
- * Les textes appliquent eux-mêmes la taille système, plafonnée, comme les
- * réglages, cf. `app/settings.tsx`.
+ * Refait au design au chantier 34 (`g09`), sa logique intacte (D5) : le grand
+ * titre qui se replie (D9), les six `PopyPick` en groupe de boutons radio (D20),
+ * les `TextField` du design, leur aide, leur compteur et leur erreur, les
+ * boutons secondaires. Sous le pli (D7), l'enregistrement des réseaux et le
+ * pseudo, au dessin de ce que la maquette montre ; bloqué, le pseudo en lecture.
+ * « Passer à @… ? » passe en `Dialog` (D2, D18).
  */
 export default function EditProfileScreen() {
   const profile = useSession((s) => s.profile);
@@ -127,7 +92,6 @@ export default function EditProfileScreen() {
   const refreshProfile = useSession((s) => s.refreshProfile);
   const queryClient = useQueryClient();
   const showToast = useToast((s) => s.show);
-  const { fontScale } = useWindowDimensions();
 
   const socialOn = useSocialLinksEnabled();
   const pseudo = profile?.pseudo ?? '';
@@ -139,6 +103,11 @@ export default function EditProfileScreen() {
   const [check, setCheck] = useState<PseudoCheck>({ status: 'idle' });
   const [pseudoError, setPseudoError] = useState<string | null>(null);
   const [savingPseudo, setSavingPseudo] = useState(false);
+  // La confirmation du pseudo : gardée pendant que la boîte sort, son titre ne
+  // change pas sous les yeux ; ce qu'elle lance attend qu'elle soit sortie.
+  const [pseudoAsk, setPseudoAsk] = useState<PseudoAsk | null>(null);
+  const [asking, setAsking] = useState(false);
+  const afterDialog = useRef<(() => void) | null>(null);
 
   // Comme à la publication : la base répond 350 ms après la dernière touche.
   // Son pseudo actuel ne se vérifie pas, il n'y a rien à changer.
@@ -160,19 +129,17 @@ export default function EditProfileScreen() {
     };
   }, [pseudoInput, pseudo]);
 
-  const titleSize = TITLE_SIZE * fontScaleFor(fontScale, TITLE_MAX_FONT_MULTIPLIER);
-  const contentScale = fontScaleFor(fontScale, CONTENT_MAX_FONT_MULTIPLIER);
-
   if (!profile) {
     return (
-      <YellowBg>
-        <SafeAreaView style={{ flex: 1 }}>
-          <TopBar />
-          <View style={{ paddingHorizontal: 24, paddingTop: 24 }}>
-            <Hint>{profileWriteMessage({ kind: 'auth' }, 'name')}</Hint>
+      <Screen>
+        <LargeTitlePage title={TITLE} onBack={back}>
+          <View style={{ paddingHorizontal: 16 }}>
+            <Text variant="body" color="text-secondary">
+              {profileWriteMessage({ kind: 'auth' }, 'name')}
+            </Text>
           </View>
-        </SafeAreaView>
-      </YellowBg>
+        </LargeTitlePage>
+      </Screen>
     );
   }
 
@@ -263,191 +230,164 @@ export default function EditProfileScreen() {
     if (savingPseudo || check.status !== 'available') return;
     Keyboard.dismiss();
     // Le changement suivant, si celui-ci part maintenant.
-    const after = nextPseudoChangeAt(new Date().toISOString());
-    Alert.alert(
-      `Passer à @${next} ?`,
-      `Les liens déjà partagés mèneront à @${next}, et personne d’autre ne pourra prendre @${pseudo}.` +
-        (after ? ` Prochain changement possible le ${formatChangeDate(after)}.` : ''),
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Changer', onPress: () => void savePseudo(next) },
-      ],
-    );
+    setPseudoAsk({ next, after: nextPseudoChangeAt(new Date().toISOString()) });
+    setAsking(true);
   };
 
   return (
-    <YellowBg>
-      <SafeAreaView style={{ flex: 1 }}>
-        <TopBar />
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-        >
-          <Text
-            accessibilityRole="header"
-            allowFontScaling={false}
-            style={{
-              marginTop: 18,
-              fontFamily: 'Extenda',
-              fontSize: titleSize,
-              lineHeight: titleSize * 1.05,
-              letterSpacing: 1,
-              textTransform: 'uppercase',
-            }}
-          >
-            {TITLE}
-          </Text>
-
+    <Screen>
+      <LargeTitlePage
+        title={TITLE}
+        onBack={back}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <View style={{ gap: 22, paddingHorizontal: 16 }}>
           {/* Le Popy, enregistré au tap. */}
-          <View style={{ marginTop: 24, gap: 8 }}>
-            <SectionTitle>Ton Popy</SectionTitle>
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                rowGap: 14,
+          <View style={{ gap: 12 }}>
+            <Text variant="eyebrow" color="text-secondary" accessibilityRole="header">
+              Ton Popy
+            </Text>
+            <PopyPicks
+              label="Ton Popy"
+              options={POPY_OPTIONS}
+              selected={shownPopy}
+              disabled={savingPopy}
+              onSelect={(key) => {
+                const popy = POPY_CHOICES.find((choice) => choice.key === key);
+                if (popy) void choosePopy(popy);
               }}
-            >
-              {POPY_CHOICES.map((popy) => (
-                <PopyChoice
-                  key={popy.key}
-                  popy={popy}
-                  selected={popy.key === shownPopy}
-                  disabled={savingPopy}
-                  onPress={() => void choosePopy(popy)}
-                />
-              ))}
-            </View>
+            />
           </View>
 
           {/* Le nom, facultatif (D4). */}
-          <View style={{ marginTop: 28, gap: 8 }}>
-            <SectionTitle>Ton nom</SectionTitle>
-            <View style={[FIELD, SHADOWS.stamp]}>
-              <TextInput
-                value={name}
-                onChangeText={(value) => {
-                  setName(value);
-                  setNameError(null);
-                }}
-                placeholder="Facultatif"
-                placeholderTextColor={INK_PLACEHOLDER}
-                accessibilityLabel="Nom affiché"
-                accessibilityHint={`Facultatif, ${DISPLAY_NAME_MAX} caractères au plus`}
-                autoCorrect={false}
-                returnKeyType="done"
-                onSubmitEditing={() => void saveName()}
-                allowFontScaling={false}
-                style={{
-                  flex: 1,
-                  fontSize: INPUT_SIZE * contentScale,
-                  height: Math.ceil(INPUT_SIZE * INPUT_LINE * contentScale),
-                  paddingVertical: 0,
-                  color: '#0a0a0a',
-                }}
-              />
-              <Text allowFontScaling={false} style={{ fontSize: 12 * contentScale, color: INK_MUTED }}>
-                {`${displayNameLength(name)} / ${DISPLAY_NAME_MAX}`}
-              </Text>
-            </View>
-            {nameMessage ? <FieldLine message={{ text: nameMessage, tone: 'error' }} /> : null}
-            <Hint>Il s’affiche à côté de la date de ton bento, sur ta page et dans « La table ».</Hint>
-            <ActionButton
-              label={
-                savingName
-                  ? 'Enregistrement…'
-                  : action.kind === 'remove'
-                    ? 'Retirer le nom'
-                    : 'Enregistrer le nom'
-              }
-              disabled={savingName || action.kind === 'none' || action.kind === 'invalid'}
-              busy={savingName}
-              onPress={() => void saveName()}
+          <View style={{ gap: 10 }}>
+            <TextField
+              label="Ton nom"
+              placeholder="Facultatif"
+              value={name}
+              onChangeText={(value) => {
+                setName(value);
+                setNameError(null);
+              }}
+              counter={`${displayNameLength(name)} / ${DISPLAY_NAME_MAX}`}
+              helper="Il s’affiche à côté de la date de ton bento, sur ta page et dans « La table »."
+              error={nameMessage ?? undefined}
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => void saveName()}
             />
+            <View style={{ flexDirection: 'row' }}>
+              <Button
+                variant="secondary"
+                size="md"
+                label={
+                  savingName
+                    ? 'Enregistrement…'
+                    : action.kind === 'remove'
+                      ? 'Retirer le nom'
+                      : 'Enregistrer le nom'
+                }
+                loading={savingName}
+                disabled={action.kind === 'none' || action.kind === 'invalid'}
+                onPress={() => void saveName()}
+              />
+            </View>
           </View>
 
           {socialOn ? <SocialSection userId={profile.id} /> : null}
 
           {/* Le pseudo, une fois tous les 30 jours au plus (D5). */}
-          <View style={{ marginTop: 28, gap: 8 }}>
-            <SectionTitle>Ton pseudo</SectionTitle>
-            {nextChange ? (
-              <>
-                <View style={[FIELD, { backgroundColor: '#fbf3de' }]}>
-                  <Text
-                    numberOfLines={1}
-                    allowFontScaling={false}
-                    style={{ fontSize: 16 * contentScale, fontWeight: '700', color: '#0a0a0a' }}
-                  >
-                    {`@${pseudo}`}
-                  </Text>
-                </View>
-                <Hint>{`Prochain changement possible le ${formatChangeDate(nextChange)}.`}</Hint>
-              </>
-            ) : (
-              <>
-                <View style={[FIELD, SHADOWS.stamp]}>
-                  <Text
-                    allowFontScaling={false}
-                    style={{ fontSize: 16 * contentScale, fontWeight: '700', color: INK_PLACEHOLDER }}
-                  >
-                    @
-                  </Text>
-                  <TextInput
-                    value={pseudoInput}
-                    onChangeText={setPseudoInput}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    spellCheck={false}
-                    maxLength={PSEUDO_MAX}
-                    accessibilityLabel="Pseudo"
-                    accessibilityHint="3 à 20 caractères : lettres, chiffres, points et underscores"
-                    returnKeyType="done"
-                    allowFontScaling={false}
-                    style={{
-                      flex: 1,
-                      fontSize: INPUT_SIZE * contentScale,
-                      height: Math.ceil(INPUT_SIZE * INPUT_LINE * contentScale),
-                      fontWeight: '700',
-                      paddingVertical: 0,
-                      color: '#0a0a0a',
-                    }}
-                  />
-                </View>
-                {/* L'adresse cède la place au compteur, comme à la publication. */}
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                  <Text
-                    numberOfLines={1}
-                    allowFontScaling={false}
-                    style={{ fontSize: 12 * contentScale, color: INK_MUTED, flexShrink: 1 }}
-                  >
-                    {`bento-pop.com/u/${pseudoInput.trim() || pseudo}`}
-                  </Text>
-                  <Text allowFontScaling={false} style={{ fontSize: 12 * contentScale, color: INK_MUTED }}>
-                    {`${pseudoInput.trim().length} / ${PSEUDO_MAX}`}
-                  </Text>
-                </View>
-                {pseudoMessage ? <FieldLine message={pseudoMessage} /> : null}
-                <Hint>
+          {nextChange ? (
+            <TextField
+              label="Ton pseudo"
+              prefix="@"
+              value={pseudo}
+              readOnly
+              helper={`Prochain changement possible le ${formatChangeDate(nextChange)}.`}
+            />
+          ) : (
+            <View style={{ gap: 10 }}>
+              <View style={{ gap: 8 }}>
+                <TextField
+                  label="Ton pseudo"
+                  prefix="@"
+                  value={pseudoInput}
+                  onChangeText={setPseudoInput}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  maxLength={PSEUDO_MAX}
+                  accessibilityHint="3 à 20 caractères : lettres, chiffres, points et underscores"
+                  returnKeyType="done"
+                  // L'adresse tant qu'il n'y a rien d'autre à dire, la vérification
+                  // à sa place, le compteur à droite, comme à la publication.
+                  helper={
+                    pseudoMessage === null
+                      ? `bento-pop.com/u/${pseudoInput.trim() || pseudo}`
+                      : pseudoMessage.tone === 'neutral'
+                        ? pseudoMessage.text
+                        : undefined
+                  }
+                  success={pseudoMessage?.tone === 'ok' ? pseudoMessage.text : undefined}
+                  error={pseudoMessage?.tone === 'error' ? pseudoMessage.text : undefined}
+                  helperRight={`${pseudoInput.trim().length} / ${PSEUDO_MAX}`}
+                />
+                <Text variant="footnote" color="text-secondary">
                   Les liens déjà partagés mèneront à ton nouveau pseudo. Ensuite, plus de changement
                   pendant 30 jours.
-                </Hint>
-                <ActionButton
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row' }}>
+                <Button
+                  variant="secondary"
+                  size="md"
                   label={savingPseudo ? 'Changement…' : 'Changer de pseudo'}
-                  disabled={savingPseudo || check.status !== 'available'}
-                  busy={savingPseudo}
+                  loading={savingPseudo}
+                  disabled={check.status !== 'available'}
                   onPress={confirmPseudo}
                 />
-              </>
-            )}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </YellowBg>
+              </View>
+            </View>
+          )}
+        </View>
+      </LargeTitlePage>
+
+      <Dialog
+        visible={asking}
+        mood="content"
+        title={`Passer à @${pseudoAsk?.next ?? ''} ?`}
+        message={
+          `Les liens déjà partagés mèneront à @${pseudoAsk?.next ?? ''}, et personne d’autre ne pourra prendre @${pseudo}.` +
+          (pseudoAsk?.after
+            ? ` Prochain changement possible le ${formatChangeDate(pseudoAsk.after)}.`
+            : '')
+        }
+        actions={[
+          {
+            label: 'Changer',
+            onPress: () => {
+              const next = pseudoAsk?.next;
+              if (next) afterDialog.current = () => void savePseudo(next);
+              setAsking(false);
+            },
+          },
+          { label: 'Annuler', variant: 'secondary', onPress: () => setAsking(false) },
+        ]}
+        onCancel={() => setAsking(false)}
+        onHidden={() => {
+          const run = afterDialog.current;
+          afterDialog.current = null;
+          run?.();
+        }}
+      />
+    </Screen>
   );
 }
+
+/** Sous les champs des réseaux, l'aide et l'erreur à 8, comme l'aide d'un champ. */
+const UNDER_FIELD = { marginTop: -4 } as const;
 
 /**
  * Ses réseaux, chantier 25 (D4, D6, D10) : un champ par réseau, son pseudo
@@ -455,8 +395,6 @@ export default function EditProfileScreen() {
  * délie ; un refus, de l'écran ou de la base, se lit sous son champ.
  */
 function SocialSection({ userId }: { userId: string }) {
-  const { fontScale } = useWindowDimensions();
-  const contentScale = fontScaleFor(fontScale, CONTENT_MAX_FONT_MULTIPLIER);
   const queryClient = useQueryClient();
   const showToast = useToast((s) => s.show);
   const stored = useQuery({
@@ -513,245 +451,55 @@ function SocialSection({ userId }: { userId: string }) {
   };
 
   return (
-    <View style={{ marginTop: 28, gap: 8 }}>
-      <SectionTitle>Tes réseaux</SectionTitle>
+    <View style={{ gap: 12 }}>
+      <Text variant="eyebrow" color="text-secondary" accessibilityRole="header">
+        Tes réseaux
+      </Text>
       {SOCIAL_NETWORKS.map((network) => {
         const field = parsed[network];
-        const message = errors[network] ?? (field.ok ? null : field.message);
         return (
-          <View key={network} style={{ gap: 6 }}>
-            <Text
-              allowFontScaling={false}
-              style={{ ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 13, 18), fontWeight: '700', color: '#0a0a0a' }}
-            >
-              {SOCIAL_LABELS[network]}
-            </Text>
-            <View style={[FIELD, SHADOWS.stamp]}>
-              <Text
-                allowFontScaling={false}
-                style={{ fontSize: 16 * contentScale, fontWeight: '700', color: INK_PLACEHOLDER }}
-              >
-                @
-              </Text>
-              <TextInput
-                value={values[network]}
-                editable={inputs !== null && !saving}
-                onChangeText={(value) => {
-                  setInputs({ ...values, [network]: value });
-                  setErrors({});
-                  setGeneral(null);
-                }}
-                placeholder="ton_pseudo"
-                placeholderTextColor={INK_PLACEHOLDER}
-                autoCapitalize="none"
-                autoCorrect={false}
-                spellCheck={false}
-                keyboardType="url"
-                accessibilityLabel={`Pseudo ${SOCIAL_LABELS[network]}`}
-                accessibilityHint="Ton pseudo, ou l'adresse de ton profil. Vide, le lien est retiré."
-                returnKeyType="done"
-                onSubmitEditing={() => void save()}
-                allowFontScaling={false}
-                style={{
-                  flex: 1,
-                  fontSize: INPUT_SIZE * contentScale,
-                  height: Math.ceil(INPUT_SIZE * INPUT_LINE * contentScale),
-                  paddingVertical: 0,
-                  color: '#0a0a0a',
-                }}
-              />
-            </View>
-            {message ? <FieldLine message={{ text: message, tone: 'error' }} /> : null}
-          </View>
+          <TextField
+            key={network}
+            label={SOCIAL_LABELS[network]}
+            prefix="@"
+            placeholder="ton_pseudo"
+            value={values[network]}
+            editable={inputs !== null && !saving}
+            onChangeText={(value) => {
+              setInputs({ ...values, [network]: value });
+              setErrors({});
+              setGeneral(null);
+            }}
+            error={errors[network] ?? (field.ok ? undefined : field.message)}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            keyboardType="url"
+            accessibilityHint="Ton pseudo, ou l’adresse de ton profil. Vide, le lien est retiré."
+            returnKeyType="done"
+            onSubmitEditing={() => void save()}
+          />
         );
       })}
-      {general ? <FieldLine message={{ text: general, tone: 'error' }} /> : null}
-      <Hint>
+      {general ? (
+        <View style={UNDER_FIELD}>
+          <FieldError message={general} />
+        </View>
+      ) : null}
+      <Text variant="footnote" color="text-secondary" style={UNDER_FIELD}>
         Ils s’affichent sur ta page et sur bento-pop.com. Personne ne vérifie qu’ils sont à toi :
         ne mets que les tiens.
-      </Hint>
-      <ActionButton
-        label={saving ? 'Enregistrement…' : 'Enregistrer tes réseaux'}
-        disabled={saving || inputs === null || invalid || !changed}
-        busy={saving}
-        onPress={() => void save()}
-      />
-    </View>
-  );
-}
-
-function TopBar() {
-  return (
-    <View style={{ height: 44, paddingTop: 8, paddingHorizontal: 16, flexDirection: 'row' }}>
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}
-        accessibilityRole="button"
-        accessibilityLabel="Retour"
-        // La pastille fait 36 pt : la cible tactile en fait 44.
-        hitSlop={4}
-        style={[
-          {
-            backgroundColor: '#ffffff',
-            borderWidth: 2.5,
-            borderColor: '#0a0a0a',
-            borderRadius: 999,
-            width: 36,
-            height: 36,
-            alignItems: 'center',
-            justifyContent: 'center',
-          },
-          SHADOWS.stamp,
-        ]}
-      >
-        {/* Un glyphe dans une cible de 36 pt, pas un texte à lire. */}
-        <Text allowFontScaling={false} style={{ fontSize: 16, fontWeight: '800' }}>
-          ‹
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
-/** Un Popy de la grille : le sien cerclé de rouge, son nom dessous. */
-function PopyChoice({
-  popy,
-  selected,
-  disabled,
-  onPress,
-}: {
-  popy: Popy;
-  selected: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={popy.name}
-      accessibilityState={{ selected, disabled }}
-      style={{ width: POPY_SIZE + 16, alignItems: 'center', gap: 8 }}
-    >
-      <View
-        style={[
-          {
-            width: POPY_SIZE,
-            height: POPY_SIZE,
-            borderRadius: POPY_SIZE / 2,
-            backgroundColor: '#ffffff',
-            borderWidth: selected ? 4 : 2.5,
-            borderColor: selected ? '#e63946' : '#0a0a0a',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-          },
-          SHADOWS.stamp,
-        ]}
-      >
-        <Image
-          source={popy.source}
-          style={{ width: POPY_SIZE - 18, height: POPY_SIZE - 18 }}
-          resizeMode="contain"
+      </Text>
+      <View style={{ flexDirection: 'row', marginTop: -2 }}>
+        <Button
+          variant="secondary"
+          size="md"
+          label={saving ? 'Enregistrement…' : 'Enregistrer tes réseaux'}
+          loading={saving}
+          disabled={inputs === null || invalid || !changed}
+          onPress={() => void save()}
         />
       </View>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        allowFontScaling={false}
-        style={{
-          fontSize: 12 * fontScaleFor(fontScale, CONTENT_MAX_FONT_MULTIPLIER),
-          fontWeight: selected ? '700' : '500',
-          color: '#0a0a0a',
-        }}
-      >
-        {popy.name}
-      </Text>
-    </Pressable>
-  );
-}
-
-function Hint({ children }: { children: string }) {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <Text
-      allowFontScaling={false}
-      style={{ ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 12, 16), color: INK_MUTED }}
-    >
-      {children}
-    </Text>
-  );
-}
-
-/** Ce que l'écran dit d'une saisie : une pastille de couleur, et la phrase à l'encre. */
-function FieldLine({ message }: { message: FieldMessage }) {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: TONES[message.tone] }} />
-      <Text
-        allowFontScaling={false}
-        style={{
-          ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 13, 18),
-          fontWeight: '600',
-          color: '#0a0a0a',
-          flexShrink: 1,
-        }}
-      >
-        {message.text}
-      </Text>
     </View>
-  );
-}
-
-function ActionButton({
-  label,
-  disabled,
-  busy,
-  onPress,
-}: {
-  label: string;
-  disabled: boolean;
-  busy: boolean;
-  onPress: () => void;
-}) {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={busyA11y({ disabled, busy }, Platform.OS).state}
-      accessibilityValue={busyA11y({ busy }, Platform.OS).value}
-      style={[
-        {
-          marginTop: 4,
-          alignSelf: 'flex-start',
-          backgroundColor: '#0a0a0a',
-          borderRadius: 999,
-          paddingVertical: 12,
-          paddingHorizontal: 20,
-          opacity: disabled ? 0.45 : 1,
-        },
-        disabled ? null : SHADOWS.stamp,
-      ]}
-    >
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        allowFontScaling={false}
-        style={{
-          fontFamily: 'Bungee',
-          fontSize: 12 * fontScaleFor(fontScale, CONTROL_MAX_FONT_MULTIPLIER),
-          letterSpacing: 1,
-          color: '#fbbf24',
-          textTransform: 'uppercase',
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }

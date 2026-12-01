@@ -247,58 +247,41 @@ describe('écran des mêmes goûts', () => {
 });
 
 /**
- * Les réglages, l'onglet Profil et la modification du profil, chantier 21.
- * Recette du lot 3 : laissés à
- * `maxFontSizeMultiplier`, les textes des réglages gardaient, une taille
- * réduite écran ouvert, leur ancienne hauteur sur iOS, et le sous-titre d'un
- * interrupteur rogné ; le défaut de l'écran des mêmes goûts au chantier 20.
+ * Les réglages, l'onglet Profil, la modification du profil et les crédits,
+ * chantier 21. Recette du lot 3 : laissés à `maxFontSizeMultiplier`, les textes
+ * des réglages gardaient, une taille réduite écran ouvert, leur ancienne hauteur
+ * sur iOS, et le sous-titre d'un interrupteur rogné ; au lot 4, un champ de
+ * saisie gardait la hauteur de la plus grande taille, 9 points de trop. Ils
+ * appliquaient la taille eux-mêmes, texte par texte.
+ *
+ * Depuis le 34, tout y passe par le design (D19) : l'onglet Profil au lot 4 du
+ * 33, les réglages, leurs notifications et leur confidentialité au lot 3 du 34,
+ * la modification du profil et les crédits au lot 4, leurs champs par le
+ * `TextField` du design. `SettingSwitch` et `SectionTitle` sont partis avec
+ * leur dernier emploi (D11). « Toute l'app » les vérifie avec les autres ; ici,
+ * qu'aucun n'y revienne.
  */
-describe('réglages et onglet Profil', () => {
-  /**
-   * Chaque fichier, et ses glyphes : des chevrons, pas des textes à lire.
-   * L'onglet Profil n'a plus de texte à lui depuis le lot 4 du chantier 33 : la
-   * page d'un compte et « Pas encore publié » passent par le `Text` du design
-   * (D19). Les réglages, leurs notifications et leur confidentialité non plus,
-   * depuis le lot 3 du 34 : des `List` et des `ListRow` du design, et
-   * `SettingSwitch` est parti (D19). Restent la modification du profil et son
-   * `SectionTitle`, refaits au lot 4.
-   */
-  const FILES: [string, number][] = [
-    ['app/profile/edit.tsx', 1],
-    ['src/components/primitives/SectionTitle.tsx', 0],
+describe('réglages, onglet Profil, profil à modifier et crédits', () => {
+  const FILES = [
+    'app/settings.tsx',
+    'src/components/NotificationSettings.tsx',
+    'src/components/PrivacySettings.tsx',
+    'app/(tabs)/profile.tsx',
+    'app/profile/edit.tsx',
+    'app/credits.tsx',
   ];
 
-  /**
-   * Recette du lot 4 : un champ de saisie natif gardait, une taille réduite
-   * écran ouvert, la hauteur de la plus grande, 9 points de trop sur iOS. Il
-   * applique la taille lui-même, et pose sa hauteur.
-   */
-  it('pose la taille et la hauteur de ses champs de saisie', () => {
-    const inputs = tagsNamed(parse('app/profile/edit.tsx'), 'TextInput');
-    // Le nom, le pseudo, et le champ des réseaux du chantier 25, un par réseau.
-    assert.equal(inputs.length, 3, `${inputs.length} champs`);
-    const native = inputs.filter((t) => !fixed(t));
-    assert.equal(native.length, 0, `laissé à la plateforme : ${linesOf(native)}`);
-    const measured = inputs.filter(
-      (t) => !/\bheight:/.test(t.styleSource) || !/\bfontScaleFor\(/.test(t.styleSource),
-    );
-    assert.equal(
-      measured.length,
-      0,
-      `hauteur ou taille laissée à la mesure : ${linesOf(measured)}`,
-    );
-  });
-
-  for (const [path, glyphs] of FILES) {
-    it(`applique lui-même la police système à chaque texte : ${path}`, () => {
-      const texts = tagsNamed(parse(path), 'Text');
-      assert.ok(texts.length > glyphs, `${texts.length} textes`);
-
-      const native = texts.filter((t) => !fixed(t));
-      assert.equal(native.length, 0, `laissé à la plateforme : ${linesOf(native)}`);
-
-      const unscaled = texts.filter((t) => !/\b(?:scaledType|fontScaleFor)\(/.test(t.styleSource));
-      assert.equal(unscaled.length, glyphs, `sans la police système : ${linesOf(unscaled)}`);
+  for (const path of FILES) {
+    it(`passe par le design, sans texte ni champ de React Native : ${path}`, () => {
+      const source = readFileSync(join(APP_ROOT, path), 'utf8');
+      assert.doesNotMatch(source, /import \{[^}]*\b(?:Text|TextInput)\b[^}]*\} from 'react-native'/);
+      assert.equal(tagsNamed(parse(path), 'TextInput').length, 0);
+      const native = tagsNamed(parse(path), 'Text').filter((t) => !t.attributes.has('variant'));
+      assert.equal(native.length, 0, `sans variante : ${linesOf(native)}`);
+      assert.doesNotMatch(
+        source,
+        /\b(?:maxFontSizeMultiplier|fontScaleFor|scaledType|adjustsFontSizeToFit)\b|'Extenda'|'Bungee'/,
+      );
     });
   }
 });
@@ -501,13 +484,13 @@ describe('toute l’app', () => {
         /fontFamily:\s*'Extenda'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
         t.attributes.has('numberOfLines'),
     );
-    // Les crédits, un écran du 34. La vignette de la recherche et l'image de
-    // partage sont sorties au chantier 32 (`ItemCard`, `ShareCard`, dont le
-    // pseudo se mesure par `shareHandleType`), « Trouver » au lot 3 du 33, la
-    // page d'un compte au lot 4, les mêmes goûts et les abonnés au lot 5, qui
-    // passent au `Text` du design (D19) ; les titres de case et l'étiquette d'un
-    // post au lot 7, avec `Tile` et `FeedLabel` (D17).
-    assert.ok(extenda.length >= 1, `${extenda.length} textes : ${where(extenda)}`);
+    // Plus aucun depuis le lot 4 du 34, qui a refait les crédits, le dernier :
+    // la règle reste pour qui en écrirait un. La vignette de la recherche et
+    // l'image de partage sont sorties au chantier 32 (`ItemCard`, `ShareCard`,
+    // dont le pseudo se mesure par `shareHandleType`), « Trouver » au lot 3 du
+    // 33, la page d'un compte au lot 4, les mêmes goûts et les abonnés au lot 5,
+    // qui passent au `Text` du design (D19) ; les titres de case et l'étiquette
+    // d'un post au lot 7, avec `Tile` et `FeedLabel` (D17).
     const truncated = extenda.filter((t) => t.attributes.get('adjustsFontSizeToFit') !== true);
     assert.equal(truncated.length, 0, `tronqué par la plateforme : ${where(truncated)}`);
   });
@@ -638,11 +621,10 @@ describe('les accents d’Extenda', () => {
     // et des abonnés au lot 5 (D19) ; les titres de case, l'étiquette d'un post et
     // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Les en-têtes du
     // compte sont passés au `Text` du design au lot 2 du 34, le titre des réglages
-    // au lot 3 (D19). Restent ceux des écrans du 34 qui suivent : les crédits,
-    // Notifs et le profil à modifier.
-    assert.ok(titles.length >= 3, `${titles.length} titres : ${where(titles)}`);
-    // Les crédits.
-    assert.ok(exposed.length >= 1, `${exposed.length} titres à accents : ${where(exposed)}`);
+    // au lot 3, ceux des crédits et du profil à modifier au lot 4 (D19). Reste
+    // celui de Notifs, refait au lot 5. « CRÉDITS » était le dernier à porter un
+    // accent : la règle qui suit reste pour qui en écrirait un.
+    assert.ok(titles.length >= 1, `${titles.length} titres : ${where(titles)}`);
   });
 
   it('réserve la place des accents de tout titre qui peut en porter', () => {

@@ -516,6 +516,73 @@ le suivant.
   mobile, trois tests de moins, ceux des fichiers des réglages sortis de la liste de
   `font-scaling.test.ts`.
 
+### 14.4 Lot 4 · fait le 1er décembre 2026
+
+- **Modifier le profil au design** (`app/profile/edit.tsx`), sa logique intacte (D5) : `Screen` et le
+  grand titre qui se replie (D9), par `LargeTitlePage` ; « Ton Popy » en sur-titre et les six
+  `PopyPick` du lot 1, un groupe de boutons radio (D20), enregistrés au tap comme avant ; « Ton nom »
+  en `TextField`, « Facultatif », son compteur dans le champ, son aide, le refus d'un nom trop long
+  sous le champ ; « Enregistrer le nom » ou « Retirer le nom » en bouton secondaire, et son attente ;
+  « Tes réseaux » en sur-titre, Instagram et TikTok au « @ » devant.
+- **Sous le pli** (D7), au dessin de ce que la maquette montre, ses textes d'aujourd'hui : l'aide des
+  réseaux et « Enregistrer tes réseaux » ; « Ton pseudo », le champ au « @ », l'adresse en aide et le
+  compteur sur 20 à sa droite, comme à la publication (`u01`), la vérification à la place de
+  l'adresse, « Libre. » en succès, les refus en erreur ; l'avertissement des liens et des 30 jours ;
+  « Changer de pseudo » en secondaire. **Bloqué, le pseudo en lecture** : un état que la maquette ne
+  dessine pas, ajouté au `TextField` du design (`readOnly`), en creux sur `bg-sunken` comme un bouton
+  inactif, son filet adouci, sans focus, « Prochain changement possible le… » en aide ; lu « estompé »
+  par VoiceOver. La page `Saisie` du catalogue le montre.
+- **« Passer à @… ? » en `Dialog`** (D2, D18) : Popy « content », le texte d'aujourd'hui, « Changer »
+  puis « Annuler » ; le changement attend que la boîte soit sortie. Reste un `Alert.alert` sur onze,
+  l'erreur des règles de l'accueil, au lot 6.
+- **Les crédits au design** (`app/credits.tsx`) : le grand titre, la version en sous-titre (D9) ;
+  « Légal », trois lignes qui sortent de l'app ; « Sources de données », chaque source en gras et son
+  explication, des liens au lecteur d'écran. Sous le pli (D7) : OpenStreetMap garde son texte, que la
+  maquette coupe pour finir son cadre, la licence de ses données en demandant la mention ; Wikidata ;
+  « Polices », Fredoka et Extenda, Bungee n'y figurant plus (D11) ; la phrase de pied, centrée.
+- **`SectionTitle` retiré** avec son dernier emploi (D11). `font-scaling.test.ts` (D19) : le bloc des
+  réglages devient une garde, six fichiers (les réglages, leurs notifications et leur confidentialité,
+  l'onglet Profil, le profil à modifier, les crédits) sans texte ni champ de React Native, sans
+  plafond, ni Extenda ni Bungee ; plus aucun titre en Extenda tronqué ni à accent, les deux règles
+  restant pour qui en écrirait un ; reste le titre de Notifs, au lot 5. `accessibilite.test.ts` : les
+  titres de section lus aussi dans les sur-titres posés en titre, « Ton Popy » et « Tes réseaux » ;
+  « Ton nom » et « Ton pseudo » deviennent les libellés de leur champ, que le champ lit ; les trois
+  sections des crédits.
+- **Contre les maquettes, au 17 Pro** : `g10` au point près, ses filets aux mêmes pixels, ses textes à
+  un point, hors police (D14 du 30) ; `g09` au point près jusqu'au champ du nom, puis un point de plus
+  par champ, le cadre du `TextField` faisant 53 points contre 52 sur la maquette (D17 du 30), deux
+  points et demi au bas de l'écran. La « diable » remplit son disque : l'original de `packages/brand`
+  (D15 du 30).
+- **Les parcours**, sur la pile locale, au 17 Pro : Popy content choisi, écrit en base, son toast ; un
+  nom enregistré puis retiré, et le refus d'un nom de 35 caractères, « 30 caractères au plus. » sous
+  le champ ; un réseau enregistré puis retiré ; un pseudo pris (« Déjà pris. »), un libre (« Libre. »),
+  la boîte refermée sans rien écrire, puis acceptée : @bentopixel en base, l'ancien pseudo gardé, le
+  toast « Tu es maintenant @bentopixel », et l'écran passé de lui-même au pseudo en lecture,
+  « Prochain changement possible le 31 décembre. ». La base rendue ensuite : @bento43, sans date de
+  changement, sans Popy choisie, sans nom, sans réseau ni ancien pseudo.
+- **Aux grandes tailles**, au SE au-delà de 200 % et au Pixel 8 à 2,0 : le titre sur deux lignes, les
+  noms des Popy aussi, trois colonnes gardées ; l'adresse coupée à sa barre oblique ; au SE,
+  « Enregistrer tes réseaux » sur deux lignes ; aux crédits, titres et textes à la ligne entre deux
+  mots ; la barre repliée garde son titre ; rien ne se coupe.
+- **Les lecteurs d'écran** : le grand titre et les sur-titres en titres, le choix de Popy en boutons
+  radio (« sélectionné » sur iOS, coché au Pixel), les champs par leur libellé, le pseudo bloqué
+  estompé, la boîte seule lue tant qu'elle est ouverte ; aux crédits, les lignes en liens ; tout en
+  français, aux deux plateformes.
+- **Une limite relevée, inchangée** : clavier levé, iOS amène le champ au-dessus du clavier, pas la
+  ligne qui le suit ; la vérification du pseudo, ou le refus d'un nom, reste sous le clavier jusqu'à
+  ce qu'on le referme, comme sur l'écran d'avant, où elle se lisait aussi sous le champ. Le lecteur
+  d'écran la dit dès qu'elle paraît.
+- **Aucun autre écran ne change**, deux séries de la tête aux trois appareils : le composer, La table,
+  Trouver, Notifs, le profil, les réglages, la page d'un compte, une édition et la recherche d'une
+  case. Entre les deux séries, seuls bougent le curseur qui clignote dans la recherche d'une case et
+  28 pixels pâles. Contre les séries du lot 3, prises la veille, seuls changent les crédits, comme
+  voulu, et ce que le jour passé fait bouger : les dates relatives (« hier » devenu « il y a 2
+  jours »), les visites du jour d'une page et d'une édition, une de plus par appareil, et le bruit
+  connu des photos au Pixel.
+- **La CI rejouée en local** sur l'arbre du lot 4, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 096, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65 ; côté mobile, trois
+  tests de plus, la garde des six écrans passés au design.
+
 ## 15. Definition of Done
 
 | # | Point | État |
