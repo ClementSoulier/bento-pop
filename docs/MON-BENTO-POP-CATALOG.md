@@ -785,3 +785,30 @@ Le même jour, sur la demande de Clément :
   brouillon, faute d'image fiable : Gran Turismo (1997), Tekken 3 et
   Mortal Kombat (1992). Le type Jeu vidéo compte alors 108 items validés,
   GTA VI compris, dont 107 illustrés ; le catalogue, 1 022 items validés.
+
+### 13.5 Les listes Plat et Activité
+
+Toujours le 1er décembre 2026, sur la demande de Clément, les deux types
+ouverts mais vides ont reçu leurs listes de départ du chantier 15
+(`corrections/20261201210000_plats_activites.sql`) :
+
+- **Vérification** : l'article Wikipédia FR, en requêtes groupées par 45
+  titres. Un nom de liste n'est pas toujours celui de l'article (« Burger »
+  pour Hamburger, « Croissant » pour Croissant (viennoiserie), « Pêche » pour
+  Pêche de loisir). Une page d'homonymie ou un mauvais sens ne compte pas :
+  Cookie, Crochet, Blind test (l'article traite du test à l'aveugle) et
+  Marathon de films restent en brouillon.
+- **Photos** : l'image de tête de l'article, sur Commons, copiée dans le
+  bucket par `/catalogue/illustrations`. Pour un sport, l'image de tête est
+  souvent un pictogramme olympique qui s'affiche en noir. D'autres images ne
+  vont pas : un lac pour l'île flottante, des santons pour les figurines, une
+  statue sumérienne pour l'écriture. Toutes ont été remplacées par une photo
+  choisie sur Commons. Panini, Géocaching, Collection de figurines, Randonnée
+  et Musculation restent sans image, faute d'une photo convenable.
+- **Vignettes Commons** : 960 px pour une photo. Il faut le suffixe `.png`
+  pour un SVG (`…/960px-LEGO_logo.svg.png`) et la forme `960px--…webm.jpg`
+  pour une vidéo. Sinon, Wikimedia répond 400 et le back-office refuse
+  l'image.
+- **Résultat** : 114 plats validés et 1 brouillon, 108 activités validées et
+  3 brouillons, 217 photos. Aucun sous-titre, comme le veut le §11. Le
+  catalogue compte alors 1 244 items validés.
