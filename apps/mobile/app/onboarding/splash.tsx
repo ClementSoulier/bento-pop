@@ -21,6 +21,7 @@ export default function SplashOnboarding() {
   const insets = useSafeAreaInsets();
   const guestClaims = useGuestClaimsEnabled();
   const { height } = useWindowDimensions();
+  const sideBySide = guestClaims && height < SHORT_SCREEN;
   return (
     <Screen tone="brand">
       <View style={{ paddingTop: 8, paddingBottom: 8, paddingHorizontal: 16 }}>
@@ -42,7 +43,10 @@ export default function SplashOnboarding() {
           <Sticker label="L’app companion" tilt={-3} />
         </View>
         <Display text={'Compose\nton bento'} outline="pop culture." align="center" />
-        <Text variant="body-l" style={{ marginTop: 16, paddingHorizontal: 12, textAlign: 'center' }}>
+        <Text
+          variant="body-l"
+          style={{ marginTop: 16, paddingHorizontal: 12, textAlign: 'center' }}
+        >
           Ton film, ta série, ton artiste, ton lieu de cœur : six cases, une carte de visite
           culturelle.
         </Text>
@@ -55,25 +59,41 @@ export default function SplashOnboarding() {
           onPress={() => router.push('/onboarding/terms')}
         />
         {/* Chantier 28 : le premier écran d'un téléphone neuf, ou d'une
-            réinstallation. Un compte gardé se retrouve d'ici. */}
-        <Button
-          variant="tertiary"
-          size="md"
-          label="J’ai déjà un compte"
-          style={{ alignSelf: 'center' }}
-          onPress={() => router.push('/account/sign-in')}
-        />
-        {/* Chantier 35 (D1, D20) : un invité de l'émission récupère le profil
-            que l'équipe a composé pour lui. */}
-        {guestClaims ? (
+            réinstallation. Un compte gardé se retrouve d'ici. Chantier 35
+            (D1, D20) : un invité de l'émission récupère le profil que l'équipe
+            a composé pour lui. Au SE, les deux liens partagent une rangée,
+            sans quoi le texte d'accueil n'y tient plus sans défiler ; ils
+            reviennent l'un sous l'autre dès que le texte du système grandit. */}
+        <View
+          style={
+            sideBySide
+              ? {
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  columnGap: 12,
+                  rowGap: 2,
+                }
+              : { gap: 2 }
+          }
+        >
           <Button
             variant="tertiary"
             size="md"
-            label="J’ai un code d’invité"
+            label="J’ai déjà un compte"
             style={{ alignSelf: 'center' }}
-            onPress={() => router.push('/account/guest-code')}
+            onPress={() => router.push('/account/sign-in')}
           />
-        ) : null}
+          {guestClaims ? (
+            <Button
+              variant="tertiary"
+              size="md"
+              label="J’ai un code d’invité"
+              style={{ alignSelf: 'center' }}
+              onPress={() => router.push('/account/guest-code')}
+            />
+          ) : null}
+        </View>
       </View>
     </Screen>
   );

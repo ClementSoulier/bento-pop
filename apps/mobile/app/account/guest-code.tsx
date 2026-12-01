@@ -11,6 +11,7 @@ import {
 import { GUEST_BADGES_KEY } from '@/components/guest/use-guest-badges';
 import { accountErrorMessage, keptEmail } from '@/lib/account';
 import {
+  GUEST_BADGE_LABEL,
   claimGuestProfile,
   formatGuestCode,
   guestClaimErrorMessage,
@@ -249,7 +250,14 @@ export default function GuestCodeScreen() {
       <View style={{ alignItems: 'center', gap: 10 }}>
         <Avatar mood={mood} color={popyTint(mood)} size="xl" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text variant="title-2" accessibilityRole="header">
+          {/* D23 : le tampon n'est pas un élément à part ; le titre le dit. */}
+          <Text
+            variant="title-2"
+            accessibilityRole="header"
+            accessibilityLabel={
+              found.guestBadge ? `@${found.pseudo}, ${GUEST_BADGE_LABEL}` : undefined
+            }
+          >
             {`@${found.pseudo}`}
           </Text>
           {found.guestBadge ? <GuestStamp variant="title-2" /> : null}
