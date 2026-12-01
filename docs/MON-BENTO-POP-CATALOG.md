@@ -751,3 +751,34 @@ de Steam, des livres qu'Open Library ne connaît que sous leur titre anglais,
 cinq musiques de jeu absentes de Deezer en version originale et « Ces soirées-là ». Ils restent
 invisibles dans la recherche jusqu'à leur validation au back-office. Les jeux
 vidéo et les livres ne sont cherchables que lorsque leur type est actif.
+
+### 13.4 Les types ouverts et les jeux sans fiche Steam
+
+Le même jour, sur la demande de Clément :
+
+- **Les quatre types du chantier 15 sont actifs** (`item_types.is_active`) :
+  Jeu vidéo, Livre, Plat et Activité. Avant, la case « Jeu au pied du
+  sapin » de l'édition de Noël ne trouvait aucun jeu : `search_items` et
+  `popular_items` ignorent un type inactif. Plat et Activité restent vides ;
+  leurs listes de départ attendent dans `starter-lists/`.
+- **Les jeux absents de Steam ont une image officielle** :
+  - l'eShop européen de Nintendo, par sa recherche publique
+    (`searching.nintendo-europe.com`) ;
+  - l'App Store pour les jeux mobiles, par l'API de recherche d'iTunes ;
+  - les pages de jeu de playstation.com et les sites officiels (balise
+    `og:image`) ;
+  - pour un vieux jeu, une compilation ou une réédition récente : Super Mario
+    3D All-Stars pour Super Mario 64, Tomb Raider I-III Remastered, DOOM +
+    DOOM II, PAC-MAN Museum+.
+
+  Les 6 jaquettes Steam sont servies par Steam. Les 38 autres images sont
+  proposées en suggestion (crédits `Image : Nintendo eShop`, `Icône : App
+  Store`, `Image : site officiel (hôte)`), mais le back-office redéployé le
+  même jour, avec la double authentification, n'accepte plus que des images
+  de Wikimedia Commons. Elles attendent une décision : les servir depuis leur
+  vitrine, comme Steam, ou élargir la liste du back-office.
+- 44 jeux passent de brouillon à validé
+  (`corrections/20261201200000_jeux_vitrines_officielles.sql`). Restent en
+  brouillon, faute d'image fiable : Gran Turismo (1997), Tekken 3 et
+  Mortal Kombat (1992). Le type Jeu vidéo compte alors 108 items validés,
+  GTA VI compris.
