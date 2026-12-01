@@ -11,7 +11,7 @@ import { sendShopMail } from './mail';
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
 const SELECT =
-  'id, number, invoice_number, invoice_token, invoiced_at, paid_at, delivery, name, email, shipping_address, pickup_snapshot, shipping_cents, total_cents, vat_cents, shop_order_items(product_name, variant_label, unit_price_cents, quantity, created_at), shop_credit_notes(number, amount_cents, vat_cents, created_at)';
+  'id, number, invoice_number, invoice_token, invoiced_at, paid_at, delivery, name, email, shipping_address, billing_address, pickup_snapshot, shipping_cents, total_cents, vat_cents, shop_order_items(product_name, variant_label, unit_price_cents, quantity, created_at), shop_credit_notes(number, amount_cents, vat_cents, created_at)';
 
 type Row = Omit<InvoiceOrder, 'items' | 'credit_notes'> & {
   id: string;

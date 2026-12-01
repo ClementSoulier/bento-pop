@@ -32,6 +32,8 @@ export type InvoiceOrder = {
   name: string | null;
   email: string | null;
   shipping_address: InvoiceAddress | null;
+  /** Nom et adresse de facturation (D28) ; vide sur une commande d'avant le correctif. */
+  billing_address: InvoiceAddress | null;
   pickup_snapshot: { title: string; date: string; place: string; stand: string } | null;
   shipping_cents: number;
   total_cents: number;
@@ -42,13 +44,21 @@ export type InvoiceOrder = {
 
 export const VAT_RATE_LABEL = '20 %';
 
+/**
+ * La catégorie de l'opération, mention obligatoire depuis le 1er septembre
+ * 2026 (réforme de la facturation électronique) : la boutique ne vend que des
+ * biens, le port en est l'accessoire.
+ */
+export const OPERATION_CATEGORY = 'Catégorie de l’opération : livraison de biens';
+
 /** Le hors-taxe d'un prix TTC à 20 %, arrondi au centime. */
 export function htCents(ttcCents: number): number {
   return Math.round(ttcCents / 1.2);
 }
 
 const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
-export const formatInvoiceDate = (iso: string) => DAY.format(new Date(iso));
+/** « 30 novembre 2026 », et « 1er décembre 2026 » pour le premier du mois. */
+export const formatInvoiceDate = (iso: string) => DAY.format(new Date(iso)).replace(/^1 /, '1er ');
 
 const escape = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -80,6 +90,15 @@ export function invoiceLines(order: InvoiceOrder): Array<{ label: string; quanti
   return lines;
 }
 
+/**
+ * Le client de la facture (D28) : le nom et l'adresse de facturation donnés à
+ * Stripe, puis l'adresse mail. Une commande d'avant le correctif n'a que le nom.
+ */
+export function clientLines(order: InvoiceOrder): string[] {
+  const name = str(order.billing_address?.name) || str(order.name);
+  return [name, ...addressLines(order.billing_address), str(order.email)].filter(Boolean);
+}
+
 export function deliveryText(order: InvoiceOrder): string[] {
   if (order.delivery === 'pickup') {
     const p = order.pickup_snapshot;
@@ -108,7 +127,7 @@ const num = `${cell};text-align:right;white-space:nowrap`;
 export function invoiceBodyHtml(order: InvoiceOrder, siteUrl: string): string {
   const site = siteUrl.replace(/\/+$/, '');
   const lines = invoiceLines(order);
-  const buyer = [order.name, order.email].map(str).filter(Boolean);
+  const buyer = clientLines(order);
   const totalHt = order.total_cents - order.vat_cents;
   const block = (title: string, rows: string[]) =>
     `<td style="width:50%;padding:0 12px 0 0;vertical-align:top;font-size:14px;line-height:1.5"><div style="font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:1px;color:#555;margin-bottom:4px">${escape(title)}</div>${rows.map(escape).join('<br>')}</td>`;
@@ -118,7 +137,7 @@ export function invoiceBodyHtml(order: InvoiceOrder, siteUrl: string): string {
       const ht = note.amount_cents - note.vat_cents;
       return `<div style="margin-top:28px;padding-top:18px;border-top:3px solid #0a0a0a">
 <h2 style="margin:0 0 4px;font-size:20px">Avoir ${escape(note.number)}</h2>
-<p style="margin:0 0 12px;font-size:14px">Du ${escape(formatInvoiceDate(note.created_at))}, sur la facture ${escape(order.invoice_number)} (commande ${escape(order.number)}).</p>
+<p style="margin:0 0 12px;font-size:14px">Du ${escape(formatInvoiceDate(note.created_at))}, sur la facture ${escape(order.invoice_number)} (commande ${escape(order.number)}).<br>${escape(OPERATION_CATEGORY)}.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px">
 <tr><td style="${cell}">Remboursement</td><td style="${num}">HT ${escape(formatEuros(ht))}</td><td style="${num}">TVA ${VAT_RATE_LABEL} ${escape(formatEuros(note.vat_cents))}</td><td style="${num};font-weight:bold">TTC ${escape(formatEuros(note.amount_cents))}</td></tr>
 </table></div>`;
@@ -129,7 +148,7 @@ export function invoiceBodyHtml(order: InvoiceOrder, siteUrl: string): string {
 <h1 style="margin:0 0 4px;font-size:26px">Facture ${escape(order.invoice_number)}</h1>
 <p style="margin:0 0 18px;font-size:14px">Du ${escape(formatInvoiceDate(order.invoiced_at))} · commande ${escape(order.number)}${
     order.paid_at ? `, payée le ${escape(formatInvoiceDate(order.paid_at))} par carte` : ''
-  }</p>
+  }<br>${escape(OPERATION_CATEGORY)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 18px"><tr>
 ${block('Vendeur', SELLER_LINES)}
 ${block('Client', [...buyer, ...(buyer.length > 0 ? [''] : []), ...deliveryText(order)])}
@@ -205,12 +224,14 @@ export function invoiceMail(order: InvoiceOrder, { siteUrl, invoiceUrl }: { site
     '',
     `FACTURE ${order.invoice_number}`,
     `Du ${formatInvoiceDate(order.invoiced_at)}, commande ${order.number}`,
+    OPERATION_CATEGORY,
     '',
     'Vendeur :',
     ...SELLER_LINES,
     '',
     'Client :',
-    ...[order.name, order.email].map(str).filter(Boolean),
+    ...clientLines(order),
+    '',
     ...deliveryText(order),
     '',
     ...invoiceLines(order).map(

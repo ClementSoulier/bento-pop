@@ -23,6 +23,8 @@ export type MarkPaidArgs = {
   name: string | null;
   phone: string | null;
   shippingAddress: Record<string, string> | null;
+  /** Nom et adresse de facturation (D28), pour la facture. */
+  billingAddress: Record<string, string> | null;
   termsAccepted: boolean;
 };
 
@@ -49,16 +51,14 @@ export type WebhookOutcome =
 
 const id = (value: string | { id: string } | null | undefined) => (typeof value === 'string' ? value : (value?.id ?? null));
 
-/** L'adresse de livraison saisie chez Stripe, au format gardé sur la commande. */
-export function shippingAddressOf(session: Stripe.Checkout.Session): Record<string, string> | null {
-  const details = session.collected_information?.shipping_details;
-  if (!details) return null;
-  const a = details.address;
+/** Un nom et une adresse de Stripe, au format gardé sur la commande : les champs remplis seulement. */
+function addressRecord(name: string | null | undefined, a: Stripe.Address | null | undefined): Record<string, string> | null {
+  if (!a) return null;
   const out: Record<string, string> = {};
   const put = (key: string, value: string | null | undefined) => {
     if (value && value.trim()) out[key] = value.trim();
   };
-  put('name', details.name);
+  put('name', name);
   put('line1', a.line1);
   put('line2', a.line2);
   put('postal_code', a.postal_code);
@@ -66,6 +66,23 @@ export function shippingAddressOf(session: Stripe.Checkout.Session): Record<stri
   put('state', a.state);
   put('country', a.country);
   return out;
+}
+
+/** L'adresse de livraison saisie chez Stripe, au format gardé sur la commande. */
+export function shippingAddressOf(session: Stripe.Checkout.Session): Record<string, string> | null {
+  const details = session.collected_information?.shipping_details;
+  return details ? addressRecord(details.name, details.address) : null;
+}
+
+/**
+ * Le nom et l'adresse de facturation (D28), demandés par la session
+ * (`billing_address_collection: required`) : ce que la facture appelle le
+ * client. `null` si Stripe n'a pas d'adresse postale complète.
+ */
+export function billingAddressOf(session: Stripe.Checkout.Session): Record<string, string> | null {
+  const details = session.customer_details;
+  const out = addressRecord(details?.name, details?.address);
+  return out && out.line1 && out.city ? out : null;
 }
 
 function ours(session: Stripe.Checkout.Session): string | null {
@@ -95,6 +112,7 @@ export async function handleStripeEvent(event: Stripe.Event, deps: WebhookDeps):
         name: session.collected_information?.shipping_details?.name?.trim() || session.customer_details?.name?.trim() || null,
         phone: session.customer_details?.phone?.trim() || null,
         shippingAddress: shippingAddressOf(session),
+        billingAddress: billingAddressOf(session),
         termsAccepted: session.consent?.terms_of_service === 'accepted',
       });
       if (!result.changed) return 'paid-already';

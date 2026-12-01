@@ -110,6 +110,9 @@ export function checkoutSessionParams(
     // l'habillage de Bento Pop session par session, sans toucher au compte.
     branding_settings: checkoutBranding(site),
     expires_at: sessionExpiresAt(order.expires_at, now),
+    // Le nom et l'adresse du client figurent sur la facture (D28) : Stripe les
+    // demande avec la carte, prérempli par l'adresse de livraison pour un envoi.
+    billing_address_collection: 'required',
     consent_collection: { terms_of_service: 'required' },
     custom_text: {
       terms_of_service_acceptance: {

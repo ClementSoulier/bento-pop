@@ -41,6 +41,7 @@ export type OrderDetail = {
   name: string | null;
   phone: string | null;
   shipping_address: unknown;
+  billing_address: unknown;
   subtotal_cents: number;
   shipping_cents: number;
   total_cents: number;
@@ -91,7 +92,7 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
     supabase
       .from('shop_orders')
       .select(
-        'id, number, status, delivery, pickup_event_id, pickup_snapshot, email, name, phone, shipping_address, subtotal_cents, shipping_cents, total_cents, vat_cents, refunded_cents, stripe_payment_intent_id, terms_accepted_at, tracking_number, paid_at, shipped_at, ready_at, handed_at, mail_sent_at, mail_error, invoice_number, invoice_token, invoiced_at, invoice_mail_sent_at, invoice_mail_error, shop_order_items(id, product_id, product_name, variant_label, unit_price_cents, quantity)',
+        'id, number, status, delivery, pickup_event_id, pickup_snapshot, email, name, phone, shipping_address, billing_address, subtotal_cents, shipping_cents, total_cents, vat_cents, refunded_cents, stripe_payment_intent_id, terms_accepted_at, tracking_number, paid_at, shipped_at, ready_at, handed_at, mail_sent_at, mail_error, invoice_number, invoice_token, invoiced_at, invoice_mail_sent_at, invoice_mail_error, shop_order_items(id, product_id, product_name, variant_label, unit_price_cents, quantity)',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -107,6 +108,7 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
   const invoiceLink = order.invoice_token ? invoiceUrl(landingUrl(), order.invoice_token) : null;
   const invoiceMail = invoiceMailState(order);
   const address = addressLines(order.shipping_address);
+  const billing = addressLines(order.billing_address);
   const steps = [
     { label: 'Payée', at: order.paid_at },
     { label: 'Expédiée', at: order.shipped_at },
@@ -274,6 +276,14 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
                 </a>
               ) : null}
               {order.phone ? <div className="font-mono">{order.phone}</div> : null}
+              {billing.length > 0 ? (
+                <address className="pt-2 not-italic leading-[1.6]">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.15em] text-admin-muted">Facturation</div>
+                  {billing.map((line) => (
+                    <div key={line}>{line}</div>
+                  ))}
+                </address>
+              ) : null}
             </div>
           </Panel>
 
