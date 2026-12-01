@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import * as ts from 'typescript';
 import { extendaAccentRoom } from '@/lib/display-title';
-import { NATURAL_LINE_EM, fontScaleFor, naturalLineHeight, scaledType } from './font-scaling';
+import { fontScaleFor, scaledType } from './font-scaling';
 
 /**
  * Les plafonds de police système, lus dans le code source.
@@ -163,27 +163,6 @@ describe('scaledType', () => {
   });
 });
 
-describe('naturalLineHeight', () => {
-  it('rend les hauteurs relevées dans l’arbre d’accessibilité de l’iPhone 17 Pro', () => {
-    assert.equal(naturalLineHeight('Bungee', 10).toFixed(3), '13.333');
-    assert.equal(naturalLineHeight('Bungee', 11).toFixed(3), '14.667');
-    assert.equal(naturalLineHeight('Bungee', 15), 20);
-  });
-
-  it('arrondit au tiers de point supérieur, sans se laisser tromper par la virgule flottante', () => {
-    // 25 × 1,32 × 3 = 99 exactement, qu'une multiplication flottante rend 99,000…01.
-    assert.equal(naturalLineHeight('Bungee', 25), 33);
-    for (let size = 8; size <= 40; size += 0.5) {
-      for (const font of Object.keys(NATURAL_LINE_EM) as (keyof typeof NATURAL_LINE_EM)[]) {
-        const height = naturalLineHeight(font, size);
-        const exact = size * NATURAL_LINE_EM[font];
-        assert.ok(height >= exact - 0.01 && height < exact + 1 / 3, `${font} ${size}`);
-        assert.ok(Math.abs(height * 3 - Math.round(height * 3)) < 1e-9, `${font} ${size}`);
-      }
-    }
-  });
-});
-
 /**
  * La page d'un compte. Son pseudo, sa date, ses boutons et sa barre réglaient
  * leur police un à un (chantiers 11, 21 et 23) : laissés à
@@ -288,11 +267,14 @@ describe('réglages, onglet Profil, profil à modifier, crédits et Notifs', () 
   }
 });
 
-/** Les plafonds nommés de l'app, cf. `font-scaling.ts`. */
+/**
+ * Les plafonds nommés de l'app, cf. `font-scaling.ts` : ceux du design system
+ * v2, les seuls depuis que les écrans d'avant sont partis (D11 du 34).
+ */
 const CAPS = new Set([
-  'CONTENT_MAX_FONT_MULTIPLIER',
-  'CONTROL_MAX_FONT_MULTIPLIER',
-  'TITLE_MAX_FONT_MULTIPLIER',
+  'READING_MAX_FONT_MULTIPLIER',
+  'ACTION_MAX_FONT_MULTIPLIER',
+  'FIXED_MAX_FONT_MULTIPLIER',
 ]);
 
 type AppText = Tag & {
@@ -322,7 +304,7 @@ function appTexts(): AppText[] {
    * Composants qui rendent leurs enfants dans un texte à eux, plafonné : un
    * `<Text>` passé en enfant y est imbriqué à l'exécution.
    */
-  const wrappers = new Set(['RuleLine', 'Sticker', 'StampButton']);
+  const wrappers = new Set(['RuleLine', 'Sticker']);
   const texts: AppText[] = [];
   for (const path of files) {
     const file = parse(path);

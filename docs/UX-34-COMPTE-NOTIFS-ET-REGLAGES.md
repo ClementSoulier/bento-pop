@@ -15,7 +15,12 @@
 > **les comptes bloqués restent dans Réglages**, une ligne par compte et
 > « Débloquer » dessus ; **les nouvelles notifications sur le jaune doux**
 > (`accent-soft`), sous « Nouveau », sans point rouge. D5 à D20 sont prises par la
-> spécification.
+> spécification. **Le 1er décembre, au lot 5**, D21, prise par la spécification : **sous une
+> boîte, une feuille ou une route en modale, la notification reçue app ouverte reste au
+> système**, comme avant.
+>
+> **Fait et recetté du 30 novembre au 1er décembre**, six lots (§14), sur
+> `feat/ux-34-compte-reglages` ; DoD 12 sur 12 (§15).
 >
 > **26 écrans** : `a01` à `a11`, `n01` à `n05`, `g01` à `g10`. C'est le dernier
 > chantier de la refonte : après lui, plus aucun écran de l'app n'est hors du
@@ -654,22 +659,68 @@ le suivant.
   tests de plus : la règle de la notification reçue app ouverte, le médaillon de chaque sorte de
   ligne, le nom d'un succès, et Notifs dans la garde des écrans passés au design.
 
+### 14.6 Lot 6 · fait le 1er décembre 2026
+
+- **La dernière alerte du système partie** (D2) : l'erreur à l'acceptation des règles de l'accueil
+  (`app/onboarding/terms.tsx`) passe en toast `danger`, son texte d'aujourd'hui, la case restant
+  cochée pour réessayer. Plus aucun `Alert.alert` dans l'app : `accessibilite.test.ts` le garde,
+  sur tous les fichiers, `.ts` compris, ni appel ni import d'`Alert`.
+- **Les retraits** (D11), trouvés par l'analyse des imports du lot 7 du 33, depuis les écrans :
+  `StampButton`, son encre (`primitives/ink.ts`) et son ombre (`primitives/shadow.ts`) ; Bungee,
+  qui ne se charge plus (`lib/fonts.ts`) ; dans `font-scaling.ts`, les trois plafonds des écrans
+  d'avant et la hauteur naturelle de Bungee, que seul `StampButton` employait. L'index des
+  primitives ne garde que `useToast`, que l'app importe encore par lui. Avec les lots 2 à 5
+  (`AccountParts`, `SettingSwitch`, `SectionTitle`, `TopChip`, `YellowBg`), plus aucune primitive
+  d'avant le design ; l'analyse ne trouve plus de fichier mort, hors les index et les bouchons des
+  tests.
+- **Le paquet de Bungee reste**, en dépendance de développement du mobile : la table de largeurs
+  de Bungee, partagée (`packages/supabase-mobile`), sert encore la page web et le back-office (le
+  titre d'une case qui tient dans sa rangée), et `bungee-metrics.test.ts` la compare au fichier de
+  la police. Le fichier de verrouillage ne change que de ces trois lignes, vérifiées par une
+  installation figée.
+- **Les tests** (D19) : `font-scaling.test.ts` prend les plafonds du design pour seuls plafonds
+  nommés et laisse partir ceux de la hauteur naturelle ; `accessibilite.test.ts` n'a plus de
+  tapable qui reçoive son rôle de qui le rend.
+- **La recette d'ensemble** (§13), en plus de celle de chaque lot (§14.2 à §14.5) : l'erreur des
+  règles au 17 Pro, la date d'acceptation effacée en base locale puis rendue, la passerelle de la
+  pile arrêtée : « Continuer » échoue et le toast le dit ; relancée, « Continuer » mène au
+  composer. Notifs « rien de neuf » avec un profil, au SE, sa seule notification mise de côté puis
+  rendue : l'`EmptyState` et sa phrase, sans bouton. Et 130 %, que les lots avaient laissé entre
+  la taille par défaut et 200 % : le SE en « xxxLarge » (environ 135 %) et le Pixel 8 à 1,3, pour
+  garder son compte (« Compte gardé » au SE), « J'ai déjà un compte », les réglages, le profil à
+  modifier, les crédits et Notifs, en haut et défilés ; rien de coupé, la pilule « Notifications »
+  passée sous le titre, comme le veut la `TopBar` dès 130 %.
+- **Aucun écran ne change** avec les retraits, deux séries de la tête aux trois appareils contre
+  celles du lot 5 : le composer, La table, Trouver, Notifs, le profil, les réglages, les crédits,
+  la page d'un compte, une édition et la recherche d'une case, identiques au pixel ; seuls bougent
+  l'heure relative d'une notification, passée de « il y a 18 h » à « il y a 19 h », le curseur qui
+  clignote dans la recherche d'une case, le bruit connu des photos d'une page de compte au Pixel et
+  quelques pixels pâles.
+- **La part du 29** versée dans sa spécification (§4) : un point, 34-a, l'export des données et sa
+  feuille de partage sur de vrais téléphones ; la notification reçue app ouverte en 17-a, Android
+  compris ; les vrais codes du compte refait en 28-a ; la voix des écrans du 34 en 11-a. Sa ligne
+  15, la refonte faite et recettée, est cochée.
+- **La CI rejouée en local** sur l'arbre du lot 6, sans cache : verte, l'installation figée
+  acceptant le fichier de verrouillage, lint et typage 8 sur 8, tests (mobile 1 107, landing 231,
+  back-office 277), builds 3 sur 3, e2e 65 sur 65 ; côté mobile, autant de tests qu'au lot 5 : les
+  deux de la hauteur naturelle partis, les deux de la garde des alertes venus.
+
 ## 15. Definition of Done
 
 | # | Point | État |
 | --- | --- | --- |
-| 1 | `a01` à `a11`, `n01`, `n02`, `n04`, `n05`, `g01` à `g10` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE ; les textes de `n03` | ⬜ |
+| 1 | `a01` à `a11`, `n01`, `n02`, `n04`, `n05`, `g01` à `g10` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE ; les textes de `n03` | ✅ lots 2 à 6 : chaque écran contre sa maquette au 17 Pro ou au SE, au point près hors police (D14 du 30) et données ; tenus à 130 % au SE et au Pixel 8 (lot 6), au-delà de 200 % au SE et à 2,0 au Pixel (lots 2 à 5) ; les textes de `n03`, ceux du back-office (lot 5) |
 | 2 | `NotificationRow`, `Medallion` et `PopyPick` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 2,0 |
-| 3 | La logique inchangée : garder, retrouver, reconnecter, se déconnecter, exporter, retirer du fil, supprimer, les interrupteurs, le profil, la zone de notifications | ⬜ |
+| 3 | La logique inchangée : garder, retrouver, reconnecter, se déconnecter, exporter, retirer du fil, supprimer, les interrupteurs, le profil, la zone de notifications | ✅ lots 2 à 6 : chaque parcours rejoué sur la pile locale, la base rendue après |
 | 4 | La notification reçue app ouverte en `InAppNotice`, son tap comme celui de la notification (D6) | ✅ lot 5 : au 17 Pro, sur le composer et sur un autre onglet, touchée, sortie du centre ; sous une route en modale, la bannière du système (D21) ; Android à la part du 29 |
-| 5 | Plus aucun `Alert.alert` dans l'app : les confirmations en `Dialog`, les erreurs en toast (D2) | ⬜ |
+| 5 | Plus aucun `Alert.alert` dans l'app : les confirmations en `Dialog`, les erreurs en toast (D2) | ✅ lot 6 : la dernière, l'erreur des règles de l'accueil, en toast ; un test garde l'app sans `Alert.alert` |
 | 6 | Les comptes bloqués dans Réglages, une `AccountRow` par compte, « Débloquer » sur la ligne (D3) | ✅ lot 3 : au 17 Pro, un compte bloqué depuis sa page, vu dans les réglages, débloqué depuis eux, la base rendue |
 | 7 | La pilule « Notifications » décorative (D1), les nouvelles sur `accent-soft` sous « Nouveau » (D4) | ✅ lot 5 : la pilule cachée aux lecteurs d'écran des deux plateformes ; « Nouveau » sur le jaune doux au 17 Pro |
-| 8 | Ce que la maquette ne montre pas gardé, à son dessin (D7, D8) | ⬜ |
-| 9 | Les lecteurs d'écran en français, aux deux plateformes | ⬜ |
-| 10 | Les autres écrans inchangés au pixel | ⬜ |
-| 11 | Bungee, `YellowBg`, `StampButton`, `TopChip`, `SettingSwitch`, `SectionTitle` et `AccountParts` retirés : plus aucun écran hors du design | ⬜ |
-| 12 | Les tests de règles verts, la CI rejouée en local, verte | ⬜ |
+| 8 | Ce que la maquette ne montre pas gardé, à son dessin (D7, D8) | ✅ lots 2 à 6 : « Compte gardé », les notifications à demander, coupées ou indisponibles, le pseudo bloqué, le chargement, l'erreur et le vide de Notifs, avec et sans profil ; ce que la maquette coupe, à son dessin |
+| 9 | Les lecteurs d'écran en français, aux deux plateformes | ✅ lots 2 à 5 : les arbres relus au simulateur et à l'émulateur, rien en anglais ; la voix à la part du 29 (11-a) |
+| 10 | Les autres écrans inchangés au pixel | ✅ lots 1 à 6 : deux séries à chaque lot, aux trois appareils, contre le lot d'avant |
+| 11 | Bungee, `YellowBg`, `StampButton`, `TopChip`, `SettingSwitch`, `SectionTitle` et `AccountParts` retirés : plus aucun écran hors du design | ✅ lots 2 à 6 : chacun avec son dernier emploi ; le paquet de Bungee gardé en dépendance de développement, pour le test de la table de largeurs partagée |
+| 12 | Les tests de règles verts, la CI rejouée en local, verte | ✅ lot 6 : la CI rejouée en local sur l'arbre du lot, verte |
 
 ## 16. Décisions
 

@@ -125,12 +125,6 @@ describe('ce que React Native lirait en anglais sur iOS', () => {
   });
 });
 
-/**
- * Les deux seuls tapables qui n'annoncent rien eux-mêmes : ils reçoivent leur
- * rôle et leur libellé de qui les rend, et leur propre fichier les pose.
- */
-const FROM_PROPS = new Set(['src/components/primitives/StampButton.tsx']);
-
 describe('éléments tapables', () => {
   const pressables = tags(PRESSABLES);
 
@@ -141,17 +135,15 @@ describe('éléments tapables', () => {
   it('dit son rôle', () => {
     const mute = pressables.filter(
       (t) =>
-        !t.attributes.has('accessibilityRole') &&
-        !t.attributes.has('role') &&
-        !FROM_PROPS.has(t.path),
+        !t.attributes.has('accessibilityRole') && !t.attributes.has('role'),
     );
     assert.equal(mute.length, 0, `sans rôle : ${where(mute)}`);
   });
 
   it('dit ce qu’il fait', () => {
-    const unnamed = pressables.filter(
-      (t) => !t.attributes.has('accessibilityLabel') && !FROM_PROPS.has(t.path),
-    );
+    // `StampButton`, le dernier à recevoir son rôle et son libellé de qui le
+    // rendait, est parti au lot 6 du chantier 34 (D11) : chacun les pose.
+    const unnamed = pressables.filter((t) => !t.attributes.has('accessibilityLabel'));
     assert.equal(unnamed.length, 0, `sans libellé : ${where(unnamed)}`);
   });
 
@@ -173,7 +165,7 @@ describe('éléments tapables', () => {
    * stamp, son retour à l'appui et son grisé désactivé, et se présentait donc
    * comme actif alors qu'il était inerte. Rien à l'exécution ne le signale : le
    * style part, l'app tourne. La seule trace possible est dans le source, d'où
-   * ce garde-fou. Cf. `StampButton.tsx`.
+   * ce garde-fou. Le `Button` du design anime son appui par `usePress`.
    */
   it('ne confie pas son style à une fonction de pressed', () => {
     const fn = pressables.filter((t) => {
@@ -320,10 +312,10 @@ describe('contrastes', () => {
   /**
    * L'encre `#0a0a0a` à 55 % sur le jaune de l'app donne 3,84 : 1, sous les
    * 4,5 : 1 du WCAG pour un texte normal, et à 35 % sur le crème d'une case
-   * vide, 2,32 : 1. Ces opacités vivent maintenant dans `primitives/ink.ts`,
-   * où le rapport se vérifie une fois : 65 % pour un texte secondaire, 60 %
-   * pour une invite, un onglet inactif ou une flèche, jamais moins. Un
-   * littéral recopié, lui, ne se relit jamais.
+   * vide, 2,32 : 1. Ces opacités ont vécu dans `primitives/ink.ts`, parti au
+   * lot 6 du chantier 34 (D11) avec ses derniers textes : le design a ses
+   * couleurs de texte, dont le contraste se vérifie dans `contrast.test.ts`. Un
+   * littéral recopié, lui, ne se relit jamais : 60 % d'encre au moins.
    */
   it('ne pose pas de texte ni d’icône sous 60 % d’encre', () => {
     const faint: string[] = [];
@@ -340,5 +332,44 @@ describe('contrastes', () => {
         });
     }
     assert.equal(faint.length, 0, faint.join(' ; '));
+  });
+});
+
+/**
+ * Chantier 34 (D2) : plus aucune alerte du système dans l'app. Elle ne suit ni
+ * le dessin, ni la voix, ni les gestes de l'app ; une confirmation passe par le
+ * `Dialog` du design, une erreur par un toast. Les onze qui restaient au 30
+ * novembre 2026 sont parties du lot 2 au lot 6.
+ */
+describe('alertes du système', () => {
+  /** Tous les fichiers de l'app, `.ts` compris : une alerte peut partir d'un module. */
+  const sources = () =>
+    readdirSync(APP_ROOT, { recursive: true, encoding: 'utf8' }).filter(
+      (path) =>
+        /^(app|src)\//.test(path) &&
+        /\.tsx?$/.test(path) &&
+        !path.includes('node_modules') &&
+        !/\.test\.tsx?$/.test(path),
+    );
+
+  it('n’en pose plus aucune', () => {
+    const found: string[] = [];
+    for (const path of sources()) {
+      readFileSync(join(APP_ROOT, path), 'utf8')
+        .split('\n')
+        .forEach((line, index) => {
+          if (/\bAlert\.(?:alert|prompt)\s*\(/.test(line)) found.push(`${path}, ligne ${index + 1}`);
+        });
+    }
+    assert.equal(found.length, 0, found.join(' ; '));
+  });
+
+  it('n’importe plus `Alert` de React Native', () => {
+    const imported = sources().filter((path) =>
+      /import\s*\{[^}]*\bAlert\b[^}]*\}\s*from\s*'react-native'/.test(
+        readFileSync(join(APP_ROOT, path), 'utf8'),
+      ),
+    );
+    assert.deepEqual(imported, []);
   });
 });
