@@ -20,8 +20,8 @@
 > contrôles verts, treize défauts introduits exprès tous attrapés et la
 > batterie existante inchangée ; le back-office et la landing, recettés dans
 > le navigateur contre la pile locale ; les données de l'app et le tampon, au
-> catalogue, montré à Clément pour validation. Migration pas encore appliquée
-> en production.
+> catalogue, dessin validé par Clément. Migration pas encore appliquée en
+> production.
 >
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
@@ -947,8 +947,8 @@ Fait le 1er décembre 2026, sur la même branche.
 Lint, typage et 1 182 tests de l'app au vert. **Rendu au simulateur** iPhone
 17 Pro, sur un jeu de simulateurs à part et un Metro à part (8095), avec la
 build de développement du jour copiée dans le banc c35 : le tampon et la
-feuille rendent comme prévu. **Montré à Clément le 1er décembre pour
-validation** (D21), avant d'être posé partout au lot 5.
+feuille rendent comme prévu. **Validé par Clément le 1er décembre** (D21),
+sur deux captures du catalogue : le dessin tel quel, à poser partout au lot 5.
 
 ---
 
@@ -1002,7 +1002,7 @@ validation** (D21), avant d'être posé partout au lot 5.
 | **D18** | Le parcours : code, aperçu, compte gardé par l'écran existant, CGU s'il n'y a pas de profil, réclamation, profil | Réutiliser `keep.tsx` tel quel évite un second parcours d'adresse à tenir |
 | **D19** | Un brouillon local non publié est remplacé par le bento invité, et l'aperçu le dit | Le profil réclamé porte déjà son bento ; garder les deux demanderait un second parcours de publication |
 | **D20** | À l'accueil, un lien tertiaire sous « J'ai déjà un compte » ; dans les réglages, une ligne dans les deux états du compte | Même place que l'entrée voisine ; un membre gardé doit pouvoir fusionner aussi |
-| **D21** | Le tampon : le sceau de `seal-check` en plein, rouge Bento, contour encre, coche crème, carré de la hauteur de ligne, penché de −6°, à plat ; validé au catalogue avant d'être posé | La marque (rouge, encre, « collé à la main ») sans copier la coche bleue ; les ombres franches sont réservées (§4.7) |
+| **D21** | Le tampon : le sceau de `seal-check` en plein, rouge Bento, contour encre, coche crème, un peu plus que la taille du texte qu'il suit, penché de −6°, à plat ; **validé au catalogue par Clément le 1er décembre** | La marque (rouge, encre, « collé à la main ») sans copier la coche bleue ; les ombres franches sont réservées (§4.7) |
 | **D22** | Le tampon se pose sur chaque surface d'identité de §5.5, pas dans les phrases | Une marque d'identité suit le nom, pas le texte qui le cite |
 | **D23** | Le lecteur d'écran lit « invité de Bento Pop » dans le libellé des lignes ; le tampon n'est un bouton que dans l'en-tête du profil | Un bouton de plus dans chaque ligne alourdirait la lecture de tout le fil |
 | **D24** | Sur le web, le tampon suit le `<h1>`, avec une bulle au clic, et l'image OG le porte ; la pastille « ◆ Invité » reste pour un profil non réclamé | Le web suit le profil de l'app (21) |
