@@ -37,9 +37,13 @@
 > Android, démarre, se branche, publie et lit sans défaut bloquant. Elle a
 > trouvé l'aide du pseudo inexacte à l'inscription, et le script de release
 > locale trop confiant dans le Java de la machine : les deux corrigés le même
-> jour (§9.2). Avant la build de production (§3, étape 5), Clément choisit
-> le correctif du plantage au rechargement d'une mise à jour (§9.3), après
-> lequel la répétition se refait.
+> jour (§9.2). Le même après-midi, Clément a choisi en QCM le correctif du
+> plantage au rechargement, plus de rechargement au lancement (PR #130), et
+> une police libre à la place d'Extenda, Gasoek One (PR #131) ; **la
+> répétition est refaite sur l'ensemble des PR #127 à #131** (§8.3), sans
+> défaut bloquant. Clément les a fusionnées le même jour : `main` (`63f9958`)
+> est l'arbre répété, à l'octet près. Feu vert donné pour la build de
+> production (§3, étape 5), lancée par l'agent.
 
 ---
 
@@ -92,7 +96,7 @@ la mise à jour à distance active au lancement, cf.
 | 1 | Les fusions et les mises en service des 22, 12, 23, 24, 25 et 27, le back-office redéployé | Clément ; l'agent passe les contrôles en lecture seule | chaque `scripts/check-*.sql` rend l'attendu : ✅ le 28 octobre, tous |
 | 2 | Le lot 5b du 17 : la clé APNs et le compte FCM dans EAS, `google-services.json` dans l'app, la recette de bout en bout en local | Clément pour les clés et le fichier, l'agent pour le reste | une notification reçue et tapée au simulateur et à l'émulateur : ✅ le 28 octobre, PR #108 |
 | 3 | La refonte visuelle, chantiers 30 à 34 de la roadmap (D25) | l'agent ; Clément pour les arbitrages de chaque chantier et ses fusions | chaque écran identique à sa maquette de `docs/design-v2/`, au simulateur et à l'émulateur : ✅ le 1er décembre, le 34 fusionné (PR #124) |
-| 4 | La répétition de la build de release (§8), refaite après le 5b et la refonte | l'agent | elle démarre, se branche, publie et lit sans défaut bloquant : ✅ le 1er décembre (§8.2) |
+| 4 | La répétition de la build de release (§8), refaite après le 5b et la refonte | l'agent | elle démarre, se branche, publie et lit sans défaut bloquant : ✅ le 1er décembre (§8.2), et de nouveau sur l'ensemble des PR #127 à #131 (§8.3) |
 | 5 | La build de production 2.0.0 : `pnpm release` depuis `apps/mobile` | Clément | elle arrive sur TestFlight et sur le canal interne de Play |
 | 6 | La recette de sortie : la liste du §4 et les parcours du §5, sur un iPhone et un Android | Clément, l'agent lisant la base et les journaux sans rien écrire | la liste est vide |
 | 7 | Les fiches des stores du §6, les notes de version du §7 | Clément, dans les deux consoles | chaque fiche enregistrée |
@@ -989,6 +993,40 @@ rendues aux deux appareils, le simulateur jetable supprimé.
 
 Ce qu'elle ne tranche pas reste celui du 27 octobre (§8.1), à la liste du §4.
 
+### 8.3 Refaite le même jour, sur l'ensemble des PR #127 à #131
+
+Le correctif du plantage au rechargement (PR #130) et Gasoek One à la place
+d'Extenda (PR #131), décidés par Clément l'après-midi du 1er décembre,
+changent la build. Répétée sur une branche locale, jamais poussée, qui
+fusionne `main` (`98c0f32`) et les quatre PR ouvertes, #127, #129, #130 et
+#131, sans conflit : ce que `main` sera après leurs fusions. Les gestes du
+§8.2, aux mêmes appareils.
+
+- **Les builds** : iOS en 6 min 30, Android en 5 min. Le script a pris seul
+  le JDK d'Android Studio (§9.2) ; `ANDROID_HOME` doit être posé, sinon Gradle
+  ne trouve pas le SDK (« SDK location not found »).
+- **La mise à jour** : iOS sur @bento43, Android sur @androtest, les cinq
+  onglets, un j'aime posé sur le bento d'un autre compte puis retiré, relu en
+  base (0, 1, 0) ; sur iOS, la notification reçue app ouverte montrée par
+  l'app.
+- **L'installation neuve**, sur un simulateur jetable et l'émulateur effacé :
+  l'accueil et « Une boîte. Six envies. » en Gasoek One, circonflexe entier ;
+  l'aide du pseudo avec les points ; la publication, « Garde ton bento » par
+  « Plus tard », les éditions et l'autorisation du système ; en base, le
+  compte, les conditions, le bento publié, 6 cases, « Premier bento », un
+  jeton avec les éditions.
+- **Plus de rechargement au lancement** : aucune légende « Mise à jour… »,
+  aucun `reloadAsync` au journal ; la vérification tourne en arrière-plan.
+- **Les journaux** : aucune erreur JavaScript, aucun plantage. Sur iOS, les
+  trois « Invalid state » d'un module Expo, déjà connus ; sur Android, les
+  rafales de Reanimated, 626 à l'installation neuve, déjà versées au 2-a.
+- **Remis en état** comme au §8.2 : les comptes créés supprimés, les builds
+  de développement et leurs données rendues, le simulateur jetable supprimé.
+
+**Aucun défaut propre à la release, aucun défaut bloquant.** Clément a
+fusionné les quatre PR le même jour, de 11:34 à 12:29 UTC : `main`
+(`63f9958`, CI verte) est exactement l'arbre répété.
+
 ---
 
 ## 9. Livraison
@@ -1042,13 +1080,17 @@ PR #124, puis avancée sur la #126.
 
 ### 9.3 Ce qui attend
 
-Le code attendu avant la sortie : le correctif du plantage au rechargement
-d'une mise à jour téléchargée au lancement (facebook/react-native#58601,
-toujours ouvert), que Clément choisit entre deux voies, la garde de React
-Native 0.86.3 allumée par un plugin, ou plus de rechargement au lancement.
-L'une comme l'autre change la build : la répétition se refait après. Puis
-ce que la recette trouverait. Dans l'ordre du §3 : la build de production
-(étape 5), la recette, les fiches et la soumission. Les mises en service sont faites depuis le 28 octobre, et
+Le code attendu avant la sortie est écrit et fusionné le 1er décembre, en
+quatre PR : la #127 (cette répétition), la #129 (la
+phrase d'Expo dans la politique de confidentialité), la #130 (plus de
+rechargement au lancement, contre facebook/react-native#58601, choisi par
+Clément le 1er décembre) et la #131 (Gasoek One à la place d'Extenda, dont la
+licence de bureau ne couvrait ni l'app ni le site). La répétition est refaite
+sur leur ensemble (§8.3). Puis ce que la recette trouverait. Dans l'ordre du
+§3 : la build de production (étape 5), **lancée par l'agent sur le feu vert
+de Clément** (décidé le 1er décembre ; s'il faut la connexion d'Apple pour
+refaire les profils, Clément reprend la main), la recette, les fiches et la
+soumission. Les mises en service sont faites depuis le 28 octobre, et
 les textes légaux corrigés sont en ligne depuis la fusion, servis par
 bento-pop.com le 27 octobre à 20:00 UTC.
 
@@ -1063,7 +1105,7 @@ bento-pop.com le 27 octobre à 20:00 UTC.
 | 3 | Les notes de version, dans les limites des deux stores | ✅ le 27 octobre |
 | 4 | La 2.0.0 dans `app.json` | ✅ le 27 octobre |
 | 5 | Une répétition en release sans défaut, sur iOS et Android | ✅ le 27 octobre |
-| 6 | Le 5b du 17 fait et recetté, la répétition refaite | ✅ le 5b le 28 octobre (PR #108) ; la répétition le 1er décembre, après la refonte (§8.2) |
+| 6 | Le 5b du 17 fait et recetté, la répétition refaite | ✅ le 5b le 28 octobre (PR #108) ; la répétition le 1er décembre, après la refonte (§8.2), puis sur l'ensemble des PR #127 à #131 (§8.3) |
 | 7 | La build de production 2.0.0 sur TestFlight et le canal interne | ⬜ |
 | 8 | La liste vide, sur un iPhone et un Android | ⬜ |
 | 9 | Les fiches saisies dans les deux consoles | ⬜ |
