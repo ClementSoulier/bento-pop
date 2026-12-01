@@ -54,7 +54,9 @@ enable_signup = true
 enable_confirmations = true
 double_confirm_changes = true
 otp_length = 6
-otp_expiry = 3600
+# 10 minutes (audit de sécurité du 01/12/2026) : un code à 6 chiffres valable une
+# heure laissait le temps de le deviner. En production, « Email OTP Expiration ».
+otp_expiry = 600
 max_frequency = "60s"
 
 # Les deux mails du chantier 28 (D12) : garder son compte, puis se
@@ -78,3 +80,10 @@ port = 54334
 # (`item-images/{itemId}/main.{ext}`). Sourcing depuis Wikipedia +
 # upload manuel admin via le BO. Cf. migration `20260531000000_item_images_storage.sql`.
 enabled = true
+
+# Seuls les comptes anonymes se créent (migration 20261201180000_garde_fous_clients.sql) :
+# garder son compte rattache une adresse, le retrouver ne crée rien. En
+# production, Authentication > Hooks > « Before User Created ».
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/hook_before_user_created"

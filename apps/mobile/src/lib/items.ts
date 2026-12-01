@@ -96,6 +96,17 @@ export async function findSimilarItems(
  * une contrainte NOT NULL sur title mais on évite l'aller-retour pour
  * une chaîne vide.
  */
+/**
+ * Le plafond de propositions du jour est atteint : 30 par compte, posé par la
+ * base (migration 20261201180000_garde_fous_clients.sql, code `54000`).
+ */
+export class ItemQuotaError extends Error {
+  constructor() {
+    super('Trop de propositions aujourd’hui.');
+    this.name = 'ItemQuotaError';
+  }
+}
+
 export async function submitItem(
   /**
    * `bento_categories.id` de la case ouverte. Le déclencheur
@@ -119,6 +130,7 @@ export async function submitItem(
     })
     .select('id')
     .single();
+  if (error?.code === '54000') throw new ItemQuotaError();
   if (error || !data) {
     throw new Error(`Soumission échouée : ${error?.message ?? 'inconnue'}`);
   }

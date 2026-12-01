@@ -153,7 +153,7 @@ export default function ReconnectScreen() {
         Reconnecte-toi
       </Text>
       <Text variant="body-l">
-        {`Code envoyé à ${maskEmail(email)}. Il est valable une heure.`}
+        {`Code envoyé à ${maskEmail(email)}. Il est valable 10 minutes.`}
       </Text>
       <CodeField
         ref={codeInput}
