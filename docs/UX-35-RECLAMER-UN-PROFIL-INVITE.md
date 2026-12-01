@@ -16,13 +16,15 @@
 > petit tampon Bento Pop, collé au pseudo partout où il s'affiche, dit pour
 > toujours qu'il est passé dans l'émission.
 >
-> **Lots 1 à 5 faits le 1er décembre** (§9.1 à §9.5) : la base, avec 85
+> **Fait et recetté le 1er décembre** (§9.1 à §9.6) : la base, avec 85
 > contrôles verts, treize défauts introduits exprès tous attrapés et la
 > batterie existante inchangée ; le back-office et la landing, recettés dans
 > le navigateur contre la pile locale ; l'app, son tampon validé par Clément,
-> réclamation et fusion recettées au simulateur. Reste le lot 6 : la recette
-> aux trois appareils, la mise à jour à distance. Migration pas encore
-> appliquée en production.
+> recettée à l'iPhone 17 Pro, à l'iPhone SE et au Pixel 8, les neuf cas de
+> §7.2, la taille du texte au plus grand, VoiceOver et TalkBack, deux défauts
+> corrigés. **Reste la mise en service** (§9.7), à Clément : la migration en
+> production, le redéploiement du back-office et de la landing, puis, après
+> la sortie de la 2.0.0, la mise à jour à distance de l'app.
 >
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
@@ -1008,31 +1010,141 @@ session : son adresse est figée dans `EXConstants.bundle/app.config`, pas dans
 le code servi par Metro. Rebranchée sur la pile c35 en modifiant ce fichier
 dans la copie, re-signée, réinstallée, comme le dit `RECETTE-MOBILE.md`.
 
+### 9.6 Lot 6 · La recette et les documents
+
+Fait le 1er décembre 2026, sur la même branche, contre la pile c35 : un
+iPhone SE neuf dans le jeu de simulateurs du banc, avec la même build
+rebranchée ; un Pixel 8 à l'émulateur, avec une build de debug Android
+construite depuis le worktree (`RECETTE-MOBILE.md`, « Une build de debug
+Android sans dev client »).
+
+| Cas de §7.2 | Où |
+| --- | --- |
+| 1. Première ouverture, code, aperçu, adresse, CGU, profil | 17 Pro (lot 5), SE, Pixel 8 |
+| 2. Fusion d'un compte gardé, depuis les réglages | 17 Pro (lot 5) |
+| 3. Profil sans adresse : « Garde ton compte », puis la fusion | Pixel 8 |
+| 4. Adresse déjà prise, « J'ai déjà un compte », code ressaisi | SE |
+| 5. Code faux, servi ; interrupteur éteint | 17 Pro (lot 5), Pixel 8 ; échu et onze essais par les contrôles 4 et 5 de la base |
+| 6. Brouillon d'une case : l'avertissement, puis le bento invité | Pixel 8 |
+| 7. Le tampon partout, la feuille, le pseudo long, le texte grand, les lecteurs d'écran | les trois |
+| 8. Le web | navigateur (lot 3) |
+| 9. Le back-office | navigateur (lot 2) |
+
+Ce qui a été vu :
+
+- **Au SE**, un invité au pseudo de 20 caractères, le plus long permis :
+  pseudo et tampon tiennent sur une ligne dans l'aperçu, le profil et le fil.
+  Texte du système au plus grand (l'app plafonne à 130 %) : dans l'en-tête
+  du profil, le pseudo passe sur deux lignes et le tampon reste à sa droite ;
+  dans le fil et « Trouver », le pseudo se coupe par l'ellipse et le tampon
+  reste visible ; l'aperçu d'une fusion défile ; l'accueil remet ses deux
+  liens l'un sous l'autre.
+- **Au Pixel 8**, à 100 et 200 % : le code tapé en minuscules sans tiret,
+  affiché `XXXX-XXXX` ; le composer, le profil, le fil, « Trouver » et
+  l'accueil. Après la fusion du cas 3, le bento du membre reste son
+  principal, celui de l'invité devient `mon-bento-2`, et l'ancien pseudo
+  entre dans son historique ; vérifié en base à chaque cas.
+- **VoiceOver** lit les lignes du fil et de « Trouver » avec « invité de
+  Bento Pop », et l'en-tête du profil comme un bouton. **TalkBack** annonce
+  « Invité de Bento Pop. Button. Ouvre l'explication » (l'AVD est en
+  anglais), ouvre la feuille au clavier, le focus sur « Fermer ». Dans le
+  fil, le tampon est absent de l'arbre que lit TalkBack
+  (`uiautomator dump --compressed`), et la ligne le dit : D23 tenu aux deux
+  plateformes.
+- Les 85 contrôles de la base, rejoués après la recette : aucun échec. La CI
+  rejouée en local sur la tête de la branche : lint, typage, tests et builds
+  au vert ; l'e2e de la landing, au vert au lot 3, n'a pas bougé depuis.
+
+**Deux défauts trouvés et corrigés** (`6d3f6be`) :
+
+- au SE, le lien « J'ai un code d'invité » faisait déborder le texte
+  d'accueil de 29 points, qu'il fallait défiler pour lire en entier, ce qui
+  n'arrivait pas avant le 35. Sur un écran de moins de 720 points de haut,
+  les deux liens tertiaires partagent une rangée, et reviennent l'un sous
+  l'autre dès que le texte grandit : un écart à D20 (« sous »), sur les
+  petits écrans seulement ;
+- dans l'aperçu, le titre se lisait sans le tampon : il dit maintenant
+  « @pseudo, invité de Bento Pop » (D23).
+
+**Constatés et laissés** :
+
+- au SE, clavier levé, « Vérifier » passe sous le clavier : la touche
+  « accéder » valide, et la page défile, comme les autres écrans du compte
+  (chantier 34) ;
+- sur Android, l'ellipse d'un pseudo coupé laisse avant le tampon un blanc
+  d'un caractère au plus : la coupe tombe sur un caractère entier ;
+- « Trouver » montre deux fois un compte fusionné, un résultat par bento,
+  voulu depuis le chantier 20 ;
+- le drapeau `GUEST_CLAIM_APP_LIVE` du back-office reste faux dans cette
+  branche : il ne passe à vrai qu'une fois la mise à jour publiée (§9.7).
+
+### 9.7 La mise en service
+
+Dans l'ordre de §6.8, chaque étape seulement quand la précédente est faite.
+
+1. **Fusionner la PR du chantier.** Rien ne change en production : le
+   back-office et la landing tiennent sans la migration (repli sur `42703`
+   et `PGRST205`), et l'app en service ne connaît pas le 35.
+2. **Appliquer la migration** sur la base mobile, projet « My Bento Pop »
+   (`ggjgktbcqumfxrixcdyx`), dans un onglet vide de l'éditeur SQL du
+   Studio : `apps/mobile/supabase/migrations/20261202100000_guest_claims.sql`,
+   en entier. Relu en production le 1er décembre au soir, en lecture seule :
+   les neuf clés vers `users` sont exactement celles que la migration
+   recrée, aucun profil invité, la migration pas encore appliquée.
+3. **Contrôler** par `apps/mobile/scripts/check-guest-claims.sql`, en
+   lecture seule, dans un autre onglet vide : la dernière ligne, sept
+   verdicts, tous à `true`.
+4. **Redéployer** le back-office puis la landing sur Coolify. Le tampon se
+   pose alors au back-office et se voit sur le web ; aucun code ne s'envoie
+   encore : le dialogue le rappelle.
+5. **Après la sortie de la 2.0.0**, publier la mise à jour à distance de
+   l'app, depuis `main`, sur la branche `production` d'EAS, pour la runtime
+   `2.0.0` (`DEPLOIEMENT-MOBILE.md` §6, `--environment production`
+   indispensable). Vérifier ce que sert le serveur par le `curl` de la
+   roadmap, puis l'écran « Code d'invité » sur un téléphone, après deux
+   démarrages.
+6. **Passer `GUEST_CLAIM_APP_LIVE` à `true`** (`apps/admin/src/lib/guest-claim.ts`),
+   dans un commit à part, et redéployer le back-office : le dialogue cesse de
+   demander d'attendre. Les codes peuvent partir.
+
 ---
 
 ## 10. Definition of Done
 
-1. ⬜ Un invité réclame son profil à la première ouverture, avec un code de
-   l'équipe, et retrouve bento, abonnés, succès et adresse publique.
-2. ⬜ Un membre réclame depuis les réglages, et la fusion ne perd rien
-   (§6.5), son ancien pseudo d'invité redirigeant vers lui.
-3. ⬜ On ne réclame qu'avec un compte gardé, exigé par la base.
-4. ⬜ Un code ne sert qu'une fois, dans les 30 jours ; les essais sont
-   plafonnés ; la base ne garde que son empreinte.
-5. ⬜ Toute clé vers `users` est en cascade, et un contrôle le garde.
-6. ⬜ Le tampon, validé au catalogue par Clément, se voit sur chaque surface
-   de §5.5, et ouvre sa feuille.
-7. ⬜ L'étiquette « Invité » s'efface à la réclamation, dans l'app et sur le
-   web.
-8. ⬜ Le back-office tire un code, pose ou retire le tampon, et montre la
-   date de réclamation.
-9. ⬜ `guest_claims_enabled` coupe la réclamation sans nouvelle version.
-10. ⬜ La 1.1, la 0.1.0 et la 2.0.0 sans la mise à jour lisent comme avant.
-11. ⬜ Le lecteur d'écran dit le tampon, et la taille du texte le fait
-    grandir sans casser une ligne.
-12. ⬜ La recette de §7.2 aux trois appareils.
-13. ⬜ La migration prouvée compatible, appliquée et contrôlée ; la CI
-    rejouée en local ; la mise à jour à distance publiée.
+Relue point par point le 1er décembre 2026, au lot 6.
+
+1. ✅ Un invité réclame son profil à la première ouverture, avec un code de
+   l'équipe, et retrouve bento, abonnés, succès et adresse publique :
+   contrôle 7 de la base, cas 1 à l'iPhone 17 Pro, au SE et au Pixel 8.
+2. ✅ Un membre réclame depuis les réglages, et la fusion ne perd rien
+   (§6.5), son ancien pseudo d'invité redirigeant vers lui : contrôle 8, cas
+   2 au 17 Pro, cas 3 au Pixel 8, cas 4 au SE.
+3. ✅ On ne réclame qu'avec un compte gardé, exigé par la base : contrôle 6,
+   « Garde ton compte » aux cas 1 et 3.
+4. ✅ Un code ne sert qu'une fois, dans les 30 jours ; les essais sont
+   plafonnés ; la base ne garde que son empreinte : contrôles 3 à 5, code
+   servi refusé au Pixel 8.
+5. ✅ Toute clé vers `users` est en cascade, et un contrôle le garde : le
+   verdict `cles_en_cascade` de `check-guest-claims.sql`, et un défaut
+   introduit exprès qu'il attrape (§9.1).
+6. ✅ Le tampon, validé au catalogue par Clément, se voit sur chaque surface
+   de §5.5, et ouvre sa feuille : lots 4 et 5, aux trois appareils au lot 6.
+7. ✅ L'étiquette « Invité » s'efface à la réclamation, dans l'app et sur le
+   web : lots 3 et 5, contrôle 7.
+8. ✅ Le back-office tire un code, pose ou retire le tampon, et montre la
+   date de réclamation : lot 2.
+9. ✅ `guest_claims_enabled` coupe la réclamation sans nouvelle version :
+   contrôle 11, les entrées disparues au Pixel 8.
+10. ✅ La 1.1, la 0.1.0 et la 2.0.0 sans la mise à jour lisent comme avant :
+    la batterie existante inchangée avant et après la migration (§9.1) ;
+    aucune fonction en service ne change de signature (D17).
+11. ✅ Le lecteur d'écran dit le tampon, et la taille du texte le fait
+    grandir sans casser une ligne : VoiceOver et TalkBack, 130 % au SE,
+    200 % au Pixel 8 (§9.6).
+12. ✅ La recette de §7.2 aux trois appareils (§9.6).
+13. 🟡 La migration prouvée compatible ✅ ; la CI rejouée en local ✅ ;
+    appliquée et contrôlée ⬜, mise à jour à distance publiée ⬜ : étapes 2,
+    3 et 5 de §9.7, à Clément, la dernière après la sortie de la 2.0.0.
 
 ---
 

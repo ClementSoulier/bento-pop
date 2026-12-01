@@ -12,8 +12,10 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com
 
 /**
  * L'app en service sait-elle saisir un code ? Faux jusqu'à la mise à jour à
- * distance du lot 6 (D26) : d'ici là, le dialogue demande de ne rien envoyer.
- * À passer à `true` au lot 6, une fois la mise à jour publiée.
+ * distance de la runtime 2.0.0, publiée après la sortie store (D26) : d'ici
+ * là, le dialogue demande de ne rien envoyer. À passer à `true` dans un commit
+ * à part, une fois la mise à jour publiée et vérifiée (étape 6 de §9.7 de la
+ * spécification).
  */
 export const GUEST_CLAIM_APP_LIVE = false;
 
