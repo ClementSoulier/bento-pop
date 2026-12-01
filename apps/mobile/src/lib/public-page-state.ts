@@ -9,9 +9,9 @@ import type { PublicBento, PublicBentoRef, PublicBentoResult } from './public-be
  */
 export type PublicPageState =
   | { kind: 'loading' }
-  | { kind: 'found'; bento: PublicBento; isOwn: boolean; others: PublicBentoRef[] }
+  | { kind: 'found'; bento: PublicBento; isOwn: boolean; bentos: PublicBentoRef[] }
   | { kind: 'not-found' }
-  | { kind: 'nothing-online'; pseudo: string; isOwn: boolean; others: PublicBentoRef[] }
+  | { kind: 'nothing-online'; pseudo: string; isOwn: boolean; bentos: PublicBentoRef[] }
   | { kind: 'unreachable' };
 
 export type PublicPageInput = {
@@ -42,8 +42,8 @@ export function publicPageState(input: PublicPageInput): PublicPageState {
   if (data !== undefined) {
     const isOwn = samePseudo(input.ownPseudo, data.pseudo);
     return data.bento
-      ? { kind: 'found', bento: data.bento, isOwn, others: data.others }
-      : { kind: 'nothing-online', pseudo: data.pseudo, isOwn, others: data.others };
+      ? { kind: 'found', bento: data.bento, isOwn, bentos: data.bentos }
+      : { kind: 'nothing-online', pseudo: data.pseudo, isOwn, bentos: data.bentos };
   }
   if (input.isOffline) return { kind: 'unreachable' };
   if (input.isFetching) return { kind: 'loading' };

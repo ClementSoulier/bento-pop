@@ -7,10 +7,10 @@ import {
   bentoMatchesQueryOptions,
   matchAccessibilityLabel,
   matchReasonLabel,
-  matchRoute,
   visibleMatches,
   type BentoMatch,
 } from '@/lib/matches';
+import { useOpenAccount } from '@/lib/use-open-account';
 import { useBlocked } from '@/state/blocked';
 import { useViewerAccount } from '@/state/session';
 import { publicSupabase } from '@/supabase/client';
@@ -105,9 +105,12 @@ function Centered({ children }: { children: React.ReactNode }) {
 /**
  * Une ligne : l'avatar et le pseudo, l'édition ou le nom affiché, puis ce qu'ils
  * ont en commun, la catégorie du plus rare en puce. Lue d'une traite, tous les
- * items compris (`matchAccessibilityLabel`).
+ * items compris (`matchAccessibilityLabel`). Le tap ouvre ce bento, sur la page
+ * de son compte déjà ouverte plus bas s'il y en a une (D4 du retour de recette
+ * de la 2.0.0).
  */
 function MatchRow({ match }: { match: BentoMatch }) {
+  const account = useOpenAccount();
   const popy = popyKeyFor(match.pseudo, match.avatar);
   const first = match.items[0];
   // Une case d'édition n'a pas de puce, comme dans Trouver.
@@ -120,7 +123,7 @@ function MatchRow({ match }: { match: BentoMatch }) {
       detailCategory={category}
       mood={popy}
       color={popyTint(popy)}
-      onPress={() => router.push(matchRoute(match))}
+      onPress={() => account.open(match.pseudo, { slug: match.slug, isPrimary: match.isPrimary })}
       accessibilityLabel={matchAccessibilityLabel(match)}
       accessibilityHint="Ouvre son bento"
     />

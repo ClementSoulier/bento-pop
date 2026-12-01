@@ -1,5 +1,5 @@
 import type { PopyKey } from '@bento-pop/supabase-mobile/bento';
-import type { NotificationKind, NotificationRow } from '@/supabase/types';
+import type { AchievementKey, NotificationKind, NotificationRow } from '@/supabase/types';
 import { ACHIEVEMENTS, isAchievementKey } from './achievements';
 import { bentoRoute } from './bento-address';
 import type { PushTarget } from './push';
@@ -48,7 +48,12 @@ export type NotificationTarget =
   | { kind: 'followers'; userId: string; pseudo: string }
   /** Le tap du push du 17, suivi par le composer (D10). */
   | { kind: 'push'; target: PushTarget }
-  | { kind: 'whys'; bentoId: string; pseudo: string; slug: string | null };
+  | { kind: 'whys'; bentoId: string; pseudo: string; slug: string | null }
+  /**
+   * La feuille du succès, sur place (D3 du retour de recette de la 2.0.0) : ce
+   * qu'il récompense et quand il a été débloqué, comme sur sa page.
+   */
+  | { kind: 'achievement'; key: AchievementKey; unlockedAt: string };
 
 export type Notification = {
   /** Unique dans la liste : un sujet a au plus une moitié nouvelle et une plus tôt. */
@@ -232,9 +237,14 @@ export function notificationTarget(row: NotificationRow, viewer: NotificationVie
       return row.bento_id && row.owner_pseudo
         ? { kind: 'whys', bentoId: row.bento_id, pseudo: row.owner_pseudo, slug: row.bento_primary ? null : row.bento_slug }
         : null;
-    // D14 : sa page, où la médaille l'attend.
+    // D14, puis le retour de recette de la 2.0.0 (D3) : la feuille de la
+    // médaille, sur place, plutôt que sa page empilée sur « Notifs ». La ligne
+    // est datée du déblocage, `account_achievements.unlocked_at`. Une clé que
+    // cette version ne connaît pas mène encore à sa page.
     case 'achievement':
-      return { kind: 'page', href: `/u/${viewer.pseudo}` };
+      return isAchievementKey(row.detail)
+        ? { kind: 'achievement', key: row.detail, unlockedAt: row.latest_at }
+        : { kind: 'page', href: `/u/${viewer.pseudo}` };
   }
 }
 

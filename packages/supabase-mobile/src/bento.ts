@@ -922,18 +922,64 @@ export type AchievementMeta = {
   title: string;
   /** Ce qu'elle dit, pour le lecteur d'écran (D12). */
   description: string;
+  /**
+   * Ce qu'elle récompense, en une phrase, dans la feuille qu'ouvre la médaille
+   * touchée (retour de recette de la 2.0.0, 1er décembre 2026, D3) : la règle
+   * de §2 de la spécification, telle que la base l'applique.
+   */
+  rule: string;
   popy: PopyKey;
 };
 
 export const ACHIEVEMENTS: Readonly<Record<AchievementKey, AchievementMeta>> = {
-  first_bento: { title: 'Premier bento', description: 'Un bento publié', popy: 'content' },
-  three_bentos: { title: 'Trois bentos', description: 'Trois bentos publiés', popy: 'fille' },
-  same_item_ten: { title: 'Inconditionnel', description: 'Le même item dans dix bentos', popy: 'gene' },
-  first_item: { title: 'Défricheur', description: "Un item validé par l'équipe", popy: 'intello' },
-  five_items: { title: 'Éclaireur', description: 'Cinq items validés', popy: 'nani' },
-  ten_items: { title: 'Pionnier', description: 'Dix items validés', popy: 'diable' },
-  first_follower: { title: 'Premier abonné', description: 'Un premier abonné', popy: 'fille' },
-  ten_followers: { title: 'Dix abonnés', description: 'Dix abonnés', popy: 'content' },
+  first_bento: {
+    title: 'Premier bento',
+    description: 'Un bento publié',
+    rule: 'Se débloque en publiant un premier bento.',
+    popy: 'content',
+  },
+  three_bentos: {
+    title: 'Trois bentos',
+    description: 'Trois bentos publiés',
+    rule: 'Se débloque au troisième bento publié, éditions comprises.',
+    popy: 'fille',
+  },
+  same_item_ten: {
+    title: 'Inconditionnel',
+    description: 'Le même item dans dix bentos',
+    rule: 'Se débloque quand un même item est dans dix bentos publiés.',
+    popy: 'gene',
+  },
+  first_item: {
+    title: 'Défricheur',
+    description: "Un item validé par l'équipe",
+    rule: "Se débloque quand l'équipe valide un premier item proposé.",
+    popy: 'intello',
+  },
+  five_items: {
+    title: 'Éclaireur',
+    description: 'Cinq items validés',
+    rule: 'Se débloque au cinquième item proposé et validé.',
+    popy: 'nani',
+  },
+  ten_items: {
+    title: 'Pionnier',
+    description: 'Dix items validés',
+    rule: 'Se débloque au dixième item proposé et validé.',
+    popy: 'diable',
+  },
+  first_follower: {
+    title: 'Premier abonné',
+    description: 'Un premier abonné',
+    rule: 'Se débloque avec un premier abonné.',
+    popy: 'fille',
+  },
+  ten_followers: {
+    title: 'Dix abonnés',
+    description: 'Dix abonnés',
+    rule: 'Se débloque au dixième abonné.',
+    popy: 'content',
+  },
 };
 
 /** Vrai pour une des huit clés : une clé ajoutée en base avant les clients se saute. */

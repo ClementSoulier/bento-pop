@@ -18,6 +18,7 @@ import {
   type PantryColor,
   type TopBarAction,
 } from '@/design';
+import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
 import { useViewer } from '@/components/follows/use-follows';
 import {
   useNotificationList,
@@ -61,6 +62,9 @@ const NOTIFICATIONS_LABEL: TopBarAction = { kind: 'label', label: 'Notifications
  * (D9). Les sur-titres « Nouveau » et « Plus tôt », chaque nouvelle ligne sur
  * le jaune doux, sans point rouge (D4) ; une `NotificationRow` par ligne, son
  * médaillon (D12). Le chargement, l'erreur et le vide au guide (D8).
+ *
+ * Un succès débloqué ouvre sa feuille sur place (D3 du retour de recette de la
+ * 2.0.0) : ce qu'il récompense et quand, comme sur sa page, sans l'empiler.
  */
 export default function NotificationsTab() {
   const { colors } = useTheme();
@@ -71,6 +75,13 @@ export default function NotificationsTab() {
   const queryClient = useQueryClient();
   const focused = useIsFocused();
   const [titled, setTitled] = useState(false);
+  // La feuille d'un succès : la médaille reste posée pendant sa sortie.
+  const [medal, setMedal] = useState<ShownMedal | null>(null);
+  const [medalOpen, setMedalOpen] = useState(false);
+  const showMedal = useCallback((shown: ShownMedal) => {
+    setMedal(shown);
+    setMedalOpen(true);
+  }, []);
   // Le bas du grand titre, mesuré : la barre le prend une fois qu'il est passé dessous.
   const [threshold, setThreshold] = useState(40);
 
@@ -148,7 +159,7 @@ export default function NotificationsTab() {
               {section.title}
             </Text>
           )}
-          renderItem={({ item }) => <Line item={item} />}
+          renderItem={({ item }) => <Line item={item} onAchievement={showMedal} />}
           ListEmptyComponent={
             !hasProfile ? (
               <View style={{ paddingTop: 64 }}>
@@ -200,13 +211,23 @@ export default function NotificationsTab() {
           </View>
         ) : null}
       </View>
+      <AchievementSheet
+        medal={medal}
+        visible={medalOpen}
+        isOwn
+        pseudo={pseudo ?? ''}
+        onClose={() => setMedalOpen(false)}
+      />
     </Screen>
   );
 }
 
-/** Mène au sujet d'une ligne (§5). */
-function openTarget(target: NotificationTarget): void {
+/** Mène au sujet d'une ligne (§5) ; la feuille d'un succès s'ouvre sur place. */
+function openTarget(target: NotificationTarget, onAchievement: (medal: ShownMedal) => void): void {
   switch (target.kind) {
+    case 'achievement':
+      onAchievement({ key: target.key, unlockedAt: target.unlockedAt });
+      return;
     case 'page':
       router.push(target.href);
       return;
@@ -248,6 +269,8 @@ function hintOf(target: NotificationTarget | null): string | undefined {
       return 'Ouvre le composer';
     case 'whys':
       return 'Ouvre tes pourquoi';
+    case 'achievement':
+      return 'Dit ce que récompense ce succès, et quand il a été débloqué';
     default:
       return undefined;
   }
@@ -285,7 +308,13 @@ function medallionOf(avatar: NotificationAvatar): {
  * élément pour le lecteur d'écran, qui lit la phrase en entier, « nouveau » et
  * l'heure (D20 du 24).
  */
-function Line({ item }: { item: Notification }) {
+function Line({
+  item,
+  onAchievement,
+}: {
+  item: Notification;
+  onAchievement: (medal: ShownMedal) => void;
+}) {
   const { target } = item;
   const medallion = medallionOf(item.avatar);
   return (
@@ -296,7 +325,7 @@ function Line({ item }: { item: Notification }) {
       parts={item.parts}
       time={relativeDate(item.at) || null}
       fresh={item.isNew}
-      onPress={target ? () => openTarget(target) : undefined}
+      onPress={target ? () => openTarget(target, onAchievement) : undefined}
       accessibilityLabel={notificationAccessibilityLabel(item)}
       accessibilityHint={hintOf(target)}
     />

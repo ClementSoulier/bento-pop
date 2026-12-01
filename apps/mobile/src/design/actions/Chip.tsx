@@ -18,6 +18,8 @@ export type ChipProps = {
   disabled?: boolean;
   /** Ce que lit le lecteur d'écran, quand le libellé ne dit pas ce que fait la puce. */
   accessibilityLabel?: string;
+  /** Ce que fait le toucher, lu après le libellé : « Affiche ce bento sur la page ». */
+  accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -39,6 +41,7 @@ export function Chip({
   icon,
   disabled,
   accessibilityLabel,
+  accessibilityHint,
   style,
 }: ChipProps) {
   const { colors, border, radius } = useTheme();
@@ -53,6 +56,7 @@ export function Chip({
       accessibilityLabel={
         accessibilityLabel ?? (count === undefined ? label : `${label}, ${count} bentos`)
       }
+      accessibilityHint={accessibilityHint}
       accessibilityState={{
         disabled: Boolean(disabled),
         selected: variant === 'filter' ? chosen : undefined,

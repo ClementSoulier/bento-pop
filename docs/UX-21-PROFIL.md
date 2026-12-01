@@ -195,6 +195,17 @@ principal compris, en tête.
 Un compte qui n'a qu'un bento n'a ni bande ni liste : sa page ne bouge pas
 d'un point, et c'est le cas de tous les comptes au 24 octobre.
 
+> **Retour de recette de la 2.0.0, 1er décembre 2026** (QCM de Clément, chaque
+> fois l'option recommandée). Les pages empilées à chaque pastille faisaient un
+> historique sans fin. **D1** : la bande porte **tous** les bentos du compte,
+> le principal d'abord puis du plus récent au plus ancien, celui affiché en
+> encre (la puce choisie du design), et un tap en change **sur place**, sans
+> nouvelle page ni requête : la page reçoit déjà les cases de tous ses bentos.
+> **D2** : la liste des autres bentos sous la page est retirée, la bande
+> suffit. **D4** : rouvrir un compte déjà ouvert plus bas dans l'historique
+> (ses mêmes goûts, ses abonnés, l'auteur d'un commentaire) y revient, sur le
+> bento demandé, au lieu d'en empiler une copie.
+
 ### 5.2 Son propre profil (D3)
 
 **L'onglet Profil montre sa page**, telle que les autres la voient, avec

@@ -183,7 +183,7 @@ export type PublicBento = {
   whys: BentoWhys;
 };
 
-/** De quoi lister les autres bentos d'un compte sans charger leurs cases. */
+/** De quoi lister les bentos d'un compte, dans sa bande, sans redire leurs cases. */
 export type PublicBentoRef = {
   id: string;
   slug: string;
@@ -202,15 +202,17 @@ export type PublicBentoRef = {
  * `null` : ce pseudo n'existe pas. `{ bento: null }` : il existe et n'a rien
  * en ligne, jamais publié ou retiré depuis.
  *
- * `others` liste les autres bentos publiés du compte, sans celui de `bento`,
- * dans l'ordre de la liste sous la boîte (chantier 21) : le principal
- * d'abord, puis du plus récent au plus ancien. Vide tant qu'un compte n'a
- * qu'un bento, donc tant que la page n'affiche rien de neuf.
+ * `bentos` liste **tous** les bentos publiés du compte que la page sait
+ * montrer, celui de `bento` compris, dans l'ordre de leur bande : le principal
+ * d'abord, puis du plus récent au plus ancien (chantier 21, D2). La bande les
+ * montre tous, celui affiché mis en avant, et un tap en change sur place
+ * (retour de recette de la 2.0.0, 1er décembre 2026, D1). Un seul tant qu'un
+ * compte n'a qu'un bento : la page n'a alors pas de bande.
  */
 export type PublicBentoResult = {
   pseudo: string;
   bento: PublicBento | null;
-  others: PublicBentoRef[];
+  bentos: PublicBentoRef[];
 } | null;
 
 /**
@@ -223,6 +225,33 @@ export type PublicBentoResult = {
 export function bentoRows(raw: PublicBentoRow['bentos']): RawPublicBento[] {
   if (raw === null || raw === undefined) return [];
   return Array.isArray(raw) ? raw : [raw];
+}
+
+/**
+ * Les cases lisibles d'un bento et leurs pourquoi. Une case de catégorie
+ * inconnue, ou dont l'item est masqué par la RLS, n'y est pas : la boîte la
+ * rend vide.
+ */
+function readSlots(bento: RawPublicBento): { slots: BentoItems; whys: BentoWhys } {
+  const slots: BentoItems = {};
+  const whys: Partial<Record<string, PublicWhy>> = {};
+  for (const link of bento.bento_items ?? []) {
+    // La clé jointe d'abord : une case d'édition n'est pas dans la table des
+    // six, et la deviner reviendrait à poser un item dans la mauvaise case.
+    const cat = link.bento_categories?.key ?? CATEGORY_BY_ID[link.category_id];
+    const item = link.items;
+    if (!cat || !item) continue;
+    slots[cat] = {
+      title: item.title,
+      subtitle: item.subtitle ?? undefined,
+      imageUrl: item.image_url ?? undefined,
+      imageCredit: item.image_credit ?? undefined,
+      paletteKey: paletteKeyForItem(item.id),
+    };
+    const why = publicWhy(link.bento_whys);
+    if (why) whys[cat] = why;
+  }
+  return { slots, whys };
 }
 
 /** Le pourquoi embarqué, quelle que soit la forme de la relation. */
@@ -257,10 +286,11 @@ export function publicWhy(
  * autre de ses bentos est public, exactement le défaut mesuré côté landing
  * (§4.6 de la spéc du 16).
  *
- * Le tri se fait ici et non dans la requête : les autres bentos du compte
- * reviennent de toute façon, et les garder permet à la page d'un bento nommé
- * de mener aux autres au lieu d'être un cul-de-sac. C'est aussi ce que fait
- * la landing, et les deux doivent rendre la même page.
+ * Le tri se fait ici et non dans la requête : tous les bentos du compte
+ * reviennent de toute façon, et les garder permet à la page de passer de l'un à
+ * l'autre sur place, sans nouvelle requête (D1 du retour de recette de la
+ * 2.0.0). C'est aussi ce que fait la landing, et les deux doivent rendre la
+ * même page.
  */
 export function mapPublicBento(
   row: PublicBentoRow,
@@ -271,17 +301,12 @@ export function mapPublicBento(
     // Chaînes ISO : l'ordre lexicographique est l'ordre chronologique.
     .sort((a, b) => a.published_at.localeCompare(b.published_at));
 
-  const chosen = slug
-    ? published.find((b) => b.slug === slug)
-    : (published.find((b) => b.is_primary) ?? published[0]);
-  if (!chosen) return { pseudo: row.pseudo, bento: null, others: [] };
-
-  // La bande des pastilles résume la liste sous la boîte : même ordre
-  // (chantier 21, D2), le principal d'abord, puis celui du fil, du plus récent
-  // au plus ancien. Elle suivait jusque-là le choix du bento, du plus ancien
-  // au plus récent, et se lisait à rebours de la liste.
-  const others = published
-    .filter((b) => b.id !== chosen.id)
+  // La bande : tous ceux que la page sait montrer, le principal d'abord, puis du
+  // plus récent au plus ancien (chantier 21, D2). Un bento sans case lisible n'y
+  // est pas : choisi, il ne montrerait que « rien en ligne », et la page perdrait
+  // sa bande pour revenir aux autres.
+  const bentos = published
+    .filter((b) => Object.keys(readSlots(b).slots).length > 0)
     .sort(
       (a, b) =>
         Number(b.is_primary) - Number(a.is_primary) ||
@@ -297,29 +322,17 @@ export function mapPublicBento(
       publishedAt: b.published_at,
     }));
 
-  const slots: BentoItems = {};
-  const whys: Partial<Record<string, PublicWhy>> = {};
-  for (const link of chosen.bento_items ?? []) {
-    // La clé jointe d'abord : une case d'édition n'est pas dans la table des
-    // six, et la deviner reviendrait à poser un item dans la mauvaise case.
-    const cat = link.bento_categories?.key ?? CATEGORY_BY_ID[link.category_id];
-    const item = link.items;
-    if (!cat || !item) continue;
-    slots[cat] = {
-      title: item.title,
-      subtitle: item.subtitle ?? undefined,
-      imageUrl: item.image_url ?? undefined,
-      imageCredit: item.image_credit ?? undefined,
-      paletteKey: paletteKeyForItem(item.id),
-    };
-    const why = publicWhy(link.bento_whys);
-    if (why) whys[cat] = why;
-  }
-  if (Object.keys(slots).length === 0) return { pseudo: row.pseudo, bento: null, others };
+  const chosen = slug
+    ? published.find((b) => b.slug === slug)
+    : (published.find((b) => b.is_primary) ?? published[0]);
+  if (!chosen) return { pseudo: row.pseudo, bento: null, bentos };
+
+  const { slots, whys } = readSlots(chosen);
+  if (Object.keys(slots).length === 0) return { pseudo: row.pseudo, bento: null, bentos };
 
   return {
     pseudo: row.pseudo,
-    others,
+    bentos,
     bento: {
       id: chosen.id,
       slug: chosen.slug,
@@ -351,12 +364,45 @@ export function mapPublicBento(
 }
 
 /**
- * Charge la page publique d'un pseudo.
+ * Le bento qu'une page montre, choisi dans la ligne de son compte : le
+ * principal sans `slug`, celui qu'il nomme sinon. Un slug hors format se lit
+ * comme une adresse qui n'existe pas, comme avant la requête.
+ *
+ * C'est le `select` de la requête de la page (`public-bento-query.ts`) : le
+ * compte se charge une fois, et changer de bento n'est qu'un autre choix dans
+ * la même réponse, sans réseau (D1 du retour de recette de la 2.0.0).
+ */
+export function pickPublicBento(
+  row: PublicBentoRow | null,
+  slug: string | null = null,
+): PublicBentoResult {
+  if (!row) return null;
+  if (slug !== null && !SLUG_REGEX.test(slug)) return null;
+  return mapPublicBento(row, slug);
+}
+
+/**
+ * Charge la page publique d'un pseudo, le bento choisi par `slug`.
  *
  * `slug` vise un bento nommé plutôt que le principal. Le choix se fait dans
  * `mapPublicBento`, sur la liste complète des bentos publiés du compte : un
  * slug inconnu rend « rien à cette adresse » au lieu de retomber sur le
  * principal, et la page d'un bento nommé peut mener aux autres.
+ */
+export async function loadPublicBento(
+  client: PublicBentoClient,
+  pseudo: string,
+  options: { signal?: AbortSignal; slug?: string } = {},
+): Promise<PublicBentoResult> {
+  if (options.slug !== undefined && !SLUG_REGEX.test(options.slug)) return null;
+  const row = await loadPublicAccount(client, pseudo, { signal: options.signal });
+  return pickPublicBento(row, options.slug ?? null);
+}
+
+/**
+ * Charge un compte et tous ses bentos publiés, cases comprises, tels que la
+ * base les rend : `null` pour un pseudo qui n'existe pas. Le choix du bento à
+ * montrer vient après, par `pickPublicBento`.
  *
  * Un pseudo hors format ne déclenche aucune requête : il ne peut pas exister.
  *
@@ -373,14 +419,13 @@ export function mapPublicBento(
  * « Connexion perdue » bien au-delà de la borne choisie. Le réessai de cette
  * requête vit en un seul endroit, `public-bento-query.ts`.
  */
-export async function loadPublicBento(
+export async function loadPublicAccount(
   client: PublicBentoClient,
   pseudo: string,
-  options: { signal?: AbortSignal; slug?: string } = {},
-): Promise<PublicBentoResult> {
+  options: { signal?: AbortSignal } = {},
+): Promise<PublicBentoRow | null> {
   const wanted = pseudo.trim();
   if (!PSEUDO_REGEX.test(wanted)) return null;
-  if (options.slug !== undefined && !SLUG_REGEX.test(options.slug)) return null;
 
   let request = client
     .from('users')
@@ -403,6 +448,5 @@ export async function loadPublicBento(
   // cf. `loadFeedPage` : une seule assertion, sur la forme documentée par
   // `PUBLIC_BENTO_SELECT`.
   const rows = (data ?? []) as unknown as PublicBentoRow[];
-  const row = pickExactPseudo(rows, wanted);
-  return row ? mapPublicBento(row, options.slug ?? null) : null;
+  return pickExactPseudo(rows, wanted) ?? null;
 }

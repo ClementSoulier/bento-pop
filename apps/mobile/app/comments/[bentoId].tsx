@@ -34,6 +34,7 @@ import {
 } from '@/lib/social';
 import { COMMENTS_PAGE, deleteComment, fetchComments, postComment } from '@/lib/social-actions';
 import { useOfflineInset } from '@/lib/use-offline-inset';
+import { useOpenAccount } from '@/lib/use-open-account';
 import { useAppStatus } from '@/state/app-status';
 import { useBento } from '@/state/bento';
 import { useBlocked } from '@/state/blocked';
@@ -98,12 +99,29 @@ export default function CommentsScreen() {
     },
     [],
   );
+  // Combien d'écrans fermer en partant : la feuille, ou davantage pour revenir à
+  // la page d'un auteur déjà ouverte plus bas (D4 du retour de recette de la
+  // 2.0.0, un compte n'étant jamais deux fois dans l'historique).
+  const leaveDepth = useRef(1);
   // La route part une fois, et seulement si elle est encore là ; si la sortie de
   // la feuille n'aboutissait pas, elle part d'elle-même au bout d'une seconde.
   const leave = () => {
     if (left.current || !alive.current) return;
     left.current = true;
-    router.back();
+    if (leaveDepth.current > 1) router.dismiss(leaveDepth.current);
+    else router.back();
+  };
+  // Le profil d'un auteur : ouvert par-dessus la feuille, comme avant, ou, déjà
+  // ouvert dessous, la feuille redescend et l'on y revient.
+  const account = useOpenAccount();
+  const openAuthor = (pseudo: string) => {
+    const depth = account.depth(pseudo);
+    if (depth === null || depth === 0) {
+      account.open(pseudo);
+      return;
+    }
+    leaveDepth.current = depth;
+    setOpen(false);
   };
   useEffect(() => {
     if (open) return;
@@ -344,7 +362,13 @@ export default function CommentsScreen() {
                 />
               </Centered>
             }
-            renderItem={({ item }) => <CommentRow comment={item} onMore={() => setMenuFor(item)} />}
+            renderItem={({ item }) => (
+              <CommentRow
+                comment={item}
+                onAuthor={() => openAuthor(item.author_pseudo)}
+                onMore={() => setMenuFor(item)}
+              />
+            )}
           />
         )}
       </Sheet>
@@ -407,7 +431,15 @@ function Gap() {
  * masqué par l'équipe, il le dit, avec son motif (pour son auteur seulement, la
  * base ne le rendant qu'à lui).
  */
-function CommentRow({ comment, onMore }: { comment: BentoCommentRow; onMore: () => void }) {
+function CommentRow({
+  comment,
+  onAuthor,
+  onMore,
+}: {
+  comment: BentoCommentRow;
+  onAuthor: () => void;
+  onMore: () => void;
+}) {
   const popy = popyKeyFor(comment.author_pseudo, comment.author_avatar);
   const hidden = comment.status === 'hidden';
   return (
@@ -422,9 +454,7 @@ function CommentRow({ comment, onMore }: { comment: BentoCommentRow; onMore: () 
           ? `Masqué par l'équipe${comment.hidden_reason ? ` · ${comment.hidden_reason}` : ''}`
           : null
       }
-      onAuthorPress={() =>
-        router.push({ pathname: '/u/[pseudo]', params: { pseudo: comment.author_pseudo } })
-      }
+      onAuthorPress={onAuthor}
       onMore={onMore}
     />
   );

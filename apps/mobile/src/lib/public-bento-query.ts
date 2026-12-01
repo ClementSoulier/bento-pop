@@ -1,9 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { withAbortTimeout } from './abort-timeout';
 import { ACHIEVEMENTS_QUERY_ROOT } from './achievement-actions';
-import { ACCOUNT_BENTOS_QUERY_ROOT } from './account-bentos';
 import { FEED_QUERY_KEY } from './feed';
-import { loadPublicBento, type PublicBentoClient, type PublicBentoResult } from './public-bento';
+import {
+  loadPublicAccount,
+  pickPublicBento,
+  type PublicBentoClient,
+  type PublicBentoResult,
+  type PublicBentoRow,
+} from './public-bento';
 
 /**
  * Cache de la page bento publique.
@@ -38,13 +43,15 @@ export const PUBLIC_BENTO_RETRIES = 1;
  * En minuscules : `@Dark_Hifus` et `@dark_hifus` sont le même bento, et
  * doivent partager une entrée de cache au lieu d'en occuper deux.
  *
- * Le slug fait partie de la clé depuis le chantier 16 : `/u/x` et
- * `/u/x/hebdo-38` sont deux pages, et servir l'une à la place de l'autre
- * afficherait le mauvais bento. `null` désigne la page du compte, dont le
- * contenu principal est le bento principal.
+ * Une entrée par compte, pas par bento : la réponse porte déjà tous ses bentos
+ * publiés, cases comprises, et la page en change sur place, sans requête (D1
+ * du retour de recette de la 2.0.0, 1er décembre 2026). Le slug, qui faisait
+ * partie de la clé depuis le chantier 16, choisit désormais dans la réponse,
+ * par le `select` de `publicBentoQueryOptions` : `/u/x` et `/u/x/hebdo-38`
+ * partagent leur entrée sans jamais montrer l'un pour l'autre.
  */
-export function publicBentoQueryKey(pseudo: string, slug: string | null = null) {
-  return [PUBLIC_BENTO_QUERY_ROOT, pseudo.trim().toLowerCase(), slug] as const;
+export function publicBentoQueryKey(pseudo: string) {
+  return [PUBLIC_BENTO_QUERY_ROOT, pseudo.trim().toLowerCase()] as const;
 }
 
 /**
@@ -57,7 +64,12 @@ export function shouldRetryPublicBento(failureCount: number, error: unknown): bo
   return failureCount < PUBLIC_BENTO_RETRIES;
 }
 
-/** Options de `useQuery` pour une page publique. Le délai est un paramètre pour les tests. */
+/**
+ * Options de `useQuery` pour une page publique : le compte se charge, et
+ * `select` en tire le bento que `slug` nomme, le principal sans lui. Changer de
+ * slug ne relance rien : la même réponse, un autre choix. Le délai est un
+ * paramètre pour les tests.
+ */
 export function publicBentoQueryOptions(
   client: PublicBentoClient,
   pseudo: string,
@@ -65,17 +77,10 @@ export function publicBentoQueryOptions(
   timeoutMs: number = PUBLIC_BENTO_TIMEOUT_MS,
 ) {
   return {
-    queryKey: publicBentoQueryKey(pseudo, slug),
-    queryFn: ({ signal }: { signal: AbortSignal }): Promise<PublicBentoResult> =>
-      withAbortTimeout(
-        (attempt) =>
-          loadPublicBento(client, pseudo, {
-            signal: attempt,
-            ...(slug === null ? {} : { slug }),
-          }),
-        timeoutMs,
-        signal,
-      ),
+    queryKey: publicBentoQueryKey(pseudo),
+    queryFn: ({ signal }: { signal: AbortSignal }): Promise<PublicBentoRow | null> =>
+      withAbortTimeout((attempt) => loadPublicAccount(client, pseudo, { signal: attempt }), timeoutMs, signal),
+    select: (row: PublicBentoRow | null): PublicBentoResult => pickPublicBento(row, slug),
     staleTime: PUBLIC_BENTO_STALE_TIME_MS,
     retry: shouldRetryPublicBento,
   };
@@ -98,9 +103,6 @@ export function publicBentoQueryOptions(
  */
 export function refreshPublicViews(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: FEED_QUERY_KEY });
-  // La liste des autres bentos d'un compte, sous sa page, est une liste comme
-  // le fil (chantier 21) : invalidée, pas remise à zéro.
-  void queryClient.invalidateQueries({ queryKey: [ACCOUNT_BENTOS_QUERY_ROOT] });
   void queryClient.resetQueries({ queryKey: [PUBLIC_BENTO_QUERY_ROOT] });
   // Publier pose un succès (chantier 27, D10) : sa page le montre aussitôt.
   void queryClient.invalidateQueries({ queryKey: [ACHIEVEMENTS_QUERY_ROOT] });
