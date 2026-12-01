@@ -21,6 +21,9 @@ const ALLOWED_HOSTS = new Set([
   'coverartarchive.org',
   // Pochettes et photos d'artistes Deezer (relecture du catalogue, déc. 2026).
   'cdn-images.dzcdn.net',
+  // Jaquettes Steam et couvertures Open Library (enrichissement, déc. 2026).
+  'shared.akamai.steamstatic.com',
+  'covers.openlibrary.org',
 ]);
 
 function isAllowed(url: string): boolean {

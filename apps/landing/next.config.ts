@@ -35,7 +35,9 @@ function hostnameOf(rawUrl: string | undefined): string | null {
  *
  * S'y ajoute depuis la relecture du 1er décembre 2026 `cdn-images.dzcdn.net` :
  * pochettes des chansons et photos des artistes sans photo libre, servies
- * par le CDN de Deezer comme les affiches le sont par TMDb.
+ * par le CDN de Deezer comme les affiches le sont par TMDb. Depuis
+ * l'enrichissement du même mois : `shared.akamai.steamstatic.com` (jaquettes
+ * des jeux vidéo) et `covers.openlibrary.org` (couvertures des livres).
  *
  * Les items historiques pointent encore vers les APIs externes ; le
  * rapatriement vers le Storage est progressif. Sans ces hôtes, les trois
@@ -66,6 +68,8 @@ const imagePatterns: Array<{ hostname: string; pathname: string }> = [
   { hostname: 'coverartarchive.org', pathname: '/release-group/**' },
   { hostname: 'cdn-images.dzcdn.net', pathname: '/images/cover/**' },
   { hostname: 'cdn-images.dzcdn.net', pathname: '/images/artist/**' },
+  { hostname: 'shared.akamai.steamstatic.com', pathname: '/store_item_assets/steam/apps/**' },
+  { hostname: 'covers.openlibrary.org', pathname: '/b/id/**' },
 ];
 
 /**
