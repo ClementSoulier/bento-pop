@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { supabase } from '@/supabase/client';
+import type { Database } from '@/supabase/types';
 import { withTimeout } from '@/lib/with-timeout';
 import { compareVersions } from '@/lib/version';
 
@@ -58,6 +59,12 @@ export type AppConfig = {
    * poser.
    */
   achievementsEnabled: boolean;
+  /**
+   * Chantier 35 (D27) : éteint, l'app retire ses deux entrées « J'ai un code
+   * d'invité ». La base refuse aussi l'aperçu et la réclamation ; le tampon
+   * reste. Faux sur une base d'avant la migration : rien à réclamer.
+   */
+  guestClaimsEnabled: boolean;
 };
 
 /**
@@ -77,20 +84,24 @@ export type AppStatus = 'ok' | 'maintenance' | 'force_update';
  * encapsule dans une fonction async pour rentrer dans la signature de
  * `withTimeout`.
  */
-export async function fetchAppConfig(): Promise<AppConfig | null> {
-  const fetcher = async () =>
-    supabase
-      .from('app_config')
-      .select(
-        'maintenance_mode, maintenance_title, maintenance_message, ios_min_version, ios_latest_version, android_min_version, android_latest_version, comments_enabled, whys_enabled, follows_enabled, notifications_enabled, social_links_enabled, achievements_enabled',
-      )
-      .eq('id', 1)
-      .maybeSingle();
+const CONFIG_COLUMNS =
+  'maintenance_mode, maintenance_title, maintenance_message, ios_min_version, ios_latest_version, android_min_version, android_latest_version, comments_enabled, whys_enabled, follows_enabled, notifications_enabled, social_links_enabled, achievements_enabled';
 
-  const result = await withTimeout(fetcher(), FETCH_TIMEOUT_MS, null);
+export async function fetchAppConfig(): Promise<AppConfig | null> {
+  const fetcher = async (columns: string) =>
+    supabase.from('app_config').select(columns).eq('id', 1).maybeSingle();
+
+  // L'interrupteur du chantier 35 d'abord. Sur une base d'avant sa
+  // migration, la colonne manque et toute la lecture échouerait (`42703`) :
+  // la maintenance et la mise à jour forcée ne se liraient plus. On relit
+  // alors sans elle.
+  let result = await withTimeout(fetcher(`${CONFIG_COLUMNS}, guest_claims_enabled`), FETCH_TIMEOUT_MS, null);
+  if (result?.error?.code === '42703') {
+    result = await withTimeout(fetcher(CONFIG_COLUMNS), FETCH_TIMEOUT_MS, null);
+  }
   if (!result || result.error || !result.data) return null;
 
-  const r = result.data;
+  const r = result.data as unknown as Database['public']['Tables']['app_config']['Row'];
   return {
     maintenanceMode: r.maintenance_mode,
     maintenanceTitle: r.maintenance_title,
@@ -105,6 +116,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     notificationsEnabled: r.notifications_enabled,
     socialLinksEnabled: r.social_links_enabled,
     achievementsEnabled: r.achievements_enabled,
+    guestClaimsEnabled: r.guest_claims_enabled ?? false,
   };
 }
 

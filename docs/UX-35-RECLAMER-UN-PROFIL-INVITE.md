@@ -16,11 +16,12 @@
 > petit tampon Bento Pop, collé au pseudo partout où il s'affiche, dit pour
 > toujours qu'il est passé dans l'émission.
 >
-> **Lots 1 à 3 faits le 1er décembre** (§9.1 à §9.3) : la base, avec 85
+> **Lots 1 à 4 faits le 1er décembre** (§9.1 à §9.4) : la base, avec 85
 > contrôles verts, treize défauts introduits exprès tous attrapés et la
 > batterie existante inchangée ; le back-office et la landing, recettés dans
-> le navigateur contre la pile locale. Migration pas encore appliquée en
-> production.
+> le navigateur contre la pile locale ; les données de l'app et le tampon, au
+> catalogue, montré à Clément pour validation. Migration pas encore appliquée
+> en production.
 >
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
@@ -915,6 +916,39 @@ l'étiquette. **Trois défauts trouvés et corrigés** :
 - « @pseudo est passé dans l'émission » s'accordait au masculin pour une
   invitée : la phrase devient « Le compte @pseudo est passé dans
   l'émission », ici, dans l'app (§5.10) et au back-office.
+
+### 9.4 Lot 4 · Les données de l'app
+
+Fait le 1er décembre 2026, sur la même branche.
+
+- **`src/lib/guest-claim.ts`** : le code tel qu'on le tape (lu comme la base
+  le lit, formaté `XXXX-XXXX` pendant la frappe, complet à huit caractères),
+  l'aperçu et la réclamation, les textes des refus (§5.2), la liste des
+  comptes à tampon et sa lecture, la phrase de la feuille. 19 tests, dont 9
+  contre le bouchon PostgREST : noms des fonctions, arguments, refus rendus
+  sans lever, liste vide sur une base d'avant la migration.
+- **`components/guest/use-guest-badges.ts`** : la liste lue une fois pour
+  toute l'app, à la clé anonyme, gardée dix minutes, relue au retour au
+  premier plan par un seul écouteur ; `useHasGuestBadge` pour une surface.
+- **`lib/app-config.ts`** lit `guest_claims_enabled`, et relit sans elle sur
+  une base d'avant la migration (`42703`) : sans ce repli, une colonne
+  manquante aurait fait tomber toute la configuration, maintenance comprise.
+- **`design/brand/GuestStamp.tsx`** et ses règles sans React Native
+  (`guest-stamp-rules.ts`, 4 tests, dont un qui vérifie que l'app et le web
+  dessinent le même sceau), **`components/guest/GuestStampSheet.tsx`**, et
+  la fiche `docs/design-v2/design-system/components/GuestStamp/README.md`.
+  Le tampon porte son rôle et son libellé en clair, comme le garde-fou
+  d'accessibilité l'exige de tout tapable, et se tait hors de l'en-tête d'un
+  profil.
+- **Le spécimen** au catalogue, page « Marque » : le tampon après un pseudo
+  en `title-2`, `body-strong` et `subhead-strong`, un pseudo trop long
+  tronqué, quatre tailles seules, la feuille.
+
+Lint, typage et 1 182 tests de l'app au vert. **Rendu au simulateur** iPhone
+17 Pro, sur un jeu de simulateurs à part et un Metro à part (8095), avec la
+build de développement du jour copiée dans le banc c35 : le tampon et la
+feuille rendent comme prévu. **Montré à Clément le 1er décembre pour
+validation** (D21), avant d'être posé partout au lot 5.
 
 ---
 
