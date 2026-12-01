@@ -76,7 +76,11 @@ export default function ConfidentialitePage() {
             et le bouton de confirmation de sa page utilisé, et la date de la
             confirmation est gardée. Du lien, seule une empreinte est
             conservée, effacée à la confirmation. Sans confirmation,
-            l&apos;adresse ne reçoit rien d&apos;autre que ce mail. Elle sert
+            l&apos;adresse ne reçoit rien d&apos;autre que ce mail. Depuis
+            l&apos;app, un utilisateur qui a gardé son compte peut aussi y
+            inscrire l&apos;adresse de son compte, déjà vérifiée par un code :
+            après sa confirmation dans l&apos;app, elle est inscrite sans
+            mail de confirmation, et la provenance « app » est gardée. Elle sert
             uniquement à envoyer la newsletter de Bento Pop, par Resend
             (§5) : elle n&apos;est jamais affichée publiquement, ni cédée. Une adresse qui n&apos;existe plus (le mail
             revient en erreur) ou qui signale la newsletter comme indésirable
@@ -129,7 +133,9 @@ export default function ConfidentialitePage() {
             réinstallation, par un nouveau code, et, si l&apos;équipe supprime
             le compte pour non-respect des règles, à lui en donner le motif.
             Elle n&apos;est jamais affichée publiquement, ni utilisée pour lui
-            écrire autre chose. Resend, qui envoie ces mails, la reçoit (§5).
+            écrire autre chose, sauf s&apos;il l&apos;inscrit lui-même à la
+            newsletter depuis l&apos;app (ci-dessous). Resend, qui envoie ces
+            mails, la reçoit (§5).
           </li>
           <li>
             <strong>Vérification anti-robot</strong> : à la création du
@@ -412,7 +418,8 @@ export default function ConfidentialitePage() {
           <li>
             <strong>Newsletter</strong> : vous envoyer la newsletter
             (consentement, donné en vous inscrivant puis en confirmant
-            l&apos;inscription par le lien reçu par mail, et retiré en vous
+            l&apos;inscription par le lien reçu par mail, ou dans l&apos;app
+            pour l&apos;adresse d&apos;un compte gardé, et retiré en vous
             désinscrivant, <a href="#newsletter">ci-dessous</a>).
           </li>
           <li>
