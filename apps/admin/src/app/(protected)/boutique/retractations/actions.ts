@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { createServerClient } from '@/lib/supabase/server';
 
@@ -15,7 +16,7 @@ export type HandledResult = { ok: true } | { ok: false; error: string };
  * le BO toucher qu'à `handled_at` : la déclaration ne se réécrit pas.
  */
 export async function setWithdrawalHandled(id: string, handled: boolean): Promise<HandledResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!UUID.test(id)) return { ok: false, error: 'Rétractation inconnue.' };
   const supabase = await createServerClient();
   const base = supabase
@@ -34,5 +35,11 @@ export async function setWithdrawalHandled(id: string, handled: boolean): Promis
   revalidatePath('/boutique/commandes');
   const orderId = rows[0]?.order_id;
   if (orderId) revalidatePath(`/boutique/commandes/${orderId}`);
+  // Une seule action pour les deux sens : `traitee` dit si elle est traitée ou rouverte.
+  await logAdminAction(admin, {
+    action: 'retractation.traitee',
+    target: id,
+    details: { traitee: handled, commande: orderId ?? null },
+  });
   return { ok: true };
 }

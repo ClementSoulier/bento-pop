@@ -15,6 +15,13 @@ import { CHECKOUT_SOURCE } from './checkout';
 export type PaidResult = Extract<ShopMarkPaidResult, { changed: true }>;
 export type RefundResult = Extract<ShopRecordRefundResult, { changed: true }>;
 
+/**
+ * Ce que Stripe dit avoir encaissé, quand cela ne correspond pas au total de la
+ * commande en euros. La session est créée par le serveur à partir de la base :
+ * un écart ne devrait jamais arriver, il signale un défaut à vérifier à la main.
+ */
+export type AmountMismatch = { paidCents: number | null; currency: string | null };
+
 export type MarkPaidArgs = {
   orderId: string;
   sessionId: string;
@@ -32,8 +39,12 @@ export type WebhookDeps = {
   markPaid: (args: MarkPaidArgs) => Promise<ShopMarkPaidResult>;
   release: (orderId: string, sessionId: string) => Promise<boolean>;
   recordRefund: (paymentIntentId: string, amountRefunded: number) => Promise<ShopRecordRefundResult>;
-  /** Après un paiement enregistré : facture par mail, message Discord. */
-  onPaid: (result: PaidResult) => void;
+  /**
+   * Après un paiement enregistré : facture par mail, message Discord. L'argent
+   * est encaissé : un écart de montant n'empêche pas l'enregistrement, il est
+   * signalé à l'équipe.
+   */
+  onPaid: (result: PaidResult, mismatch: AmountMismatch | null) => void;
   /** Après un remboursement enregistré : message Discord. */
   onRefund: (result: RefundResult) => void;
 };
@@ -116,7 +127,11 @@ export async function handleStripeEvent(event: Stripe.Event, deps: WebhookDeps):
         termsAccepted: session.consent?.terms_of_service === 'accepted',
       });
       if (!result.changed) return 'paid-already';
-      deps.onPaid(result);
+      const mismatch =
+        session.amount_total !== result.total_cents || session.currency !== 'eur'
+          ? { paidCents: session.amount_total ?? null, currency: session.currency ?? null }
+          : null;
+      deps.onPaid(result, mismatch);
       return 'paid';
     }
     case 'checkout.session.expired': {

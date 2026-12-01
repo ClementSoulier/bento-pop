@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerClient } from '@/lib/supabase/server';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { datetimeLocalToIso } from '@/lib/episodes/format';
 import { showEpisodeSchema, type ShowEpisodePayload } from '@/lib/episodes/schemas';
@@ -108,7 +109,7 @@ export async function saveShowEpisode(input: ShowEpisodePayload): Promise<Action
 }
 
 export async function deleteShowEpisode(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   // Récupère le slug AVANT delete pour pouvoir purger le cache du slug.
   const { data: row } = await supabase
@@ -123,6 +124,11 @@ export async function deleteShowEpisode(id: string): Promise<ActionResult> {
 
   revalidateAdmin();
   if (slug) await revalidateLandingShow(slug);
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: slug ?? id,
+    details: { type: 'emission', id },
+  });
   return { ok: true };
 }
 

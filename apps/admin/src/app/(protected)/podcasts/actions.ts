@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerClient } from '@/lib/supabase/server';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { datetimeLocalToIso } from '@/lib/episodes/format';
 import { podcastEpisodeSchema, type PodcastEpisodePayload } from '@/lib/episodes/schemas';
@@ -109,7 +110,7 @@ export async function savePodcastEpisode(input: PodcastEpisodePayload): Promise<
 }
 
 export async function deletePodcastEpisode(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   const { data: row } = await supabase
     .from('landing_podcast_episodes')
@@ -123,6 +124,11 @@ export async function deletePodcastEpisode(id: string): Promise<ActionResult> {
 
   revalidateAdmin();
   if (slug) await revalidateLandingPodcast(slug);
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: slug ?? id,
+    details: { type: 'podcast', id },
+  });
   return { ok: true };
 }
 

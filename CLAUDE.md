@@ -49,7 +49,7 @@ bento-pop/
 ```bash
 # Setup
 corepack enable && corepack prepare pnpm@latest --activate
-nvm use                                 # Node 20 (voir .nvmrc)
+nvm use                                 # Node 24 (voir .nvmrc)
 pnpm install
 
 # Dev
@@ -79,6 +79,8 @@ pnpm --filter quiz-wheel start:offline  # lance le serveur standalone (Node, san
 - **Branches** : `main` protégée, branches feature `feat/<sujet>`, `fix/<sujet>`, `chore/<sujet>`.
 - **Composants client** : marquer `'use client'` en tête de fichier dès qu'il y a un hook React, des handlers d'événements ou de l'animation. Garder un maximum de composants serveur quand possible (mais l'app `quiz-wheel` est essentiellement client à cause du tirage).
 - **Accès au back-office** : chaque page de `(protected)` et chaque fichier qui appelle `createMobileClient()` commence par `await requireAdmin()`. Le layout ne suffit pas : Next peut rendre une page sans lui. `src/lib/page-guards.test.ts` le vérifie.
+- **Double authentification du back-office** : obligatoire pour tout compte d'équipe depuis le 1er décembre 2026. `requireAdmin()` renvoie une session sans code (`aal1`) vers `/securite`, et la base du site n'accorde aucun droit d'admin sans `aal2` (`is_admin()`). Un admin qui a perdu son téléphone : un autre admin retire ses facteurs dans le Studio (`delete from auth.mfa_factors where user_id = '<uuid>'`), puis il en enregistre un neuf à sa connexion suivante.
+- **Journal du back-office** : une action serveur sensible (compte de l'app supprimé ou modéré, commande, rétractation, newsletter envoyée, réglages, suppression de contenu) appelle `logAdminAction()` (`src/lib/audit.ts`) après sa réussite, jamais avec une adresse mail ni un secret. `src/lib/audit-coverage.test.ts` tient la liste. Lecture sur `/journal`.
 
 ## Identité visuelle (rappel)
 

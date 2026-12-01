@@ -44,7 +44,9 @@ export function LoginForm({ next, initialError }: Props) {
         setError('Identifiants incorrects.');
         return;
       }
-      router.replace(safeNextPath(next));
+      // Le mot de passe ne suffit pas : la double authentification suit
+      // (/securite renvoie vers `next` une fois le code saisi).
+      router.replace(`/securite?next=${encodeURIComponent(safeNextPath(next))}`);
       router.refresh();
     });
   };
@@ -91,10 +93,6 @@ export function LoginForm({ next, initialError }: Props) {
       >
         {pending ? 'Connexion…' : 'Se connecter'}
       </button>
-
-      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-admin-muted-2">
-        Premier accès ? Le tout premier compte créé devient automatiquement admin.
-      </p>
     </form>
   );
 }

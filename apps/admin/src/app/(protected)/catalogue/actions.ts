@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
 import { caseKeyForType, validateDrafts } from '@/lib/catalogue-types';
+import { isAllowedImageSource } from '@/lib/image-source';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { STORAGE_CACHE_CONTROL } from '@/lib/storage';
 import { findWikimediaImages } from '@/lib/wikimedia';
@@ -340,13 +341,18 @@ async function storeImageFromWikimedia(
 ): Promise<ActionResult> {
   // 1. Télécharge l'image depuis Wikimedia côté serveur. User-agent custom
   //    pour respecter les règles d'usage Wikimedia (sinon 403 sur certains
-  //    fichiers).
+  //    fichiers). Seul Wikimedia Commons est accepté, sans redirection : le
+  //    serveur ne va chercher aucune autre adresse.
+  if (!isAllowedImageSource(input.sourceUrl)) {
+    return { ok: false, error: 'Seules les images de Wikimedia Commons sont acceptées.' };
+  }
   let imageResponse: Response;
   try {
     imageResponse = await fetch(input.sourceUrl, {
       headers: {
         'user-agent': 'BentoPopAdmin/1.0 (https://bento-pop.com; contact@keremaprod.com)',
       },
+      redirect: 'error',
     });
   } catch (e) {
     return { ok: false, error: `Téléchargement échoué : ${(e as Error).message}` };

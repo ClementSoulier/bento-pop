@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { composeBanNotice } from '@/lib/moderation/digest';
 import { createMailer } from '@/lib/moderation/mailer';
@@ -66,6 +67,10 @@ export async function dismissReport(input: { reportId: string }): Promise<Action
 
   if (error) return { ok: false, error: error.message };
   revalidatePath('/reports');
+  await logAdminAction(admin, {
+    action: 'moderation.signalement_classe',
+    target: parsed.data.reportId,
+  });
   return { ok: true };
 }
 
@@ -110,6 +115,11 @@ export async function hideComment(input: {
     };
 
   revalidatePath('/reports');
+  await logAdminAction(admin, {
+    action: 'moderation.commentaire_masque',
+    target: parsed.data.commentId,
+    details: { motif: parsed.data.reason },
+  });
   return { ok: true };
 }
 
@@ -143,12 +153,17 @@ export async function clearSocialLinks(input: {
   }
 
   revalidatePath('/reports');
+  await logAdminAction(admin, {
+    action: 'moderation.reseaux_effaces',
+    target: parsed.data.targetUserId,
+    details: { signalement: parsed.data.reportId },
+  });
   return { ok: true };
 }
 
 /** Rétablit un commentaire masqué : le motif part avec le masquage. */
 export async function restoreComment(input: { commentId: string }): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = commentIdSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'Commentaire invalide' };
 
@@ -162,6 +177,10 @@ export async function restoreComment(input: { commentId: string }): Promise<Acti
   if (error) return { ok: false, error: error.message };
 
   revalidatePath('/reports');
+  await logAdminAction(admin, {
+    action: 'moderation.commentaire_retabli',
+    target: parsed.data.commentId,
+  });
   return { ok: true };
 }
 
@@ -203,12 +222,17 @@ export async function hideWhy(input: { whyId: string; reason: string }): Promise
     };
 
   revalidatePath('/reports');
+  await logAdminAction(admin, {
+    action: 'moderation.pourquoi_masque',
+    target: parsed.data.whyId,
+    details: { motif: parsed.data.reason },
+  });
   return { ok: true };
 }
 
 /** Rétablit un pourquoi masqué : le motif part avec le masquage. */
 export async function restoreWhy(input: { whyId: string }): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = whyIdSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'Pourquoi invalide' };
 
@@ -222,6 +246,10 @@ export async function restoreWhy(input: { whyId: string }): Promise<ActionResult
   if (error) return { ok: false, error: error.message };
 
   revalidatePath('/reports');
+  await logAdminAction(admin, {
+    action: 'moderation.pourquoi_retabli',
+    target: parsed.data.whyId,
+  });
   return { ok: true };
 }
 
@@ -277,15 +305,31 @@ export async function banUser(input: { targetUserId: string; reason: string }): 
   });
   if (!deletion.ok) return { ok: false, error: deletion.error };
 
-  const now = new Date().toISOString();
+  // Deux écritures plutôt qu'un filtre `or` écrit à la main : ni l'identifiant
+  // ni le pseudo n'entrent dans la syntaxe des filtres de PostgREST.
+  const reviewed = {
+    status: 'reviewed' as const,
+    reviewed_at: new Date().toISOString(),
+    reviewed_by: admin.email,
+  };
   await mobile
     .from('reports')
-    .update({ status: 'reviewed', reviewed_at: now, reviewed_by: admin.email })
+    .update(reviewed)
     .eq('status', 'pending')
-    .or(`target_user_id.eq.${targetUserId},target_pseudo.eq."${profile.pseudo}"`);
+    .eq('target_user_id', targetUserId);
+  await mobile
+    .from('reports')
+    .update(reviewed)
+    .eq('status', 'pending')
+    .eq('target_pseudo', profile.pseudo);
 
   revalidatePath('/reports');
   revalidatePath('/bentos');
   revalidatePath('/utilisateurs');
+  await logAdminAction(admin, {
+    action: 'compte.banni',
+    target: profile.pseudo,
+    details: { motif: reason, user_id: targetUserId, avis_envoye: noticeSent },
+  });
   return { ok: true, noticeSent };
 }

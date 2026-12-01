@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 
 const versionRegex = /^\d+\.\d+\.\d+$/;
@@ -34,7 +35,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
  * Service-role : bypass RLS, admin gate fait via `requireAdmin()` côté BO.
  */
 export async function updateMobileConfig(input: MobileConfigPayload): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = schema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Champs invalides' };
@@ -43,19 +44,30 @@ export async function updateMobileConfig(input: MobileConfigPayload): Promise<Ac
   if (!mobile) {
     return { ok: false, error: 'Projet mobile non configuré côté BO.' };
   }
-  const { error } = await mobile
+  const values = {
+    maintenance_mode: parsed.data.maintenanceMode,
+    maintenance_title: parsed.data.maintenanceTitle,
+    maintenance_message: parsed.data.maintenanceMessage,
+    ios_min_version: parsed.data.iosMinVersion,
+    ios_latest_version: parsed.data.iosLatestVersion,
+    android_min_version: parsed.data.androidMinVersion,
+    android_latest_version: parsed.data.androidLatestVersion,
+  };
+  // Lu avant l'écriture pour que le journal nomme les clés vraiment changées.
+  // Une lecture ratée n'empêche rien : toutes les clés passent alors pour changées.
+  const { data: before } = await mobile
     .from('app_config')
-    .update({
-      maintenance_mode: parsed.data.maintenanceMode,
-      maintenance_title: parsed.data.maintenanceTitle,
-      maintenance_message: parsed.data.maintenanceMessage,
-      ios_min_version: parsed.data.iosMinVersion,
-      ios_latest_version: parsed.data.iosLatestVersion,
-      android_min_version: parsed.data.androidMinVersion,
-      android_latest_version: parsed.data.androidLatestVersion,
-    })
-    .eq('id', 1);
+    .select(
+      'maintenance_mode, maintenance_title, maintenance_message, ios_min_version, ios_latest_version, android_min_version, android_latest_version',
+    )
+    .eq('id', 1)
+    .maybeSingle();
+  const { error } = await mobile.from('app_config').update(values).eq('id', 1);
   if (error) return { ok: false, error: error.message };
   revalidatePath('/config/mobile');
+  const cles = (Object.keys(values) as Array<keyof typeof values>).filter(
+    (key) => !before || before[key] !== values[key],
+  );
+  await logAdminAction(admin, { action: 'reglages.app', details: { cles } });
   return { ok: true };
 }

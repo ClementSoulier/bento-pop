@@ -7,6 +7,7 @@ import type {
   ShopAdminSaveResult,
   ShopAdminVariantInput,
 } from '@bento-pop/supabase/types';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { revalidateLanding } from '@/lib/revalidate-landing';
 import { createServerClient } from '@/lib/supabase/server';
@@ -129,7 +130,7 @@ export async function saveProduct(input: ShopProductPayload): Promise<SaveProduc
  * s'archive : ses commandes gardent leur lien vers elle.
  */
 export async function deleteProduct(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   const { count, error: countError } = await supabase
     .from('shop_order_items')
@@ -157,6 +158,7 @@ export async function deleteProduct(id: string): Promise<ActionResult> {
   }
 
   await revalidateShop();
+  await logAdminAction(admin, { action: 'boutique.produit_supprime', target: id });
   return { ok: true };
 }
 
@@ -172,7 +174,7 @@ export async function reorderProducts(ids: string[]): Promise<ActionResult> {
 }
 
 export async function saveShopSettings(input: ShopSettingsPayload): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = shopSettingsSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Champs invalides.' };
@@ -185,5 +187,6 @@ export async function saveShopSettings(input: ShopSettingsPayload): Promise<Acti
   if (error) return { ok: false, error: error.message };
   revalidatePath('/boutique');
   revalidatePath('/boutique/reglages');
+  await logAdminAction(admin, { action: 'boutique.reglages' });
   return { ok: true };
 }

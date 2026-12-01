@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { deleteMobileAccount } from '@/lib/mobile-users';
@@ -43,7 +44,7 @@ export async function updateMobileUser(input: {
   pseudo: string;
   displayName: string;
 }): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const parsed = updateSchema.safeParse(input);
   if (!parsed.success) {
@@ -67,6 +68,14 @@ export async function updateMobileUser(input: {
     };
   }
 
+  // Lu avant l'écriture pour que le journal nomme les champs vraiment changés.
+  // Une lecture ratée n'empêche rien : les deux champs passent alors pour changés.
+  const { data: before } = await mobile
+    .from('users')
+    .select('pseudo, display_name')
+    .eq('id', parsed.data.userId)
+    .maybeSingle();
+
   const { error } = await mobile
     .from('users')
     .update({ pseudo, display_name: displayName })
@@ -78,6 +87,15 @@ export async function updateMobileUser(input: {
   // La page publique et le fil affichent le pseudo : la liste des bentos
   // deviendrait fausse sans ça.
   revalidatePath('/bentos');
+  const champs = [
+    before?.pseudo === pseudo ? null : 'pseudo',
+    before?.display_name === displayName ? null : 'display_name',
+  ].filter((field): field is string => field !== null);
+  await logAdminAction(admin, {
+    action: 'compte.modifie',
+    target: pseudo,
+    details: { champs, user_id: parsed.data.userId },
+  });
   return { ok: true };
 }
 
@@ -135,6 +153,12 @@ export async function deleteMobileUser(input: {
 
   revalidatePath('/utilisateurs');
   revalidatePath('/bentos');
+  // Le motif choisi dans la liste ; sa précision, texte libre, reste au registre.
+  await logAdminAction(admin, {
+    action: 'compte.supprime',
+    target: parsed.data.userId,
+    details: { motif: parsed.data.reasonId },
+  });
   return { ok: true };
 }
 
@@ -154,7 +178,7 @@ const orphanSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) 
 export async function deleteOrphanAccounts(input: {
   ids: string[];
 }): Promise<{ ok: true; deleted: number } | { ok: false; error: string }> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const parsed = orphanSchema.safeParse(input);
   if (!parsed.success) {
@@ -190,6 +214,10 @@ export async function deleteOrphanAccounts(input: {
   }
 
   revalidatePath('/utilisateurs');
+  await logAdminAction(admin, {
+    action: 'comptes.orphelins_supprimes',
+    details: { nombre: deleted, demandes: parsed.data.ids.length },
+  });
   return { ok: true, deleted };
 }
 
@@ -202,7 +230,7 @@ export async function deleteOrphanAccounts(input: {
  * personne de travailler, et elle repassera au chargement suivant.
  */
 export async function purgeDeletionRegistry(): Promise<number> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const mobile = createMobileClient();
   if (!mobile) return 0;
   const { data, error } = await mobile.rpc('purge_user_deletions');
@@ -210,5 +238,14 @@ export async function purgeDeletionRegistry(): Promise<number> {
     console.warn('[utilisateurs] purge du registre', error.message);
     return 0;
   }
-  return data ?? 0;
+  const purged = data ?? 0;
+  // Appelée à chaque ouverture de l'écran : seule une purge qui a effacé quelque
+  // chose entre au journal, sans quoi chaque visite y laisserait une ligne.
+  if (purged > 0) {
+    await logAdminAction(admin, {
+      action: 'registre_suppressions.purge',
+      details: { nombre: purged },
+    });
+  }
+  return purged;
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import {
   type EditionCase,
@@ -101,7 +102,7 @@ export async function saveCasesAction(input: {
 
 /** Supprime une édition. Refusée si quelqu'un l'a composée. */
 export async function deleteEditionAction(id: number): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = z.number().int().positive().safeParse(id);
   if (!parsed.success) return { ok: false, error: 'Inputs invalides' };
   const mobile = createMobileClient();
@@ -110,5 +111,10 @@ export async function deleteEditionAction(id: number): Promise<ActionResult> {
   const res = await deleteEdition(mobile, parsed.data);
   if (!res.ok) return res;
   refresh();
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: String(parsed.data),
+    details: { type: 'edition' },
+  });
   return { ok: true };
 }

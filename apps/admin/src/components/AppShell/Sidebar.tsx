@@ -56,6 +56,7 @@ const NAV = [
 
 const SYSTEM_NAV = [
   { id: 'config', href: '/config', label: 'Configuration', Icon: SettingsIcon },
+  { id: 'journal', href: '/journal', label: 'Journal', Icon: ArticleIcon },
 ] as const;
 
 export function Sidebar({ user, badges }: SidebarProps) {

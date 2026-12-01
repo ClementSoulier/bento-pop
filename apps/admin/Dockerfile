@@ -4,7 +4,7 @@
 #   Dockerfile Location = /apps/admin/Dockerfile
 #   Port                = 3300
 
-ARG NODE_VERSION=20-alpine
+ARG NODE_VERSION=24-alpine
 
 # ---------- 1. deps ----------
 FROM node:${NODE_VERSION} AS deps
