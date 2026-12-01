@@ -46,8 +46,12 @@ export type BootOutcome =
   | { kind: 'pending'; userId: string | null }
   /** La session d'un compte gardé, refusée pour de bon : « Reconnecte-toi ». */
   | { kind: 'lost'; device: DeviceAccount & { email: string } }
-  /** Aucun compte, et aucun moyen d'en créer un maintenant. */
-  | { kind: 'offline' };
+  /**
+   * Aucun compte, et aucun moyen d'en créer un maintenant. `error`, ce qui
+   * l'a empêché quand on le sait : le captcha, ou le refus de GoTrue ; absent
+   * quand le délai a passé.
+   */
+  | { kind: 'offline'; error?: unknown };
 
 export type BootDeps = {
   auth: Pick<SupabaseClient['auth'], 'getSession' | 'signInAnonymously'>;
@@ -55,6 +59,12 @@ export type BootDeps = {
   readStoredSession: () => Promise<{ userId: string | null } | null>;
   /** La marque de l'app, ou `null`. */
   readDeviceAccount: () => Promise<DeviceAccount | null>;
+  /**
+   * Le jeton du captcha à joindre à la création du compte, `undefined` sans
+   * captcha ; demandé seulement quand un compte se crée. Il a son propre
+   * délai, cf. `state/captcha.ts`, et lève son échec.
+   */
+  captchaToken: () => Promise<string | undefined>;
   /** 8 secondes dans l'app : le rejet App Store 2bf822e0, `session.ts`. */
   timeoutMs: number;
 };
@@ -80,15 +90,29 @@ export async function bootSession(deps: BootDeps): Promise<BootOutcome> {
 }
 
 async function createAnonymous(deps: BootDeps, replacing: string | null): Promise<BootOutcome> {
+  let captchaToken: string | undefined;
+  try {
+    captchaToken = await deps.captchaToken();
+  } catch (error) {
+    return { kind: 'offline', error };
+  }
+  let failure: unknown;
   const created = await withTimeout(
-    deps.auth.signInAnonymously().then(({ data, error }) => {
-      if (error) throw error;
-      return data.session;
-    }),
+    deps.auth
+      .signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined)
+      .then(({ data, error }) => {
+        if (error) throw error;
+        return data.session;
+      })
+      .catch((error: unknown) => {
+        failure = error;
+        throw error;
+      }),
     deps.timeoutMs,
     null,
   );
-  return created ? { kind: 'created', session: created, replacing } : { kind: 'offline' };
+  if (created) return { kind: 'created', session: created, replacing };
+  return failure === undefined ? { kind: 'offline' } : { kind: 'offline', error: failure };
 }
 
 /**

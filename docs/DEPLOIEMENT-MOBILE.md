@@ -73,6 +73,41 @@ JSON téléchargé.
 **Le rôle compte.** « Release manager » suffit et ne donne pas accès aux
 finances ni aux données utilisateurs. Ne pas prendre « Admin » par facilité.
 
+### 2.3 La clé de site du captcha (Turnstile)
+
+Depuis la 2.0, l'app joint un jeton Cloudflare Turnstile, gratuit, aux deux
+appels de l'authentification qui partent sans session : la création du compte
+anonyme au premier lancement, et l'envoi d'un code de connexion
+(`src/lib/captcha.ts`). Supabase le fait vérifier par Cloudflare une fois
+« Captcha protection » allumé, ce qui n'arrive que le jour de la sortie (§3).
+
+Le site Turnstile « Mon Bento Pop » existe depuis le 1er décembre 2026 dans le
+compte Cloudflare de Clément : nom d'hôte `bento-pop.com`, l'origine que prend
+la page embarquée dans l'app ; mode « Managed » ; pré-autorisation éteinte. Il
+a deux clés :
+
+- la **clé de site**, publique, lue par l'app : `0x4AAAAAAGbcbdlTiao3_joi`.
+  Elle est dans les environnements `production` et `preview` d'EAS, en
+  clair, comme l'adresse de Supabase : posée le 1er décembre 2026 ;
+- la **clé secrète**, qui ne sort de Cloudflare que pour Supabase, le jour de
+  la sortie. Jamais dans le dépôt, ni dans EAS.
+
+À refaire seulement si la clé change :
+
+```bash
+cd apps/mobile
+npx eas-cli env:create --environment production --environment preview --name EXPO_PUBLIC_TURNSTILE_SITE_KEY --value 0x4AAAAAAGbcbdlTiao3_joi --visibility plaintext
+```
+
+**Garde-fou.** `app.config.ts` arrête une build `production` dont
+l'environnement n'a pas cette variable : une 2.0 sans jeton ne pourrait plus
+créer de compte une fois le captcha exigé. Une mise à jour à distance la
+reçoit par `--environment production` (§6), comme l'adresse de Supabase.
+
+Sans la variable, en local, l'app n'envoie aucun jeton : la pile locale et
+les scripts `check-*` marchent sans captcha. La recette du captcha est dans
+[`RECETTE-MOBILE.md`](./RECETTE-MOBILE.md), « Recetter le captcha ».
+
 ---
 
 ## 3. Livrer une version
@@ -110,6 +145,44 @@ npx eas-cli submit --platform android --profile store --latest
 
 Le brouillon est délibéré : on ne veut pas qu'une commande mal tapée mette
 quelque chose en ligne.
+
+### Le jour de la sortie : exiger le captcha
+
+Supabase n'exige le jeton de Turnstile qu'une fois « Captcha protection »
+allumé. Allumé plus tôt, il gênerait la 1.1 et la 0.1.0, qui n'en envoient
+pas : un compte neuf ne s'y créerait plus. On l'allume donc **le jour où les
+deux stores servent la 2.0.0**, avec l'invitation à mettre à jour (étape 9 de
+l'ordre de sortie, `UX-29-RECETTE-DE-SORTIE.md` §3), **jamais avant**.
+
+1. Tableau de bord Supabase → projet **« My Bento Pop »**
+   (`ggjgktbcqumfxrixcdyx`) → **Authentication** → **Attack Protection**.
+2. **Enable Captcha protection**, fournisseur **Turnstile by Cloudflare**.
+3. **Captcha secret** : Clément y colle lui-même la clé secrète du site
+   « Mon Bento Pop », copiée dans Cloudflare (Turnstile → Mon Bento Pop →
+   Settings). **Save**.
+
+Puis vérifier, sans rien créer :
+
+- la 2.0 installée à neuf arrive sur l'accueil, et `auth.users` compte un
+  compte anonyme de plus ;
+- « J'ai déjà un compte » envoie bien le code ;
+- une demande de code sans jeton est refusée. Avec `create_user: false` et une
+  adresse sans compte, elle ne crée rien et n'envoie rien, captcha ou pas :
+
+```bash
+curl -s -X POST "https://ggjgktbcqumfxrixcdyx.supabase.co/auth/v1/otp" \
+  -H "apikey: <clé anonyme du projet>" -H 'Content-Type: application/json' \
+  -d '{"email":"verif-captcha@bento-pop.com","create_user":false}'
+```
+
+Attendu : un refus qui parle de captcha (« captcha verification process
+failed » sur la pile locale). Sans captcha, la réponse serait `otp_disabled`.
+
+Les comptes déjà ouverts dans la 1.1 et la 0.1.0 le restent : le
+renouvellement d'une session ne passe pas par le captcha. **En cas de
+souci**, plus aucun compte créé par la 2.0 par exemple, éteindre
+« Captcha protection » rend aussitôt l'état d'avant ; la 2.0 continue
+d'envoyer ses jetons, que Supabase ignore alors.
 
 ---
 

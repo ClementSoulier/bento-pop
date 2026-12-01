@@ -81,9 +81,24 @@ export default function PseudoOnboarding() {
   const line = pseudoLine(pseudo, check, suggestions[suggestions.length - 1]);
 
   const onValidate = async () => {
-    if (check.status !== 'available' || !userId) return;
-    const kept = keptEmail(useSession.getState().user) !== null;
+    if (check.status !== 'available') return;
     setSubmitting(true);
+    // Le lancement n'a pas pu créer le compte (réseau, captcha) : il se crée
+    // maintenant, la case du captcha permise. Sans lui, rien ne se publie.
+    const account = userId ? { userId } : await useSession.getState().ensureAccount();
+    if (account.userId === null) {
+      setSubmitting(false);
+      if (account.error) {
+        errorFeedback();
+        showToast(userErrorMessage('create-profile', account.error), {
+          variant: 'danger',
+          durationMs: 5000,
+        });
+      }
+      return;
+    }
+    const accountId = account.userId;
+    const kept = keptEmail(useSession.getState().user) !== null;
     // Chantier 18, D3 : un item attend encore, la base crée le bento marqué et
     // le publiera à la validation. Il n'est pas en ligne : pas de page
     // publique à ouvrir, on revient au composer, qui dit « Bientôt en ligne ».
@@ -100,7 +115,7 @@ export default function PseudoOnboarding() {
         showToast('Ton bento sortira dès la validation', { variant: 'success', durationMs: 3500 });
         // Chantier 28, D4 : un bento qui attend sa validation, c'est déjà
         // quelque chose à perdre. La feuille « Garde ton bento », une fois.
-        void offerKeepAccount({ userId, kept, thenEditorial: false });
+        void offerKeepAccount({ userId: accountId, kept, thenEditorial: false });
         return;
       }
       router.replace(`/u/${pseudo}` as const);
@@ -109,7 +124,7 @@ export default function PseudoOnboarding() {
       // Chantier 28, D11 : derrière la feuille « Garde ton bento », qui passe
       // d'abord ; l'accord suit sa fermeture. Chantier 32, D13 : la publication
       // célèbre, sur la feuille (`u02`), ou sur la page quand elle ne se propose pas.
-      void offerKeepAccount({ userId, kept, thenEditorial: true, celebration: true });
+      void offerKeepAccount({ userId: accountId, kept, thenEditorial: true, celebration: true });
     } catch (e) {
       console.warn('[publication] premier bento', e);
       errorFeedback();

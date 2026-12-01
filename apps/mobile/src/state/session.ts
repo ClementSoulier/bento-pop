@@ -22,9 +22,13 @@ import {
   parseDeviceAccount,
   parseStoredSession,
   serializeDeviceAccount,
+  type BootDeps,
+  type BootOutcome,
 } from '@/lib/boot-session';
+import { captchaCancelled } from '@/lib/captcha';
 import { sessionEventAction } from '@/lib/session-events';
 import type { ViewerAccount } from '@/lib/viewer-account';
+import { bootCaptchaToken, screenCaptchaToken } from '@/state/captcha';
 
 type Profile = Database['public']['Tables']['users']['Row'];
 
@@ -47,6 +51,14 @@ type SessionState = {
    * profil. Appelé au démarrage, et après une déconnexion.
    */
   init: () => Promise<void>;
+  /**
+   * Le compte qui manque au moment d'en avoir besoin, quand on valide son
+   * pseudo : le lancement n'a pas pu le créer (réseau, captcha). Refait le
+   * lancement, la case du captcha permise cette fois. Rend le compte, ou ce
+   * qui l'a empêché ; `error: null` quand il n'y a rien à dire (« Reconnecte-toi »
+   * prend la main, ou la feuille du captcha a été fermée).
+   */
+  ensureAccount: () => Promise<{ userId: string } | { userId: null; error: unknown }>;
   refreshProfile: () => Promise<void>;
   /** Met à jour le profil local après création / update via UI. */
   setProfile: (profile: Profile | null) => void;
@@ -78,6 +90,17 @@ type SessionState = {
  */
 let steering = 0;
 let listening = false;
+
+/** Ce que lit le lancement, avec le jeton du captcha qui lui va. */
+function bootDeps(captchaToken: () => Promise<string | undefined>): BootDeps {
+  return {
+    auth: supabase.auth,
+    readStoredSession: async () => parseStoredSession(await AsyncStorage.getItem(AUTH_STORAGE_KEY)),
+    readDeviceAccount: async () => parseDeviceAccount(await AsyncStorage.getItem(DEVICE_ACCOUNT_KEY)),
+    captchaToken,
+    timeoutMs: INIT_TIMEOUT_MS,
+  };
+}
 
 /** La marque de l'appareil, que `bootSession` lit au lancement suivant. */
 async function rememberDevice(user: User): Promise<void> {
@@ -134,6 +157,26 @@ export const useSession = create<SessionState>((set, get) => {
     await get().init();
   };
 
+  /** Ce que le lancement a rendu, posé dans le store. */
+  const applyOutcome = async (outcome: BootOutcome) => {
+    if (outcome.kind === 'lost') {
+      set({ session: null, user: null, lostAccount: { email: outcome.device.email } });
+      return;
+    }
+    if (outcome.kind === 'offline' && outcome.error) {
+      console.warn('[session] compte anonyme non créé', outcome.error);
+    }
+    if (outcome.kind !== 'session' && outcome.kind !== 'created') return;
+    const session = outcome.session;
+    set({ session, user: session.user, lostAccount: null });
+    await rememberDevice(session.user);
+    if (outcome.kind === 'created' && outcome.replacing) {
+      // D6 : la seule perte que rien ne rattrape, un compte anonyme dont
+      // la session a été refusée. Au journal, pour la compter.
+      console.warn('[session] compte anonyme perdu, remplacé', outcome.replacing);
+    }
+  };
+
   return {
     session: null,
     user: null,
@@ -149,32 +192,14 @@ export const useSession = create<SessionState>((set, get) => {
       steering += 1;
       try {
         listen();
-        const outcome = await bootSession({
-          auth: supabase.auth,
-          readStoredSession: async () => parseStoredSession(await AsyncStorage.getItem(AUTH_STORAGE_KEY)),
-          readDeviceAccount: async () => parseDeviceAccount(await AsyncStorage.getItem(DEVICE_ACCOUNT_KEY)),
-          timeoutMs: INIT_TIMEOUT_MS,
-        });
-
-        if (outcome.kind === 'lost') {
-          set({ session: null, user: null, lostAccount: { email: outcome.device.email } });
-          return;
-        }
-
-        if (outcome.kind === 'session' || outcome.kind === 'created') {
-          const session = outcome.session;
-          set({ session, user: session.user, lostAccount: null });
-          await rememberDevice(session.user);
-          if (outcome.kind === 'created' && outcome.replacing) {
-            // D6 : la seule perte que rien ne rattrape, un compte anonyme dont
-            // la session a été refusée. Au journal, pour la compter.
-            console.warn('[session] compte anonyme perdu, remplacé', outcome.replacing);
-          }
-        }
+        const outcome = await bootSession(bootDeps(bootCaptchaToken));
+        await applyOutcome(outcome);
+        if (outcome.kind === 'lost') return;
 
         // 'pending' : la session rangée se renouvelle encore, elle arrivera
-        // par `onAuthStateChange` (D5). 'offline' : aucun compte. Dans les
-        // deux cas l'app s'ouvre comme hors ligne, sur le brouillon.
+        // par `onAuthStateChange` (D5). 'offline' : aucun compte, et le
+        // pseudo validé en recréera un (`ensureAccount`). Dans les deux cas
+        // l'app s'ouvre comme hors ligne, sur le brouillon.
         await get()
           .refreshProfile()
           .catch(() => {
@@ -195,6 +220,27 @@ export const useSession = create<SessionState>((set, get) => {
       } finally {
         steering -= 1;
         set({ initialized: true });
+      }
+    },
+
+    ensureAccount: async () => {
+      const present = get().user?.id;
+      if (present) return { userId: present };
+      steering += 1;
+      try {
+        const outcome = await bootSession(bootDeps(screenCaptchaToken));
+        await applyOutcome(outcome);
+        const userId = get().user?.id;
+        if (userId) return { userId };
+        if (outcome.kind === 'lost') return { userId: null, error: null };
+        if (outcome.kind === 'offline') {
+          if (captchaCancelled(outcome.error)) return { userId: null, error: null };
+          // Sans erreur connue, le délai a passé : le réseau.
+          return { userId: null, error: outcome.error ?? new Error('timeout') };
+        }
+        return { userId: null, error: new Error('Compte pas encore rendu') };
+      } finally {
+        steering -= 1;
       }
     },
 

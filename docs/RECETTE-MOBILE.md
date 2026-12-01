@@ -299,6 +299,59 @@ Enfin, un réglage posé juste avant `adb emu kill` peut ne pas survivre : la
 taille de police était restée à 2,0 au démarrage suivant. Relire le réglage
 après chaque démarrage.
 
+### Recetter le captcha (Turnstile)
+
+Depuis la 2.0, la connexion anonyme et l'envoi d'un code portent un jeton
+Turnstile (`src/lib/captcha.ts`, `DEPLOIEMENT-MOBILE.md` §2.3). Il se recette
+contre une pile locale **à part**, montée comme plus haut, jamais celle du
+dépôt : les scripts `check-*` y créent des comptes sans jeton. Dans le
+`config.toml` de la copie :
+
+```toml
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "env(CAPTCHA_SECRET)"
+```
+
+`CAPTCHA_SECRET` est une des clés **de test** publiées par Cloudflare,
+choisie au démarrage de la pile : `1x0000000000000000000000000000000AA`
+accepte tout jeton de test, `2x0000000000000000000000000000000AA` les refuse
+tous. Côté app, une build de release par `scripts/release-locale.sh`, avec une
+clé de site de test : `1x00000000000000000000BB` (invisible, passe),
+`2x00000000000000000000BB` (invisible, échoue), `3x00000000000000000000FF`
+(case à toucher, pour la feuille).
+
+```bash
+EXPO_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000BB scripts/release-locale.sh ios <dossier de la pile>
+```
+
+Ce que la recette du 1er décembre 2026 a vérifié, aux deux plateformes : le
+compte anonyme créé au lancement et le code envoyé, avec un jeton que GoTrue
+exige (`POST /signup` et `POST /otp` en 200 dans `docker logs
+supabase_auth_<projet>`) ; jeton refusé, l'accueil quand même, puis « La
+vérification anti-robot n'a pas abouti. Réessaie. » sous l'adresse et en toast
+au pseudo ; la feuille et sa case avec la clé `3x…FF`, fermée sans message.
+Avec la vraie clé de site, le widget accepte l'origine `bento-pop.com` de la
+page embarquée et rend un vrai jeton, que Cloudflare refuse alors à la clé
+secrète de test (« invalid-input-secret ») : c'est la preuve attendue, la
+vraie clé secrète n'étant posée que dans Supabase. Simulateur et émulateur
+demandent toujours la case avec la vraie clé : au lancement, l'app s'ouvre
+sans compte et le crée au pseudo, par la feuille. Sur un vrai téléphone, la
+case devrait rester rare ; à regarder à la recette de sortie.
+
+Pièges :
+
+- **GoTrue 2.188.1 répond deux choses** : sans jeton, une 500
+  `unexpected_failure`, « captcha verification process failed » ; jeton
+  refusé, une 400 `captcha_failed`. L'app reconnaît les deux.
+- **Gradle ne voit pas une autre clé de site** : effacer
+  `android/app/build/generated/assets` avant de reconstruire, puis lire
+  `assets/app.config` de l'APK pour savoir laquelle il porte.
+- **Un émulateur chargé dépasse les 6 secondes du lancement** : l'app s'ouvre
+  alors sans compte, comme hors ligne, et le crée au pseudo. C'est le repli
+  voulu, pas un défaut.
+
 ---
 
 ## 2. iOS

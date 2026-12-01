@@ -14,6 +14,8 @@
  * Aucun import de `react-native` : testé sous `node:test`.
  */
 
+import { CAPTCHA_MESSAGE, captchaFailure } from './captcha';
+
 export type FailedAction =
   | 'publish'
   | 'unpublish'
@@ -50,6 +52,10 @@ const NETWORK =
 const FORBIDDEN_PSEUDO = /pseudo non autoris/i;
 
 export function userErrorMessage(action: FailedAction, error: unknown): string {
+  // Le captcha d'abord : « Captcha timeout » n'est pas une panne de réseau.
+  const captcha = captchaFailure(error);
+  if (captcha === 'captcha') return CAPTCHA_MESSAGE;
+  if (captcha === 'network') return 'Pas de connexion. Réessaie quand tu es en ligne.';
   const raw = error instanceof Error ? error.message : String(error ?? '');
   if (action === 'create-profile' && FORBIDDEN_PSEUDO.test(raw)) {
     return "Ce pseudo n'est pas disponible. Choisis-en un autre.";

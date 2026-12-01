@@ -22,6 +22,7 @@ import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
 import { AccountResponder } from '@/components/account/AccountResponder';
+import { CaptchaFrame, CaptchaSheet } from '@/components/captcha/Captcha';
 import { THEMES, ThemeProvider } from '@/design';
 
 // Le lancement natif reste à l'écran jusqu'à ce que `Splash` y soit, qui le
@@ -31,11 +32,25 @@ void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 200, fade: true });
 
 /**
- * Root layout : charge les polices, démarre la session anonyme, monte les
- * providers (React Query, gesture handler, safe area, thème du design system
- * v2), puis délègue au Stack.
+ * Root layout : l'app, et à côté d'elle la page invisible du captcha, que la
+ * session anonyme du lancement attend avant tout écran : posée ici, elle ne
+ * se recharge pas quand le démarrage laisse la place à l'app.
  */
 export default function RootLayout() {
+  return (
+    <>
+      <RootScreens />
+      <CaptchaFrame />
+    </>
+  );
+}
+
+/**
+ * Charge les polices, démarre la session anonyme, monte les providers (React
+ * Query, gesture handler, safe area, thème du design system v2), puis délègue
+ * au Stack.
+ */
+function RootScreens() {
   const [fontsLoaded] = useFonts(FONTS);
   const init = useSession((s) => s.init);
   const initialized = useSession((s) => s.initialized);
@@ -186,6 +201,8 @@ export default function RootLayout() {
             {/* Chantier 32 (D10) : les demandes, une à la fois, et la célébration
                 de la publication. « Garde ton bento » n'est plus une route. */}
             <AskHost />
+            {/* La case du captcha, quand Cloudflare la demande (`lib/captcha.ts`). */}
+            <CaptchaSheet />
           </QueryClientProvider>
         </ThemeProvider>
       </SafeAreaProvider>

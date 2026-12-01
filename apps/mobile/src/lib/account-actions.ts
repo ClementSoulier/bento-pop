@@ -38,10 +38,18 @@ export async function confirmKeepCode(client: AccountClient, email: string, code
 /**
  * Se reconnecter, étape 1 : un code à l'adresse d'un compte gardé. Sans
  * compte à cette adresse, GoTrue refuse (`otp_disabled`) et n'en crée aucun.
+ * Un appel sans session : il porte le jeton du captcha, cf. `lib/captcha.ts`.
  */
-export async function requestSignInCode(client: AccountClient, rawEmail: string): Promise<string> {
+export async function requestSignInCode(
+  client: AccountClient,
+  rawEmail: string,
+  captchaToken?: string,
+): Promise<string> {
   const email = normalizeEmail(rawEmail);
-  const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  const { error } = await client.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, captchaToken },
+  });
   if (error) throw error;
   return email;
 }

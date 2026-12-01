@@ -103,6 +103,23 @@ describe('se reconnecter', () => {
     assert.equal(body('/auth/v1/otp')?.create_user, false);
   });
 
+  /** Un appel sans session : le jeton du captcha, là où GoTrue le lit. */
+  it('joint le jeton du captcha à la demande de code', async () => {
+    await requestSignInCode(phone, 'popy@recette.test', 'jeton-de-test');
+    assert.deepEqual(body('/auth/v1/otp')?.gotrue_meta_security, { captcha_token: 'jeton-de-test' });
+  });
+
+  it('laisse remonter le refus du captcha', async () => {
+    stub.fail.set('/auth/v1/otp', {
+      status: 400,
+      body: { code: 400, error_code: 'captcha_failed', msg: 'captcha protection: request disallowed (no captcha response)' },
+    });
+    await assert.rejects(
+      () => requestSignInCode(phone, 'popy@recette.test'),
+      (e) => accountError(e) === 'captcha',
+    );
+  });
+
   it('vérifie le code sur un client sans stockage, et rend la session', async () => {
     const signInStorage = memoryStorage();
     const signIn = createClient<Database>(stub.url, 'cle-anon-de-test', {

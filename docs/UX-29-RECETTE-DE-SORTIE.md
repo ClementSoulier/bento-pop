@@ -97,11 +97,11 @@ la mise à jour à distance active au lancement, cf.
 | 2 | Le lot 5b du 17 : la clé APNs et le compte FCM dans EAS, `google-services.json` dans l'app, la recette de bout en bout en local | Clément pour les clés et le fichier, l'agent pour le reste | une notification reçue et tapée au simulateur et à l'émulateur : ✅ le 28 octobre, PR #108 |
 | 3 | La refonte visuelle, chantiers 30 à 34 de la roadmap (D25) | l'agent ; Clément pour les arbitrages de chaque chantier et ses fusions | chaque écran identique à sa maquette de `docs/design-v2/`, au simulateur et à l'émulateur : ✅ le 1er décembre, le 34 fusionné (PR #124) |
 | 4 | La répétition de la build de release (§8), refaite après le 5b et la refonte | l'agent | elle démarre, se branche, publie et lit sans défaut bloquant : ✅ le 1er décembre (§8.2), et de nouveau sur l'ensemble des PR #127 à #131 (§8.3) |
-| 5 | La build de production 2.0.0 : `pnpm release` depuis `apps/mobile` | Clément | elle arrive sur TestFlight et sur le canal interne de Play |
+| 5 | La build de production 2.0.0 : `pnpm release` depuis `apps/mobile`, avec la clé de site du captcha, `EXPO_PUBLIC_TURNSTILE_SITE_KEY`, posée le 1er décembre dans les environnements `production` et `preview` d'EAS (DEP §2.3 ; sans elle, la build s'arrête) ; les builds 2.0.0 d'avant la PR #142 n'ont pas le captcha, il en faut une après sa fusion | Clément | elle arrive sur TestFlight et sur le canal interne de Play |
 | 6 | La recette de sortie : la liste du §4 et les parcours du §5, sur un iPhone et un Android | Clément, l'agent lisant la base et les journaux sans rien écrire | la liste est vide |
 | 7 | Les fiches des stores du §6, les notes de version du §7 | Clément, dans les deux consoles | chaque fiche enregistrée |
 | 8 | La soumission : l'App Store en revue, Play du canal interne à la production | Clément | les deux stores servent la 2.0.0, à 100 % (D3) |
-| 9 | Le jour même : `ios_latest_version` et `android_latest_version` à `2.0.0` | Clément, au back-office | le bandeau de mise à jour s'affiche dans la 1.1 |
+| 9 | Le jour même : `ios_latest_version` et `android_latest_version` à `2.0.0` ; puis « Captcha protection » allumé dans Supabase, jamais avant (DEP, « Le jour de la sortie : exiger le captcha ») | Clément, au back-office, puis au tableau de bord de Supabase, où il colle lui-même la clé secrète | le bandeau de mise à jour s'affiche dans la 1.1 ; un premier lancement de la 2.0 crée son compte, et un code part |
 | 10 | Après : le plancher de version (D8 du 13), la première édition, une vraie mise à jour à distance, appliquée au démarrage suivant depuis le 1er décembre (12 quater) | Clément, l'agent pour la mise à jour | cf. §4, passe G |
 
 **Une correction trouvée à l'étape 6** repart de l'étape 4 : correctif,

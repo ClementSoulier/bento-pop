@@ -25,14 +25,13 @@ import {
   maskEmail,
   normalizeEmail,
 } from '@/lib/account';
-import { requestSignInCode } from '@/lib/account-actions';
+import { captchaCancelled } from '@/lib/captcha';
 import { warningFeedback } from '@/lib/haptics';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
-import { signInWithCode } from '@/state/account-flow';
+import { sendSignInCode, signInWithCode } from '@/state/account-flow';
 import { useDraft } from '@/state/draft';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
-import { supabase } from '@/supabase/client';
 
 type Step = 'warning' | 'email' | 'code';
 
@@ -82,14 +81,15 @@ export default function SignInScreen() {
     setBusy(true);
     setError(null);
     try {
-      await requestSignInCode(supabase, normalized);
+      await sendSignInCode(normalized);
       setSentTo(normalized);
       setSentAt(Date.now());
       setCode('');
       setStep('code');
     } catch (e) {
       console.warn('[compte] reconnexion, envoi du code', e);
-      setError(accountErrorMessage(e));
+      // La feuille du captcha fermée : rien à dire, on peut renvoyer.
+      if (!captchaCancelled(e)) setError(accountErrorMessage(e));
     } finally {
       setBusy(false);
     }

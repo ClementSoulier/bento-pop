@@ -1,8 +1,9 @@
-import { confirmSignInCode } from '@/lib/account-actions';
+import { confirmSignInCode, requestSignInCode } from '@/lib/account-actions';
 import { deleteOwnAccount } from '@/lib/bento-actions';
 import { forgetReadyReminders, refreshPush } from '@/lib/push-runtime';
-import { createSignInClient } from '@/supabase/client';
+import { createSignInClient, supabase } from '@/supabase/client';
 import { useBlocked } from './blocked';
+import { screenCaptchaToken } from './captcha';
 import { useOwnWhys } from './own-whys';
 import { useSession } from './session';
 import { useSocial } from './social';
@@ -14,6 +15,16 @@ import { useSocial } from './social';
  * À part de `session.ts` : `push-runtime` lit déjà la session, et la session
  * qui l'importerait ferait une boucle.
  */
+
+/**
+ * « J'ai déjà un compte » et « Reconnecte-toi », première étape : un code à
+ * l'adresse, avec un jeton neuf du captcha, la feuille permise. Rend
+ * l'adresse rangée, ou lève l'échec, `CaptchaError` compris.
+ */
+export async function sendSignInCode(email: string): Promise<string> {
+  const captchaToken = await screenCaptchaToken();
+  return requestSignInCode(supabase, email, captchaToken);
+}
 
 /**
  * « J'ai déjà un compte » et « Reconnecte-toi », dernière étape : le code

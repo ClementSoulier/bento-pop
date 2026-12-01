@@ -81,6 +81,11 @@ port = 54334
 # upload manuel admin via le BO. Cf. migration `20260531000000_item_images_storage.sql`.
 enabled = true
 
+# Le captcha (Turnstile) de l'app 2.0 reste éteint ici, comme en production
+# jusqu'à la sortie store : les scripts `check-*` créent des comptes sans jeton.
+# Pour le recetter, une pile à part : docs/RECETTE-MOBILE.md, « Recetter le
+# captcha ». En production, Authentication > Attack Protection.
+
 # Seuls les comptes anonymes se créent (migration 20261201180000_garde_fous_clients.sql) :
 # garder son compte rattache une adresse, le retrouver ne crée rien. En
 # production, Authentication > Hooks > « Before User Created ».
