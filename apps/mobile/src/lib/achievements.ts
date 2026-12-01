@@ -22,6 +22,30 @@ export {
   type ShownAchievement,
 };
 
+/**
+ * Quand un succès a été débloqué, dans la feuille de sa médaille (retour de
+ * recette de la 2.0.0, 1er décembre 2026, D3) : « Tu l'as débloqué le 28 mai
+ * 2026. » sur sa page, « @bensys l'a débloqué le 28 mai 2026. » sur celle d'un
+ * autre, à l'heure du téléphone, le premier du mois en « 1er ». Sans date
+ * lisible, rien : la feuille dit alors la règle seule.
+ */
+export function achievementUnlockLine({
+  unlockedAt,
+  isOwn,
+  pseudo,
+}: {
+  unlockedAt: string;
+  isOwn: boolean;
+  pseudo: string;
+}): string | null {
+  const date = new Date(unlockedAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const rest = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const day = date.getDate();
+  const when = `${day === 1 ? '1er' : day} ${rest}`;
+  return isOwn ? `Tu l'as débloqué le ${when}.` : `@${pseudo} l'a débloqué le ${when}.`;
+}
+
 /** L'écart entre deux médailles, en largeur comme en hauteur. */
 export const MEDAL_GAP = 10;
 

@@ -78,6 +78,15 @@ Au lancement, le rattrapage donnerait donc 28 « Premier bento », 25
 - **Dans « Notifs »** (24) : « Succès débloqué : Premier bento », une ligne
   par succès, qui ouvre sa page (D14).
 
+> **Retour de recette de la 2.0.0, 1er décembre 2026** (QCM de Clément,
+> l'option recommandée) : une médaille ne disait pas ce qu'elle récompensait.
+> **Chaque médaille se touche** et ouvre une feuille : la médaille en grand,
+> son nom, sa règle en une phrase (« Se débloque en publiant un premier
+> bento. ») et sa date (« Tu l'as débloqué le 28 novembre 2026. », « @theo.pixel
+> l'a débloqué… » chez un autre). Les huit règles vivent dans le catalogue
+> partagé (`rule`). **Dans « Notifs »**, la ligne ouvre la même feuille sur
+> place, au lieu d'empiler sa page.
+
 ---
 
 ## 4. Acquis pour toujours (D3)

@@ -655,8 +655,9 @@ function FoundPage({
           whys={bento.whys}
           isOwn={isOwn}
         />
-        {/* Chantier 27 (D2) : ses succès, après les pourquoi ; rien sans eux. */}
-        <AchievementSection userId={bento.userId} />
+        {/* Chantier 27 (D2) : ses succès, après les pourquoi ; rien sans eux. Chacun
+            se touche et dit ce qu'il récompense (D3 du retour de recette). */}
+        <AchievementSection userId={bento.userId} pseudo={bento.pseudo} isOwn={isOwn} />
         <AccountBentoList bentos={listed} isOwn={isOwn} width={plateWidth} />
       </ScrollView>
       <ActionSheet {...follow.sheet} />

@@ -89,8 +89,10 @@ export { AccountRow, type AccountRowAction, type AccountRowProps } from './socia
 export {
   Achievement,
   Achievements,
+  MedalDisc,
   type AchievementProps,
   type AchievementsProps,
+  type MedalDiscProps,
 } from './social/Achievements';
 export { ActionBar, type ActionBarProps } from './social/ActionBar';
 export {
