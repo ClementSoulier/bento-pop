@@ -15,7 +15,7 @@ export default function MentionsLegalesPage() {
     <LegalPage
       eyebrow="Information légale"
       title="Mentions légales"
-      updatedAt="30/11/2026"
+      updatedAt="01/12/2026"
     >
       <section>
         <h2>1. Éditeur du site et de l&apos;application</h2>
@@ -188,9 +188,11 @@ export default function MentionsLegalesPage() {
             .
           </p>
         ) : null}
-        {SHOP_LEGAL.refashionIdu ? (
-          <p>Identifiant unique Refashion (filière des textiles) : {SHOP_LEGAL.refashionIdu}.</p>
-        ) : null}
+        <p>
+          Textiles : t-shirts achetés vierges à{' '}
+          {`${SHOP_LEGAL.textiles.supplier} (${SHOP_LEGAL.textiles.supplierBrand})`}, adhérent de Refashion
+          (identifiant unique {SHOP_LEGAL.textiles.supplierIdu}), qui les déclare à la filière.
+        </p>
       </section>
 
       <section>

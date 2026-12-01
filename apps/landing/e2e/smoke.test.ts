@@ -945,22 +945,27 @@ describe('la boutique', () => {
     assert.ok(xml.includes('<loc>https://bento-pop.test/boutique</loc>'));
     assert.ok(xml.includes('<loc>https://bento-pop.test/boutique/tshirt-e2e</loc>'));
     assert.ok(!xml.includes('brouillon-e2e'));
-    assert.ok(!xml.includes('/cgv<'), 'des CGV en brouillon hors du sitemap');
+    assert.ok(xml.includes('<loc>https://bento-pop.test/cgv</loc>'), 'les CGV définitives au sitemap');
   });
 
-  it('sert les CGV en brouillon, hors index, avec l’encadré des garanties et le formulaire type', async () => {
+  it('sert les CGV définitives, indexées, avec l’encadré des garanties et le formulaire type', async () => {
     const res = await get('/cgv');
     assert.equal(res.status, 200);
     const html = await res.text();
-    assert.ok(html.includes('<meta name="robots" content="noindex, follow"/>'), 'brouillon hors index');
-    assert.ok(html.includes('Version provisoire'));
+    assert.ok(html.includes('<meta name="robots" content="index, follow"/>'), 'CGV indexées');
+    assert.ok(!html.includes('Version provisoire'), 'plus de bandeau de brouillon');
     assert.ok(html.includes('L. 217-1 à L. 217-32 du code de la consommation'), 'encadré des garanties');
     assert.ok(html.includes('pendant une durée de deux ans à compter de la découverte du défaut'));
     assert.ok(html.includes('Rayez la mention inutile'), 'formulaire type');
     assert.ok(html.includes('href="/boutique/retractation"'), 'lien vers la rétractation en ligne');
     assert.ok(html.includes('Société Médiation Professionnelle'), 'le médiateur de la consommation');
     assert.ok(html.includes('RCS Le Mans 992 458 091') && html.includes('tel:+33677119925'), 'RCS et téléphone');
-    assert.ok(html.includes('[À compléter : '), 'l’IDU Refashion reste à recevoir');
+    assert.ok(!html.includes('[À compléter : '), 'plus rien à compléter');
+    assert.ok(
+      html.replaceAll('<!-- -->', '').includes('SAS (La Maison du Tee-shirt), puis imprimés aux visuels de Bento Pop') &&
+        html.includes('FR356161_11LHHS'),
+      'les t-shirts déclarés par le fournisseur (D29)',
+    );
   });
 
   it('sans clé Stripe : paiement et webhook répondent 503, le panier reste servi', async () => {
