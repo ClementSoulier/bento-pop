@@ -149,7 +149,8 @@ export default function PseudoOnboarding() {
               Choisis ton pseudo.
             </Text>
             <Text variant="body-l" color="text-secondary">
-              C’est l’adresse de ton bento. 3 à 20 caractères, lettres, chiffres, underscores.
+              C’est l’adresse de ton bento. 3 à 20 caractères, lettres, chiffres, points et
+              underscores.
             </Text>
           </View>
 
@@ -159,7 +160,7 @@ export default function PseudoOnboarding() {
             prefix="@"
             placeholder="ton_pseudo"
             accessibilityLabel="Pseudo"
-            accessibilityHint="3 à 20 caractères, lettres, chiffres, underscores"
+            accessibilityHint="3 à 20 caractères, lettres, chiffres, points et underscores"
             autoCapitalize="none"
             autoCorrect={false}
             spellCheck={false}

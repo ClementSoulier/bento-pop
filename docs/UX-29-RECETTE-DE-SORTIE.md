@@ -31,6 +31,15 @@
 > dessinée le même jour dans Claude Design et devenue les chantiers 30 à 34
 > de la roadmap : une étape de plus au §3, entre le 5b et la répétition. Le
 > dossier du design est dans [`docs/design-v2/`](./design-v2/LISEZMOI.md).
+>
+> **Le 1er décembre, la répétition refaite**, après le 5b et toute la
+> refonte (§8.2), sur `chore/ux-29-repetition-release` : la release, iOS et
+> Android, démarre, se branche, publie et lit sans défaut bloquant. Elle a
+> trouvé l'aide du pseudo inexacte à l'inscription, et le script de release
+> locale trop confiant dans le Java de la machine : les deux corrigés le même
+> jour (§9.2). Avant la build de production (§3, étape 5), Clément choisit
+> le correctif du plantage au rechargement d'une mise à jour (§9.3), après
+> lequel la répétition se refait.
 
 ---
 
@@ -47,7 +56,8 @@ Relevé le 27 octobre 2026 ; la base et le back-office, le 28.
 | Base de production | toutes les migrations des chantiers ; celles du 22, du 12, du 23, du 24, du 25 et du 27 appliquées le 28 octobre, chacune contrôlée en lecture |
 | Back-office et landing | le code de toutes les fusions ; le domaine `moderation.bento-pop.com` posé chez Resend le 28 octobre |
 | Notifications push | le battement du 17 en service depuis le 26 septembre, sans destinataire ; le 5b fait et recetté le 28 octobre (PR #108), la clé APNs et le compte FCM posés le même jour |
-| Refonte visuelle | ajoutée le 28 octobre : les chantiers 30 à 34, avant la sortie (D25) ; le design versé dans `docs/design-v2/` ; le 30, le socle, fait et recetté le 30 octobre sans changer aucun écran, sa part versée au §4 |
+| Refonte visuelle | ajoutée le 28 octobre : les chantiers 30 à 34, avant la sortie (D25) ; le design versé dans `docs/design-v2/` ; les cinq faits, recettés et fusionnés du 30 octobre au 1er décembre (PR #110, #112, #119, #120 et #124), leurs parts versées au §4 |
+| Répétition en release | refaite le 1er décembre sur `main` après la PR #124, sans défaut bloquant (§8.2) |
 
 **Vingt-trois chantiers touchent l'app** depuis la 1.1 : les 2, 3, 5, 6, 7, 8,
 9, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27 et 28. Le 4 est
@@ -81,8 +91,8 @@ la mise à jour à distance active au lancement, cf.
 |---|---|---|---|
 | 1 | Les fusions et les mises en service des 22, 12, 23, 24, 25 et 27, le back-office redéployé | Clément ; l'agent passe les contrôles en lecture seule | chaque `scripts/check-*.sql` rend l'attendu : ✅ le 28 octobre, tous |
 | 2 | Le lot 5b du 17 : la clé APNs et le compte FCM dans EAS, `google-services.json` dans l'app, la recette de bout en bout en local | Clément pour les clés et le fichier, l'agent pour le reste | une notification reçue et tapée au simulateur et à l'émulateur : ✅ le 28 octobre, PR #108 |
-| 3 | La refonte visuelle, chantiers 30 à 34 de la roadmap (D25) | l'agent ; Clément pour les arbitrages de chaque chantier et ses fusions | chaque écran identique à sa maquette de `docs/design-v2/`, au simulateur et à l'émulateur |
-| 4 | La répétition de la build de release (§8), refaite après le 5b et la refonte | l'agent | elle démarre, se branche, publie et lit sans défaut bloquant |
+| 3 | La refonte visuelle, chantiers 30 à 34 de la roadmap (D25) | l'agent ; Clément pour les arbitrages de chaque chantier et ses fusions | chaque écran identique à sa maquette de `docs/design-v2/`, au simulateur et à l'émulateur : ✅ le 1er décembre, le 34 fusionné (PR #124) |
+| 4 | La répétition de la build de release (§8), refaite après le 5b et la refonte | l'agent | elle démarre, se branche, publie et lit sans défaut bloquant : ✅ le 1er décembre (§8.2) |
 | 5 | La build de production 2.0.0 : `pnpm release` depuis `apps/mobile` | Clément | elle arrive sur TestFlight et sur le canal interne de Play |
 | 6 | La recette de sortie : la liste du §4 et les parcours du §5, sur un iPhone et un Android | Clément, l'agent lisant la base et les journaux sans rien écrire | la liste est vide |
 | 7 | Les fiches des stores du §6, les notes de version du §7 | Clément, dans les deux consoles | chaque fiche enregistrée |
@@ -234,6 +244,7 @@ Après les parcours du §5, ce que seul un vrai téléphone montre : l'haptique,
   - Attendu : « pas de saccade perceptible, pas de cellule blanche persistante » ; « pas de cellule blanche visible plus d'une image » ; mémoire « stable, pas de croissance monotone ». Repère : 62,5 % de trames saccadées à l'émulateur en build de débogage, 1,3 % pour le témoin.
   - **La part des éditions passe en G, après le plancher (D15).**
   - **Versé par le 33 le 30 novembre : le fil est refait, chaque bento en `Post` du design et son plateau en `feed`, les épisodes en carte du design ; la fluidité se mesure sur lui. Le repère ci-dessus vient du fil d'avant.**
+  - **Versé par la répétition du 1er décembre (§8.2) : sur Android, regarder aussi les changements d'écran, où Reanimated journalise des rafales d'avertissements. `adb logcat -s Reanimated` pendant la passe dit s'il en reste, et une saccade à ce moment-là les désignerait.**
   - Sources : RM:149-150, RM:215, RM:242, RM:402-404, RM:1352, RM:1354-1355 ; UX-02:586-593, UX-02:792-793, UX-02:924, UX-02:926-958 ; UX-11:414, UX-11:685-687 ; UX-13:979 ; DEP:161-162
 - **8-e · La ligne de date et son compteur sur iPhone SE, en grand texte.** iOS (SE). Versé.
   - Prérequis : P1 ; un vrai iPhone SE.
@@ -846,6 +857,8 @@ mise en ligne (D11).
 
 ## 8. La répétition en release
 
+### 8.1 Le 27 octobre 2026
+
 Faite le 27 octobre 2026 sur la 2.0.0 de la branche, branchée sur une pile
 Supabase locale qui porte toutes les migrations jusqu'au 27, jamais sur la
 production (D6). La landing par défaut, bento-pop.com, n'est lue que par
@@ -907,7 +920,73 @@ avec `google-services.json`, et toute l'app avec la refonte (§3, étape 4),
 par
 `apps/mobile/scripts/release-locale.sh ios|android [dossier de la pile]`.
 Le script refuse toute cible qui n'est pas une pile locale, et tout `.env`
-laissé dans `apps/mobile`.
+laissé dans `apps/mobile`. Refaite le 1er décembre (§8.2).
+
+### 8.2 Refaite le 1er décembre 2026
+
+Après le 5b et toute la refonte (§3, étape 4), sur la 2.0.0 de `main` au
+1er décembre (`3f27aab`, la fusion de la PR #124), branchée sur une pile
+Supabase locale qui porte toutes les migrations du dépôt, jamais sur la
+production (D6). Les gestes du 27 octobre, aux mêmes appareils ; pour
+l'installation neuve, un simulateur jetable réglé en français, supprimé
+ensuite, et à l'émulateur, les données effacées puis rendues. `main` a
+reçu le même matin les PR #125 et #126, la boutique et les polices du web,
+sans rien dans `apps/mobile` : la répétition vaut aussi pour elle.
+
+**Les deux builds**, par `scripts/release-locale.sh` :
+
+- **iOS** : en 8 minutes. La cible compilée ne porte que l'adresse de la
+  pile locale ; version 2.0.0, build 1.
+- **Android** : en 15 minutes et demie, la même cible ; version 2.0.0,
+  build 1, sans le drapeau de débogage, et le `google-services.json` du 5b
+  compilé dedans (`processReleaseGoogleServices`). Gradle a d'abord refusé
+  le Java 8 que trouvait un shell non interactif (« Gradle requires JVM 17
+  or later ») : le script prend désormais le JDK d'Android Studio quand le
+  Java de la machine est plus ancien que 17 (§9.2).
+
+**Ce qui a tourné**, au simulateur iPhone 17 Pro et à l'émulateur Pixel 8 :
+
+| Geste | iOS | Android |
+|---|---|---|
+| Installée par-dessus une build de développement et ses données, comme une mise à jour | démarre sur le compte en place, @bento43, et son bento | démarre sur @androtest et son bento |
+| Les cinq onglets | Compose, « La table », Trouver, « Notifs », Profil | idem |
+| Une écriture | un j'aime sur le bento de @theo.pixel, relu en base, puis retiré : 0, 1, 0 | un j'aime sur le bento publié depuis l'iPhone, relu en base, puis retiré : 0, 1, 0 |
+| Une notification reçue app ouverte (D6 du 34) | montrée par l'app, sans bannière du système | non rejouée |
+| Une installation neuve, de l'accueil à la page publique | l'accueil, les règles et les conditions, six cases par leurs suggestions, un pseudo proposé, la publication, « Garde ton bento » passé par « Plus tard », les éditions acceptées puis l'autorisation du système, la page publique, le succès dans « Notifs » | idem, l'autorisation d'Android 13 comprise ; la suggestion que l'iPhone venait de prendre, refusée par la vérification avant la publication |
+| En base après la publication | un compte anonyme, les conditions horodatées, le bento principal publié, 6 cases, « Premier bento », un jeton iOS avec les éditions | idem, un jeton Android |
+| Les journaux | la vérification de mise à jour refusée en 400, attendue, faute du canal qu'EAS pose à la build ; trois « Invalid state » d'un module Expo au lancement, déjà présents en développement | aucun plantage, aucune erreur JavaScript ; les avertissements de Reanimated ci-dessous |
+
+**Aucun défaut propre à la release, aucun défaut bloquant.** Trois constats :
+
+- **L'aide du pseudo, à l'inscription, oubliait les points** : « 3 à 20
+  caractères, lettres, chiffres, underscores », alors que la règle, en base
+  (`pseudo_format`) comme dans l'app (`PSEUDO_REGEX`), accepte les points,
+  que quatre pseudos de la pile locale en portent et que les suggestions en
+  proposent (« @bento.k »). La maquette avait la même phrase ; le profil à
+  modifier disait déjà « points et underscores ». **Corrigée le même jour**
+  (§9.2), à l'écran comme pour VoiceOver. Au SE, une ligne de plus, Popy
+  toujours entier, à 20 points du bouton au lieu de 39 ; au Pixel, rien ne
+  bouge.
+- **Reanimated journalise des rafales d'avertissements sur Android**, en
+  release comme en développement : « synchronouslyUpdateUIProps failed for
+  tag … », chacun avec sa pile, quand une animation vise une vue déjà
+  retirée (`RetryableMountingLayerException`). 449 à la mise à jour et ses
+  cinq onglets, 497 à l'installation neuve, groupés en rafales de quelques
+  dixièmes de seconde, aux changements d'écran. C'est le chemin par défaut
+  de Reanimated 4.5.1, la version qu'attend Expo 57, sur React Native 0.86,
+  sans drapeau à couper côté app ; aucun effet vu à l'émulateur. Versé au
+  2-a du §4, pour la fluidité sur un vrai Android ; à revoir à la prochaine
+  montée d'Expo.
+- **Une suggestion de pseudo peut être déjà prise** : les puces se calculent
+  sans demander à la base. La vérification de la saisie le dit (« Ce pseudo
+  est déjà pris. Essaie @… ») et la publication reste impossible, comme
+  prévu.
+
+**Remis en état** : les deux comptes créés supprimés de la pile locale avec
+tout ce qu'ils avaient écrit, les builds de développement et leurs données
+rendues aux deux appareils, le simulateur jetable supprimé.
+
+Ce qu'elle ne tranche pas reste celui du 27 octobre (§8.1), à la liste du §4.
 
 ---
 
@@ -946,15 +1025,31 @@ Sur `feat/ux-29-recette-de-sortie`, partie de la branche de la PR #105, le
   plan gratuit, les journaux sont gardés 1 jour, et la base n'a aucune
   sauvegarde automatique.
 
-### 9.2 Ce qui attend
+### 9.2 Fait le 1er décembre 2026
 
-Le code attendu avant la sortie : la refonte visuelle, chantiers 30 à 34
-(D25), et ce que la recette trouverait. Dans l'ordre du §3 : le 5b du 17
-(D2), fait le 28 octobre, la refonte, la répétition refaite, la build de
-production, la recette, les fiches et la soumission. Les mises
-en service sont faites depuis le 28 octobre, et les textes légaux corrigés
-sont en ligne depuis la fusion, servis par bento-pop.com le 27 octobre à
-20:00 UTC.
+Sur `chore/ux-29-repetition-release`, partie de `main` après la fusion de la
+PR #124, puis avancée sur la #126.
+
+- **La répétition refaite** (§8.2), et le §3 à jour : la refonte et la
+  répétition faites, étapes 3 et 4.
+- **L'aide du pseudo à l'inscription** dit « lettres, chiffres, points et
+  underscores », à l'écran et pour VoiceOver (`app/onboarding/pseudo.tsx`),
+  comme la règle et le profil à modifier.
+- **`scripts/release-locale.sh`** prend le JDK d'Android Studio quand le Java
+  trouvé est plus ancien que 17, et le dit ; il refuse de continuer si
+  Android Studio n'en fournit pas.
+
+### 9.3 Ce qui attend
+
+Le code attendu avant la sortie : le correctif du plantage au rechargement
+d'une mise à jour téléchargée au lancement (facebook/react-native#58601,
+toujours ouvert), que Clément choisit entre deux voies, la garde de React
+Native 0.86.3 allumée par un plugin, ou plus de rechargement au lancement.
+L'une comme l'autre change la build : la répétition se refait après. Puis
+ce que la recette trouverait. Dans l'ordre du §3 : la build de production
+(étape 5), la recette, les fiches et la soumission. Les mises en service sont faites depuis le 28 octobre, et
+les textes légaux corrigés sont en ligne depuis la fusion, servis par
+bento-pop.com le 27 octobre à 20:00 UTC.
 
 ---
 
@@ -967,7 +1062,7 @@ sont en ligne depuis la fusion, servis par bento-pop.com le 27 octobre à
 | 3 | Les notes de version, dans les limites des deux stores | ✅ le 27 octobre |
 | 4 | La 2.0.0 dans `app.json` | ✅ le 27 octobre |
 | 5 | Une répétition en release sans défaut, sur iOS et Android | ✅ le 27 octobre |
-| 6 | Le 5b du 17 fait et recetté, la répétition refaite | 🟡 le 5b le 28 octobre (PR #108) ; la répétition ⬜, après la refonte (15) |
+| 6 | Le 5b du 17 fait et recetté, la répétition refaite | ✅ le 5b le 28 octobre (PR #108) ; la répétition le 1er décembre, après la refonte (§8.2) |
 | 7 | La build de production 2.0.0 sur TestFlight et le canal interne | ⬜ |
 | 8 | La liste vide, sur un iPhone et un Android | ⬜ |
 | 9 | Les fiches saisies dans les deux consoles | ⬜ |

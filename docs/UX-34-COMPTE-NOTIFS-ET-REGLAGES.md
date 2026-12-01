@@ -17,10 +17,10 @@
 > (`accent-soft`), sous « Nouveau », sans point rouge. D5 à D20 sont prises par la
 > spécification. **Le 1er décembre, au lot 5**, D21, prise par la spécification : **sous une
 > boîte, une feuille ou une route en modale, la notification reçue app ouverte reste au
-> système**, comme avant.
+> système**, comme avant ; validée par Clément le même jour.
 >
 > **Fait et recetté du 30 novembre au 1er décembre**, six lots (§14), sur
-> `feat/ux-34-compte-reglages`, PR #124 ; DoD 12 sur 12 (§15).
+> `feat/ux-34-compte-reglages`, PR #124, fusionnée le 1er décembre ; DoD 12 sur 12 (§15).
 >
 > **26 écrans** : `a01` à `a11`, `n01` à `n05`, `g01` à `g10`. C'est le dernier
 > chantier de la refonte : après lui, plus aucun écran de l'app n'est hors du
@@ -746,7 +746,7 @@ le suivant.
 | **D18** | Les Popy des confirmations que la maquette ne dessine pas : « Supprimer @… ? », « gêné » ; « Continuer sans compte ? » et « Passer à @… ? », « content » | Comme `g08` pour ce qui détruit, comme `a11` pour ce qui se rattrape |
 | **D19** | `font-scaling.test.ts` et `accessibilite.test.ts` se réécrivent avec les écrans | Leurs seuils comptent les textes d'avant ; comme aux 32 et 33 |
 | **D20** | Le choix du Popy est un groupe de boutons radio : « Popy gêné, sélectionné » | `role="radiogroup"` dans la maquette ; aujourd'hui des boutons « sélectionnés » |
-| **D21** | Sous une boîte, une feuille ou une route présentée en modale, la notification reçue app ouverte reste au système, sa bannière et son son, comme avant (prise au lot 5) | Chacune a sa propre fenêtre, au-dessus de la racine : l'`InAppNotice` y resterait dessous, et la notification serait perdue de vue. Hors de ces moments, rares, la D6 s'applique |
+| **D21** | Sous une boîte, une feuille ou une route présentée en modale, la notification reçue app ouverte reste au système, sa bannière et son son, comme avant (prise au lot 5, validée par Clément le 1er décembre) | Chacune a sa propre fenêtre, au-dessus de la racine : l'`InAppNotice` y resterait dessous, et la notification serait perdue de vue. Hors de ces moments, rares, la D6 s'applique |
 
 ## 17. Suivis
 
