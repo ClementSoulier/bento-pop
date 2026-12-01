@@ -3,10 +3,13 @@ import { PageShell } from '@/components/AppShell/PageShell';
 import { PlusIcon } from '@/components/icons';
 import { createServerClient } from '@/lib/supabase/server';
 import { BlogListClient, type BlogListRow } from './BlogListClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BlogPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
 
   const [postsRes, authorsRes, teamRes, categoriesRes] = await Promise.all([

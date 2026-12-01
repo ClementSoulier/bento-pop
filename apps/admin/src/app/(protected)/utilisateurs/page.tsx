@@ -13,6 +13,7 @@ import {
 } from '@/lib/user-funnel';
 import { purgeDeletionRegistry } from './actions';
 import { UsersClient } from './UsersClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,8 @@ export const dynamic = 'force-dynamic';
  * Cf. `docs/UX-14-BACK-OFFICE-UTILISATEURS.md`.
  */
 export default async function UtilisateursPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const mobile = createMobileClient();
   if (!mobile) {
     return (

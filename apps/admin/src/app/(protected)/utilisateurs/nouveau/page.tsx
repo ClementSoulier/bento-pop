@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CATEGORY_META, CATEGORY_ORDER } from '@bento-pop/supabase-mobile/bento';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { NewEditorialClient } from './NewEditorialClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,9 @@ export const dynamic = 'force-dynamic';
  * peut s'y connecter, et il ne compte pas comme utilisateur. Cf.
  * `docs/UX-14-BACK-OFFICE-UTILISATEURS.md` §5.4.
  */
-export default function NouveauBentoPage() {
+export default async function NouveauBentoPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const categories = CATEGORY_ORDER.map((key) => ({ key, label: CATEGORY_META[key].label }));
 
   return (

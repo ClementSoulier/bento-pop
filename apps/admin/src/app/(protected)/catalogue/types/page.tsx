@@ -4,6 +4,7 @@ import { loadItemTypes } from '@/lib/catalogue-types';
 import { loadStarterStatuses } from '@/lib/starter-import';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { TypesClient } from './TypesClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ export const dynamic = 'force-dynamic';
  * Cf. `docs/UX-15-NOUVELLES-CATEGORIES.md`.
  */
 export default async function TypesPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const mobile = createMobileClient();
   if (!mobile) {
     return (

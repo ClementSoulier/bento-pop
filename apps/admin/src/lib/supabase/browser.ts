@@ -2,6 +2,7 @@
 
 import { createBrowserClient } from '@supabase/ssr';
 import type { Database } from '@bento-pop/supabase/types';
+import { SESSION_COOKIE_OPTIONS } from './cookie-options';
 
 /**
  * Client Supabase côté browser (navigateur).
@@ -12,5 +13,6 @@ export function createClient() {
   return createBrowserClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookieOptions: SESSION_COOKIE_OPTIONS },
   );
 }

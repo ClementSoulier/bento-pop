@@ -2,10 +2,13 @@ import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createServerClient } from '@/lib/supabase/server';
 import { CategoriesClient, type CategoryRow } from './CategoriesClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BlogCategoriesPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
   const [categoriesRes, postsRes] = await Promise.all([
     supabase

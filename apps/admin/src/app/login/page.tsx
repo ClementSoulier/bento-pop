@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import logo from '@bento-pop/brand/assets/logo/bento-pop.png';
 import popyContent from '@bento-pop/brand/assets/mascot/popy-content.png';
+import { safeNextPath } from '@/lib/next-path';
 import { LoginForm } from './LoginForm';
 
 export const metadata: Metadata = {
@@ -9,11 +10,12 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { next, error } = await searchParams;
+  // `next` vient de l'adresse : seul un chemin du back-office passe (cf. `safeNextPath`).
+  const { next } = await searchParams;
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -66,7 +68,7 @@ export default async function LoginPage({ searchParams }: Props) {
           <p className="mb-8 text-[14px] text-admin-muted">
             Entre tes identifiants pour accéder au pilotage.
           </p>
-          <LoginForm next={next ?? '/'} initialError={error} />
+          <LoginForm next={safeNextPath(next)} />
         </div>
       </section>
     </div>

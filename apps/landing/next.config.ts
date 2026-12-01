@@ -51,7 +51,57 @@ const imageHosts = [
   'coverartarchive.org',
 ].filter((host): host is string => Boolean(host));
 
+/**
+ * Politique de contenu complète, d'abord en observation (`Report-Only`) : le
+ * navigateur signale dans sa console ce qu'elle aurait bloqué, sans rien
+ * bloquer. À passer en `Content-Security-Policy` une fois la console propre
+ * en production. Les lecteurs intégrés (YouTube, Spotify, TikTok) sont les
+ * seuls cadres permis ; le paiement Stripe est une navigation, pas un cadre.
+ */
+const contentSecurityPolicyReportOnly = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  'frame-src https://www.youtube-nocookie.com https://open.spotify.com https://www.tiktok.com',
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  // `upgrade-insecure-requests` n'a d'effet qu'appliqué : à ajouter au passage en `Content-Security-Policy`.
+].join('; ');
+
+/**
+ * En-têtes de sécurité de toutes les réponses. Ce qui ne peut rien casser est
+ * appliqué tout de suite : HTTPS imposé, pas d'affichage dans le cadre d'un
+ * autre site, pas de devinette de type, référent réduit à l'origine ailleurs.
+ */
+const securityHeaders = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=(), usb=(), payment=()',
+  },
+  {
+    key: 'Content-Security-Policy',
+    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  },
+  // En développement, Next évalue du code à la volée : l'observation n'y dirait rien d'utile.
+  ...(process.env.NODE_ENV === 'production'
+    ? [{ key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicyReportOnly }]
+    : []),
+];
+
 const nextConfig: NextConfig = {
+  // Pas d'en-tête `X-Powered-By: Next.js`.
+  poweredByHeader: false,
+
   // Permet à Next d'importer les modules TS et les assets statiques (PNG/JPG)
   // depuis les packages workspace `@bento-pop/*`.
   //
@@ -138,6 +188,19 @@ const nextConfig: NextConfig = {
         has: [{ type: 'host', value: 'www.bento-pop.com' }],
         destination: 'https://bento-pop.com/:path*',
         permanent: true,
+      },
+    ];
+  },
+
+  async headers() {
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Les en-têtes de la configuration l'emportent sur ceux d'une route : la
+      // facture, dont l'adresse vaut accès, redit ici qu'elle n'envoie aucun
+      // référent (cf. `boutique/facture/[token]/route.ts`).
+      {
+        source: '/boutique/facture/:token',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
     ];
   },

@@ -2,6 +2,7 @@ import { PageShell } from '@/components/AppShell/PageShell';
 import { listEditions } from '@/lib/editions';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { EditionsClient } from './EditionsClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,8 @@ export const dynamic = 'force-dynamic';
  * un ordonnanceur. Cf. `docs/UX-13-BENTO-HEBDOMADAIRE.md`.
  */
 export default async function EditionsPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const mobile = createMobileClient();
   if (!mobile) {
     return (

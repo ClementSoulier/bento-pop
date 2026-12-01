@@ -4,6 +4,7 @@ import { PageShell } from '@/components/AppShell/PageShell';
 import { EDITION_STATUS_LABELS, loadEdition } from '@/lib/editions';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { EditionEditor, type TypeOption } from './EditionEditor';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,8 @@ type Params = Promise<{ id: string }>;
  * Cf. `docs/UX-13-BENTO-HEBDOMADAIRE.md` §5.4 et §5.7.
  */
 export default async function EditionPage({ params }: { params: Params }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { id: brut } = await params;
   const id = Number(brut);
   if (!Number.isInteger(id) || id <= 0) notFound();

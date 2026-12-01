@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createServerClient } from '@/lib/supabase/server';
 import { ShopSettingsClient, type ShopSettingsRow } from './ShopSettingsClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,8 @@ const FALLBACK: ShopSettingsRow = {
 };
 
 export default async function ShopSettingsPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const supabase = await createServerClient();
   const [settingsRes, eventsRes] = await Promise.all([
     supabase

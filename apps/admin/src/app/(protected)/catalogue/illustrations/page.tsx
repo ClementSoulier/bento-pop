@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { IllustrationsClient, type SuggestionGroup } from './IllustrationsClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,8 @@ export const dynamic = 'force-dynamic';
  * d'objet.
  */
 export default async function IllustrationsPage() {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const mobile = createMobileClient();
   if (!mobile) {
     return (

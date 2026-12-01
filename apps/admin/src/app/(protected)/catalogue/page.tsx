@@ -9,6 +9,7 @@ import {
   type DuplicateGroupView,
   type TypeOption,
 } from './CatalogueClient';
+import { requireAdmin } from '@/lib/auth';
 
 type SearchParams = Promise<{ type?: string; statut?: string }>;
 
@@ -25,6 +26,8 @@ export const dynamic = 'force-dynamic';
  *    l'ouvre filtré, depuis les listes de départ de l'écran Types.
  */
 export default async function CataloguePage({ searchParams }: { searchParams: SearchParams }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { type: typeParam, statut: statusParam } = await searchParams;
   const mobile = createMobileClient();
   if (!mobile) {

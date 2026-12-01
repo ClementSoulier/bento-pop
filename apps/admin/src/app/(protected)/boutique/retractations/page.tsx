@@ -14,6 +14,7 @@ import {
   type WithdrawalRow,
 } from '@/lib/shop/withdrawals';
 import { clsx } from '@/lib/clsx';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,8 @@ type SearchParams = Promise<{ vue?: string }>;
  * retrouvée sont à rapprocher à la main, et à confirmer à l'acheteur.
  */
 export default async function ShopWithdrawalsPage({ searchParams }: { searchParams: SearchParams }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const view = withdrawalView((await searchParams).vue);
   const supabase = await createServerClient();
   let query = supabase

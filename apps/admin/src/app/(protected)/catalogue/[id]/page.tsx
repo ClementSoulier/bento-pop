@@ -5,12 +5,15 @@ import { loadItemUsage, STATUS_LABELS } from '@/lib/catalogue-types';
 import { isStarterItem } from '@/lib/starter-import';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { ItemEditClient, type ItemDetail } from './ItemEditClient';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ id: string }>;
 
 export default async function ItemDetailPage({ params }: { params: Params }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const { id } = await params;
 
   const mobile = createMobileClient();

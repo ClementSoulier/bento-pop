@@ -7,6 +7,7 @@ import { formatEuros } from '@/lib/shop/money';
 import { ORDER_BADGE } from '@/lib/shop/order-badges';
 import { ORDER_STATUS_LABELS, ORDER_VIEWS, deliveryLabel, orderView, type PickupSnapshot } from '@/lib/shop/orders';
 import { clsx } from '@/lib/clsx';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +42,8 @@ type SearchParams = Promise<{ vue?: string; evenement?: string }>;
  * « À préparer » se lit de la plus ancienne à la plus récente.
  */
 export default async function ShopOrdersPage({ searchParams }: { searchParams: SearchParams }) {
+  // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
+  await requireAdmin();
   const params = await searchParams;
   const view = orderView(params.vue);
   const eventId = params.evenement && /^[0-9a-f-]{36}$/i.test(params.evenement) ? params.evenement : null;

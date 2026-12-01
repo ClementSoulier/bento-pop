@@ -25,15 +25,17 @@ export type RoleLookup =
 
 export type AccessState =
   | { kind: 'anonymous' }
-  | { kind: 'denied'; email: string; reason: 'not_listed' | 'unverifiable' }
+  | { kind: 'denied'; email: string; reason: 'not_listed' | 'unverifiable' | 'anonymous_account' }
   | { kind: 'admin'; session: AdminSession };
 
 export function decideAccess(
-  user: { id: string; email?: string | null } | null,
+  user: { id: string; email?: string | null; is_anonymous?: boolean } | null,
   lookup: RoleLookup,
 ): AccessState {
   if (!user) return { kind: 'anonymous' };
   const email = user.email ?? '';
+  // Une session anonyme de Supabase n'est jamais un compte d'équipe, quoi que dise admin_users.
+  if (user.is_anonymous) return { kind: 'denied', email, reason: 'anonymous_account' };
   if (!lookup.ok) return { kind: 'denied', email, reason: 'unverifiable' };
   if (!lookup.role) return { kind: 'denied', email, reason: 'not_listed' };
   return { kind: 'admin', session: { userId: user.id, email, role: lookup.role } };
