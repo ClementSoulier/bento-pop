@@ -541,3 +541,130 @@ Restent hors du correctif : la colonne `year` des chansons, qui garde ces
 années douteuses mais ne s'affiche nulle part hors du back-office, et le
 titre « [unknown] », qui s'affiche vide (suivi ouvert par le chantier 7 dans
 la roadmap).
+
+## 12. Relecture du catalogue (décembre 2026)
+
+Relecture complète des items validés le 1er décembre 2026, demandée par
+Clément avant d'enrichir la base de plus de 500 items : doublons, coquilles,
+items sans existence, orthographe, casse, sous-titres et illustrations.
+
+### 12.1 Les règles arbitrées
+
+Arbitrées par Clément le 1er décembre 2026, en plus du §11 :
+
+- **Titre** : celui de la sortie en France, celui de l'affiche française de
+  TMDb (« Rick et Morty », « Moi, quand je me réincarne en Slime »). Le titre
+  original passe en alias, la recherche trouve les deux.
+- **Casse** : majuscule aux noms propres, pas de tout-majuscule sauf pour un
+  sigle (PLK, S.W.A.T., GTA). Une graphie stylisée (GIMS, ROSALÍA, AIZO,
+  blink-182) devient « Gims », « Rosalía », « Aizo », « Blink-182 », et
+  l'ancienne graphie reste en alias. Un nom en écriture japonaise passe en
+  alphabet latin (« Naoki Urasawa »), l'original en alias.
+- **Typographie française** : espace avant les deux-points (« Avengers :
+  Endgame »).
+- **Images**, par type :
+
+| Type | Source | Hébergement | Crédit |
+|---|---|---|---|
+| Film, Série | affiche TMDb | CDN TMDb | `Affiche : The Movie Database (TMDb)` |
+| Chanson | pochette Deezer | CDN Deezer | `Pochette : Deezer` |
+| Personne célèbre, lieu | photo libre de Wikimedia Commons | bucket `item-images` | `Photo : auteur (licence), via Wikimedia Commons` |
+| Artiste sans photo libre | photo d'artiste Deezer | CDN Deezer | `Photo : Deezer` |
+| Créateur sans photo libre | avatar public de sa chaîne | bucket `item-images` | `Image : chaîne YouTube de X` |
+
+  Une pochette n'est jamais libre de droits : comme l'affiche TMDb, elle reste
+  servie par le CDN de son fournisseur et sert à identifier l'œuvre. Un
+  avatar de chaîne se retire si le créateur le demande. Une image fausse vaut
+  moins que pas d'image : un drapeau ou une carte à la place d'une photo de
+  ville, un homonyme, ou un mot pris au pied de la lettre (« Lithium »
+  illustré par le métal, « Papercut » par une coupure au doigt).
+- **Items sans existence** : refusés s'ils ne sont dans aucun bento, gardés
+  en l'état sinon, pour ne pas vider une case.
+
+`cdn-images.dzcdn.net` a rejoint les hôtes d'images de la landing
+(`next.config.ts`, `src/lib/images.ts`, `src/lib/og/images.ts`), limité aux
+chemins `/images/cover/` et `/images/artist/`.
+
+### 12.2 L'inventaire du 1er décembre 2026
+
+Relevé en lecture seule (GET PostgREST, clé anonyme) : 367 items validés,
+202 cases de bentos publiés. Les brouillons, les propositions en attente et
+les bentos non publiés ne se lisent pas à la clé anonyme. Chaque nom ou titre
+douteux a été vérifié par une recherche web, et chaque image regardée sur
+une planche contact.
+
+- **5 doublons** : « Kimi no na wa » et « Your Name », « Ryan reynolds » et
+  « Rayan rainolds », deux « Cherish in the Dark » de CG5, « One piece » et
+  « one piece (anime) », « le seigneur des anneaux » et « La Communauté de
+  l'anneau ». Pour les deux derniers, l'affiche avait été posée par
+  `catalog:images` sur le seul titre (la série en prises de vue réelles de
+  2023, le dessin animé de 1978) : c'est elle qui faisait croire à deux
+  œuvres distinctes.
+- **Coquilles** : « inglorious basterds », « true man show », « qui veux la
+  peau de roger rabbit », « red hot chilli pepers », « la légende de kora »,
+  « l'assassinphonie » (L'Assasymphonie), « Telegraph Dow in the Rivers »
+  (Down in the River, du groupe Telegraph), « Edgard Yves » (Edgar-Yves),
+  « Cocotte » (Cocottee)…
+- **Mal rangés** : Bad Bunny et Chappell Roan, deux artistes, rangés en
+  chansons.
+- **Sans existence ou introuvables** : « chap » (saisie interrompue de
+  Chappell Roan), « TeLeDire » et « retour vers le futur & les choristes »
+  (deux films en un item), refusés ; « Laos » (le pays, pris dans Wikidata en
+  créateur), « J. », « [unknown] », « G G. G », « Interstate Intercourse »,
+  gardés parce qu'un bento publié les porte, et « samsung » (une marque, en
+  créateur), « dawns7 », « Marko Ventura », gardés parce qu'un bento non
+  publié les porte (trouvé à l'aperçu en production).
+- **Sous-titres hors règle** : un réalisateur à la place de l'année (5
+  films), « Sitcom », « Série Netflix » ou « Série CBS » à la place de
+  l'année, « Ville de France » au lieu du pays, « Chanteuse » au lieu
+  d'« Indila », rôles en majuscule ; environ 80 sous-titres manquants.
+- **Images** : 116 items sans image ; 22 à remplacer (10 fausses, 7
+  drapeaux ou cartes, 5 fichiers en usage loyal servis depuis en.wikipedia et
+  1 pochette Cover Art Archive).
+
+### 12.3 Le correctif
+
+`apps/mobile/supabase/corrections/20261201120000_relecture_catalogue.sql`,
+généré depuis la table de relecture (hors dépôt, dans
+`~/.cache/bento-recette/catalogue-relecture/`) :
+
+- 233 items aux textes corrigés (titre, sous-titre, année), dont les deux
+  artistes rangés en chansons ;
+- 51 alias (ancienne graphie, titre original) ;
+- 86 images servies par TMDb ou Deezer ;
+- 37 images proposées en suggestion, à retenir d'un clic dans
+  `/catalogue/illustrations`, qui les copie dans le bucket ; les 9 items qui
+  portaient une image fausse la perdent en attendant, la file n'affichant que
+  les items sans image ;
+- 5 fusions par `admin_merge_items` et 3 refus.
+
+Même mode d'emploi qu'au §11.3 : aperçu, écriture en un bloc tout ou rien
+qui s'arrête si un item a changé depuis l'aperçu, contrôle, retour arrière
+(sauf les fusions). Éprouvé sur le Supabase local avec les 367 items de
+production, dans une transaction annulée : compteurs justes, et le retour
+arrière rend l'état d'origine à l'item près. Les auteurs des items fusionnés
+ou refusés reçoivent la notification de modération habituelle.
+
+**Appliqué en production le 1er décembre 2026**, dans l'éditeur SQL du
+dashboard Supabase (le serveur MCP refusait la connexion), chaque requête
+collée puis contrôlée par son empreinte SHA-1 avant d'être lancée :
+
+- l'aperçu A a trouvé 3 des 6 refus prévus dans des bentos non publiés ; ils
+  ont été retirés de la liste, et A relancé a rendu tous ses compteurs
+  justes ;
+- l'écriture B est passée sans exception, le contrôle C a rendu 233 textes,
+  86 images, 37 suggestions, 5 perdants fusionnés et 3 refus, soit 359 items
+  validés ;
+- 20 des 37 suggestions pointaient vers une adresse fausse : des vignettes
+  Commons de 800 px construites à la main, que Wikimedia refuse désormais (il
+  n'accepte que des largeurs standard comme 960 ou 1 280 px ; l'API, elle, y
+  arrondit seule), et un avatar mal découpé. Corrigées en base, puis les 37
+  retenues dans `/catalogue/illustrations` ; les 8 suggestions anciennes et
+  fausses de la file (« Sora (IA) », la lettre « J », « The Secret
+  Garden »…) ont été écartées ;
+- vérifié ensuite par GET à la clé anonyme : 359 items visibles, aucun écart
+  avec la table de relecture, 178 images dans le bucket, 106 chez TMDb, 60
+  chez Deezer, 15 items sans image faute de source sûre.
+
+Le catalogue ne comptait ni brouillon ni proposition en attente : les 359
+items validés sont tout le catalogue.

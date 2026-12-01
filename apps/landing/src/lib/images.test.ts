@@ -24,5 +24,14 @@ test('un hôte connu hors de ses chemins d’images retombe sur un <img> brut', 
   );
   assert.equal(isOptimizableImage('https://coverartarchive.org/release/0000/1-500.jpg'), true);
   assert.equal(isOptimizableImage('https://coverartarchive.org/api/doc'), false);
+  assert.equal(
+    isOptimizableImage('https://cdn-images.dzcdn.net/images/cover/abc/500x500-000000-80-0-0.jpg'),
+    true,
+  );
+  assert.equal(
+    isOptimizableImage('https://cdn-images.dzcdn.net/images/artist/abc/500x500-000000-80-0-0.jpg'),
+    true,
+  );
+  assert.equal(isOptimizableImage('https://cdn-images.dzcdn.net/autre/chose.jpg'), false);
   assert.equal(isOptimizableImage('https://img.youtube.com/vi/x/0.jpg'), true);
 });

@@ -30,11 +30,15 @@ const YOUTUBE_IMAGE_PATHS: Record<string, readonly string[]> = {
  * Storage du projet mobile, mais les items historiques pointent encore
  * vers les APIs externes d'origine. Relevé de production du 11 septembre
  * 2026 : 82 affiches TMDb, 5 photos Wikimedia, 1 pochette MusicBrainz.
+ * Depuis la relecture du catalogue du 1er décembre 2026, les chansons
+ * portent la pochette de Deezer et les artistes sans photo libre leur photo
+ * Deezer, servies par son CDN comme les affiches le sont par TMDb.
  */
 const CATALOG_IMAGE_PATHS: Record<string, readonly string[]> = {
   'image.tmdb.org': ['/t/p/'],
   'upload.wikimedia.org': ['/wikipedia/'],
   'coverartarchive.org': ['/release/', '/release-group/'],
+  'cdn-images.dzcdn.net': ['/images/cover/', '/images/artist/'],
 };
 
 function hostnameOf(rawUrl: string | undefined): string | null {
