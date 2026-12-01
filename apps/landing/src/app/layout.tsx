@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import { Bungee, Fredoka, Yuji_Syuku } from 'next/font/google';
 import './globals.css';
 import { JsonLd } from '@/components/JsonLd';
 import { organizationSchema, websiteSchema } from '@/lib/seo/structured-data';
@@ -35,25 +34,34 @@ const extendaTitre = localFont({
   ],
 });
 
-const fredoka = Fredoka({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+/**
+ * Les polices Google sont servies depuis `packages/brand/assets/fonts/google/` :
+ * les fichiers latins que Google Fonts servait à `next/font/google` (polices
+ * variables, un seul fichier pour toutes les graisses), copiés le 01/12/2026
+ * pour que le build ne télécharge plus rien (la CI tombait quand Google ne
+ * répondait pas). Licence OFL à côté de chaque fichier.
+ */
+const fredoka = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/fredoka-latin.woff2',
+  weight: '400 700',
   variable: '--font-fredoka',
   display: 'swap',
 });
 
-const bungee = Bungee({
-  subsets: ['latin'],
-  weight: ['400'],
+const bungee = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/bungee-latin.woff2',
+  weight: '400',
   variable: '--font-bungee',
   display: 'swap',
 });
 
-const yujiSyuku = Yuji_Syuku({
-  subsets: ['latin'],
-  weight: ['400'],
+// Police à empattements : repli calé sur Times New Roman, comme le faisait `next/font/google`.
+const yujiSyuku = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/yuji-syuku-latin.woff2',
+  weight: '400',
   variable: '--font-yuji-syuku',
   display: 'swap',
+  adjustFontFallback: 'Times New Roman',
 });
 
 // `||` (et pas `??`) pour traiter aussi la chaîne vide comme « non défini » :

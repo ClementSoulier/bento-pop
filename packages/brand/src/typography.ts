@@ -5,8 +5,11 @@
  *   Police custom OTF — chargée via `next/font/local` côté app, en pointant
  *   vers `@bento-pop/brand/assets/fonts/extenda-100-yotta.otf`.
  * - **Fredoka** : UI courante (boutons, étiquettes, corps de texte).
- *   Chargée via `next/font/google`.
- * - **Bungee** : fallback display si Extenda Yotta n'est pas dispo (Google).
+ * - **Bungee** : fallback display si Extenda Yotta n'est pas dispo.
+ *
+ * Fredoka, Bungee, Yuji Syuku et JetBrains Mono viennent de Google Fonts, mais
+ * leurs fichiers sont copiés dans `assets/fonts/google/` et chargés par
+ * `next/font/local` : aucun build ne télécharge de police (cf. le README).
  */
 
 export const fontFamilies = {
