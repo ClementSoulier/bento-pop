@@ -45,7 +45,7 @@ import { useToast } from '@/components/primitives';
 import {
   bentoMatchesQueryOptions,
   matchesPillAccessibilityLabel,
-  withoutBlocked,
+  visibleMatches,
 } from '@/lib/matches';
 import type { PublicBento, PublicBentoRef } from '@/lib/public-bento';
 import { publicBentoQueryOptions } from '@/lib/public-bento-query';
@@ -70,7 +70,7 @@ import {
   useViewer,
 } from '@/components/follows/use-follows';
 import { useBlocked } from '@/state/blocked';
-import { useSession } from '@/state/session';
+import { useSession, useViewerAccount } from '@/state/session';
 import { publicSupabase, supabase } from '@/supabase/client';
 import { redirectPath, resolvePseudoQueryOptions } from '@/lib/pseudo-redirect';
 import { accountBentosQueryOptions } from '@/lib/account-bentos';
@@ -160,13 +160,15 @@ export function AccountScreen({
 
   // Chantier 20 : les mêmes goûts, une requête à part elle aussi, par le client
   // sans session, les matchs étant les mêmes pour tous. Sans les comptes bloqués
-  // sur l'appareil (D13 du 20).
+  // sur l'appareil (D13 du 20), ni les bentos de qui regarde : le nombre est
+  // celui de la liste qu'il ouvre.
   const { data: matches } = useQuery({
     ...bentoMatchesQueryOptions(publicSupabase, state.kind === 'found' ? state.bento.id : ''),
     enabled: state.kind === 'found',
   });
   const blocked = useBlocked((s) => s.index);
-  const matchCount = matches ? withoutBlocked(matches, blocked).length : 0;
+  const viewer = useViewerAccount();
+  const matchCount = matches ? visibleMatches(matches, blocked, viewer).length : 0;
 
   // De retour en ligne après un échec, la page se recharge d'elle-même : sans
   // ça, « Connexion perdue » resterait affiché une fois le bandeau hors ligne

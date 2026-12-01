@@ -8,10 +8,11 @@ import {
   matchAccessibilityLabel,
   matchReasonLabel,
   matchRoute,
-  withoutBlocked,
+  visibleMatches,
   type BentoMatch,
 } from '@/lib/matches';
 import { useBlocked } from '@/state/blocked';
+import { useViewerAccount } from '@/state/session';
 import { publicSupabase } from '@/supabase/client';
 
 /**
@@ -46,7 +47,9 @@ export default function MatchesScreen() {
     enabled: bentoId !== '',
   });
   const blocked = useBlocked((s) => s.index);
-  const matches = data ? withoutBlocked(data, blocked) : [];
+  // Les mêmes que le nombre de la page : sans les bloqués, ni qui regarde.
+  const viewer = useViewerAccount();
+  const matches = data ? visibleMatches(data, blocked, viewer) : [];
 
   return (
     <Screen>

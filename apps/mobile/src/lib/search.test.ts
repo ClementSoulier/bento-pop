@@ -13,6 +13,7 @@ import {
   type SearchRow,
 } from './search';
 import { NO_BLOCKED_ACCOUNTS, blockedIndex } from './blocked-accounts';
+import { NO_VIEWER } from './viewer-account';
 
 /**
  * Tests de la partie pure de `search.ts` : découpage en sections, filtre des
@@ -83,7 +84,7 @@ describe('isSearchable', () => {
 
 describe('splitResults, découpage', () => {
   it('range une correspondance de pseudo dans les comptes', () => {
-    const { accounts, viaItems } = splitResults([pseudoRow('dark_hifus')], NO_BLOCKED_ACCOUNTS);
+    const { accounts, viaItems } = splitResults([pseudoRow('dark_hifus')], NO_BLOCKED_ACCOUNTS, NO_VIEWER);
     assert.equal(accounts.length, 1);
     assert.equal(viaItems.length, 0);
     assert.equal(accounts[0]?.pseudo, 'dark_hifus');
@@ -91,7 +92,7 @@ describe('splitResults, découpage', () => {
   });
 
   it('range une correspondance d\'item dans la seconde section, avec sa raison', () => {
-    const { accounts, viaItems } = splitResults([itemRow('ralgan', 'Inception', 1)], NO_BLOCKED_ACCOUNTS);
+    const { accounts, viaItems } = splitResults([itemRow('ralgan', 'Inception', 1)], NO_BLOCKED_ACCOUNTS, NO_VIEWER);
     assert.equal(accounts.length, 0);
     assert.equal(viaItems.length, 1);
     assert.deepEqual(viaItems[0]?.item, {
@@ -105,6 +106,7 @@ describe('splitResults, découpage', () => {
     const { accounts, viaItems } = splitResults(
       [pseudoRow('joycaddict'), itemRow('axl56', 'Joyca', 5), itemRow('chiquito', 'Joyca', 5)],
       NO_BLOCKED_ACCOUNTS,
+      NO_VIEWER,
     );
     assert.deepEqual(accounts.map((a) => a.pseudo), ['joycaddict']);
     assert.deepEqual(viaItems.map((v) => v.pseudo), ['axl56', 'chiquito']);
@@ -118,6 +120,7 @@ describe('splitResults, découpage', () => {
     const { viaItems } = splitResults(
       [itemRow('c', 'X'), itemRow('a', 'X'), itemRow('b', 'X')],
       NO_BLOCKED_ACCOUNTS,
+      NO_VIEWER,
     );
     assert.deepEqual(viaItems.map((v) => v.pseudo), ['c', 'a', 'b']);
   });
@@ -126,13 +129,14 @@ describe('splitResults, découpage', () => {
     const { accounts } = splitResults(
       [pseudoRow('keremasan', { display_name: 'Clément', is_featured: true })],
       NO_BLOCKED_ACCOUNTS,
+      NO_VIEWER,
     );
     assert.equal(accounts[0]?.displayName, 'Clément');
     assert.equal(accounts[0]?.isFeatured, true);
   });
 
   it('rend deux sections vides sur une entrée vide', () => {
-    const results = splitResults([], NO_BLOCKED_ACCOUNTS);
+    const results = splitResults([], NO_BLOCKED_ACCOUNTS, NO_VIEWER);
     assert.deepEqual(results, { accounts: [], viaItems: [] });
     assert.equal(isEmpty(results), true);
   });
@@ -140,7 +144,7 @@ describe('splitResults, découpage', () => {
 
 describe('splitResults, pseudos bloqués', () => {
   it('retire un compte bloqué', () => {
-    const { accounts } = splitResults([pseudoRow('gênant'), pseudoRow('ok')], blockedIndex([{ userId: null, pseudo: 'gênant' }]));
+    const { accounts } = splitResults([pseudoRow('gênant'), pseudoRow('ok')], blockedIndex([{ userId: null, pseudo: 'gênant' }]), NO_VIEWER);
     assert.deepEqual(accounts.map((a) => a.pseudo), ['ok']);
   });
 
@@ -149,7 +153,7 @@ describe('splitResults, pseudos bloqués', () => {
    * résultat qui renvoie le même pseudo dans une autre casse.
    */
   it('ignore la casse', () => {
-    const { accounts } = splitResults([pseudoRow('Dark_Hifus')], blockedIndex([{ userId: null, pseudo: 'dark_hifus' }]));
+    const { accounts } = splitResults([pseudoRow('Dark_Hifus')], blockedIndex([{ userId: null, pseudo: 'dark_hifus' }]), NO_VIEWER);
     assert.equal(accounts.length, 0);
   });
 
@@ -157,6 +161,7 @@ describe('splitResults, pseudos bloqués', () => {
     const { viaItems } = splitResults(
       [itemRow('gênant', 'Inception'), itemRow('ok', 'Inception')],
       blockedIndex([{ userId: null, pseudo: 'gênant' }]),
+      NO_VIEWER,
     );
     assert.deepEqual(viaItems.map((v) => v.pseudo), ['ok']);
   });
@@ -169,7 +174,7 @@ describe('mapSearchRow, cas limites', () => {
    * que de perdre la mention de l'item.
    */
   it('garde la ligne quand la catégorie est inconnue, sans sa raison', () => {
-    const { accounts, viaItems } = splitResults([itemRow('naorii', 'Truc', 99)], NO_BLOCKED_ACCOUNTS);
+    const { accounts, viaItems } = splitResults([itemRow('naorii', 'Truc', 99)], NO_BLOCKED_ACCOUNTS, NO_VIEWER);
     assert.equal(viaItems.length, 0);
     assert.equal(accounts.length, 1);
     assert.equal(accounts[0]?.pseudo, 'naorii');
@@ -180,6 +185,7 @@ describe('mapSearchRow, cas limites', () => {
     const { accounts } = splitResults(
       [itemRow('naorii', 'Truc', 1, { item_id: null })],
       NO_BLOCKED_ACCOUNTS,
+      NO_VIEWER,
     );
     assert.equal(accounts.length, 1);
     assert.equal(accounts[0]?.item, null);
@@ -192,7 +198,7 @@ describe('mapSearchRow, cas limites', () => {
   it('ignore une ligne au match_kind inattendu', () => {
     const rogue = pseudoRow('x', { match_kind: 'alias' });
     assert.equal(mapSearchRow(rogue), null);
-    assert.equal(isEmpty(splitResults([rogue], NO_BLOCKED_ACCOUNTS)), true);
+    assert.equal(isEmpty(splitResults([rogue], NO_BLOCKED_ACCOUNTS, NO_VIEWER)), true);
   });
 });
 
@@ -207,8 +213,95 @@ describe('le compte et son Popy, chantier 21', () => {
     const { accounts } = splitResults(
       [pseudoRow('nouveau', { user_id: 'u-1' }), pseudoRow('autre', { user_id: 'u-2' })],
       blockedIndex([{ userId: 'u-1', pseudo: 'ancien' }]),
+      NO_VIEWER,
     );
     assert.deepEqual(accounts.map((m) => m.pseudo), ['autre']);
+  });
+});
+
+/**
+ * Retour de recette de la 2.0.0, le 1er décembre 2026 : chercher « Angers »
+ * rangeait `@keremasan` dans « Dans les bentos », sous les yeux de
+ * `@keremasan` lui-même.
+ */
+describe('splitResults, son propre compte', () => {
+  const me = { userId: 'user-keremasan', pseudo: 'keremasan' };
+  const angers = (pseudo: string) => itemRow(pseudo, 'Angers', 6);
+
+  it('écarte son propre bento de « Dans les bentos », comme sur la capture', () => {
+    const { accounts, viaItems } = splitResults(
+      ['bensys', 'chiquito', 'keremasan', 'naorii', 'noxito'].map(angers),
+      NO_BLOCKED_ACCOUNTS,
+      me,
+    );
+    assert.deepEqual(viaItems.map((v) => v.pseudo), ['bensys', 'chiquito', 'naorii', 'noxito']);
+    assert.equal(accounts.length, 0);
+  });
+
+  it('écarte tous ses bentos, principal, secondaire et édition', () => {
+    const { viaItems } = splitResults(
+      [
+        angers('keremasan'),
+        itemRow('keremasan', 'Angers', 6, { bento_id: 'b-2', slug: 'mes-lieux', is_primary: false }),
+        itemRow('keremasan', 'Angers', 6, { bento_id: 'b-3', slug: 'semaine-1', is_primary: false }),
+        angers('bensys'),
+      ],
+      NO_BLOCKED_ACCOUNTS,
+      me,
+    );
+    assert.deepEqual(viaItems.map((v) => v.pseudo), ['bensys']);
+  });
+
+  /** Taper son pseudo et lire « Rien pour keremasan » ferait croire à un compte caché. */
+  it('garde son compte quand on tape son pseudo', () => {
+    const { accounts } = splitResults(
+      [pseudoRow('keremasan'), pseudoRow('kerem')],
+      NO_BLOCKED_ACCOUNTS,
+      me,
+    );
+    assert.deepEqual(accounts.map((a) => a.pseudo), ['keremasan', 'kerem']);
+  });
+
+  /** Un item d'une catégorie inconnue bascule dans les comptes : pas son propre bento. */
+  it('ne le ramène pas dans les comptes par un item de catégorie inconnue', () => {
+    const results = splitResults([itemRow('keremasan', 'Truc', 99)], NO_BLOCKED_ACCOUNTS, me);
+    assert.equal(isEmpty(results), true);
+  });
+
+  it('le reconnaît par son compte, même sous un pseudo que le profil ne sait pas encore', () => {
+    const { viaItems } = splitResults(
+      [itemRow('nouveau', 'Angers', 6, { user_id: 'user-keremasan' }), angers('bensys')],
+      NO_BLOCKED_ACCOUNTS,
+      me,
+    );
+    assert.deepEqual(viaItems.map((v) => v.pseudo), ['bensys']);
+  });
+
+  it('ne prend pas pour soi le compte qui a repris son ancien pseudo', () => {
+    const { viaItems } = splitResults(
+      [itemRow('keremasan', 'Angers', 6, { user_id: 'u-autre' })],
+      NO_BLOCKED_ACCOUNTS,
+      me,
+    );
+    assert.deepEqual(viaItems.map((v) => v.pseudo), ['keremasan']);
+  });
+
+  it('le reconnaît par son pseudo, sans casse, sur une ligne sans compte', () => {
+    const { viaItems } = splitResults(
+      [itemRow('KereMasan', 'Angers', 6, { user_id: undefined }), angers('bensys')],
+      NO_BLOCKED_ACCOUNTS,
+      me,
+    );
+    assert.deepEqual(viaItems.map((v) => v.pseudo), ['bensys']);
+  });
+
+  it('ne retire rien sans session', () => {
+    const { viaItems } = splitResults(
+      ['keremasan', 'bensys'].map(angers),
+      NO_BLOCKED_ACCOUNTS,
+      NO_VIEWER,
+    );
+    assert.deepEqual(viaItems.map((v) => v.pseudo), ['keremasan', 'bensys']);
   });
 });
 

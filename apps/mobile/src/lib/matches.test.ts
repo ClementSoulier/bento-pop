@@ -7,10 +7,11 @@ import {
   matchesPillAccessibilityLabel,
   matchesPillLabel,
   parseMatchRow,
-  withoutBlocked,
+  visibleMatches,
   type BentoMatch,
 } from './matches';
-import { blockedIndex } from './blocked-accounts';
+import { NO_BLOCKED_ACCOUNTS, blockedIndex } from './blocked-accounts';
+import { NO_VIEWER } from './viewer-account';
 
 const row = (over: Record<string, unknown> = {}) => ({
   bento_id: '3f2b8c1e-5d4a-4b6f-9e0d-1a2b3c4d5e6f',
@@ -146,7 +147,7 @@ describe('à l’écran', () => {
   it('écarte les comptes bloqués sur l’appareil, quelle que soit la casse', () => {
     const list: BentoMatch[] = [match({ pseudo: 'Alice' }), match({ pseudo: 'bob' })];
     assert.deepEqual(
-      withoutBlocked(list, blockedIndex([{ userId: null, pseudo: 'alice' }])).map((m) => m.pseudo),
+      visibleMatches(list, blockedIndex([{ userId: null, pseudo: 'alice' }]), NO_VIEWER).map((m) => m.pseudo),
       ['bob'],
     );
   });
@@ -154,9 +155,46 @@ describe('à l’écran', () => {
   it('écarte un compte bloqué qui a changé de pseudo depuis (chantier 21, D8)', () => {
     const list: BentoMatch[] = [match({ pseudo: 'nouveau', user_id: 'u-1' }), match({ pseudo: 'bob', user_id: 'u-2' })];
     assert.deepEqual(
-      withoutBlocked(list, blockedIndex([{ userId: 'u-1', pseudo: 'ancien' }])).map((m) => m.pseudo),
+      visibleMatches(list, blockedIndex([{ userId: 'u-1', pseudo: 'ancien' }]), NO_VIEWER).map((m) => m.pseudo),
       ['bob'],
     );
+  });
+
+  /**
+   * Retour de recette de la 2.0.0, le 1er décembre 2026 : `bento_matches` écarte
+   * le compte du bento comparé, pas celui de qui regarde. Sur la page de
+   * `@bensys`, `@keremasan` se lisait parmi ceux qui ont les mêmes goûts.
+   */
+  it('écarte les bentos de qui regarde, et le nombre de la page avec eux', () => {
+    const list: BentoMatch[] = [
+      match({ pseudo: 'chiquito', user_id: 'u-chiquito' }),
+      match({ pseudo: 'keremasan', user_id: 'u-kere' }),
+      match({ pseudo: 'keremasan', user_id: 'u-kere', bento_id: 'b-2', slug: 'mes-lieux', is_primary: false }),
+      match({ pseudo: 'naorii', user_id: 'u-naorii' }),
+    ];
+    const shown = visibleMatches(list, NO_BLOCKED_ACCOUNTS, { userId: 'u-kere', pseudo: 'keremasan' });
+    assert.deepEqual(shown.map((m) => m.pseudo), ['chiquito', 'naorii']);
+    assert.equal(shown.length, 2);
+  });
+
+  it('écarte à la fois les bloqués et qui regarde', () => {
+    const list: BentoMatch[] = [
+      match({ pseudo: 'alice', user_id: 'u-alice' }),
+      match({ pseudo: 'bob', user_id: 'u-bob' }),
+      match({ pseudo: 'moi', user_id: 'u-moi' }),
+    ];
+    assert.deepEqual(
+      visibleMatches(list, blockedIndex([{ userId: 'u-alice', pseudo: 'alice' }]), {
+        userId: 'u-moi',
+        pseudo: 'moi',
+      }).map((m) => m.pseudo),
+      ['bob'],
+    );
+  });
+
+  it('ne retire rien sans session', () => {
+    const list: BentoMatch[] = [match({ pseudo: 'alice' }), match({ pseudo: 'bob', user_id: 'u-bob' })];
+    assert.equal(visibleMatches(list, NO_BLOCKED_ACCOUNTS, NO_VIEWER).length, 2);
   });
 
   it('mène au bento du match, à l’adresse du compte pour son principal', () => {

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { CATEGORY_BY_ID, CATEGORY_META } from '@bento-pop/supabase-mobile/bento';
 import { cleanTitle } from './text';
 import { isBlockedAccount, type BlockedAccounts } from './blocked-accounts';
+import { isViewerAccount, type ViewerAccount } from './viewer-account';
 import type { Database } from '@/supabase/types';
 
 /**
@@ -145,7 +146,8 @@ export function mapSearchRow(
 }
 
 /**
- * Découpe les lignes en deux sections et retire les comptes bloqués.
+ * Découpe les lignes en deux sections, retire les comptes bloqués, et les
+ * bentos de qui cherche quand ils ne sortent que par leur contenu.
  *
  * **L'ordre du SQL est préservé** dans chaque section. Le client ne dispose
  * pas des critères de départage de la fonction et ne pourrait pas reproduire
@@ -154,10 +156,19 @@ export function mapSearchRow(
  * Le filtre des bloqués reste côté client parce que `useBlocked` est un état
  * local `AsyncStorage`, jamais envoyé au serveur. Ce chantier ne change pas
  * cette décision.
+ *
+ * **Son propre bento ne sort que par son pseudo** (retour de recette de la
+ * 2.0.0, 1er décembre 2026) : taper son pseudo et se trouver, comme ailleurs,
+ * plutôt que « Rien pour » ; mais « Dans les bentos » répond à « qui d'autre
+ * a ça ? », et y lire son propre compte ne dit rien. Le test porte sur la
+ * ligne reçue, pas sur sa section : un item de catégorie inconnue bascule
+ * dans les comptes (`mapSearchRow`), et son propre bento n'y revient pas pour
+ * autant.
  */
 export function splitResults(
   rows: readonly SearchRow[],
   blocked: BlockedAccounts,
+  viewer: ViewerAccount,
 ): SearchResults {
   const accounts: SearchMatch[] = [];
   const viaItems: SearchMatch[] = [];
@@ -169,6 +180,7 @@ export function splitResults(
     // qui réapparaît dans les résultats est un défaut de modération, pas un
     // défaut d'affichage.
     if (isBlockedAccount(blocked, mapped.match)) continue;
+    if (row.match_kind !== 'pseudo' && isViewerAccount(viewer, mapped.match)) continue;
     (mapped.kind === 'pseudo' ? accounts : viaItems).push(mapped.match);
   }
 
