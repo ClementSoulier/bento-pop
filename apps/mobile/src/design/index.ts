@@ -77,7 +77,7 @@ export { Confetti, type ConfettiProps } from './overlays/Confetti';
 export { Dialog, type DialogAction, type DialogProps } from './overlays/Dialog';
 export { EmptyState, type EmptyStateProps } from './overlays/EmptyState';
 export { InAppNotice, NOTICE_DURATION, type InAppNoticeProps } from './overlays/InAppNotice';
-export type { SheetHeight } from './overlays/Layer';
+export { coveringLayers, type SheetHeight } from './overlays/Layer';
 export { PromptCard, type PromptCardProps } from './overlays/PromptCard';
 export { Sheet, SheetFooter, type SheetFooterProps, type SheetProps } from './overlays/Sheet';
 export { Skeleton, type SkeletonProps } from './overlays/Skeleton';

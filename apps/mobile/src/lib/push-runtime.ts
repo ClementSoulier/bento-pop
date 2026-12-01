@@ -3,9 +3,12 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Linking, Platform, type AppStateStatus } from 'react-native';
+import { coveringLayers } from '@/design';
 import { ask } from '@/state/ask';
+import { useInAppNotice } from '@/state/in-app-notice';
 import { supabase } from '@/supabase/client';
 import { useSession } from '@/state/session';
+import { foregroundBehavior, showsInApp } from './in-app-notice';
 import {
   EDITORIAL_ASK_ACCEPT,
   EDITORIAL_ASK_DECLINE,
@@ -63,7 +66,8 @@ const REMINDER_CHANNEL = 'reminders';
  *
  * Le lot 4 ajoute la bannière au premier plan (D23), le tap qui ouvre le bon
  * écran (`startPushResponses`), les réglages de l'appareil pour le profil, et
- * l'accord éditorial après une publication ou une première édition (D20).
+ * l'accord éditorial après une publication ou une première édition (D20). Le
+ * chantier 34 remplace la bannière par la notification de l'app (D6).
  */
 
 const platform: PushPlatform = Platform.OS === 'ios' ? 'ios' : 'android';
@@ -169,7 +173,7 @@ export function refreshPush(force = false): Promise<PushRegistrationOutcome> {
  * plan ne s'attache qu'une fois.
  */
 export function startPushRegistration(): void {
-  showBannersInForeground();
+  handleForegroundNotifications();
   ensureAndroidChannels().catch((err) => console.warn('[push] canaux Android', err));
   void refreshPush();
 
@@ -236,26 +240,48 @@ async function requestPermissionAndRegister(): Promise<boolean> {
   return granted;
 }
 
-// ─── Lot 4 : au premier plan, la bannière (D23) ──────────────────────────
+// ─── Au premier plan : l'app la montre (D6 du 34, autrefois D23 du 17) ───
 
-let bannersShown = false;
+let foregroundHandled = false;
 
 /**
- * Une notification reçue pendant qu'on se sert de l'app s'affiche comme app
- * fermée, et son tap mène au même endroit. Sans ce réglage, iOS la range
- * dans le centre de notifications sans rien montrer.
+ * Une notification reçue pendant qu'on se sert de l'app : l'app la montre
+ * elle-même, en `InAppNotice` (chantier 34, D6), et le système ne la montre
+ * plus en bannière, ni ne sonne ; elle reste dans son centre. Son toucher mène
+ * où mène son tap. Sous une boîte, une feuille ou une route en modale, que
+ * l'`InAppNotice` de la racine ne passerait pas, elle reste au système, comme
+ * avant (D21). Sans ce gestionnaire, iOS la rangerait sans rien montrer.
  */
-function showBannersInForeground(): void {
-  if (bannersShown) return;
-  bannersShown = true;
+function handleForegroundNotifications(): void {
+  if (foregroundHandled) return;
+  foregroundHandled = true;
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
+    handleNotification: async (notification) => {
+      const { title, body, data } = notification.request.content;
+      const inApp = showsInApp(
+        { title, body },
+        { routeCovered: useInAppNotice.getState().routeCovered, layers: coveringLayers() },
+      );
+      if (inApp) {
+        useInAppNotice.getState().show({
+          id: notification.request.identifier,
+          title: title ?? '',
+          message: body ?? '',
+          data,
+        });
+      }
+      return foregroundBehavior(inApp);
+    },
   });
+}
+
+/**
+ * Une notification touchée dans l'app quitte le centre de notifications, comme
+ * touchée là. Ne lève jamais.
+ */
+export function dismissDeliveredNotification(id: string): void {
+  if (Platform.OS === 'web') return;
+  Notifications.dismissNotificationAsync(id).catch(() => {});
 }
 
 // ─── Lot 4 : le tap ──────────────────────────────────────────────────────

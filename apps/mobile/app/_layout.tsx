@@ -18,6 +18,7 @@ import { Splash } from '@/components/Splash';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
+import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
 import { runStartupUpdateWithExpo } from '@/lib/ota-runtime';
 import type { OtaPhase } from '@/lib/ota';
@@ -206,6 +207,8 @@ export default function RootLayout() {
             <AccountResponder />
             <OfflineBanner />
             <ToastHost />
+            {/* Chantier 34 (D6) : la notification reçue app ouverte, en haut. */}
+            <InAppNoticeHost />
             {/* Chantier 32 (D10) : les demandes, une à la fois, et la célébration
                 de la publication. « Garde ton bento » n'est plus une route. */}
             <AskHost />

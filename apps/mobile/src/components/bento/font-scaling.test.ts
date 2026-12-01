@@ -257,11 +257,11 @@ describe('écran des mêmes goûts', () => {
  * Depuis le 34, tout y passe par le design (D19) : l'onglet Profil au lot 4 du
  * 33, les réglages, leurs notifications et leur confidentialité au lot 3 du 34,
  * la modification du profil et les crédits au lot 4, leurs champs par le
- * `TextField` du design. `SettingSwitch` et `SectionTitle` sont partis avec
- * leur dernier emploi (D11). « Toute l'app » les vérifie avec les autres ; ici,
- * qu'aucun n'y revienne.
+ * `TextField` du design, et Notifs au lot 5. `SettingSwitch`, `SectionTitle`,
+ * `TopChip` et `YellowBg` sont partis avec leur dernier emploi (D11). « Toute
+ * l'app » les vérifie avec les autres ; ici, qu'aucun n'y revienne.
  */
-describe('réglages, onglet Profil, profil à modifier et crédits', () => {
+describe('réglages, onglet Profil, profil à modifier, crédits et Notifs', () => {
   const FILES = [
     'app/settings.tsx',
     'src/components/NotificationSettings.tsx',
@@ -269,6 +269,8 @@ describe('réglages, onglet Profil, profil à modifier et crédits', () => {
     'app/(tabs)/profile.tsx',
     'app/profile/edit.tsx',
     'app/credits.tsx',
+    // Notifs, au lot 5 du 34 : `TopChip` et `YellowBg` partis avec lui (D11).
+    'app/(tabs)/notifications.tsx',
   ];
 
   for (const path of FILES) {
@@ -615,16 +617,17 @@ describe('les accents d’Extenda', () => {
       : extendaAccentRoom(t.fixed, 1) > 0,
   );
 
-  it('trouve les titres en Extenda et en capitales, feuilles de style comprises', () => {
+  it('n’en trouve plus aucun écrit à la main, feuilles de style comprises', () => {
     // Le pseudo de la page d'un compte et « @… » de l'onglet Profil sont passés
     // au `Text` du design au lot 4 du 33, le titre et les pseudos des mêmes goûts
     // et des abonnés au lot 5 (D19) ; les titres de case, l'étiquette d'un post et
     // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Les en-têtes du
     // compte sont passés au `Text` du design au lot 2 du 34, le titre des réglages
-    // au lot 3, ceux des crédits et du profil à modifier au lot 4 (D19). Reste
-    // celui de Notifs, refait au lot 5. « CRÉDITS » était le dernier à porter un
-    // accent : la règle qui suit reste pour qui en écrirait un.
-    assert.ok(titles.length >= 1, `${titles.length} titres : ${where(titles)}`);
+    // au lot 3, ceux des crédits et du profil à modifier au lot 4, celui de
+    // Notifs, le dernier, au lot 5 (D19). Extenda ne s'écrit plus que par le
+    // design, dont l'affiche (`Display`) réserve elle-même la place des accents ;
+    // la règle qui suit reste pour qui en écrirait un à la main.
+    assert.equal(titles.length, 0, `${titles.length} titres : ${where(titles)}`);
   });
 
   it('réserve la place des accents de tout titre qui peut en porter', () => {

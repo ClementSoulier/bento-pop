@@ -583,6 +583,77 @@ le suivant.
   (mobile 1 096, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65 ; côté mobile, trois
   tests de plus, la garde des six écrans passés au design.
 
+### 14.5 Lot 5 · fait le 1er décembre 2026
+
+- **Notifs au design** (`app/(tabs)/notifications.tsx`), sa logique intacte (D5) : `Screen`, la
+  `TopBar` au grand titre « Quoi de neuf ? » et la pilule « Notifications » et sa cloche,
+  décorative (D1), dans l'en-tête de la liste : ils défilent avec elle ; passé sous la zone sûre,
+  une barre en ligne prend le titre et son filet, par-dessus la liste (D9). Les sur-titres
+  « Nouveau » et « Plus tôt » ; chaque nouvelle ligne sur `accent-soft`, sans point rouge (D4) ;
+  une `NotificationRow` par ligne, ses pseudos et le nom d'un succès en gras, l'heure à la suite,
+  sa cible d'aujourd'hui. Le tirage pour rafraîchir, les pages, la date de lecture et la pastille
+  ne changent pas.
+- **Le médaillon de chaque sorte de ligne** (D12), une règle pure de `lib/notifications.ts`,
+  testée pour les onze sortes : un compte, son avatar, sa Popy et sa teinte ; un like, le cœur ;
+  un item validé ou un bento publié, la coche ; un item refusé, un commentaire ou un pourquoi
+  masqués, la croix ; un succès, sa Popy sur sa teinte et son trophée. Le nom d'un succès passe
+  en gras, comme dans `n04`.
+- **Les états** (D8), au guide, leurs textes d'aujourd'hui, apostrophes courbes : sans profil,
+  `n05`, Popy « content » et « Compose le tien », qui ouvre le composer ; au chargement, le
+  `Skeleton` « list » ; une erreur, Popy « gêné » et « Réessayer » en secondaire ; rien de neuf,
+  la phrase seule.
+- **La notification reçue app ouverte** (D6) : le gestionnaire des notifications reçues la pose
+  dans un magasin (`state/in-app-notice.ts`), et un hôte à la racine, `InAppNoticeHost`, la
+  montre en `InAppNotice`, en haut, 4 s, une nouvelle remplaçant celle qui est à l'écran. La
+  toucher suit le chemin du tap d'une notification (`usePushTarget`) et la retire du centre de
+  notifications ; la glisser vers le haut la ferme. Le système ne la montre plus en bannière, ni
+  ne sonne ; elle reste dans son centre. Le composer relit toujours ses cases à une modération.
+  La D23 du 17 change.
+- **Sous une boîte, une feuille ou une route en modale** (D21, nouvelle) : la notification reste
+  au système, sa bannière et son son, comme avant, l'`InAppNotice` de la racine restant sous leur
+  fenêtre. Les boîtes et les feuilles du design se comptent dans l'hôte des calques
+  (`coveringLayers`), les routes en modale par leur nom ; la règle est pure et testée
+  (`lib/in-app-notice.ts`).
+- **Les textes de `n03`** sont déjà ceux du back-office (`apps/admin/src/lib/push/content.ts`) :
+  « Proposition validée », « Proposition non retenue » et « Nouvelle édition », avec leurs
+  phrases ; rien ne change.
+- **`TopChip` et `YellowBg` retirés** avec leur dernier écran (D11). `font-scaling.test.ts`
+  (D19) : Notifs rejoint la garde des écrans passés au design, et plus aucun titre en Extenda
+  n'est écrit à la main dans l'app, ce que le test vérifie désormais.
+- **Contre les maquettes** : `n04` au 17 Pro, au point près, le grand titre et la pilule aux mêmes
+  pixels, « Plus tôt » à un demi-point, chaque médaillon et chaque ligne à leur place, hors police
+  (D14 du 30) et données ; `n05` au SE ; `n01` et `n02`, la notification sur le composer et sur
+  Notifs, au 17 Pro.
+- **Les parcours**, au 17 Pro, par `simctl push` (une validation, ses données sous `body`) : sur
+  le composer, l'`InAppNotice` sans bannière du système, partie d'elle-même ; sur Notifs, touchée,
+  le composer ouvert ; touchée dans l'app, elle a quitté le centre de notifications, qui garde les
+  autres ; sous la recherche d'une case, route en modale, la bannière du système (D21).
+  « Nouveau » sur le jaune doux, la date de lecture reculée d'un jour en base locale, puis rendue.
+  Au SE, déconnecté : Notifs sans profil (`n05`) et « Compose le tien » ; puis le compte retrouvé
+  par son code. La passerelle de la pile locale arrêtée : l'erreur, et « Réessayer » ramène la
+  liste une fois relancée ; le service REST suspendu : le squelette.
+- **Android** : la build de développement de l'émulateur n'a pas de Firebase (`google-services`
+  absent) et aucune notification distante n'y arrive. Ce qu'y fait le système, la notification
+  rangée sans bandeau ni son, se lit dans `expo-notifications` (`setSilent`, l'importance du
+  canal) ; il se recette à la part du 29, sur de vrais téléphones.
+- **Aux grandes tailles**, au SE au-delà de 200 % et au Pixel 8 à 2,0 : le titre sur deux lignes,
+  la pilule dessous, les phrases et leur heure à la ligne entre deux mots ; au 17 Pro au-delà de
+  200 %, les sept lignes débordent et la barre repliée prend le titre ; rien ne se coupe.
+- **Les lecteurs d'écran** : le titre et les sur-titres en titres, la pilule cachée aux deux
+  plateformes (D1), chaque ligne un bouton qui se lit d'une traite, « nouveau » compris ; la
+  notification de l'app, un bouton qui se lit « Proposition validée, maintenant. » puis son texte,
+  avec « Ouvrir » et « Fermer ».
+- **Aucun autre écran ne change**, deux séries de la tête aux trois appareils : le composer, La table,
+  Trouver, le profil, les réglages, les crédits, la page d'un compte, une édition et la recherche
+  d'une case, identiques à celles du lot 4, hors quelques pixels pâles et le bruit connu des photos
+  d'une page de compte au Pixel ; seul Notifs change, comme voulu. Une première prise au Pixel
+  montrait sur chaque écran le surlignage de focus d'Android, et le clavier fermé dans la recherche,
+  laissés par une saisie de l'essai d'erreur ; repris au toucher, les écarts sont partis.
+- **La CI rejouée en local** sur l'arbre du lot 5, sans cache : verte, lint et typage 8 sur 8, tests
+  (mobile 1 107, landing 231, back-office 277), builds 3 sur 3, e2e 65 sur 65 ; côté mobile, onze
+  tests de plus : la règle de la notification reçue app ouverte, le médaillon de chaque sorte de
+  ligne, le nom d'un succès, et Notifs dans la garde des écrans passés au design.
+
 ## 15. Definition of Done
 
 | # | Point | État |
@@ -590,10 +661,10 @@ le suivant.
 | 1 | `a01` à `a11`, `n01`, `n02`, `n04`, `n05`, `g01` à `g10` identiques à leur PNG au simulateur et à l'émulateur, tenus à 130 et 200 % jusqu'à l'iPhone SE ; les textes de `n03` | ⬜ |
 | 2 | `NotificationRow`, `Medallion` et `PopyPick` au catalogue, à leurs mesures | ✅ lot 1 : contre les aperçus au 17 Pro, tenus au SE au-delà de 200 % et au Pixel 8 à 2,0 |
 | 3 | La logique inchangée : garder, retrouver, reconnecter, se déconnecter, exporter, retirer du fil, supprimer, les interrupteurs, le profil, la zone de notifications | ⬜ |
-| 4 | La notification reçue app ouverte en `InAppNotice`, son tap comme celui de la notification (D6) | ⬜ |
+| 4 | La notification reçue app ouverte en `InAppNotice`, son tap comme celui de la notification (D6) | ✅ lot 5 : au 17 Pro, sur le composer et sur un autre onglet, touchée, sortie du centre ; sous une route en modale, la bannière du système (D21) ; Android à la part du 29 |
 | 5 | Plus aucun `Alert.alert` dans l'app : les confirmations en `Dialog`, les erreurs en toast (D2) | ⬜ |
 | 6 | Les comptes bloqués dans Réglages, une `AccountRow` par compte, « Débloquer » sur la ligne (D3) | ✅ lot 3 : au 17 Pro, un compte bloqué depuis sa page, vu dans les réglages, débloqué depuis eux, la base rendue |
-| 7 | La pilule « Notifications » décorative (D1), les nouvelles sur `accent-soft` sous « Nouveau » (D4) | ⬜ |
+| 7 | La pilule « Notifications » décorative (D1), les nouvelles sur `accent-soft` sous « Nouveau » (D4) | ✅ lot 5 : la pilule cachée aux lecteurs d'écran des deux plateformes ; « Nouveau » sur le jaune doux au 17 Pro |
 | 8 | Ce que la maquette ne montre pas gardé, à son dessin (D7, D8) | ⬜ |
 | 9 | Les lecteurs d'écran en français, aux deux plateformes | ⬜ |
 | 10 | Les autres écrans inchangés au pixel | ⬜ |
@@ -624,6 +695,7 @@ le suivant.
 | **D18** | Les Popy des confirmations que la maquette ne dessine pas : « Supprimer @… ? », « gêné » ; « Continuer sans compte ? » et « Passer à @… ? », « content » | Comme `g08` pour ce qui détruit, comme `a11` pour ce qui se rattrape |
 | **D19** | `font-scaling.test.ts` et `accessibilite.test.ts` se réécrivent avec les écrans | Leurs seuils comptent les textes d'avant ; comme aux 32 et 33 |
 | **D20** | Le choix du Popy est un groupe de boutons radio : « Popy gêné, sélectionné » | `role="radiogroup"` dans la maquette ; aujourd'hui des boutons « sélectionnés » |
+| **D21** | Sous une boîte, une feuille ou une route présentée en modale, la notification reçue app ouverte reste au système, sa bannière et son son, comme avant (prise au lot 5) | Chacune a sa propre fenêtre, au-dessus de la racine : l'`InAppNotice` y resterait dessous, et la notification serait perdue de vue. Hors de ces moments, rares, la D6 s'applique |
 
 ## 17. Suivis
 

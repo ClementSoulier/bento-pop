@@ -24,12 +24,20 @@ export type NotificationCursor = { before: string; beforeKey: string } | null;
 /** Un morceau de phrase ; les pseudos sont en gras. */
 export type NotificationPart = { text: string; strong?: true };
 
+/**
+ * Le médaillon de tête d'une ligne (D12 du chantier 34) : les sept sortes du
+ * dossier pour les onze de la zone.
+ */
 export type NotificationAvatar =
   /** Le Popy d'un compte : l'auteur d'un commentaire, un abonné, un compte suivi. */
   | { kind: 'account'; pseudo: string; avatar: string | null }
   /** Un like ne dit jamais qui (D7) : un cœur. */
   | { kind: 'like' }
-  /** Une décision de l'équipe (D2) : le Popy de Bento Pop. */
+  /** Un item validé, ou un bento publié par la validation : une coche. */
+  | { kind: 'validated' }
+  /** Un item refusé, un commentaire ou un pourquoi masqués par l'équipe : une croix. */
+  | { kind: 'refused' }
+  /** Une ligne qui ne porte pas de quoi nommer son compte ou son succès : le Popy de Bento Pop. */
   | { kind: 'team' }
   /** Un succès du chantier 27 (D14) : le Popy de sa médaille. */
   | { kind: 'achievement'; popy: PopyKey };
@@ -155,13 +163,21 @@ export function notificationParts(row: NotificationRow, viewer: NotificationView
       return [plain(`L'équipe a masqué ton pourquoi${title ? ` sur ${quoted(title)}` : ''}${reason}`)];
     }
     case 'achievement': {
-      // Une clé ajoutée en base avant cette version se lit sans son nom.
+      // Une clé ajoutée en base avant cette version se lit sans son nom. Le nom
+      // du succès en gras, comme les pseudos (`n04`, chantier 34).
       const key = isAchievementKey(row.detail) ? row.detail : null;
-      return [plain(key ? `Succès débloqué : ${ACHIEVEMENTS[key].title}` : 'Nouveau succès débloqué')];
+      return key
+        ? [plain('Succès débloqué : '), { text: ACHIEVEMENTS[key].title, strong: true }]
+        : [plain('Nouveau succès débloqué')];
     }
   }
 }
 
+/**
+ * Le médaillon d'une ligne (D12 du chantier 34) : un compte, son avatar ; un
+ * like, le cœur ; une validation, la coche ; une décision de l'équipe qui
+ * retire, la croix, comme un refus ; un succès, sa Popy.
+ */
 function avatarOf(row: NotificationRow): NotificationAvatar {
   switch (row.kind) {
     case 'like':
@@ -173,10 +189,15 @@ function avatarOf(row: NotificationRow): NotificationAvatar {
       const pseudo = row.kind === 'followed_bento' ? (row.owner_pseudo ?? row.actor_pseudos[0]) : row.actor_pseudos[0];
       return pseudo ? { kind: 'account', pseudo, avatar: row.actor_avatar } : { kind: 'team' };
     }
+    case 'item_validated':
+    case 'bento_published':
+      return { kind: 'validated' };
+    case 'item_rejected':
+    case 'comment_hidden':
+    case 'why_hidden':
+      return { kind: 'refused' };
     case 'achievement':
       return isAchievementKey(row.detail) ? { kind: 'achievement', popy: ACHIEVEMENTS[row.detail].popy } : { kind: 'team' };
-    default:
-      return { kind: 'team' };
   }
 }
 

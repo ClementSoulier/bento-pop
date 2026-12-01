@@ -1,30 +1,28 @@
-import { useCallback, useEffect, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  RefreshControl,
-  SectionList,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshControl, SectionList, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import {
-  CONTENT_MAX_FONT_MULTIPLIER,
-  CONTROL_MAX_FONT_MULTIPLIER,
-  fontScaleFor,
-  scaledType,
-} from '@/components/bento/font-scaling';
+  EmptyState,
+  NotificationRow,
+  Screen,
+  Skeleton,
+  Spinner,
+  Text,
+  TopBar,
+  popyTint,
+  useTheme,
+  type MedallionKind,
+  type Mood,
+  type PantryColor,
+  type TopBarAction,
+} from '@/design';
 import { useViewer } from '@/components/follows/use-follows';
 import {
   useNotificationList,
   useNotificationsReady,
 } from '@/components/notifications/use-notifications';
-import { INK_MUTED, SHADOWS, TopChip, YellowBg } from '@/components/primitives';
 import { markNotificationsSeen, notificationBadgeKey } from '@/lib/notification-actions';
 import {
   notificationAccessibilityLabel,
@@ -35,36 +33,46 @@ import {
   type NotificationAvatar,
   type NotificationTarget,
 } from '@/lib/notifications';
-import { POPY_CHOICES, popyFor, popyOf } from '@/lib/popy-avatar';
 import { relativeDate } from '@/lib/relative-date';
 import { usePushTarget } from '@/state/push-target';
 import { useSession } from '@/state/session';
 import { supabase } from '@/supabase/client';
 
-const AVATAR = 44;
-/** Le Popy de Bento Pop, pour les décisions de l'équipe (D2). */
-const TEAM_POPY = POPY_CHOICES[0];
+const TITLE = 'Quoi de neuf ?';
+
+/** La pilule de la maquette, décorative, sans rôle ni action (D1). */
+const NOTIFICATIONS_LABEL: TopBarAction = { kind: 'label', label: 'Notifications', icon: 'bell' };
 
 /**
  * L'onglet « Notifs », chantier 24 : la zone de notifications (D1, D5).
  *
- * Une ligne par sujet, regroupée par la base (D6) ; les nouvelles en tête,
- * sur fond jaune clair. Arriver sur l'onglet relit la zone ; une fois
- * affichée, la ligne la plus récente devient la date de lecture (D8), et la
- * pastille s'éteint. Les lignes restent marquées pendant la visite : elles ne
- * deviennent « plus tôt » qu'à la lecture suivante.
+ * Une ligne par sujet, regroupée par la base (D6) ; les nouvelles en tête.
+ * Arriver sur l'onglet relit la zone ; une fois affichée, la ligne la plus
+ * récente devient la date de lecture (D8), et la pastille s'éteint. Les lignes
+ * restent marquées pendant la visite : elles ne deviennent « plus tôt » qu'à la
+ * lecture suivante.
  *
  * Sans profil, rien ne peut arriver : l'écran le dit, et propose de composer
  * (D12).
+ *
+ * Refait au design au chantier 34 (`n04`, `n05`), sa logique intacte (D5) : le
+ * grand titre et la pilule « Notifications », décorative (D1), qui défilent
+ * avec la liste ; passé sous la zone sûre, la barre prend le titre et un filet
+ * (D9). Les sur-titres « Nouveau » et « Plus tôt », chaque nouvelle ligne sur
+ * le jaune doux, sans point rouge (D4) ; une `NotificationRow` par ligne, son
+ * médaillon (D12). Le chargement, l'erreur et le vide au guide (D8).
  */
 export default function NotificationsTab() {
-  const { fontScale } = useWindowDimensions();
+  const { colors } = useTheme();
   const ready = useNotificationsReady();
   const { viewerId, hasProfile } = useViewer();
   const pseudo = useSession((s) => s.profile?.pseudo ?? null);
   const list = useNotificationList(ready);
   const queryClient = useQueryClient();
   const focused = useIsFocused();
+  const [titled, setTitled] = useState(false);
+  // Le bas du grand titre, mesuré : la barre le prend une fois qu'il est passé dessous.
+  const [threshold, setThreshold] = useState(40);
 
   const rows = useMemo(() => (list.data?.pages ?? []).flat(), [list.data]);
   const items = useMemo(
@@ -72,6 +80,7 @@ export default function NotificationsTab() {
     [rows, viewerId, pseudo],
   );
   const sections = useMemo(() => notificationSections(items), [items]);
+  const firstSection = sections[0]?.title;
 
   // Chaque arrivée sur l'onglet relit la zone (D9) ; la première lecture
   // vient de la requête elle-même.
@@ -97,83 +106,87 @@ export default function NotificationsTab() {
       .catch((e: unknown) => console.warn('[notifications] lu', e));
   }, [focused, ready, until, hasNew, viewerId, queryClient]);
 
-  const sectionTitleSize = 11 * fontScaleFor(fontScale, CONTROL_MAX_FONT_MULTIPLIER);
-
   return (
-    <YellowBg>
-      <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
+      <View style={{ flex: 1 }}>
         <SectionList
           sections={sections}
           keyExtractor={(n) => n.key}
           stickySectionHeadersEnabled={false}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            const under = event.nativeEvent.contentOffset.y > threshold;
+            setTitled((was) => (was === under ? was : under));
+          }}
           refreshControl={
             ready ? (
-              <RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor="#0a0a0a" />
+              <RefreshControl
+                refreshing={list.isRefetching}
+                onRefresh={() => void list.refetch()}
+                tintColor={colors['text-primary']}
+                colors={[colors['text-primary']]}
+              />
             ) : undefined
           }
           ListHeaderComponent={
-            <View>
-              <View style={{ paddingTop: 8, marginHorizontal: -20 }}>
-                <TopChip label="NOTIFICATIONS" />
-              </View>
-              {/* Plafonné par l'écran lui-même, hauteur de ligne comprise,
-                  comme le titre de « Trouver ». Sans accent : sa place n'a pas
-                  à être réservée. */}
-              <Text
-                accessibilityRole="header"
-                allowFontScaling={false}
-                style={{
-                  marginTop: 16,
-                  marginBottom: 20,
-                  fontFamily: 'Extenda',
-                  ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 28, 26),
-                  letterSpacing: 1,
-                  textTransform: 'uppercase',
-                }}
-              >
-                {'Quoi de\nneuf ?'}
-              </Text>
+            <View onLayout={(event) => setThreshold(event.nativeEvent.layout.height - 10)}>
+              <TopBar variant="large" title={TITLE} actions={[NOTIFICATIONS_LABEL]} />
             </View>
           }
           renderSectionHeader={({ section }) => (
             <Text
+              variant="eyebrow"
+              color="text-secondary"
               accessibilityRole="header"
-              allowFontScaling={false}
               style={{
-                fontFamily: 'Bungee',
-                fontSize: sectionTitleSize,
-                letterSpacing: 1.5,
-                color: INK_MUTED,
-                textTransform: 'uppercase',
-                marginBottom: 10,
-                marginTop: section.title === 'Plus tôt' ? 10 : 0,
+                paddingTop: section.title === firstSection ? 6 : 18,
+                paddingHorizontal: 16,
+                paddingBottom: 2,
               }}
             >
               {section.title}
             </Text>
           )}
-          renderItem={({ item }) => <NotificationLine item={item} />}
+          renderItem={({ item }) => <Line item={item} />}
           ListEmptyComponent={
             !hasProfile ? (
-              <EmptyState
-                line="Ici arrivent les likes, les commentaires et les abonnés de ton bento."
-                action={{ label: 'Compose le tien', onPress: () => router.navigate('/(tabs)/compose') }}
-              />
+              <View style={{ paddingTop: 64 }}>
+                <EmptyState
+                  mood="content"
+                  message="Ici arrivent les likes, les commentaires et les abonnés de ton bento."
+                  action="Compose le tien"
+                  onAction={() => router.navigate('/(tabs)/compose')}
+                />
+              </View>
             ) : list.isPending && ready ? (
-              <ActivityIndicator size="small" color="#0a0a0a" style={{ marginTop: 24 }} />
+              <View style={{ paddingTop: 6 }}>
+                <Skeleton kind="list" rows={6} />
+              </View>
             ) : list.isError ? (
-              <EmptyState
-                line="On n'arrive pas à charger tes notifications. Vérifie ta connexion et réessaie."
-                action={{ label: 'Réessayer', onPress: () => void list.refetch() }}
-              />
+              <View style={{ paddingTop: 64 }}>
+                <EmptyState
+                  mood="gene"
+                  message="On n’arrive pas à charger tes notifications. Vérifie ta connexion et réessaie."
+                  action="Réessayer"
+                  actionVariant="secondary"
+                  onAction={() => void list.refetch()}
+                />
+              </View>
             ) : (
-              <EmptyState line="Rien de neuf pour l'instant. Les likes, les commentaires et les abonnés de tes bentos arriveront ici." />
+              <View style={{ paddingTop: 64 }}>
+                <EmptyState
+                  mood="content"
+                  message="Rien de neuf pour l’instant. Les likes, les commentaires et les abonnés de tes bentos arriveront ici."
+                />
+              </View>
             )
           }
           ListFooterComponent={
             list.isFetchingNextPage ? (
-              <ActivityIndicator size="small" color="#0a0a0a" style={{ marginTop: 12 }} />
+              <View style={{ alignItems: 'center', paddingTop: 12 }}>
+                <Spinner size={18} />
+              </View>
             ) : null
           }
           onEndReached={() => {
@@ -181,8 +194,13 @@ export default function NotificationsTab() {
           }}
           onEndReachedThreshold={0.6}
         />
-      </SafeAreaView>
-    </YellowBg>
+        {titled ? (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+            <TopBar title={TITLE} border />
+          </View>
+        ) : null}
+      </View>
+    </Screen>
   );
 }
 
@@ -236,174 +254,51 @@ function hintOf(target: NotificationTarget | null): string | undefined {
 }
 
 /**
- * Une ligne : l'avatar, la phrase, l'heure, et le point des nouvelles. Un
- * seul élément pour le lecteur d'écran, qui lit la phrase en entier (D20).
+ * Le médaillon d'une ligne (D12) : l'avatar d'un compte, sa Popy et sa teinte
+ * (D18 du 33) ; le cœur, la coche, la croix ; la Popy d'un succès sur sa teinte.
+ * Sans compte à nommer, le Popy de Bento Pop.
  */
-function NotificationLine({ item }: { item: Notification }) {
-  const { fontScale } = useWindowDimensions();
+function medallionOf(avatar: NotificationAvatar): {
+  kind: MedallionKind;
+  mood?: Mood;
+  color?: PantryColor;
+} {
+  switch (avatar.kind) {
+    case 'like':
+    case 'validated':
+      return { kind: avatar.kind };
+    case 'refused':
+      return { kind: 'refused' };
+    case 'achievement':
+      return { kind: 'achievement', mood: avatar.popy, color: popyTint(avatar.popy) };
+    case 'account': {
+      const key = popyKeyFor(avatar.pseudo, avatar.avatar);
+      return { kind: 'follow', mood: key, color: popyTint(key) };
+    }
+    case 'team':
+      return { kind: 'follow', mood: 'content', color: popyTint('content') };
+  }
+}
+
+/**
+ * Une ligne : la `NotificationRow` du design, la phrase puis l'heure. Un seul
+ * élément pour le lecteur d'écran, qui lit la phrase en entier, « nouveau » et
+ * l'heure (D20 du 24).
+ */
+function Line({ item }: { item: Notification }) {
   const { target } = item;
-  const when = relativeDate(item.at);
+  const medallion = medallionOf(item.avatar);
   return (
-    <Pressable
+    <NotificationRow
+      kind={medallion.kind}
+      mood={medallion.mood}
+      color={medallion.color}
+      parts={item.parts}
+      time={relativeDate(item.at) || null}
+      fresh={item.isNew}
       onPress={target ? () => openTarget(target) : undefined}
-      accessible
-      accessibilityRole={target ? 'button' : 'text'}
       accessibilityLabel={notificationAccessibilityLabel(item)}
       accessibilityHint={hintOf(target)}
-      style={{ marginBottom: 12 }}
-    >
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[
-          {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            backgroundColor: item.isNew ? '#ffd857' : '#ffffff',
-            borderWidth: 2.5,
-            borderColor: '#0a0a0a',
-            borderRadius: 16,
-            paddingVertical: 10,
-            paddingLeft: 12,
-            paddingRight: 14,
-          },
-          SHADOWS.stamp,
-        ]}
-      >
-        <Avatar avatar={item.avatar} />
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text
-            allowFontScaling={false}
-            style={{ ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 14, 19), color: '#0a0a0a' }}
-          >
-            {item.parts.map((part, i) =>
-              part.strong ? (
-                // Imbriqué : il prend la taille de la phrase, seule sa
-                // graisse change.
-                <Text key={i} allowFontScaling={false} style={{ fontWeight: '800' }}>
-                  {part.text}
-                </Text>
-              ) : (
-                part.text
-              ),
-            )}
-          </Text>
-          {when ? (
-            <Text
-              allowFontScaling={false}
-              style={{ ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 12, 16), color: INK_MUTED }}
-            >
-              {when}
-            </Text>
-          ) : null}
-        </View>
-        {item.isNew ? (
-          <View
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: 6,
-              backgroundColor: '#e63946',
-              borderWidth: 2,
-              borderColor: '#0a0a0a',
-            }}
-          />
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
-function Avatar({ avatar }: { avatar: NotificationAvatar }) {
-  const circle = {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: AVATAR / 2,
-    borderWidth: 2.5,
-    borderColor: '#0a0a0a',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  } as const;
-
-  if (avatar.kind === 'like') {
-    return (
-      <View style={[circle, { backgroundColor: '#e63946' }]}>
-        <Svg width={22} height={22} viewBox="0 0 24 24">
-          <Path
-            d="M12 20.5 C 6 16.5, 2.5 13.2, 2.5 9.2 C 2.5 6.3, 4.7 4, 7.5 4 C 9.4 4, 11 5, 12 6.6 C 13 5, 14.6 4, 16.5 4 C 19.3 4, 21.5 6.3, 21.5 9.2 C 21.5 13.2, 18 16.5, 12 20.5 Z"
-            fill="#ffffff"
-            stroke="#0a0a0a"
-            strokeWidth={2}
-            strokeLinejoin="round"
-          />
-        </Svg>
-      </View>
-    );
-  }
-
-  const popy =
-    avatar.kind === 'account'
-      ? popyFor(avatar.pseudo, avatar.avatar)
-      : avatar.kind === 'achievement'
-        ? popyOf(avatar.popy)
-        : TEAM_POPY;
-  return (
-    <View style={[circle, { backgroundColor: avatar.kind === 'team' ? '#fbf3de' : popy?.accent }]}>
-      {popy ? (
-        <Image source={popy.source} style={{ width: AVATAR - 10, height: AVATAR - 10 }} resizeMode="contain" />
-      ) : null}
-    </View>
-  );
-}
-
-function EmptyState({ line, action }: { line: string; action?: { label: string; onPress: () => void } }) {
-  const { fontScale } = useWindowDimensions();
-  const scale = fontScaleFor(fontScale, CONTROL_MAX_FONT_MULTIPLIER);
-  return (
-    <View style={{ alignItems: 'flex-start', gap: 14, paddingTop: 4 }}>
-      <Text
-        allowFontScaling={false}
-        style={{ ...scaledType(fontScale, CONTENT_MAX_FONT_MULTIPLIER, 15, 21), color: INK_MUTED }}
-      >
-        {line}
-      </Text>
-      {action ? (
-        <Pressable
-          onPress={action.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          hitSlop={{ top: 5, bottom: 5 }}
-          style={[
-            {
-              height: 38 * scale,
-              justifyContent: 'center',
-              paddingHorizontal: 18,
-              borderRadius: 999,
-              borderWidth: 2.5,
-              borderColor: '#0a0a0a',
-              backgroundColor: '#0a0a0a',
-            },
-            SHADOWS.stamp,
-          ]}
-        >
-          <Text
-            numberOfLines={1}
-            allowFontScaling={false}
-            style={{
-              fontFamily: 'Bungee',
-              fontSize: 12 * scale,
-              lineHeight: 16 * scale,
-              letterSpacing: 0.5,
-              color: '#fbbf24',
-              textTransform: 'uppercase',
-            }}
-          >
-            {action.label}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
+    />
   );
 }
