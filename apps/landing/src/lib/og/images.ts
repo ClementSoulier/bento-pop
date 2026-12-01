@@ -19,6 +19,8 @@ const ALLOWED_HOSTS = new Set([
   'image.tmdb.org',
   'upload.wikimedia.org',
   'coverartarchive.org',
+  // Pochettes et photos d'artistes Deezer (relecture du catalogue, déc. 2026).
+  'cdn-images.dzcdn.net',
 ]);
 
 function isAllowed(url: string): boolean {

@@ -33,6 +33,10 @@ function hostnameOf(rawUrl: string | undefined): string | null {
  *   upload.wikimedia.org                5   photos Wikimedia Commons
  *   coverartarchive.org                 1   pochettes MusicBrainz
  *
+ * S'y ajoute depuis la relecture du 1er décembre 2026 `cdn-images.dzcdn.net` :
+ * pochettes des chansons et photos des artistes sans photo libre, servies
+ * par le CDN de Deezer comme les affiches le sont par TMDb.
+ *
  * Les items historiques pointent encore vers les APIs externes ; le
  * rapatriement vers le Storage est progressif. Sans ces hôtes, les trois
  * quarts des illustrations contourneraient l'optimiseur (cf. le fallback
@@ -60,6 +64,8 @@ const imagePatterns: Array<{ hostname: string; pathname: string }> = [
   { hostname: 'upload.wikimedia.org', pathname: '/wikipedia/**' },
   { hostname: 'coverartarchive.org', pathname: '/release/**' },
   { hostname: 'coverartarchive.org', pathname: '/release-group/**' },
+  { hostname: 'cdn-images.dzcdn.net', pathname: '/images/cover/**' },
+  { hostname: 'cdn-images.dzcdn.net', pathname: '/images/artist/**' },
 ];
 
 /**
