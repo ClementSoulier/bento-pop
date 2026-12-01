@@ -843,3 +843,109 @@ en la construisant : les noms de fichier cachent parfois un caractère
 invisible, et une image plus étroite que 960 px se sert depuis son original.
 Un 429 sur le poste de travail ne vaut que pour lui : le back-office
 télécharge depuis son propre serveur.
+
+## 14. Centre de tri du back-office (décembre 2026)
+
+Demande de Clément, le 1er décembre 2026 : revoir l'ergonomie du catalogue
+dans le back-office pour voir bien plus facilement les nouveautés, ce qui
+attend une validation, les fusions probables et les images à ajouter en
+priorité. Avant, `/catalogue` empilait la file de modération, un encart de
+doublons au titre exact et un tableau de 1 300 lignes rendu d'un coup.
+
+### 14.1 La page
+
+`/catalogue` s'ouvre sur cinq cartes chiffrées, qui servent d'onglets. La vue
+ouverte vit dans l'URL (`?vue=`), sans recharger la page.
+
+| Carte | `?vue=` | Contenu |
+|---|---|---|
+| À valider | `valider` | Les propositions des joueurs, la plus ancienne en tête, puis les brouillons de l'équipe |
+| Fusions probables | `fusions` | Les items d'un même type au titre identique ou voisin, côte à côte |
+| À illustrer | `images` | Les items validés sans image, ceux que des bentos portent en tête |
+| Nouveautés | `nouveautes` | Les entrées des 7 ou 30 derniers jours, jour par jour, avec leur provenance |
+| Tout le catalogue | `tout` | Le tableau complet, paginé par 50, avec vignettes et filtres |
+
+Sans `?vue=`, la page ouvre la première file qui a du travail, dans cet
+ordre : À valider, Fusions, À illustrer, sinon Nouveautés. `?type=&statut=`
+(les liens de l'écran Types) ouvre le tableau filtré.
+
+- **À valider** : chaque proposition montre les items validés qui lui
+  ressemblent. Un doublon probable passe en tête, avec « Fusionner dedans »
+  en bouton principal et « Valider quand même » en second. Le refus se fait en
+  ligne, avec trois motifs prêts à l'emploi, envoyés à l'auteur dans sa
+  notification. Les brouillons se valident un par un ou par lot ; « Cocher les
+  N sans doublon » laisse de côté ceux qui ressemblent à un item validé.
+- **Fusions probables** : on choisit l'item gardé (le plus utilisé est
+  proposé), la carte dit combien de cases de bento passeront dessus, puis on
+  fusionne par `admin_merge_items`. Garder une proposition plutôt que l'item
+  validé la valide dans la foulée. « Pas un doublon » écarte la paire sur ce
+  navigateur seulement (`localStorage`) : aucune table ne s'en souvient encore.
+- **À illustrer** : recherche Wikimedia Commons en ligne (la même action que
+  la file de modération), et renvoi vers `/catalogue/illustrations` pour les
+  items où le script a déjà proposé des images.
+- **Nouveautés** : provenance lue dans `external_source` et `external_id` :
+  Joueur (`user`), Liste de départ (`starter:…`), Équipe (`admin`), Import.
+- **Tout le catalogue** : filtres par type, statut (les fusionnés masqués par
+  défaut), provenance, « Sans image » et « Dans un bento » ; tri par titre,
+  type, année, statut, bentos et date d'ajout.
+
+Les décisions s'annoncent par un message en bas d'écran, et les erreurs y
+restent jusqu'à ce qu'on les ferme. Les `window.prompt` et `window.confirm` de
+la file de modération ont disparu.
+
+### 14.2 La règle des doublons
+
+Le code vit dans `apps/admin/src/lib/catalogue-insights.ts`, en fonctions
+pures testées. Il remplace `findDuplicateGroups`, qui ne rapprochait que les
+titres identiques, sans garde-fou : « La vie est belle » de 1946 et celle de
+1997 s'y retrouvaient.
+
+- **Similarité** : Jaccard sur les trigrammes du titre normalisé, comme
+  `pg_trgm`, au sein d'un même type.
+- **Garde-fous**, en plus de ceux du §10.1 (numérotation, années à plus d'un
+  an d'écart, sous-titres différents) :
+  - une numérotation compte aussi « 13e » (Paris et Paris 13e) ;
+  - **un titre prolonge l'autre** par des mots qui changent d'œuvre : Super
+    Mario Bros. et Super Mario Bros. Wonder, Hollow Knight et Hollow Knight:
+    Silksong ;
+  - **fins de titre différentes** après un début commun : Le Seigneur des
+    anneaux : Les Deux Tours et Le Retour du roi ;
+  - un ajout générique (« Inception (film) ») ou le sous-titre de l'autre item
+    (« Tokyo, Japon » face à Tokyo, sous-titre Japon) ne compte pas.
+- **Doublon probable** : aucun garde-fou, et un score d'au moins 0,5 **ou** un
+  titre contenu dans l'autre (tous ses mots porteurs, deux au moins, se
+  retrouvent dans le titre et le sous-titre de l'autre : « Zelda breath of the
+  wild » dans « The Legend of Zelda: Breath of the Wild »).
+- **Item gardé** : le validé, puis le plus posé dans des bentos, puis
+  l'illustré, puis le plus ancien.
+
+**Calibrage sur les 1 244 items validés de la production, le 1er décembre
+2026** : sans les nouveaux garde-fous, le seuil de 0,6 sortait 4 paires, toutes
+fausses (les quatre exemples ci-dessus). Avec eux, aucune paire à 0,5 ni à
+0,45, et aucune paire par titre contenu. Les premiers faux positifs
+apparaissent à 0,4 : Éclair au chocolat et Pain au chocolat, Frites et
+Moules-frites. Le seuil de 0,5 garde donc une marge, et attrape « Squeezy »
+pour Squeezie (0,55).
+
+### 14.3 La fiche item et les suggestions d'images
+
+- Une proposition en attente se valide ou se refuse depuis sa fiche, motif
+  compris.
+- La fiche liste les items validés du même type qui lui ressemblent, avec
+  « Fusionner ici ». Un doublon probable remonte en tête de page.
+- La section Illustration cherche sur Commons sans quitter la fiche.
+- `/catalogue/illustrations` passe à une ligne par item, ses candidats en
+  vignettes de 148 px au lieu d'une grille pleine largeur. Elle affiche le type
+  de l'item (et non plus sa case, « ? » pour un item créé sans case), et compte
+  ses bentos par pages : la lecture d'un bloc était coupée à 1 000 lignes.
+
+### 14.4 Ce qui n'a pas changé
+
+Aucune migration ni aucune nouvelle action serveur : la refonte réutilise
+`validateItem`, `rejectItem`, `mergeItems`, `validateDraftsAction`,
+`suggestImageForItem`, `acceptImageSuggestion`, `acceptStoredSuggestion` et
+`dismissItemSuggestions`. Les données viennent d'une seule lecture des items,
+de leur usage dans les bentos et des suggestions d'images en attente.
+
+Pistes laissées de côté : retenir « Pas un doublon » en base pour le partager
+entre admins, des raccourcis clavier pour enchaîner les décisions.

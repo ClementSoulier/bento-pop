@@ -20,6 +20,7 @@ import {
 } from '@/design';
 import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
 import { useViewer } from '@/components/follows/use-follows';
+import { NewsletterOffer } from '@/components/notifications/NewsletterOffer';
 import {
   useNotificationList,
   useNotificationsReady,
@@ -65,6 +66,10 @@ const NOTIFICATIONS_LABEL: TopBarAction = { kind: 'label', label: 'Notifications
  *
  * Un succès débloqué ouvre sa feuille sur place (D3 du retour de recette de la
  * 2.0.0) : ce qu'il récompense et quand, comme sur sa page, sans l'empiler.
+ *
+ * En bas, au-dessus des onglets, le bandeau de la newsletter pour un compte
+ * gardé pas encore inscrit (docs/NEWSLETTER.md, D11) : la liste défile
+ * au-dessus.
  */
 export default function NotificationsTab() {
   const { colors } = useTheme();
@@ -211,6 +216,7 @@ export default function NotificationsTab() {
           </View>
         ) : null}
       </View>
+      <NewsletterOffer />
       <AchievementSheet
         medal={medal}
         visible={medalOpen}

@@ -38,5 +38,6 @@ test('la recherche ignore la casse et les espaces', () => {
 test('les provenances ont un nom lisible', () => {
   assert.equal(sourceLabel('home'), 'Accueil');
   assert.equal(sourceLabel('footer'), 'Pied de page');
+  assert.equal(sourceLabel('app'), 'App');
   assert.equal(sourceLabel('autre'), 'autre');
 });
