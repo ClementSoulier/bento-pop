@@ -16,10 +16,11 @@
 > petit tampon Bento Pop, collé au pseudo partout où il s'affiche, dit pour
 > toujours qu'il est passé dans l'émission.
 >
-> **Lots 1 et 2 faits le 1er décembre** (§9.1, §9.2) : la base, avec 84
-> contrôles verts, douze défauts introduits exprès tous attrapés et la
-> batterie existante inchangée ; le back-office, recetté dans le navigateur
-> contre la pile locale. Migration pas encore appliquée en production.
+> **Lots 1 à 3 faits le 1er décembre** (§9.1 à §9.3) : la base, avec 85
+> contrôles verts, treize défauts introduits exprès tous attrapés et la
+> batterie existante inchangée ; le back-office et la landing, recettés dans
+> le navigateur contre la pile locale. Migration pas encore appliquée en
+> production.
 >
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
@@ -380,7 +381,7 @@ posent le tampon eux-mêmes : un seul endroit pour le dessin et l'écart.
 
 Toucher le tampon ouvre `GuestStampSheet`, sur le modèle
 d'`AchievementSheet` : le tampon en grand, « Invité de Bento Pop »,
-« @pseudo est passé dans l'émission. », et pour un profil pas encore
+« Le compte @pseudo est passé dans l'émission. » (« le compte » porte l'accord, juste pour une invitée comme pour un invité), et pour un profil pas encore
 réclamé, « Son bento a été composé par l'équipe. ». Un seul bouton,
 « Fermer ».
 
@@ -399,9 +400,16 @@ Le tampon a sa propre zone de toucher (44 points, par `hitSlop`) : dans
 ### 5.8 Le web (D24)
 
 - Le tampon suit le `<h1>` de `BentoIdentity`, en SVG, même dessin ; un clic
-  ouvre une bulle (`popover` du HTML, sans bibliothèque) avec la phrase de la
-  feuille. Pour un lecteur d'écran, le texte « invité de Bento Pop ».
-- L'image OG le porte aussi, à côté de `@pseudo`.
+  ouvre une bulle (`popover` du HTML, sans bibliothèque ni script : la page
+  reste un composant serveur) avec la phrase de la feuille, centrée et fermée
+  d'un clic à côté, par Échap ou par « Fermer ». Pour un lecteur d'écran, le
+  bouton s'annonce « Invité de Bento Pop » ; le texte du titre reste le
+  pseudo seul.
+- Quand le pseudo et son tampon ne tiennent pas sur une ligne, le titre
+  rétrécit juste assez, par la largeur de sa colonne (`cqi`) : le tampon ne
+  passe jamais seul à la ligne.
+- L'image OG le porte aussi, à côté de `@pseudo`, dont la taille suit la
+  longueur pour tenir dans le panneau.
 - La pastille « ◆ Invité » de l'avatar reste pour un profil pas encore
   réclamé, et disparaît avec la réclamation.
 
@@ -447,7 +455,7 @@ l'envoie qu'une fois la mise à jour de l'app publiée. » (§6.8).
 | Étape 3 | « Pour récupérer ce profil, garde ton compte avec ton adresse. Tu le retrouveras même en changeant de téléphone. », « Continuer » |
 | Étape 4 | le texte court des CGU, « J'accepte et je récupère » |
 | Fin | toast « Profil récupéré » |
-| Feuille | « Invité de Bento Pop », « @pseudo est passé dans l'émission. », « Son bento a été composé par l'équipe. » |
+| Feuille | « Invité de Bento Pop », « Le compte @pseudo est passé dans l'émission. », « Son bento a été composé par l'équipe. » |
 
 ---
 
@@ -670,7 +678,8 @@ Deux scripts, dans `apps/mobile/scripts/` :
    aura fusion, et rend la même erreur pour un code inconnu, échu, révoqué
    ou vide ;
 5. le plafond : le onzième essai raté de l'heure refusé, bon code compris ;
-   un autre compte épargné ; un bon code jamais compté ;
+   un autre compte épargné ; un bon code jamais compté ; les essais de plus
+   d'un jour effacés, ceux de tous les comptes (lot 3) ;
 6. un compte anonyme refusé, des CGU exigées sans profil, et le code
    toujours vivant après ces refus ;
 7. **sans profil** : l'identifiant pris, l'ancien disparu, CGU datées,
@@ -861,6 +870,51 @@ et renvoyait « Fermer » à la ligne (espace insécable, dialogue élargi).
 
 Lint, typage, 378 tests et `next build` du back-office au vert ; typage de
 l'app et de la landing au vert avec les types étendus.
+
+### 9.3 Lot 3 · La landing
+
+Fait le 1er décembre 2026, sur la même branche.
+
+- **`components/bento/GuestStamp.tsx`** : le dessin (le contour exact de
+  `seal-check`, repris de l'icône, rouge Bento, contour encre, coche crème,
+  penché de −6°), le bouton du titre et la bulle.
+- **`lib/bento/queries.ts`** lit `guest_badge_at`, et relit sans lui sur une
+  base d'avant la migration (`42703`), avant les replis plus anciens ; le
+  tampon vaut pour un bento publié comme pour un compte en préparation.
+- **`BentoIdentity`** pose le tampon dans le titre et la bulle juste après ;
+  la pastille « Invité » de l'avatar reste réglée par `kind`, donc s'efface
+  d'elle-même à la réclamation.
+- **L'image OG** porte le tampon après le pseudo, dont la taille suit
+  désormais la longueur. Corrigé en passant, **un défaut d'avant le
+  chantier** : un pseudo de 14 caractères ou plus sortait du cadre ; jusqu'à
+  13, rien ne change.
+- **La politique de confidentialité** dit les profils d'invités : ce que
+  l'équipe compose, le code et son empreinte, les essais erronés, la
+  réclamation, la durée de chaque chose.
+- **La migration du lot 1, corrigée** : la purge des essais erronés ne visait
+  que le compte qui réessaie, alors que la politique promet leur effacement
+  passé 24 heures. Elle les efface maintenant tous à chaque appel. Un 85e
+  contrôle le garde, et un 13e défaut introduit exprès (l'ancienne purge) le
+  fait tomber.
+- **L'e2e** : cinq tests de plus. Le tampon et sa bulle sur un profil
+  invité ; le tampon gardé, l'étiquette effacée et « À la une » revenue sur un
+  profil réclamé ; aucun tampon sur un membre ; la page rendue sans tampon
+  sur une base d'avant la migration ; l'image de partage d'un profil réclamé,
+  qui ne doit pas retomber sur l'image de marque.
+
+**Recetté** dans le navigateur, contre la pile c35, aux largeurs 375 et 1280
+px : le tampon mesure 39 px pour un titre de 44, soit un caractère de large ;
+la bulle s'ouvre et se ferme ; le profil réclamé garde le tampon sans
+l'étiquette. **Trois défauts trouvés et corrigés** :
+
+- avec un pseudo long, le tampon passait seul à la ligne : le titre
+  rétrécit désormais pour les garder ensemble, mesuré jusqu'au pire cas, un
+  pseudo de 20 caractères à 21,6 px sur un écran de 375 ;
+- sur l'image de partage, le même pseudo sortait du cadre et le tampon se
+  posait sur ses dernières lettres ;
+- « @pseudo est passé dans l'émission » s'accordait au masculin pour une
+  invitée : la phrase devient « Le compte @pseudo est passé dans
+  l'émission », ici, dans l'app (§5.10) et au back-office.
 
 ---
 

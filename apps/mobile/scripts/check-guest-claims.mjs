@@ -317,6 +317,13 @@ async function main() {
   for (let i = 0; i < 6; i += 1) await preview(a5b.client, c4);
   p = await preview(a5b.client, c4);
   check('un bon code ne compte pas comme un essai raté', p?.pseudo === g4.pseudo, JSON.stringify(p));
+  // La politique de confidentialité promet que les essais de plus d'un jour
+  // s'effacent : ceux de tous les comptes, pas seulement de qui réessaie.
+  const old = await anonymous();
+  await insert('guest_claim_attempts', { user_id: old.id, at: new Date(Date.now() - 2 * 86_400_000).toISOString() });
+  await preview(a4.client, 'QQQQ-QQQQ');
+  const stale = await one(admin.from('guest_claim_attempts').select('at').eq('user_id', old.id));
+  check('les essais de plus d\'un jour s\'effacent, ceux de tous les comptes', stale.length === 0, String(stale.length));
 
   // ── 6. Compte gardé et CGU ───────────────────────────────────────────
   section('6. Compte gardé et CGU');

@@ -60,6 +60,7 @@ const BENTO_SELECT = `
   kind,
   searchable,
   avatar,
+  guest_badge_at,
   bentos (
     id,
     slug,
@@ -81,8 +82,14 @@ const BENTO_SELECT = `
   )
 ` as const;
 
-/** La même, sans les pourquoi : le repli d'avant la migration du chantier 12. */
-const BENTO_SELECT_BEFORE_12 = BENTO_SELECT.replace(
+/**
+ * La même, sans le tampon d'invité : le repli d'avant la migration du
+ * chantier 35. La plus récente, donc essayée la première.
+ */
+const BENTO_SELECT_BEFORE_35 = BENTO_SELECT.replace(/^\s*guest_badge_at,\n/m, '');
+
+/** Sans les pourquoi non plus : le repli d'avant la migration du chantier 12. */
+const BENTO_SELECT_BEFORE_12 = BENTO_SELECT_BEFORE_35.replace(
   /items \( id, title, subtitle, year, image_url, image_credit \),\n\s*bento_whys \( body \)/,
   'items ( id, title, subtitle, year, image_url, image_credit )',
 );
@@ -122,6 +129,12 @@ export type PublicBento = {
    * faite elle-même.
    */
   readonly isGuest: boolean;
+  /**
+   * Le tampon d'invité, chantier 35 (D5, D6) : le compte est passé dans
+   * l'émission, qu'il ait réclamé son profil ou non. Faux sur une base d'avant
+   * la migration.
+   */
+  readonly guestBadge: boolean;
   readonly slots: BentoSlots;
   /**
    * Les cases de ce bento, dans l'ordre de la boîte, vides comprises.
@@ -159,6 +172,8 @@ export type BentoLookup =
       readonly pseudo: string;
       readonly displayName: string | null;
       readonly avatar: string | null;
+      /** Le tampon d'invité, chantier 35 : il suit le pseudo, publié ou non. */
+      readonly guestBadge: boolean;
     }
   /**
    * Un ancien pseudo, que son compte a quitté : la page redirige pour
@@ -200,6 +215,8 @@ type RawUserRow = {
   readonly searchable?: boolean;
   /** Absente avant la migration du chantier 21, de même. */
   readonly avatar?: string | null;
+  /** Absente avant la migration du chantier 35, de même. */
+  readonly guest_badge_at?: string | null;
   // Relation « to-one » côté PostgREST, mais certaines versions du client
   // la typent en tableau. On accepte les deux et on normalise.
   readonly bentos: RawBentoRow | readonly RawBentoRow[] | null;
@@ -337,6 +354,7 @@ export async function lookupPublicBento(
   // Chaque migration manquante retire ce qu'elle apporte, la plus récente
   // d'abord.
   let { data, error } = await read(BENTO_SELECT);
+  if (error?.code === UNDEFINED_COLUMN) ({ data, error } = await read(BENTO_SELECT_BEFORE_35));
   if (error?.code === MISSING_RELATION) ({ data, error } = await read(BENTO_SELECT_BEFORE_12));
   if (error?.code === UNDEFINED_COLUMN) ({ data, error } = await read(BENTO_SELECT_BEFORE_21));
   if (error?.code === UNDEFINED_COLUMN) ({ data, error } = await read(BENTO_SELECT_BEFORE_20));
@@ -371,6 +389,7 @@ export async function lookupPublicBento(
       pseudo: user.pseudo,
       displayName: user.display_name,
       avatar: user.avatar ?? null,
+      guestBadge: Boolean(user.guest_badge_at),
     };
   }
 
@@ -401,6 +420,7 @@ export async function lookupPublicBento(
       // le déploiement de la landing, doit se lire « pas invité » plutôt que
       // faire échouer la page.
       isGuest: user.kind === 'editorial',
+      guestBadge: Boolean(user.guest_badge_at),
       slots: mapBentoItems(bento.bento_items ?? []),
       // La liste complète des cases, vides comprises : c'est elle qui décide
       // de la disposition. Celles de l'édition quand il en compose une, les

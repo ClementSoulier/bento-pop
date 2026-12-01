@@ -337,7 +337,9 @@ end;
 $$;
 revoke all on function public.revalidate_landing_paths(jsonb) from public, anon, authenticated;
 
--- Le plafond : vrai quand le compte a déjà raté 10 fois dans l'heure.
+-- Le plafond : vrai quand le compte a déjà raté 10 fois dans l'heure. Les
+-- essais de plus d'un jour sont effacés à chaque appel, ceux de tous les
+-- comptes : la politique de confidentialité n'en promet pas plus.
 create or replace function public.guest_claim_too_many(p_user uuid)
 returns boolean
 language plpgsql
@@ -346,7 +348,7 @@ set search_path = ''
 as $$
 begin
   delete from public.guest_claim_attempts a
-  where a.user_id = p_user and a.at < now() - interval '1 day';
+  where a.at < now() - interval '1 day';
   return (
     select count(*) from public.guest_claim_attempts a
     where a.user_id = p_user and a.at > now() - interval '1 hour'

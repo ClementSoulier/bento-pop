@@ -169,6 +169,23 @@ export default function ConfidentialitePage() {
             son bento, ainsi que la date de publication. Visible publiquement.
           </li>
           <li>
+            <strong>Profils d&apos;invités</strong> : pour un créateur passé
+            dans l&apos;émission, l&apos;équipe peut composer un profil public
+            (pseudo, nom d&apos;affichage, bento), marqué
+            <em> «&nbsp;Invité&nbsp;»</em> et d&apos;un tampon d&apos;invité, sans
+            compte ni adresse email. L&apos;invité peut le réclamer dans
+            l&apos;app avec un code personnel que l&apos;équipe lui transmet :
+            Bento Pop n&apos;en garde qu&apos;une empreinte, avec sa date, son
+            échéance et l&apos;adresse du membre de l&apos;équipe qui l&apos;a
+            créé, et note les essais de code erronés (identifiant du compte et
+            date), contre les essais en série.
+            Réclamer demande de garder son compte avec une adresse email : le
+            profil, son bento et ses abonnés deviennent alors les siens, et la
+            date de réclamation est gardée. Le tampon reste affiché à côté du
+            pseudo. Un invité peut aussi demander la suppression du profil
+            composé pour lui (§6).
+          </li>
+          <li>
             <strong>Items proposés</strong> : le titre qu&apos;un utilisateur
             propose d&apos;ajouter au catalogue, avec sa date, la décision de
             l&apos;équipe et, en cas de refus, son motif. Visible de lui seul
@@ -459,6 +476,15 @@ export default function ConfidentialitePage() {
             ne supprime pas son compte ; un pourquoi, tant que sa case garde
             son item ; un abonnement, tant que l&apos;un des deux comptes ne
             bloque pas l&apos;autre.
+          </li>
+          <li>
+            <strong>Profils d&apos;invités et codes de récupération</strong> :
+            un profil composé par l&apos;équipe, tant qu&apos;elle ne le
+            supprime pas ou que l&apos;invité ne le réclame pas, puis comme
+            les autres comptes ; l&apos;empreinte d&apos;un code, tant que le
+            profil existe ; les essais de code erronés, effacés passé
+            24&nbsp;heures, au plus tard au premier essai de code qui suit, et
+            avec le compte qui les a faits.
           </li>
           <li>
             <strong>Date de lecture des notifications</strong> : tant que

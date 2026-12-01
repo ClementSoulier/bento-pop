@@ -272,6 +272,68 @@ describe('métadonnées', () => {
     assert.ok(!featured.includes('>Invité<'), 'un membre ne doit pas être marqué invité');
   });
 
+  /**
+   * Chantier 35 : le tampon d'invité, collé au pseudo dans le titre, avec sa
+   * bulle. Il dit que le compte est passé dans l'émission, réclamé ou non :
+   * la pastille « Invité » s'efface à la réclamation, pas lui.
+   */
+  it('pose le tampon d’invité dans le titre d’un profil invité, avec sa bulle', async () => {
+    const html = await (await get('/u/invite')).text();
+    // React sépare « @ » et le pseudo par un commentaire vide : on le retire.
+    const h1 = (html.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0] ?? '').replaceAll('<!-- -->', '');
+    assert.match(h1, /@invite/);
+    assert.match(h1, /aria-label="Invité de Bento Pop"/, 'le tampon manque dans le titre');
+    assert.match(h1, /popovertarget="tampon-invite"/i, 'le tampon n’ouvre pas sa bulle');
+    assert.match(html, /<div[^>]*id="tampon-invite"[^>]*popover="auto"/, 'la bulle manque');
+    assert.ok(html.includes('passé dans l&#x27;émission') || html.includes('passé dans l\'émission'));
+    assert.ok(html.includes('composé par l&#x27;équipe') || html.includes('composé par l\'équipe'),
+      'un profil pas encore réclamé dit qui a composé son bento');
+    assert.ok(html.includes('Invité'), 'la pastille invité reste avant la réclamation');
+  });
+
+  it('garde le tampon d’un profil réclamé, sans l’étiquette « Invité »', async () => {
+    const html = await (await get('/u/reclame')).text();
+    const h1 = html.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0] ?? '';
+    assert.match(h1, /aria-label="Invité de Bento Pop"/, 'le tampon manque');
+    assert.ok(!html.includes('>Invité<'), 'la pastille « Invité » doit s’effacer à la réclamation');
+    assert.ok(html.includes('À la une'), 'la pastille revient à « À la une » une fois réclamé');
+    assert.ok(!html.includes('composé par l'), 'un profil réclamé n’est plus composé par l’équipe');
+  });
+
+  it('ne pose aucun tampon sur un membre', async () => {
+    const html = await (await get('/u/keremasan')).text();
+    assert.ok(!html.includes('Invité de Bento Pop'));
+    assert.ok(!html.includes('tampon-invite'));
+  });
+
+  it('rend la page sans tampon, avant la migration du chantier 35', async () => {
+    await fetch(`${STUB_URL}/__avant-35`);
+    try {
+      const res = await get('/u/avant.trentecinq');
+      assert.equal(res.status, 200);
+      const html = await res.text();
+      assert.ok(html.includes('@avant.trentecinq'));
+      assert.ok(html.includes('Interstellar'), 'le repli doit garder les cases');
+      assert.ok(!html.includes('Invité de Bento Pop'), 'pas de tampon sans la colonne');
+    } finally {
+      await resetStub();
+    }
+  });
+
+  it('pose le tampon sur l’image de partage d’un profil réclamé, sans retomber sur l’image de marque', async () => {
+    const res = await fetch(`${APP_URL}/u/reclame/opengraph-image/bento`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/jpeg');
+    const bytes = Buffer.from(await res.arrayBuffer());
+    assert.deepEqual(jpegSize(bytes), { width: 1200, height: 630 });
+    // Un rendu qui échoue retombe sur l'image de marque, valide elle aussi :
+    // c'est elle qu'il ne faut pas reconnaître ici.
+    const brand = Buffer.from(
+      await (await fetch(`${APP_URL}/u/personne.nulle.part/opengraph-image/bento`)).arrayBuffer(),
+    );
+    assert.ok(!bytes.equals(brand), 'le rendu a échoué et servi l’image de marque');
+  });
+
   it('déclare la bannière Smart App iOS', async () => {
     const html = await (await get('/u/keremasan')).text();
     assert.match(meta(html, 'apple-itunes-app') ?? '', /^app-id=\d+, app-argument=https:\/\//);

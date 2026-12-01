@@ -147,6 +147,7 @@ export default async function PublicBentoPage({ params }: PageProps) {
         pseudo={lookup.pseudo}
         displayName={lookup.displayName}
         avatar={lookup.avatar}
+        guestBadge={lookup.guestBadge}
       />
     );
   }

@@ -17,6 +17,7 @@ import { logoDataUrl } from '@/app/_og/assets';
 import { bentoImageAlt } from '@/lib/bento/metadata';
 import { cleanTitle, initialOf } from '@/lib/bento/text';
 import { lookupPublicBento } from '@/lib/bento/queries';
+import { CHECK_POINTS, SEAL_PATH } from '@/components/bento/GuestStamp';
 import type { BentoSlots } from '@/lib/bento/map';
 import {
   coveredCodePoints,
@@ -149,6 +150,11 @@ export default async function OpenGraphImage({ params }: ImageParams) {
             pseudo={pseudo}
             displayName={lookup.kind === 'published' ? lookup.bento.displayName : null}
             isEmpty={lookup.kind !== 'published'}
+            guestBadge={
+              lookup.kind === 'published'
+                ? lookup.bento.guestBadge
+                : lookup.kind === 'unpublished' && lookup.guestBadge
+            }
           />
         </div>,
         { ...size, fonts },
@@ -456,10 +462,13 @@ function SidePanel({
   pseudo,
   displayName,
   isEmpty,
+  guestBadge,
 }: {
   pseudo: string;
   displayName: string | null;
   isEmpty: boolean;
+  /** Le tampon d'invité, collé au pseudo comme sur la page. Chantier 35, D24. */
+  guestBadge: boolean;
 }) {
   return (
     <div
@@ -492,14 +501,35 @@ function SidePanel({
       <div
         style={{
           display: 'flex',
+          alignItems: 'center',
           marginTop: 6,
-          fontSize: 68,
+          fontSize: pseudoFontSize(pseudo, guestBadge),
           lineHeight: 1.05,
           color: INK,
           textTransform: 'uppercase',
         }}
       >
-        @{pseudo}
+        <span style={{ display: 'flex' }}>@{pseudo}</span>
+        {guestBadge ? (
+          // Le sceau de la page, en couleurs écrites : satori ne lit pas les
+          // variables CSS.
+          <svg
+            width={Math.round(pseudoFontSize(pseudo, guestBadge) * 0.8)}
+            height={Math.round(pseudoFontSize(pseudo, guestBadge) * 0.8)}
+            viewBox="0 0 256 256"
+            style={{ flexShrink: 0, marginLeft: 14, transform: 'rotate(-6deg)' }}
+          >
+            <path d={SEAL_PATH} fill={RED} stroke={INK} strokeWidth={18} strokeLinejoin="round" />
+            <polyline
+              points={CHECK_POINTS}
+              fill="none"
+              stroke={CREAM}
+              strokeWidth={24}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        ) : null}
       </div>
 
       {displayName ? (
@@ -528,6 +558,19 @@ function SidePanel({
       </div>
     </div>
   );
+}
+
+/**
+ * La taille du pseudo de l'image : 68 px, sauf s'il ne tient pas dans le
+ * panneau. Un pseudo long sortait du cadre avant le chantier 35, et le tampon
+ * se serait posé sur ses dernières lettres. Le panneau laisse environ 670 px
+ * au texte ; 660 garde une marge, et 0,68 em est la largeur moyenne de Gasoek
+ * One en capitales (0,66 mesuré), avec une marge aussi. Un pseudo de 13
+ * caractères, qui tenait déjà, garde ses 68 px.
+ */
+function pseudoFontSize(pseudo: string, guestBadge: boolean): number {
+  const chars = pseudo.length + 1 + (guestBadge ? 1.1 : 0);
+  return Math.min(68, Math.floor(660 / (chars * 0.68)));
 }
 
 // ─── Repli ─────────────────────────────────────────────────────────────

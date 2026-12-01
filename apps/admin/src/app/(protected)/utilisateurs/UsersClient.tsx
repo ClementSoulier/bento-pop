@@ -263,8 +263,8 @@ function EditDialog({
           <span>
             Tampon d&apos;invité
             <span className="block text-[12px] text-admin-muted">
-              Le petit tampon Bento Pop à côté du pseudo, dans l&apos;app et sur le web : il est
-              passé dans l&apos;émission.
+              Le petit tampon Bento Pop à côté du pseudo, dans l&apos;app et sur le web : le
+              compte est passé dans l&apos;émission.
             </span>
           </span>
         </label>
