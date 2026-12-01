@@ -20,7 +20,7 @@
 > système**, comme avant.
 >
 > **Fait et recetté du 30 novembre au 1er décembre**, six lots (§14), sur
-> `feat/ux-34-compte-reglages` ; DoD 12 sur 12 (§15).
+> `feat/ux-34-compte-reglages`, PR #124 ; DoD 12 sur 12 (§15).
 >
 > **26 écrans** : `a01` à `a11`, `n01` à `n05`, `g01` à `g10`. C'est le dernier
 > chantier de la refonte : après lui, plus aucun écran de l'app n'est hors du
