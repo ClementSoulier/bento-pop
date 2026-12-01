@@ -4,7 +4,7 @@
 #   Dockerfile Location = /apps/landing/Dockerfile
 #   Port                = 3200
 
-ARG NODE_VERSION=20-alpine
+ARG NODE_VERSION=24-alpine
 
 # ---------- 1. deps : install pnpm + node_modules pour tout le workspace ----------
 FROM node:${NODE_VERSION} AS deps

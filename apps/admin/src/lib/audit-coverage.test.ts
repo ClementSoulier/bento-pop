@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+/**
+ * Garde-fou statique : chaque action sensible du back-office écrit au journal
+ * (`logAdminAction`, lib/audit.ts, page /journal). Retirer un appel, ou changer
+ * l'action qu'il journalise, fait échouer ce test.
+ */
+
+const PROTECTED = join(process.cwd(), 'src', 'app', '(protected)');
+
+type Expected = {
+  file: string;
+  fn: string;
+  action: string;
+  /** Pour `contenu.supprime` : le type de contenu attendu dans `details`. */
+  type?: string;
+};
+
+const EXPECTED: Expected[] = [
+  // Comptes de l'app et modération
+  { file: 'bentos/actions.ts', fn: 'deleteUserAccount', action: 'compte.supprime' },
+  { file: 'utilisateurs/actions.ts', fn: 'deleteMobileUser', action: 'compte.supprime' },
+  { file: 'utilisateurs/actions.ts', fn: 'updateMobileUser', action: 'compte.modifie' },
+  {
+    file: 'utilisateurs/actions.ts',
+    fn: 'deleteOrphanAccounts',
+    action: 'comptes.orphelins_supprimes',
+  },
+  {
+    file: 'utilisateurs/actions.ts',
+    fn: 'purgeDeletionRegistry',
+    action: 'registre_suppressions.purge',
+  },
+  { file: 'reports/actions.ts', fn: 'banUser', action: 'compte.banni' },
+  { file: 'reports/actions.ts', fn: 'dismissReport', action: 'moderation.signalement_classe' },
+  { file: 'reports/actions.ts', fn: 'hideComment', action: 'moderation.commentaire_masque' },
+  { file: 'reports/actions.ts', fn: 'restoreComment', action: 'moderation.commentaire_retabli' },
+  { file: 'reports/actions.ts', fn: 'hideWhy', action: 'moderation.pourquoi_masque' },
+  { file: 'reports/actions.ts', fn: 'restoreWhy', action: 'moderation.pourquoi_retabli' },
+  { file: 'reports/actions.ts', fn: 'clearSocialLinks', action: 'moderation.reseaux_effaces' },
+  // Boutique
+  { file: 'boutique/commandes/actions.ts', fn: 'markReady', action: 'commande.prete' },
+  { file: 'boutique/commandes/actions.ts', fn: 'shipOrder', action: 'commande.expediee' },
+  { file: 'boutique/commandes/actions.ts', fn: 'markHanded', action: 'commande.remise' },
+  { file: 'boutique/commandes/actions.ts', fn: 'undoOrderStep', action: 'commande.etape_annulee' },
+  { file: 'boutique/commandes/actions.ts', fn: 'resendOrderMail', action: 'commande.mail_renvoye' },
+  {
+    file: 'boutique/retractations/actions.ts',
+    fn: 'setWithdrawalHandled',
+    action: 'retractation.traitee',
+  },
+  { file: 'boutique/actions.ts', fn: 'saveShopSettings', action: 'boutique.reglages' },
+  { file: 'boutique/actions.ts', fn: 'deleteProduct', action: 'boutique.produit_supprime' },
+  // Newsletter
+  { file: 'newsletter/numeros/actions.ts', fn: 'sendIssue', action: 'newsletter.envoi' },
+  { file: 'newsletter/numeros/actions.ts', fn: 'retrySend', action: 'newsletter.envoi_relance' },
+  { file: 'newsletter/numeros/actions.ts', fn: 'cancelIssue', action: 'newsletter.envoi_annule' },
+  {
+    file: 'newsletter/numeros/actions.ts',
+    fn: 'deleteIssue',
+    action: 'newsletter.numero_supprime',
+  },
+  { file: 'newsletter/actions.ts', fn: 'deleteSubscriber', action: 'newsletter.inscrit_supprime' },
+  // Réglages
+  { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
+  { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
+  // Suppressions de contenus
+  { file: 'blog/actions.ts', fn: 'deletePost', action: 'contenu.supprime', type: 'article' },
+  {
+    file: 'blog/categories/actions.ts',
+    fn: 'deleteCategory',
+    action: 'contenu.supprime',
+    type: 'categorie',
+  },
+  {
+    file: 'editions/actions.ts',
+    fn: 'deleteEditionAction',
+    action: 'contenu.supprime',
+    type: 'edition',
+  },
+  {
+    file: 'emissions/actions.ts',
+    fn: 'deleteShowEpisode',
+    action: 'contenu.supprime',
+    type: 'emission',
+  },
+  { file: 'events/actions.ts', fn: 'deleteEvent', action: 'contenu.supprime', type: 'evenement' },
+  {
+    file: 'podcasts/actions.ts',
+    fn: 'deletePodcastEpisode',
+    action: 'contenu.supprime',
+    type: 'podcast',
+  },
+  { file: 'polls/actions.ts', fn: 'deletePoll', action: 'contenu.supprime', type: 'sondage' },
+  { file: 'team/actions.ts', fn: 'deleteMember', action: 'contenu.supprime', type: 'membre' },
+];
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const source = (file: string) => readFileSync(join(PROTECTED, file), 'utf8');
+
+/**
+ * Le corps d'une fonction exportée de premier niveau : de sa déclaration à la
+ * première accolade fermante seule sur sa ligne, en début de ligne (fichiers
+ * formatés). Celle d'un paramètre typé sur plusieurs lignes est suivie de `)`.
+ */
+function functionBody(file: string, fn: string): string | null {
+  const text = source(file);
+  const start = text.search(new RegExp(`^export async function ${escape(fn)}\\(`, 'm'));
+  if (start < 0) return null;
+  const rest = text.slice(start);
+  const end = rest.search(/\n\}[ \t]*(\r?\n|$)/);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+/** Les appels à `logAdminAction`, arguments compris (un niveau de parenthèses imbriquées). */
+function auditCalls(text: string): string[] {
+  return text.match(/logAdminAction\((?:[^()]|\([^()]*\))*\)/g) ?? [];
+}
+
+test('chaque action sensible écrit au journal', () => {
+  assert.equal(EXPECTED.length, 35);
+  const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
+    const body = functionBody(file, fn);
+    if (body === null) return [`${file} : fonction ${fn} introuvable`];
+    const call = auditCalls(body).find((c) => new RegExp(`action:\\s*'${escape(action)}'`).test(c));
+    if (!call) return [`${file} : ${fn} ne journalise pas « ${action} »`];
+    if (type && !new RegExp(`type:\\s*'${escape(type)}'`).test(call)) {
+      return [`${file} : ${fn} journalise « ${action} » sans le type « ${type} »`];
+    }
+    return [];
+  });
+  assert.deepEqual(failures, []);
+});
+
+test('aucune adresse mail n’entre au journal', () => {
+  const files = [...new Set(EXPECTED.map((e) => e.file))];
+  const leaks = files.flatMap((file) =>
+    auditCalls(source(file))
+      .filter((call) => /email/i.test(call))
+      .map((call) => `${file} : ${call.replace(/\s+/g, ' ')}`),
+  );
+  assert.deepEqual(leaks, []);
+});

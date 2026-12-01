@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createServerClient } from '@/lib/supabase/server';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 
 const optionalUrl = z.string().trim().max(500).url('URL invalide').or(z.literal('')).optional();
@@ -66,10 +67,15 @@ export async function saveMember(input: MemberFormPayload): Promise<ActionResult
 }
 
 export async function deleteMember(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   const { error } = await supabase.from('landing_team').delete().eq('id', id);
   if (error) return { ok: false, error: error.message };
   revalidate();
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: id,
+    details: { type: 'membre' },
+  });
   return { ok: true };
 }

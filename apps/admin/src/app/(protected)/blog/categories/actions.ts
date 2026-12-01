@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { createServerClient } from '@/lib/supabase/server';
 import { revalidateLanding } from '@/lib/revalidate-landing';
@@ -59,7 +60,7 @@ export async function saveCategory(input: BlogCategoryPayload): Promise<ActionRe
 
 /** Les articles de la catégorie restent, sans catégorie (`on delete set null`). */
 export async function deleteCategory(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   // Liste relevée avant la suppression, tant que les articles portent encore la catégorie.
   const paths = await postPathsOf(id);
   const supabase = await createServerClient();
@@ -68,6 +69,11 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
   revalidatePath('/blog');
   revalidatePath('/blog/categories');
   await revalidatePosts(paths);
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: id,
+    details: { type: 'categorie' },
+  });
   return { ok: true };
 }
 

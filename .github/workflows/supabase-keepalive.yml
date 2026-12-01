@@ -40,6 +40,8 @@ on:
     - cron: '23 5 */2 * *'
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   ping:
     runs-on: ubuntu-latest

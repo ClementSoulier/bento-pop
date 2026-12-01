@@ -17,6 +17,8 @@ function session(over: Record<string, unknown> = {}): Stripe.Checkout.Session {
     mode: 'payment',
     payment_status: 'paid',
     payment_intent: 'pi_test_1',
+    amount_total: 5590,
+    currency: 'eur',
     metadata: { source: CHECKOUT_SOURCE, order_id: ORDER_ID, number: 'BP-0042' },
     customer_details: { email: ' ada@exemple.fr ', name: 'Ada Carte', phone: null },
     collected_information: {
@@ -67,7 +69,7 @@ function deps(over: Partial<WebhookDeps> = {}) {
       calls.refund.push([pi, amount]);
       return { changed: false } as ShopRecordRefundResult;
     },
-    onPaid: (r) => calls.paid.push(r),
+    onPaid: (r, mismatch) => calls.paid.push({ r, mismatch }),
     onRefund: (r) => calls.refunded.push(r),
     ...over,
   };
@@ -90,7 +92,23 @@ test('paiement : la commande est marquée payée avec l’acheteur, l’adresse 
       termsAccepted: true,
     },
   ]);
-  assert.equal(calls.paid.length, 1);
+  assert.deepEqual(calls.paid, [{ r: PAID, mismatch: null }]);
+});
+
+test('paiement : un montant ou une devise qui ne correspond pas au total est enregistré et signalé', async () => {
+  for (const [over, expected] of [
+    [{ amount_total: 100 }, { paidCents: 100, currency: 'eur' }],
+    [{ currency: 'usd' }, { paidCents: 5590, currency: 'usd' }],
+    [{ amount_total: null }, { paidCents: null, currency: 'eur' }],
+  ] as const) {
+    const { d, calls } = deps();
+    assert.equal(await handleStripeEvent(event('checkout.session.completed', session(over)), d), 'paid');
+    assert.equal(calls.markPaid.length, 1);
+    assert.deepEqual(calls.paid, [{ r: PAID, mismatch: expected }]);
+  }
+  const message = paidMessage(PAID, { paidCents: 100, currency: 'eur' }).replace(/\u202f|\u00a0/g, ' ');
+  assert.match(message, /\n⚠️ Stripe a encaissé 1,00 € au lieu de 55,90 € : vérifier le paiement avant de préparer\.$/);
+  assert.match(paidMessage(PAID, { paidCents: 5590, currency: 'usd' }), /5590 centimes en USD/);
 });
 
 test('paiement : le nom et l’adresse de facturation de Stripe partent avec la commande (D28)', async () => {

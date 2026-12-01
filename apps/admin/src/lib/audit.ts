@@ -1,0 +1,71 @@
+import 'server-only';
+import type { Json } from '@bento-pop/supabase/types';
+import type { AdminSession } from '@/lib/access';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+/**
+ * Le journal des actions sensibles du back-office (table `admin_audit_log` du
+ * Supabase web, migration `20261201190000_journal_admin.sql`), consultable sur
+ * /journal. Une action journalisée l'est APRÈS avoir réussi.
+ *
+ * Écrit avec la clé de service : la table n'accepte aucune écriture d'un client.
+ * Un échec d'écriture est signalé dans les journaux du serveur sans bloquer
+ * l'action, qui a déjà eu lieu.
+ */
+export type AuditAction =
+  // Comptes de l'app et modération
+  | 'compte.supprime'
+  | 'compte.modifie'
+  | 'compte.banni'
+  | 'comptes.orphelins_supprimes'
+  | 'registre_suppressions.purge'
+  | 'moderation.signalement_classe'
+  | 'moderation.commentaire_masque'
+  | 'moderation.commentaire_retabli'
+  | 'moderation.pourquoi_masque'
+  | 'moderation.pourquoi_retabli'
+  | 'moderation.reseaux_effaces'
+  // Boutique
+  | 'commande.prete'
+  | 'commande.expediee'
+  | 'commande.remise'
+  | 'commande.etape_annulee'
+  | 'commande.mail_renvoye'
+  | 'retractation.traitee'
+  | 'boutique.reglages'
+  | 'boutique.produit_supprime'
+  // Newsletter
+  | 'newsletter.envoi'
+  | 'newsletter.envoi_relance'
+  | 'newsletter.envoi_annule'
+  | 'newsletter.numero_supprime'
+  | 'newsletter.inscrit_supprime'
+  // Réglages
+  | 'reglages.site'
+  | 'reglages.app'
+  // Suppressions de contenus
+  | 'contenu.supprime';
+
+export type AuditEntry = {
+  action: AuditAction;
+  /** La cible lisible : un pseudo, un numéro de commande, un identifiant. */
+  target?: string | null;
+  /** Le contexte utile à une relecture, jamais de mot de passe ni de jeton. */
+  details?: { [key: string]: Json | undefined };
+};
+
+export async function logAdminAction(admin: AdminSession, entry: AuditEntry): Promise<void> {
+  const client = createAdminClient();
+  if (!client) {
+    console.error(`[journal] clé de service absente : « ${entry.action} » non journalisée.`);
+    return;
+  }
+  const { error } = await client.from('admin_audit_log').insert({
+    actor_id: admin.userId,
+    actor_email: admin.email,
+    action: entry.action,
+    target: entry.target ?? null,
+    details: entry.details ?? {},
+  });
+  if (error) console.error(`[journal] « ${entry.action} » non journalisée :`, error.message);
+}

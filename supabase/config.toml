@@ -23,3 +23,14 @@ port = 54323
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
+# Comme en production (lot 5 de l'audit du 01/12/2026) : 12 caractères au
+# moins pour un nouveau mot de passe, et la double authentification par appli
+# (TOTP), obligatoire pour le back-office.
+minimum_password_length = 12
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

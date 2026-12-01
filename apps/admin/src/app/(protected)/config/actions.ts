@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createServerClient } from '@/lib/supabase/server';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 
 const settingsSchema = z.object({
@@ -19,7 +20,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
  * prochaine requête `/` rendra le SSR avec les nouvelles valeurs.
  */
 export async function updateSettings(input: SettingsFormPayload): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Champs invalides' };
@@ -32,5 +33,9 @@ export async function updateSettings(input: SettingsFormPayload): Promise<Action
   if (error) return { ok: false, error: error.message };
   revalidatePath('/');
   revalidatePath('/config');
+  await logAdminAction(admin, {
+    action: 'reglages.site',
+    details: { saison: parsed.data.seasonNumber },
+  });
   return { ok: true };
 }

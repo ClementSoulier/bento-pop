@@ -27,7 +27,7 @@
     "typescript": "^5.7.3"
   },
   "engines": {
-    "node": ">=20.11.0",
+    "node": ">=24",
     "pnpm": ">=9.0.0"
   },
   "packageManager": "pnpm@9.15.0",

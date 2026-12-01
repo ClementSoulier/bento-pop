@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { createServerClient } from '@/lib/supabase/server';
 import { revalidateLanding } from '@/lib/revalidate-landing';
@@ -130,7 +131,7 @@ export async function savePost(input: BlogPostPayload): Promise<ActionResult> {
 }
 
 export async function deletePost(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   const { data: row } = await supabase
     .from('landing_blog_posts')
@@ -144,6 +145,11 @@ export async function deletePost(id: string): Promise<ActionResult> {
 
   revalidateAdmin();
   await revalidateLandingPost(slug);
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: slug ?? id,
+    details: { type: 'article', id },
+  });
   return { ok: true };
 }
 

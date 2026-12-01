@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createServerClient } from '@/lib/supabase/server';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 
 const STATUS_LABELS = {
@@ -63,10 +64,15 @@ export async function saveEvent(input: EventFormPayload): Promise<ActionResult> 
 }
 
 export async function deleteEvent(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   const { error } = await supabase.from('landing_events').delete().eq('id', id);
   if (error) return { ok: false, error: error.message };
   revalidate();
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: id,
+    details: { type: 'evenement' },
+  });
   return { ok: true };
 }

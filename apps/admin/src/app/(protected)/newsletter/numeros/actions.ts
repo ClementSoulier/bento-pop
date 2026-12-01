@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import {
   HTML_MAX_BYTES,
@@ -107,7 +108,7 @@ export async function saveIssue(input: IssuePayload): Promise<ActionResult<{ id:
 }
 
 export async function deleteIssue(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!issueId.safeParse(id).success) return { ok: false, error: 'Identifiant invalide' };
   const supabase = await createServerClient();
   const { data, error } = await supabase
@@ -115,10 +116,16 @@ export async function deleteIssue(id: string): Promise<ActionResult> {
     .delete()
     .eq('id', id)
     .eq('status', 'draft')
-    .select('id');
+    .select('id, subject');
   if (error) return { ok: false, error: error.message };
   if (!data || data.length === 0) return { ok: false, error: 'Seul un brouillon s’efface.' };
   revalidate();
+  const subject = (data as unknown as Array<{ subject: string }>)[0]?.subject;
+  await logAdminAction(admin, {
+    action: 'newsletter.numero_supprime',
+    target: subject || id,
+    details: { numero: id },
+  });
   return { ok: true };
 }
 
@@ -252,7 +259,7 @@ export async function sendIssue(
   scheduledAt: string | null,
   recipients: number,
 ): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!issueId.safeParse(id).success) return { ok: false, error: 'Identifiant invalide' };
   if (!Number.isInteger(recipients) || recipients < 1) return { ok: false, error: 'Destinataires invalides.' };
   if (scheduledAt) {
@@ -309,17 +316,32 @@ export async function sendIssue(
     .from('newsletter_issues')
     .update({ resend_broadcast_id: broadcastId } as never)
     .eq('id', id);
-  return finishSend(supabase, nr, id, broadcastId, at);
+  const sent = await finishSend(supabase, nr, id, broadcastId, at);
+  if (sent.ok) {
+    await logAdminAction(admin, {
+      action: 'newsletter.envoi',
+      target: issue.subject || id,
+      details: { numero: id, destinataires: recipients, programme_pour: at },
+    });
+  }
+  return sent;
 }
 
 /** Relance un envoi resté sans confirmation, sans jamais doubler un Broadcast parti. */
 export async function retrySend(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!issueId.safeParse(id).success) return { ok: false, error: 'Identifiant invalide' };
   const supabase = await createServerClient();
   const issue = await loadIssue(supabase, id);
   if (!issue) return { ok: false, error: 'Numéro introuvable.' };
   if (issue.status !== 'sending') return { ok: false, error: 'Rien à relancer.' };
+  // `suite` dit ce que la relance a fait : brouillon, déjà confié, ou confié à Resend.
+  const logRetry = (suite: 'brouillon' | 'deja_confie' | 'confie') =>
+    logAdminAction(admin, {
+      action: 'newsletter.envoi_relance',
+      target: issue.subject || id,
+      details: { numero: id, suite },
+    });
 
   if (!issue.resend_broadcast_id) {
     // Le verrou a été posé mais rien n'a été confié à Resend.
@@ -329,6 +351,7 @@ export async function retrySend(id: string): Promise<ActionResult> {
       .eq('id', id)
       .eq('status', 'sending');
     revalidate(id);
+    await logRetry('brouillon');
     return { ok: true };
   }
 
@@ -344,17 +367,20 @@ export async function retrySend(id: string): Promise<ActionResult> {
     // Resend a bien reçu l'envoi : on se met à jour, rien ne repart.
     await refreshIssue(supabase, nr, issue);
     revalidate(id);
+    await logRetry('deja_confie');
     return { ok: true };
   }
   if (issue.scheduled_at && Date.parse(issue.scheduled_at) < Date.now() + 60_000) {
     return { ok: false, error: 'L’heure programmée est passée : annuler, puis reprogrammer.' };
   }
-  return finishSend(supabase, nr, id, issue.resend_broadcast_id, issue.scheduled_at);
+  const sent = await finishSend(supabase, nr, id, issue.resend_broadcast_id, issue.scheduled_at);
+  if (sent.ok) await logRetry('confie');
+  return sent;
 }
 
 /** Annule un envoi programmé, ou resté sans confirmation : le numéro redevient brouillon. */
 export async function cancelIssue(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!issueId.safeParse(id).success) return { ok: false, error: 'Identifiant invalide' };
   const supabase = await createServerClient();
   const issue = await loadIssue(supabase, id);
@@ -385,5 +411,10 @@ export async function cancelIssue(id: string): Promise<ActionResult> {
   if (!data || data.length === 0) return { ok: false, error: 'Le numéro a changé entre-temps : recharger la page.' };
   revalidate(id);
   revalidatePath('/newsletter');
+  await logAdminAction(admin, {
+    action: 'newsletter.envoi_annule',
+    target: issue.subject || id,
+    details: { numero: id, statut: issue.status },
+  });
   return { ok: true };
 }

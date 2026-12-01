@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { newsletterResendFromEnv } from '@/lib/newsletter/resend';
 import { createServerClient } from '@/lib/supabase/server';
@@ -15,7 +16,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
  * message Discord : c'est l'équipe elle-même qui agit.
  */
 export async function deleteSubscriber(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = z.string().uuid().safeParse(id);
   if (!parsed.success) return { ok: false, error: 'Identifiant invalide' };
 
@@ -44,5 +45,7 @@ export async function deleteSubscriber(id: string): Promise<ActionResult> {
 
   revalidatePath('/newsletter');
   revalidatePath('/');
+  // L'identifiant seul : l'adresse effacée n'entre jamais au journal.
+  await logAdminAction(admin, { action: 'newsletter.inscrit_supprime', target: parsed.data });
   return { ok: true };
 }

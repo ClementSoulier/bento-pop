@@ -19,6 +19,7 @@ export default async function AccessDeniedPage() {
   const state = await getAccessState();
   if (state.kind === 'anonymous') redirect('/login');
   if (state.kind === 'admin') redirect('/');
+  if (state.kind === 'mfa') redirect('/securite');
 
   const unverifiable = state.reason === 'unverifiable';
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import type { ShopDelivery, ShopOrderStatus } from '@bento-pop/supabase/types';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { createResend, resendErrorMessage } from '@/lib/newsletter/resend';
 import { createServerClient } from '@/lib/supabase/server';
@@ -61,6 +62,12 @@ async function move(
     .select('id');
   if (error) throw new Error(error.message);
   return Array.isArray(data) && data.length > 0;
+}
+
+/** Le numéro de la commande pour le journal, lu après coup ; à défaut, son identifiant. */
+async function orderLabel(supabase: Supabase, id: string): Promise<string> {
+  const { data } = await supabase.from('shop_orders').select('number').eq('id', id).maybeSingle();
+  return (data as unknown as { number: string | null } | null)?.number || id;
 }
 
 /** Envoie le mail de l'étape où se trouve la commande, et note le résultat sur elle. */
@@ -125,7 +132,7 @@ async function sendStepMail(supabase: Supabase, id: string): Promise<{ mail: Mai
 
 /** « Marquer expédiée » : le numéro de suivi, puis le mail. */
 export async function shipOrder(id: string, trackingInput: string): Promise<StepResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const tracking = normalizeTracking(trackingInput);
   if (!tracking) {
     return { ok: false, error: 'Numéro de suivi illisible : les 13 à 15 lettres et chiffres sous le code-barres.' };
@@ -138,12 +145,17 @@ export async function shipOrder(id: string, trackingInput: string): Promise<Step
   }
   const mail = await sendStepMail(supabase, id);
   revalidateOrder(id);
+  await logAdminAction(admin, {
+    action: 'commande.expediee',
+    target: await orderLabel(supabase, id),
+    details: { mail: mail.mail },
+  });
   return { ok: true, ...mail };
 }
 
 /** « Prête au retrait » : la commande est emballée pour l'événement, puis le mail. */
 export async function markReady(id: string): Promise<StepResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   try {
     if (!(await move(supabase, id, 'paid', 'ready'))) return { ok: false, error: CHANGED };
@@ -152,12 +164,17 @@ export async function markReady(id: string): Promise<StepResult> {
   }
   const mail = await sendStepMail(supabase, id);
   revalidateOrder(id);
+  await logAdminAction(admin, {
+    action: 'commande.prete',
+    target: await orderLabel(supabase, id),
+    details: { mail: mail.mail },
+  });
   return { ok: true, ...mail };
 }
 
 /** « Remise » : l'acheteur est reparti avec, sur l'événement. Pas de mail. */
 export async function markHanded(id: string): Promise<StepResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   try {
     if (!(await move(supabase, id, 'ready', 'handed'))) return { ok: false, error: CHANGED };
@@ -165,12 +182,16 @@ export async function markHanded(id: string): Promise<StepResult> {
     return { ok: false, error: (e as Error).message };
   }
   revalidateOrder(id);
+  await logAdminAction(admin, {
+    action: 'commande.remise',
+    target: await orderLabel(supabase, id),
+  });
   return { ok: true, mail: 'none' };
 }
 
 /** Revenir d'un cran sur un clic de trop. Un mail déjà parti ne se rattrape pas. */
 export async function undoOrderStep(id: string, from: ShopOrderStatus): Promise<StepResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const to = undoTarget(from);
   if (!to) return { ok: false, error: 'Rien à annuler pour cette commande.' };
   const supabase = await createServerClient();
@@ -180,15 +201,25 @@ export async function undoOrderStep(id: string, from: ShopOrderStatus): Promise<
     return { ok: false, error: (e as Error).message };
   }
   revalidateOrder(id);
+  await logAdminAction(admin, {
+    action: 'commande.etape_annulee',
+    target: await orderLabel(supabase, id),
+    details: { de: from, vers: to },
+  });
   return { ok: true, mail: 'none' };
 }
 
 /** « Renvoyer le mail » de l'étape en cours, après un échec ou à la demande de l'acheteur. */
 export async function resendOrderMail(id: string): Promise<StepResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   const mail = await sendStepMail(supabase, id);
   if (mail.mail === 'none') return { ok: false, error: 'Aucun mail à envoyer à cette étape.' };
   revalidateOrder(id);
+  await logAdminAction(admin, {
+    action: 'commande.mail_renvoye',
+    target: await orderLabel(supabase, id),
+    details: { mail: mail.mail },
+  });
   return { ok: true, ...mail };
 }

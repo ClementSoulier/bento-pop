@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createServerClient } from '@/lib/supabase/server';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { publishPollResults, resultsFailureMessage } from '@/lib/blog/poll-results';
 
@@ -116,10 +117,15 @@ async function closeResults(
 }
 
 export async function deletePoll(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerClient();
   const { error } = await supabase.from('landing_vote_weeks').delete().eq('id', id);
   if (error) return { ok: false, error: error.message };
   revalidate();
+  await logAdminAction(admin, {
+    action: 'contenu.supprime',
+    target: id,
+    details: { type: 'sondage' },
+  });
   return { ok: true };
 }

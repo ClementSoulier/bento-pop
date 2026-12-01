@@ -72,6 +72,17 @@ type AdminUserFields = {
   created_at: string;
 };
 
+/** Une action sensible du back-office (`admin_audit_log`) : écrite par le serveur, jamais modifiée. */
+type AdminAuditLogFields = {
+  id: number;
+  created_at: string;
+  actor_id: string | null;
+  actor_email: string;
+  action: string;
+  target: string | null;
+  details: Json;
+};
+
 type LandingEventFields = {
   id: string;
   date: string; // YYYY-MM-DD
@@ -612,6 +623,14 @@ export type Database = {
         Insert: Omit<AdminUserFields, 'created_at' | 'role'> &
           Partial<Pick<AdminUserFields, 'created_at' | 'role'>>;
         Update: Partial<AdminUserFields>;
+        Relationships: [];
+      };
+      admin_audit_log: {
+        Row: AdminAuditLogFields;
+        Insert: Omit<AdminAuditLogFields, 'id' | 'created_at' | 'target' | 'details'> &
+          Partial<Pick<AdminAuditLogFields, 'target' | 'details'>>;
+        // Refusé par la base (`admin_audit_log_append_only`) : déclaré pour la forme.
+        Update: Partial<AdminAuditLogFields>;
         Relationships: [];
       };
       landing_vote_weeks: {

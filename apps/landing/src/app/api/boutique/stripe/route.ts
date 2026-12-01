@@ -70,13 +70,19 @@ export async function POST(request: Request) {
           p_payment_intent_id: paymentIntentId,
           p_amount_refunded: amount,
         }),
-      onPaid: (result) =>
+      onPaid: (result, mismatch) => {
+        if (mismatch) {
+          console.warn(
+            `[boutique] commande ${result.number} : Stripe a encaissé ${mismatch.paidCents} (${mismatch.currency}) pour ${result.total_cents} centimes`,
+          );
+        }
         after(async () => {
           await Promise.all([
             sendInvoiceMail(supabase, result.order_id),
-            discord(paidMessage(result)),
+            discord(paidMessage(result, mismatch)),
           ]);
-        }),
+        });
+      },
       onRefund: (result) => after(() => discord(refundMessage(result))),
     });
     return reply({ received: true, outcome });

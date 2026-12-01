@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
 import { createMobileClient, type Database } from '@/lib/supabase/mobile';
 import { deleteMobileAccount } from '@/lib/mobile-users';
@@ -173,5 +174,7 @@ export async function deleteUserAccount(input: {
 
   revalidatePath('/bentos');
   revalidatePath('/utilisateurs');
+  // Le motif, texte libre, reste au registre des suppressions : il n'entre pas au journal.
+  await logAdminAction(admin, { action: 'compte.supprime', target: parsed.data.userId });
   return { ok: true };
 }
