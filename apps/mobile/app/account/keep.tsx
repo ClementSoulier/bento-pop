@@ -1,19 +1,14 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useRef, useState } from 'react';
+import type { TextInput } from 'react-native';
 import { router } from 'expo-router';
-import { StampButton, YellowBg, useToast } from '@/components/primitives';
+import { Button, CodeField, Popy, Text, TextField } from '@/design';
 import {
-  AccountError,
-  AccountText,
-  AccountTitle,
-  AccountTopBar,
-  CodeField,
-  EmailField,
-  TextButton,
-  useResendCountdown,
-} from '@/components/account/AccountParts';
+  AccountPrimary,
+  AccountScreen,
+  AccountSecondary,
+} from '@/components/account/AccountScreen';
 import {
+  CODE_LENGTH,
   accountError,
   accountErrorMessage,
   isCompleteCode,
@@ -24,7 +19,9 @@ import {
 } from '@/lib/account';
 import { confirmKeepCode, requestKeepCode } from '@/lib/account-actions';
 import { releaseEditorialOffer } from '@/lib/keep-offer';
+import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
 import { useSession } from '@/state/session';
+import { useToast } from '@/state/toast';
 import { supabase } from '@/supabase/client';
 
 /**
@@ -36,11 +33,15 @@ import { supabase } from '@/supabase/client';
  *
  * Une adresse déjà gardée par un autre compte est refusée par la base ; la
  * phrase propose alors « J'ai déjà un compte ».
+ *
+ * Depuis le chantier 34 (`a01` à `a03`, lot 2), au dessin du design : Popy
+ * « intello », le champ et son aide, le code en six cases, les tertiaires sous
+ * le bouton ; la logique ne bouge pas (D5).
  */
 export default function KeepAccountScreen() {
   const showToast = useToast((s) => s.show);
   // Déjà gardé, par un lien profond : une autre adresse serait un changement
-  // d'adresse, hors du chantier (D15). L'écran le dit, sans rien envoyer.
+  // d'adresse, hors du chantier (D15 du 28). L'écran le dit, sans rien envoyer.
   const alreadyKept = useSession((s) => keptEmail(s.user));
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -49,9 +50,11 @@ export default function KeepAccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; taken: boolean } | null>(null);
   const wait = useResendCountdown(sentAt);
+  const codeInput = useRef<TextInput>(null);
+  useFocusSoon(codeInput, sentTo !== null);
 
-  // D11 : quitter cet écran, gardé ou non, laisse passer l'accord des éditions
-  // qui attendait derrière la feuille.
+  // D11 du 28 : quitter cet écran, gardé ou non, laisse passer l'accord des
+  // éditions qui attendait derrière la feuille.
   useEffect(() => releaseEditorialOffer, []);
 
   const send = async (target: string) => {
@@ -99,83 +102,117 @@ export default function KeepAccountScreen() {
     if (isCompleteCode(value)) void confirm(value);
   };
 
+  if (alreadyKept && sentTo === null) {
+    return (
+      <AccountScreen key="garde">
+        <Popy mood="content" size={88} tilt={-4} />
+        <Text variant="title-1" accessibilityRole="header">
+          Compte gardé
+        </Text>
+        <Text variant="body-l">
+          {`Ton compte est déjà gardé avec ${maskEmail(alreadyKept)}. Un code à cette adresse suffit pour le retrouver.`}
+        </Text>
+      </AccountScreen>
+    );
+  }
+
+  if (sentTo === null) {
+    return (
+      <AccountScreen key="adresse">
+        <Popy mood="intello" size={88} tilt={-4} />
+        <Text variant="title-1" accessibilityRole="header">
+          Garde ton compte
+        </Text>
+        <Text variant="body-l">
+          Ajoute ton adresse email. Si tu changes de téléphone ou réinstalles l’app, un code suffira
+          pour retrouver ton pseudo et tes bentos.
+        </Text>
+        <TextField
+          label="Adresse email"
+          placeholder="ton@adresse.fr"
+          value={email}
+          onChangeText={(value) => {
+            setEmail(value);
+            setError(null);
+          }}
+          onSubmitEditing={() => void send(email)}
+          editable={!busy}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType="send"
+          error={error?.message}
+          helper="Ton adresse ne sert qu’à garder ton compte, et à te prévenir s’il était supprimé. Elle n’est jamais affichée."
+        />
+        <AccountPrimary
+          label={busy ? 'Envoi…' : 'Recevoir un code'}
+          loading={busy}
+          disabled={busy || email.trim() === ''}
+          onPress={() => void send(email)}
+        />
+        {/* Une adresse qui garde déjà un compte : le retrouver plutôt (D10). */}
+        {error?.taken ? (
+          <AccountSecondary>
+            <Button
+              variant="tertiary"
+              size="md"
+              label="J’ai déjà un compte"
+              onPress={() => router.replace('/account/sign-in')}
+            />
+          </AccountSecondary>
+        ) : null}
+      </AccountScreen>
+    );
+  }
+
   return (
-    <YellowBg>
-      <SafeAreaView style={{ flex: 1 }}>
-        <AccountTopBar />
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-        >
-          {alreadyKept && sentTo === null ? (
-            <>
-              <AccountTitle>Compte gardé</AccountTitle>
-              <AccountText>
-                Ton compte est déjà gardé avec {maskEmail(alreadyKept)}. Un code à cette adresse suffit pour
-                le retrouver.
-              </AccountText>
-            </>
-          ) : sentTo === null ? (
-            <>
-              <AccountTitle>Garde ton compte</AccountTitle>
-              <AccountText>
-                Ajoute ton adresse email. Si tu changes de téléphone ou réinstalles l'app, un code suffira
-                pour retrouver ton pseudo et tes bentos.
-              </AccountText>
-              <EmailField
-                value={email}
-                onChangeText={(value) => {
-                  setEmail(value);
-                  setError(null);
-                }}
-                onSubmit={() => void send(email)}
-                editable={!busy}
-              />
-              <AccountError message={error?.message ?? null} />
-              {error?.taken ? (
-                <TextButton label="J'ai déjà un compte" onPress={() => router.replace('/account/sign-in')} />
-              ) : null}
-              <AccountText muted>
-                Ton adresse ne sert qu'à garder ton compte, et à te prévenir s'il était supprimé. Elle n'est
-                jamais affichée.
-              </AccountText>
-              <View style={{ marginTop: 28 }}>
-                <StampButton wide disabled={busy || email.trim() === ''} onPress={() => void send(email)}>
-                  {busy ? 'Envoi…' : 'Recevoir un code'}
-                </StampButton>
-              </View>
-            </>
-          ) : (
-            <>
-              <AccountTitle>Ton code</AccountTitle>
-              <AccountText>Code envoyé à {maskEmail(sentTo)}. Il est valable une heure.</AccountText>
-              <CodeField value={code} onChangeText={onCode} editable={!busy} />
-              <AccountError message={error?.message ?? null} />
-              <View style={{ marginTop: 28 }}>
-                <StampButton wide disabled={busy || !isCompleteCode(code)} onPress={() => void confirm(code)}>
-                  {busy ? 'Vérification…' : 'Garder mon compte'}
-                </StampButton>
-              </View>
-              <TextButton
-                label={wait > 0 ? `Renvoyer le code dans ${wait} s` : 'Renvoyer le code'}
-                disabled={busy || wait > 0}
-                onPress={() => void send(sentTo)}
-              />
-              <TextButton
-                label="Changer d'adresse"
-                disabled={busy}
-                onPress={() => {
-                  setSentTo(null);
-                  setSentAt(null);
-                  setCode('');
-                  setError(null);
-                }}
-              />
-            </>
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    </YellowBg>
+    <AccountScreen key="code">
+      <Text variant="title-1" accessibilityRole="header">
+        Ton code
+      </Text>
+      <Text variant="body-l">
+        {`Code envoyé à ${maskEmail(sentTo)}. Il est valable une heure.`}
+      </Text>
+      <CodeField
+        ref={codeInput}
+        value={code}
+        onChangeText={onCode}
+        length={CODE_LENGTH}
+        label="Code reçu par mail, 6 chiffres"
+        autoFocus
+        editable={!busy}
+        error={error?.message}
+      />
+      <AccountPrimary
+        label={busy ? 'Vérification…' : 'Garder mon compte'}
+        loading={busy}
+        disabled={busy || !isCompleteCode(code)}
+        onPress={() => void confirm(code)}
+      />
+      <AccountSecondary>
+        <Button
+          variant="tertiary"
+          size="md"
+          label={wait > 0 ? `Renvoyer le code dans ${wait} s` : 'Renvoyer le code'}
+          disabled={busy || wait > 0}
+          onPress={() => void send(sentTo)}
+        />
+        <Button
+          variant="tertiary"
+          size="md"
+          label="Changer d’adresse"
+          disabled={busy}
+          onPress={() => {
+            setSentTo(null);
+            setSentAt(null);
+            setCode('');
+            setError(null);
+          }}
+        />
+      </AccountSecondary>
+    </AccountScreen>
   );
 }

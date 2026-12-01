@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import * as ts from 'typescript';
 import { extendaAccentRoom } from '@/lib/display-title';
-import { NATURAL_LINE_EM, fontScaleFor, naturalLineHeight, scaledType } from './font-scaling';
+import { fontScaleFor, scaledType } from './font-scaling';
 
 /**
  * Les plafonds de police système, lus dans le code source.
@@ -163,27 +163,6 @@ describe('scaledType', () => {
   });
 });
 
-describe('naturalLineHeight', () => {
-  it('rend les hauteurs relevées dans l’arbre d’accessibilité de l’iPhone 17 Pro', () => {
-    assert.equal(naturalLineHeight('Bungee', 10).toFixed(3), '13.333');
-    assert.equal(naturalLineHeight('Bungee', 11).toFixed(3), '14.667');
-    assert.equal(naturalLineHeight('Bungee', 15), 20);
-  });
-
-  it('arrondit au tiers de point supérieur, sans se laisser tromper par la virgule flottante', () => {
-    // 25 × 1,32 × 3 = 99 exactement, qu'une multiplication flottante rend 99,000…01.
-    assert.equal(naturalLineHeight('Bungee', 25), 33);
-    for (let size = 8; size <= 40; size += 0.5) {
-      for (const font of Object.keys(NATURAL_LINE_EM) as (keyof typeof NATURAL_LINE_EM)[]) {
-        const height = naturalLineHeight(font, size);
-        const exact = size * NATURAL_LINE_EM[font];
-        assert.ok(height >= exact - 0.01 && height < exact + 1 / 3, `${font} ${size}`);
-        assert.ok(Math.abs(height * 3 - Math.round(height * 3)) < 1e-9, `${font} ${size}`);
-      }
-    }
-  });
-});
-
 /**
  * La page d'un compte. Son pseudo, sa date, ses boutons et sa barre réglaient
  * leur police un à un (chantiers 11, 21 et 23) : laissés à
@@ -247,68 +226,55 @@ describe('écran des mêmes goûts', () => {
 });
 
 /**
- * Les réglages, l'onglet Profil et la modification du profil, chantier 21.
- * Recette du lot 3 : laissés à
- * `maxFontSizeMultiplier`, les textes des réglages gardaient, une taille
- * réduite écran ouvert, leur ancienne hauteur sur iOS, et le sous-titre d'un
- * interrupteur rogné ; le défaut de l'écran des mêmes goûts au chantier 20.
+ * Les réglages, l'onglet Profil, la modification du profil et les crédits,
+ * chantier 21. Recette du lot 3 : laissés à `maxFontSizeMultiplier`, les textes
+ * des réglages gardaient, une taille réduite écran ouvert, leur ancienne hauteur
+ * sur iOS, et le sous-titre d'un interrupteur rogné ; au lot 4, un champ de
+ * saisie gardait la hauteur de la plus grande taille, 9 points de trop. Ils
+ * appliquaient la taille eux-mêmes, texte par texte.
+ *
+ * Depuis le 34, tout y passe par le design (D19) : l'onglet Profil au lot 4 du
+ * 33, les réglages, leurs notifications et leur confidentialité au lot 3 du 34,
+ * la modification du profil et les crédits au lot 4, leurs champs par le
+ * `TextField` du design, et Notifs au lot 5. `SettingSwitch`, `SectionTitle`,
+ * `TopChip` et `YellowBg` sont partis avec leur dernier emploi (D11). « Toute
+ * l'app » les vérifie avec les autres ; ici, qu'aucun n'y revienne.
  */
-describe('réglages et onglet Profil', () => {
-  /**
-   * Chaque fichier, et ses glyphes : des chevrons, pas des textes à lire. La
-   * section Confidentialité n'a plus de texte à elle : son titre et ses
-   * interrupteurs sont ceux de `SectionTitle` et `SettingSwitch`. L'onglet
-   * Profil non plus, depuis le lot 4 du chantier 33 : la page d'un compte et
-   * « Pas encore publié » passent par le `Text` du design (D19).
-   */
-  const FILES: [string, number][] = [
-    ['app/settings.tsx', 2],
-    ['src/components/NotificationSettings.tsx', 1],
-    ['src/components/primitives/SettingSwitch.tsx', 0],
-    ['app/profile/edit.tsx', 1],
-    ['src/components/primitives/SectionTitle.tsx', 0],
+describe('réglages, onglet Profil, profil à modifier, crédits et Notifs', () => {
+  const FILES = [
+    'app/settings.tsx',
+    'src/components/NotificationSettings.tsx',
+    'src/components/PrivacySettings.tsx',
+    'app/(tabs)/profile.tsx',
+    'app/profile/edit.tsx',
+    'app/credits.tsx',
+    // Notifs, au lot 5 du 34 : `TopChip` et `YellowBg` partis avec lui (D11).
+    'app/(tabs)/notifications.tsx',
   ];
 
-  /**
-   * Recette du lot 4 : un champ de saisie natif gardait, une taille réduite
-   * écran ouvert, la hauteur de la plus grande, 9 points de trop sur iOS. Il
-   * applique la taille lui-même, et pose sa hauteur.
-   */
-  it('pose la taille et la hauteur de ses champs de saisie', () => {
-    const inputs = tagsNamed(parse('app/profile/edit.tsx'), 'TextInput');
-    // Le nom, le pseudo, et le champ des réseaux du chantier 25, un par réseau.
-    assert.equal(inputs.length, 3, `${inputs.length} champs`);
-    const native = inputs.filter((t) => !fixed(t));
-    assert.equal(native.length, 0, `laissé à la plateforme : ${linesOf(native)}`);
-    const measured = inputs.filter(
-      (t) => !/\bheight:/.test(t.styleSource) || !/\bfontScaleFor\(/.test(t.styleSource),
-    );
-    assert.equal(
-      measured.length,
-      0,
-      `hauteur ou taille laissée à la mesure : ${linesOf(measured)}`,
-    );
-  });
-
-  for (const [path, glyphs] of FILES) {
-    it(`applique lui-même la police système à chaque texte : ${path}`, () => {
-      const texts = tagsNamed(parse(path), 'Text');
-      assert.ok(texts.length > glyphs, `${texts.length} textes`);
-
-      const native = texts.filter((t) => !fixed(t));
-      assert.equal(native.length, 0, `laissé à la plateforme : ${linesOf(native)}`);
-
-      const unscaled = texts.filter((t) => !/\b(?:scaledType|fontScaleFor)\(/.test(t.styleSource));
-      assert.equal(unscaled.length, glyphs, `sans la police système : ${linesOf(unscaled)}`);
+  for (const path of FILES) {
+    it(`passe par le design, sans texte ni champ de React Native : ${path}`, () => {
+      const source = readFileSync(join(APP_ROOT, path), 'utf8');
+      assert.doesNotMatch(source, /import \{[^}]*\b(?:Text|TextInput)\b[^}]*\} from 'react-native'/);
+      assert.equal(tagsNamed(parse(path), 'TextInput').length, 0);
+      const native = tagsNamed(parse(path), 'Text').filter((t) => !t.attributes.has('variant'));
+      assert.equal(native.length, 0, `sans variante : ${linesOf(native)}`);
+      assert.doesNotMatch(
+        source,
+        /\b(?:maxFontSizeMultiplier|fontScaleFor|scaledType|adjustsFontSizeToFit)\b|'Extenda'|'Bungee'/,
+      );
     });
   }
 });
 
-/** Les plafonds nommés de l'app, cf. `font-scaling.ts`. */
+/**
+ * Les plafonds nommés de l'app, cf. `font-scaling.ts` : ceux du design system
+ * v2, les seuls depuis que les écrans d'avant sont partis (D11 du 34).
+ */
 const CAPS = new Set([
-  'CONTENT_MAX_FONT_MULTIPLIER',
-  'CONTROL_MAX_FONT_MULTIPLIER',
-  'TITLE_MAX_FONT_MULTIPLIER',
+  'READING_MAX_FONT_MULTIPLIER',
+  'ACTION_MAX_FONT_MULTIPLIER',
+  'FIXED_MAX_FONT_MULTIPLIER',
 ]);
 
 type AppText = Tag & {
@@ -338,7 +304,7 @@ function appTexts(): AppText[] {
    * Composants qui rendent leurs enfants dans un texte à eux, plafonné : un
    * `<Text>` passé en enfant y est imbriqué à l'exécution.
    */
-  const wrappers = new Set(['RuleLine', 'Sticker', 'StampButton']);
+  const wrappers = new Set(['RuleLine', 'Sticker']);
   const texts: AppText[] = [];
   for (const path of files) {
     const file = parse(path);
@@ -502,13 +468,13 @@ describe('toute l’app', () => {
         /fontFamily:\s*'Extenda'/.test(fullStyleSource(t, moduleDeclarations(t.path))) &&
         t.attributes.has('numberOfLines'),
     );
-    // Les crédits, un écran du 34. La vignette de la recherche et l'image de
-    // partage sont sorties au chantier 32 (`ItemCard`, `ShareCard`, dont le
-    // pseudo se mesure par `shareHandleType`), « Trouver » au lot 3 du 33, la
-    // page d'un compte au lot 4, les mêmes goûts et les abonnés au lot 5, qui
-    // passent au `Text` du design (D19) ; les titres de case et l'étiquette d'un
-    // post au lot 7, avec `Tile` et `FeedLabel` (D17).
-    assert.ok(extenda.length >= 1, `${extenda.length} textes : ${where(extenda)}`);
+    // Plus aucun depuis le lot 4 du 34, qui a refait les crédits, le dernier :
+    // la règle reste pour qui en écrirait un. La vignette de la recherche et
+    // l'image de partage sont sorties au chantier 32 (`ItemCard`, `ShareCard`,
+    // dont le pseudo se mesure par `shareHandleType`), « Trouver » au lot 3 du
+    // 33, la page d'un compte au lot 4, les mêmes goûts et les abonnés au lot 5,
+    // qui passent au `Text` du design (D19) ; les titres de case et l'étiquette
+    // d'un post au lot 7, avec `Tile` et `FeedLabel` (D17).
     const truncated = extenda.filter((t) => t.attributes.get('adjustsFontSizeToFit') !== true);
     assert.equal(truncated.length, 0, `tronqué par la plateforme : ${where(truncated)}`);
   });
@@ -633,16 +599,17 @@ describe('les accents d’Extenda', () => {
       : extendaAccentRoom(t.fixed, 1) > 0,
   );
 
-  it('trouve les titres en Extenda et en capitales, feuilles de style comprises', () => {
+  it('n’en trouve plus aucun écrit à la main, feuilles de style comprises', () => {
     // Le pseudo de la page d'un compte et « @… » de l'onglet Profil sont passés
     // au `Text` du design au lot 4 du 33, le titre et les pseudos des mêmes goûts
     // et des abonnés au lot 5 (D19) ; les titres de case, l'étiquette d'un post et
-    // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Restent ceux des
-    // écrans du 34 : les crédits, les réglages, Notifs, le profil à modifier et
-    // les en-têtes du compte.
-    assert.ok(titles.length >= 5, `${titles.length} titres : ${where(titles)}`);
-    // Les crédits, les réglages et les en-têtes du compte.
-    assert.ok(exposed.length >= 3, `${exposed.length} titres à accents : ${where(exposed)}`);
+    // le titre d'avant (`PageTitle`) sont partis au lot 7 (D17). Les en-têtes du
+    // compte sont passés au `Text` du design au lot 2 du 34, le titre des réglages
+    // au lot 3, ceux des crédits et du profil à modifier au lot 4, celui de
+    // Notifs, le dernier, au lot 5 (D19). Extenda ne s'écrit plus que par le
+    // design, dont l'affiche (`Display`) réserve elle-même la place des accents ;
+    // la règle qui suit reste pour qui en écrirait un à la main.
+    assert.equal(titles.length, 0, `${titles.length} titres : ${where(titles)}`);
   });
 
   it('réserve la place des accents de tout titre qui peut en porter', () => {

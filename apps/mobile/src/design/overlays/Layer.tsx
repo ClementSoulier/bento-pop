@@ -92,6 +92,18 @@ export function useLayerInsets(inline: boolean | undefined): { top: number; bott
   return { top: insets.top, bottom: insets.bottom };
 }
 
+/** Les calques ouverts dans leur `Modal`, chacun dans sa propre fenêtre. */
+let covering = 0;
+
+/**
+ * Combien de boîtes et de feuilles couvrent l'écran dans leur `Modal` : ce que la
+ * racine pose par-dessus resterait dessous. Une notification reçue app ouverte
+ * reste alors au système (chantier 34, D6, D21).
+ */
+export function coveringLayers(): number {
+  return covering;
+}
+
 /**
  * Le calque lui-même : dans une `Modal` transparente ; ou posé dans son parent,
  * pour le catalogue comme dans l'aperçu (`inline`), et pour une route qui n'est
@@ -110,6 +122,14 @@ export function LayerHost({
   onRequestClose: () => void;
   children: ReactNode;
 }) {
+  const inModal = mounted && !inline && !inScreen;
+  useEffect(() => {
+    if (!inModal) return;
+    covering += 1;
+    return () => {
+      covering -= 1;
+    };
+  }, [inModal]);
   if (!mounted) return null;
   if (inline || inScreen) {
     return (

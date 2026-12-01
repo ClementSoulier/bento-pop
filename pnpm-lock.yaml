@@ -206,9 +206,6 @@ importers:
       '@bento-pop/supabase-mobile':
         specifier: workspace:*
         version: link:../../packages/supabase-mobile
-      '@expo-google-fonts/bungee':
-        specifier: ^0.4.1
-        version: 0.4.1
       '@expo-google-fonts/fredoka':
         specifier: ^0.4.1
         version: 0.4.1
@@ -330,6 +327,9 @@ importers:
       '@bento-pop/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      '@expo-google-fonts/bungee':
+        specifier: ^0.4.1
+        version: 0.4.1
       '@types/node':
         specifier: ^22.10.2
         version: 22.19.18

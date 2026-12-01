@@ -42,8 +42,8 @@ export type CodeFieldProps = {
  *
  * Un seul champ, transparent, couvre les cases : il reçoit le clavier
  * numérique, le collage et le code proposé par le système, comme le champ du
- * code actuel (`AccountParts`) ; les cases ne font que le montrer, et le
- * lecteur d'écran ne lit que lui.
+ * code d'avant (`AccountParts`, retiré au lot 2 du 34) ; les cases ne font que
+ * le montrer, et le lecteur d'écran ne lit que lui.
  *
  * Les chiffres sont en `title-2`, 22 sur 28, quand le CSS écrit 26 sur 26 :
  * entre `title-2` et `title-1`, à 4 points chacun, la hauteur de ligne

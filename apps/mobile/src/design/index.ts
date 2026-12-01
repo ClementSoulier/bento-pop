@@ -58,7 +58,7 @@ export { RadioRow, type RadioRowProps } from './inputs/RadioRow';
 export { Rule, type RuleProps } from './inputs/Rule';
 export { SearchField, type SearchFieldProps } from './inputs/SearchField';
 export { Switch, type SwitchProps } from './inputs/Switch';
-export { TextField, type TextFieldProps } from './inputs/TextField';
+export { FieldError, TextField, type TextFieldProps } from './inputs/TextField';
 export {
   CURVE,
   DURATION,
@@ -77,7 +77,7 @@ export { Confetti, type ConfettiProps } from './overlays/Confetti';
 export { Dialog, type DialogAction, type DialogProps } from './overlays/Dialog';
 export { EmptyState, type EmptyStateProps } from './overlays/EmptyState';
 export { InAppNotice, NOTICE_DURATION, type InAppNoticeProps } from './overlays/InAppNotice';
-export type { SheetHeight } from './overlays/Layer';
+export { coveringLayers, type SheetHeight } from './overlays/Layer';
 export { PromptCard, type PromptCardProps } from './overlays/PromptCard';
 export { Sheet, SheetFooter, type SheetFooterProps, type SheetProps } from './overlays/Sheet';
 export { Skeleton, type SkeletonProps } from './overlays/Skeleton';
@@ -99,6 +99,15 @@ export {
   type CommentComposerProps,
   type CommentProps,
 } from './social/Comment';
+export { Medallion, type MedallionProps } from './social/Medallion';
+export { NotificationRow, type NotificationRowProps } from './social/NotificationRow';
+export {
+  PopyPick,
+  PopyPicks,
+  type PopyPickProps,
+  type PopyPicksOption,
+  type PopyPicksProps,
+} from './social/PopyPick';
 export { Post, PostHeader, PostPlate, type PostAuthor, type PostProps } from './social/Post';
 export {
   ProfileHeader,
@@ -111,9 +120,12 @@ export {
   actionTexts,
   commentLabel,
   metaLine,
+  notificationRowLabel,
   profileStat,
   statLabel,
   whyLabel,
+  type MedallionKind,
+  type NotificationRowPart,
   type ProfileStat,
   type StatKind,
 } from './social/social-rules';
@@ -135,6 +147,7 @@ export {
   WRAP_FONT_SCALE,
   categoryOf,
   reachesWrapScale,
+  resizedTextStyle,
   textStyle,
   type TextCategory,
   type TextVariant,

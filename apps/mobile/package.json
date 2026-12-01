@@ -22,7 +22,6 @@
   "dependencies": {
     "@bento-pop/brand": "workspace:*",
     "@bento-pop/supabase-mobile": "workspace:*",
-    "@expo-google-fonts/bungee": "^0.4.1",
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo/metro-runtime": "~57.0.17",
     "@expo/vector-icons": "^15.0.2",
@@ -65,6 +64,7 @@
   },
   "devDependencies": {
     "@bento-pop/tsconfig": "workspace:*",
+    "@expo-google-fonts/bungee": "^0.4.1",
     "@types/node": "^22.10.2",
     "@types/react": "~19.2.18",
     "eslint": "^8.57.1",

@@ -1,23 +1,37 @@
-import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRef, useState } from 'react';
+import type { TextInput } from 'react-native';
 import { router } from 'expo-router';
-import { StampButton, YellowBg, useToast } from '@/components/primitives';
 import {
-  AccountError,
-  AccountText,
-  AccountTitle,
-  AccountTopBar,
+  Button,
   CodeField,
-  EmailField,
-  TextButton,
-  useResendCountdown,
-} from '@/components/account/AccountParts';
-import { accountErrorMessage, isCompleteCode, isValidEmail, keptEmail, maskEmail, normalizeEmail } from '@/lib/account';
+  Dialog,
+  Popy,
+  Text,
+  TextField,
+  resizedTextStyle,
+  useFontScale,
+} from '@/design';
+import {
+  AccountPrimary,
+  AccountScreen,
+  AccountSecondary,
+} from '@/components/account/AccountScreen';
+import {
+  CODE_LENGTH,
+  accountErrorMessage,
+  isCompleteCode,
+  isValidEmail,
+  keptEmail,
+  maskEmail,
+  normalizeEmail,
+} from '@/lib/account';
 import { requestSignInCode } from '@/lib/account-actions';
+import { warningFeedback } from '@/lib/haptics';
+import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
 import { signInWithCode } from '@/state/account-flow';
 import { useDraft } from '@/state/draft';
 import { useSession } from '@/state/session';
+import { useToast } from '@/state/toast';
 import { supabase } from '@/supabase/client';
 
 type Step = 'warning' | 'email' | 'code';
@@ -32,12 +46,17 @@ type Step = 'warning' | 'email' | 'code';
  * S'il a déjà publié, il ne s'abandonne pas en silence (D9) : on le garde
  * d'abord avec une autre adresse, ou on le supprime en connaissance de cause.
  * Rien ne s'efface avant que le code soit juste.
+ *
+ * Depuis le chantier 34 (`a05` à `a08`, lot 2), au dessin du design ; la
+ * confirmation de suppression passe de l'alerte du système au `Dialog`, Popy
+ * « gêné » (D2, D18). La logique ne bouge pas (D5).
  */
 export default function SignInScreen() {
   const showToast = useToast((s) => s.show);
   const profile = useSession((s) => s.profile);
   const user = useSession((s) => s.user);
   const hasDraft = useDraft((s) => Object.values(s.slots).some(Boolean));
+  const fontScale = useFontScale();
 
   // Un compte gardé ne se perd pas en en retrouvant un autre : il se
   // retrouvera de son code. L'avertissement de D9 ne vaut que pour un anonyme.
@@ -48,18 +67,11 @@ export default function SignInScreen() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const afterDialog = useRef<(() => void) | null>(null);
   const wait = useResendCountdown(sentAt);
-
-  const confirmDelete = () => {
-    Alert.alert(
-      `Supprimer @${profile?.pseudo ?? ''} ?`,
-      'Son pseudo, ses bentos et ses propositions seront effacés au moment où tu retrouveras ton autre compte. Cette action est irréversible.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer et continuer', style: 'destructive', onPress: () => setStep('email') },
-      ],
-    );
-  };
+  const codeInput = useRef<TextInput>(null);
+  useFocusSoon(codeInput, step === 'code');
 
   const send = async (target: string) => {
     const normalized = normalizeEmail(target);
@@ -106,86 +118,156 @@ export default function SignInScreen() {
     if (isCompleteCode(value)) void confirm(value);
   };
 
-  return (
-    <YellowBg>
-      <SafeAreaView style={{ flex: 1 }}>
-        <AccountTopBar fallback="/" />
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
+  if (step === 'warning') {
+    return (
+      <AccountScreen key="avertissement" fallback="/">
+        <Popy mood="gene" size={88} tilt={-4} />
+        <Text variant="title-1" accessibilityRole="header">
+          J’ai déjà un compte
+        </Text>
+        <Text variant="body-l">
+          Le compte de ce téléphone,{' '}
+          <Text variant="body-l" weight={600}>
+            {`@${profile?.pseudo ?? ''}`}
+          </Text>
+          , a déjà publié. Si tu retrouves ton autre compte, celui-ci sera perdu.
+        </Text>
+        {/* La précision en 15/21, que le guide ne nomme pas. */}
+        <Text
+          variant="subhead"
+          color="text-secondary"
+          style={resizedTextStyle('subhead', fontScale, 15, 21)}
         >
-          {step === 'warning' ? (
-            <>
-              <AccountTitle>J'ai déjà un compte</AccountTitle>
-              <AccountText>
-                Le compte de ce téléphone, @{profile?.pseudo}, a déjà publié. Si tu retrouves ton autre
-                compte, celui-ci sera perdu.
-              </AccountText>
-              <AccountText muted>
-                Garde-le d'abord avec une autre adresse : tu pourras passer de l'un à l'autre.
-              </AccountText>
-              <View style={{ marginTop: 28 }}>
-                <StampButton wide onPress={() => router.replace('/account/keep')}>
-                  Le garder d'abord
-                </StampButton>
-              </View>
-              <TextButton label="Le supprimer et continuer" onPress={confirmDelete} />
-            </>
-          ) : step === 'email' ? (
-            <>
-              <AccountTitle>J'ai déjà un compte</AccountTitle>
-              <AccountText>Saisis l'adresse qui garde ton compte. On t'y envoie un code.</AccountText>
-              <EmailField
-                value={email}
-                onChangeText={(value) => {
-                  setEmail(value);
-                  setError(null);
-                }}
-                onSubmit={() => void send(email)}
-                editable={!busy}
-              />
-              <AccountError message={error} />
-              {hasDraft && !profile && keptEmail(user) === null ? (
-                <AccountText muted>Le brouillon de ce téléphone sera remplacé par ton compte.</AccountText>
-              ) : null}
-              <View style={{ marginTop: 28 }}>
-                <StampButton wide disabled={busy || email.trim() === ''} onPress={() => void send(email)}>
-                  {busy ? 'Envoi…' : 'Recevoir un code'}
-                </StampButton>
-              </View>
-            </>
-          ) : (
-            <>
-              <AccountTitle>Ton code</AccountTitle>
-              <AccountText>Code envoyé à {sentTo ? maskEmail(sentTo) : ''}. Il est valable une heure.</AccountText>
-              <CodeField value={code} onChangeText={onCode} editable={!busy} />
-              <AccountError message={error} />
-              <View style={{ marginTop: 28 }}>
-                <StampButton wide disabled={busy || !isCompleteCode(code)} onPress={() => void confirm(code)}>
-                  {busy ? 'Connexion…' : 'Retrouver mon compte'}
-                </StampButton>
-              </View>
-              <TextButton
-                label={wait > 0 ? `Renvoyer le code dans ${wait} s` : 'Renvoyer le code'}
-                disabled={busy || wait > 0 || !sentTo}
-                onPress={() => sentTo && void send(sentTo)}
-              />
-              <TextButton
-                label="Changer d'adresse"
-                disabled={busy}
-                onPress={() => {
-                  setStep('email');
-                  setSentTo(null);
-                  setSentAt(null);
-                  setCode('');
-                  setError(null);
-                }}
-              />
-            </>
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    </YellowBg>
+          Garde-le d’abord avec une autre adresse : tu pourras passer de l’un à l’autre.
+        </Text>
+        <AccountPrimary label="Le garder d’abord" onPress={() => router.replace('/account/keep')} />
+        <AccountSecondary>
+          <Button
+            variant="tertiary-danger"
+            size="md"
+            label="Le supprimer et continuer"
+            onPress={() => {
+              setConfirming(true);
+              // L'ouverture d'une confirmation destructive, le retour du guide.
+              warningFeedback();
+            }}
+          />
+        </AccountSecondary>
+        <Dialog
+          visible={confirming}
+          mood="gene"
+          title={`Supprimer @${profile?.pseudo ?? ''} ?`}
+          message="Son pseudo, ses bentos et ses propositions seront effacés au moment où tu retrouveras ton autre compte. Cette action est irréversible."
+          actions={[
+            {
+              label: 'Supprimer et continuer',
+              variant: 'danger',
+              onPress: () => {
+                // L'adresse une fois la boîte sortie, qui ne disparaît pas avec l'étape.
+                afterDialog.current = () => setStep('email');
+                setConfirming(false);
+              },
+            },
+            { label: 'Annuler', variant: 'secondary', onPress: () => setConfirming(false) },
+          ]}
+          onCancel={() => setConfirming(false)}
+          onHidden={() => {
+            const run = afterDialog.current;
+            afterDialog.current = null;
+            run?.();
+          }}
+        />
+      </AccountScreen>
+    );
+  }
+
+  if (step === 'email') {
+    return (
+      <AccountScreen key="adresse" fallback="/">
+        <Text variant="title-1" accessibilityRole="header">
+          J’ai déjà un compte
+        </Text>
+        <Text variant="body-l">Saisis l’adresse qui garde ton compte. On t’y envoie un code.</Text>
+        <TextField
+          label="Adresse email"
+          placeholder="ton@adresse.fr"
+          value={email}
+          onChangeText={(value) => {
+            setEmail(value);
+            setError(null);
+          }}
+          onSubmitEditing={() => void send(email)}
+          editable={!busy}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType="send"
+          error={error ?? undefined}
+          helper={
+            hasDraft && !profile && keptEmail(user) === null
+              ? 'Le brouillon de ce téléphone sera remplacé par ton compte.'
+              : undefined
+          }
+        />
+        <AccountPrimary
+          label={busy ? 'Envoi…' : 'Recevoir un code'}
+          loading={busy}
+          disabled={busy || email.trim() === ''}
+          onPress={() => void send(email)}
+        />
+      </AccountScreen>
+    );
+  }
+
+  return (
+    <AccountScreen key="code" fallback="/">
+      <Text variant="title-1" accessibilityRole="header">
+        Ton code
+      </Text>
+      <Text variant="body-l">
+        {`Code envoyé à ${sentTo ? maskEmail(sentTo) : ''}. Il est valable une heure.`}
+      </Text>
+      <CodeField
+        ref={codeInput}
+        value={code}
+        onChangeText={onCode}
+        length={CODE_LENGTH}
+        label="Code reçu par mail, 6 chiffres"
+        autoFocus
+        editable={!busy}
+        error={error ?? undefined}
+      />
+      <AccountPrimary
+        label={busy ? 'Connexion…' : 'Retrouver mon compte'}
+        loading={busy}
+        disabled={busy || !isCompleteCode(code)}
+        onPress={() => void confirm(code)}
+      />
+      <AccountSecondary>
+        <Button
+          variant="tertiary"
+          size="md"
+          label={wait > 0 ? `Renvoyer le code dans ${wait} s` : 'Renvoyer le code'}
+          disabled={busy || wait > 0 || !sentTo}
+          onPress={() => sentTo && void send(sentTo)}
+        />
+        <Button
+          variant="tertiary"
+          size="md"
+          label="Changer d’adresse"
+          disabled={busy}
+          onPress={() => {
+            setStep('email');
+            setSentTo(null);
+            setSentAt(null);
+            setCode('');
+            setError(null);
+          }}
+        />
+      </AccountSecondary>
+    </AccountScreen>
   );
 }

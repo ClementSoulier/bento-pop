@@ -160,7 +160,52 @@ describe('les phrases', () => {
       text(row({ kind: 'why_hidden', item_titles: ['Dune'], detail: 'Insultant' })),
       "L'équipe a masqué ton pourquoi sur « Dune » : Insultant",
     );
-    assert.deepEqual(toNotification(row({ kind: 'why_hidden' }), viewer).avatar, { kind: 'team' });
+    assert.deepEqual(toNotification(row({ kind: 'why_hidden' }), viewer).avatar, { kind: 'refused' });
+  });
+
+  it('un succès dit son nom en gras ; une clé inconnue, sans nom', () => {
+    const parts = toNotification(row({ kind: 'achievement', detail: 'first_bento' }), viewer).parts;
+    assert.deepEqual(parts, [{ text: 'Succès débloqué : ' }, { text: 'Premier bento', strong: true }]);
+    assert.equal(text(row({ kind: 'achievement', detail: 'first_bento' })), 'Succès débloqué : Premier bento');
+    assert.equal(text(row({ kind: 'achievement', detail: 'inconnu' })), 'Nouveau succès débloqué');
+  });
+});
+
+describe('les médaillons (D12 du chantier 34)', () => {
+  const avatar = (overrides: Partial<NotificationRow>) => toNotification(row(overrides), viewer).avatar;
+
+  it('un compte, son avatar : commentaire, abonnement, demande, bento d\'un compte suivi', () => {
+    for (const kind of ['comment', 'follow', 'follow_request'] as const) {
+      assert.deepEqual(avatar({ kind, actor_pseudos: ['bob'], actor_avatar: 'gene' }), {
+        kind: 'account',
+        pseudo: 'bob',
+        avatar: 'gene',
+      });
+    }
+    assert.deepEqual(avatar({ kind: 'followed_bento', owner_pseudo: 'lea.cine', actor_avatar: null }), {
+      kind: 'account',
+      pseudo: 'lea.cine',
+      avatar: null,
+    });
+    // Sans pseudo à nommer, le Popy de Bento Pop.
+    assert.deepEqual(avatar({ kind: 'follow', actor_pseudos: [] }), { kind: 'team' });
+  });
+
+  it('un like, le cœur ; une validation, la coche ; un retrait de l\'équipe, la croix', () => {
+    assert.deepEqual(avatar({ kind: 'like' }), { kind: 'like' });
+    assert.deepEqual(avatar({ kind: 'item_validated' }), { kind: 'validated' });
+    assert.deepEqual(avatar({ kind: 'bento_published' }), { kind: 'validated' });
+    for (const kind of ['item_rejected', 'comment_hidden', 'why_hidden'] as const) {
+      assert.deepEqual(avatar({ kind }), { kind: 'refused' });
+    }
+  });
+
+  it('un succès, la Popy de sa médaille ; une clé inconnue, le Popy de Bento Pop', () => {
+    assert.deepEqual(avatar({ kind: 'achievement', detail: 'first_bento' }), {
+      kind: 'achievement',
+      popy: 'content',
+    });
+    assert.deepEqual(avatar({ kind: 'achievement', detail: 'inconnu' }), { kind: 'team' });
   });
 });
 

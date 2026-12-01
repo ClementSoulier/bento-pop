@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Button, Checkbox, Rule, Screen, Steps, Text, useTheme } from '@/design';
+import { useToast } from '@/components/primitives';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { supabase } from '@/supabase/client';
 import { useDraft } from '@/state/draft';
@@ -21,6 +22,9 @@ const PRIVACY_URL = 'https://bento-pop.com/confidentialite';
  *   - un compte existant : `users.terms_accepted_at` est écrit, retour au composer ;
  *   - un nouveau venu : l'acceptation est gardée sur l'appareil, et c'est elle
  *     que `publish_first_bento` inscrira au moment de publier.
+ *
+ * Une écriture refusée se dit en toast, la case restant cochée pour réessayer :
+ * la dernière alerte du système de l'app, partie au chantier 34 (D2).
  */
 export default function TermsOnboarding() {
   const [accepted, setAccepted] = useState(false);
@@ -29,6 +33,7 @@ export default function TermsOnboarding() {
   const userId = useSession((s) => s.user?.id);
   const refreshProfile = useSession((s) => s.refreshProfile);
   const acceptTerms = useDraft((s) => s.acceptTerms);
+  const showToast = useToast((s) => s.show);
   const { colors, border } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -44,7 +49,7 @@ export default function TermsOnboarding() {
           .eq('id', userId);
         if (error) {
           console.warn('[accueil] acceptation des règles', error);
-          Alert.alert('Oups', userErrorMessage('accept-terms', error));
+          showToast(userErrorMessage('accept-terms', error), { variant: 'danger' });
           return;
         }
         await refreshProfile();

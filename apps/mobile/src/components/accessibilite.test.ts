@@ -125,12 +125,6 @@ describe('ce que React Native lirait en anglais sur iOS', () => {
   });
 });
 
-/**
- * Les deux seuls tapables qui n'annoncent rien eux-mêmes : ils reçoivent leur
- * rôle et leur libellé de qui les rend, et leur propre fichier les pose.
- */
-const FROM_PROPS = new Set(['src/components/primitives/StampButton.tsx']);
-
 describe('éléments tapables', () => {
   const pressables = tags(PRESSABLES);
 
@@ -141,17 +135,15 @@ describe('éléments tapables', () => {
   it('dit son rôle', () => {
     const mute = pressables.filter(
       (t) =>
-        !t.attributes.has('accessibilityRole') &&
-        !t.attributes.has('role') &&
-        !FROM_PROPS.has(t.path),
+        !t.attributes.has('accessibilityRole') && !t.attributes.has('role'),
     );
     assert.equal(mute.length, 0, `sans rôle : ${where(mute)}`);
   });
 
   it('dit ce qu’il fait', () => {
-    const unnamed = pressables.filter(
-      (t) => !t.attributes.has('accessibilityLabel') && !FROM_PROPS.has(t.path),
-    );
+    // `StampButton`, le dernier à recevoir son rôle et son libellé de qui le
+    // rendait, est parti au lot 6 du chantier 34 (D11) : chacun les pose.
+    const unnamed = pressables.filter((t) => !t.attributes.has('accessibilityLabel'));
     assert.equal(unnamed.length, 0, `sans libellé : ${where(unnamed)}`);
   });
 
@@ -173,7 +165,7 @@ describe('éléments tapables', () => {
    * stamp, son retour à l'appui et son grisé désactivé, et se présentait donc
    * comme actif alors qu'il était inerte. Rien à l'exécution ne le signale : le
    * style part, l'app tourne. La seule trace possible est dans le source, d'où
-   * ce garde-fou. Cf. `StampButton.tsx`.
+   * ce garde-fou. Le `Button` du design anime son appui par `usePress`.
    */
   it('ne confie pas son style à une fonction de pressed', () => {
     const fn = pressables.filter((t) => {
@@ -184,13 +176,6 @@ describe('éléments tapables', () => {
   });
 });
 
-/**
- * Chantier 21 : les sections des réglages et de la modification du profil
- * s'annoncent comme des titres, que VoiceOver et TalkBack parcourent de l'un
- * à l'autre. Celles que rendaient leurs propres composants, Notifications et
- * Confidentialité, ne l'étaient pas, à la recette du lot 3 : toutes passent
- * maintenant par `SectionTitle`.
- */
 describe('champs de saisie', () => {
   /**
    * Fabric recycle un champ de saisie sans remettre à zéro ses attributs de
@@ -208,6 +193,13 @@ describe('champs de saisie', () => {
   });
 });
 
+/**
+ * Chantier 21 : les sections des réglages et de la modification du profil
+ * s'annoncent comme des titres, que VoiceOver et TalkBack parcourent de l'un
+ * à l'autre. Celles que rendaient leurs propres composants, Notifications et
+ * Confidentialité, ne l'étaient pas, à la recette du lot 3 : toutes passaient
+ * par `SectionTitle`, parti au lot 4 du 34 avec son dernier emploi (D11).
+ */
 describe('titres des sections', () => {
   const parse = (path: string) =>
     ts.createSourceFile(
@@ -229,12 +221,32 @@ describe('titres des sections', () => {
     return undefined;
   };
 
-  /** Ce que disent les `<SectionTitle>` d'un fichier, dans l'ordre. */
+  /**
+   * Ce que disent les titres de section d'un fichier, dans l'ordre : l'en-tête
+   * (`header`) des `List` du design, qui le rendent en titre, depuis le lot 3 du
+   * 34, et les sur-titres posés en titre, depuis le lot 4 (D19).
+   */
   const sectionTitles = (path: string): string[] => {
     const found: string[] = [];
     const visit = (node: ts.Node) => {
-      if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'SectionTitle') {
+      if (
+        ts.isJsxElement(node) &&
+        node.openingElement.tagName.getText() === 'Text' &&
+        roleOf(node.openingElement) === 'header' &&
+        /\bvariant="eyebrow"/.test(node.openingElement.getText())
+      ) {
         found.push(node.children.map((c) => (ts.isJsxText(c) ? c.text : '?')).join('').trim());
+      }
+      if (
+        (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+        node.tagName.getText() === 'List'
+      ) {
+        for (const attribute of node.attributes.properties) {
+          if (ts.isJsxAttribute(attribute) && attribute.name.getText() === 'header') {
+            const value = attribute.initializer;
+            found.push(value && ts.isStringLiteral(value) ? value.text : '?');
+          }
+        }
       }
       ts.forEachChild(node, visit);
     };
@@ -242,7 +254,8 @@ describe('titres des sections', () => {
     return found;
   };
 
-  it('rend un titre', () => {
+  /** Les rôles des `Text` d'un fichier, dans l'ordre. */
+  const textRoles = (path: string): (string | undefined)[] => {
     const roles: (string | undefined)[] = [];
     const visit = (node: ts.Node) => {
       if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -250,18 +263,30 @@ describe('titres des sections', () => {
       }
       ts.forEachChild(node, visit);
     };
-    visit(parse('src/components/primitives/SectionTitle.tsx'));
-    assert.deepEqual(roles, ['header']);
+    visit(parse(path));
+    return roles;
+  };
+
+  it('rend un titre', () => {
+    // L'en-tête d'une `List`, son premier texte ; son pied n'en est pas un.
+    assert.deepEqual(textRoles('src/design/inputs/List.tsx'), ['header', undefined]);
   });
 
   it('nomme chaque section des réglages et du profil par lui', () => {
     const expected: [string, string[]][] = [
-      ['app/settings.tsx', ['À propos', 'Comptes bloqués', 'Compte']],
-      ['src/components/NotificationSettings.tsx', ['Notifications']],
+      // « Compte » deux fois : gardé, une liste ; anonyme, deux, la seconde sans en-tête.
+      ['app/settings.tsx', ['À propos', 'Comptes bloqués', 'Compte', 'Compte']],
+      // Une `List` par état : prêt, à demander, coupé, indisponible.
+      [
+        'src/components/NotificationSettings.tsx',
+        ['Notifications', 'Notifications', 'Notifications', 'Notifications'],
+      ],
       ['src/components/PrivacySettings.tsx', ['Confidentialité']],
-      // « Tes réseaux », du chantier 25, vient après dans le fichier : sa
-      // section est un composant à part, rendu entre le nom et le pseudo.
-      ['app/profile/edit.tsx', ['Ton Popy', 'Ton nom', 'Ton pseudo', 'Tes réseaux']],
+      // Les sur-titres de `g09` ; « Ton nom » et « Ton pseudo » sont devenus les
+      // libellés de leur champ, que le champ lit (lot 4 du 34). « Tes réseaux »,
+      // du chantier 25, est un composant à part, rendu entre le nom et le pseudo.
+      ['app/profile/edit.tsx', ['Ton Popy', 'Tes réseaux']],
+      ['app/credits.tsx', ['Légal', 'Sources de données', 'Polices']],
     ];
     for (const [path, titles] of expected) {
       assert.deepEqual(sectionTitles(path), titles, path);
@@ -287,10 +312,10 @@ describe('contrastes', () => {
   /**
    * L'encre `#0a0a0a` à 55 % sur le jaune de l'app donne 3,84 : 1, sous les
    * 4,5 : 1 du WCAG pour un texte normal, et à 35 % sur le crème d'une case
-   * vide, 2,32 : 1. Ces opacités vivent maintenant dans `primitives/ink.ts`,
-   * où le rapport se vérifie une fois : 65 % pour un texte secondaire, 60 %
-   * pour une invite, un onglet inactif ou une flèche, jamais moins. Un
-   * littéral recopié, lui, ne se relit jamais.
+   * vide, 2,32 : 1. Ces opacités ont vécu dans `primitives/ink.ts`, parti au
+   * lot 6 du chantier 34 (D11) avec ses derniers textes : le design a ses
+   * couleurs de texte, dont le contraste se vérifie dans `contrast.test.ts`. Un
+   * littéral recopié, lui, ne se relit jamais : 60 % d'encre au moins.
    */
   it('ne pose pas de texte ni d’icône sous 60 % d’encre', () => {
     const faint: string[] = [];
@@ -307,5 +332,44 @@ describe('contrastes', () => {
         });
     }
     assert.equal(faint.length, 0, faint.join(' ; '));
+  });
+});
+
+/**
+ * Chantier 34 (D2) : plus aucune alerte du système dans l'app. Elle ne suit ni
+ * le dessin, ni la voix, ni les gestes de l'app ; une confirmation passe par le
+ * `Dialog` du design, une erreur par un toast. Les onze qui restaient au 30
+ * novembre 2026 sont parties du lot 2 au lot 6.
+ */
+describe('alertes du système', () => {
+  /** Tous les fichiers de l'app, `.ts` compris : une alerte peut partir d'un module. */
+  const sources = () =>
+    readdirSync(APP_ROOT, { recursive: true, encoding: 'utf8' }).filter(
+      (path) =>
+        /^(app|src)\//.test(path) &&
+        /\.tsx?$/.test(path) &&
+        !path.includes('node_modules') &&
+        !/\.test\.tsx?$/.test(path),
+    );
+
+  it('n’en pose plus aucune', () => {
+    const found: string[] = [];
+    for (const path of sources()) {
+      readFileSync(join(APP_ROOT, path), 'utf8')
+        .split('\n')
+        .forEach((line, index) => {
+          if (/\bAlert\.(?:alert|prompt)\s*\(/.test(line)) found.push(`${path}, ligne ${index + 1}`);
+        });
+    }
+    assert.equal(found.length, 0, found.join(' ; '));
+  });
+
+  it('n’importe plus `Alert` de React Native', () => {
+    const imported = sources().filter((path) =>
+      /import\s*\{[^}]*\bAlert\b[^}]*\}\s*from\s*'react-native'/.test(
+        readFileSync(join(APP_ROOT, path), 'utf8'),
+      ),
+    );
+    assert.deepEqual(imported, []);
   });
 });

@@ -102,7 +102,7 @@ Cinquante-quatre points, rassemblés le 27 octobre depuis la roadmap et les
 vingt-six spécifications, puis dédoublonnés, deux de plus versés par le 30
 le 30 octobre (30-a, 30-b), trois par le 31 le 5 novembre (31-a à 31-c) et un par
 le 32 le 28 novembre (32-a) ; le 33 n'en ajoute aucun le 30 novembre, ses écrans se
-relisant dans des points existants :
+relisant dans des points existants ; le 34 en verse un le 1er décembre (34-a) :
 un contrôle demandé par
 plusieurs chantiers n'a qu'une ligne, numérotée au chantier qui en tient la
 version la plus complète. Chaque point dit d'où il vient : *versé*, listé par
@@ -166,7 +166,11 @@ composer, la recherche, les demandes et le pseudo en 11-a. Le 33 a versé la sie
 le 30 novembre : ses retours haptiques en 3-a ; le fil refait en 2-a et 2-b ; le
 bandeau hors connexion du design en 2-c ; la ligne de date, la case Créateur vide et
 l'onglet Profil refaits en 8-e, 13-a et 21-d ; La table, Trouver, les profils, les
-listes et les feuilles en 11-a.
+listes et les feuilles en 11-a. Le 34 a versé la sienne le 1er décembre : 34-a en passe B,
+l'export et sa feuille de partage ; la notification reçue app ouverte, montrée par l'app, et la
+bannière du système sous une boîte, une feuille ou une modale (D6, D21 du 34), en 17-a, Android
+compris ; les vrais codes de « Garde ton compte », « J'ai déjà un compte » et « Reconnecte-toi »
+refaits en 28-a ; le compte, les réglages, le profil à modifier, les crédits et Notifs en 11-a.
 
 ### Passe A · Avant d'installer, puis au premier lancement
 
@@ -293,6 +297,11 @@ Après les parcours du §5, ce que seul un vrai téléphone montre : l'haptique,
   - Gestes : App fermée, l'ouvrir plusieurs fois, en installation neuve et avec le compte ; regarder du premier instant au premier écran.
   - Attendu : Le jaune `#f2a82a` du premier instant à l'accueil, Popy au centre sans disparaître ni sauter. Vu en développement, à revoir ici : au simulateur iOS, un premier instant plus saturé (`#ffa400`, Popy compris), le fichier étant juste ; au Pixel, un fond uni de 0,7 s avant le composer. Le composer garde son jaune d'avant jusqu'au 32.
   - Sources : UX-31 §7.3, §11.4 ; D11 du 31
+- **34-a · L'export des données et sa feuille de partage, sur de vrais téléphones.** Les deux. Versé par le 34 (§13 du 34).
+  - Prérequis : P1, P3 ; un compte qui a publié, avec des likes, des commentaires, des pourquoi et des abonnés.
+  - Gestes : Réglages, « Exporter mes données » ; attendre la feuille de partage ; enregistrer le fichier dans Fichiers, puis l'envoyer par mail ; recommencer hors connexion.
+  - Attendu : « Export en cours… » et son attente dans la ligne, puis la feuille du système ; le fichier se lit, ses données au complet ; hors connexion, le toast d'erreur du design, la ligne rendue. Vu au simulateur, la feuille refermée sans rien envoyer ; jamais sur un téléphone.
+  - Sources : UX-34 §6, §13, §14.3 ; D2, D8 du 34
 
 ### Passe C · À deux téléphones
 
@@ -347,6 +356,7 @@ Un compte par téléphone, cf. P6. Les nombres d'un bento vivent une minute en m
   - Prérequis : P1, P3 ; une vraie boîte mail ; Resend en service depuis le 26/10 ; 100 mails par jour pour tout le compte, partagés avec la modération.
   - Gestes : Téléphone A : juste après la première publication, « Garde ton compte » avec une vraie adresse, le code reçu. Téléphone B, ou A réinstallé : « J'ai déjà un compte », la même adresse, le code.
   - Attendu : Un code à 6 chiffres de `code@auth.bento-pop.com`, modèle « Ton code pour garder ton compte » ; même identifiant avant et après ; sur B, pseudo, bentos et identifiant retrouvés, le compte vide de B effacé ; « le premier vrai mail partira à la recette du chantier 29 ».
+  - **Versé par le 34 le 1er décembre : « Garde ton compte », « J'ai déjà un compte » et « Reconnecte-toi » sont refaits, leurs erreurs sous leur champ, le code en six cases, les confirmations en boîte dessinée ; leur logique n'a pas changé (D5 du 34). Le code lu dans Mailpit à la recette, jamais dans un vrai mail.**
   - Sources : RM:1331-1332 ; UX-28:350-353, UX-28:425-455, UX-28:599-601, UX-28:616-624 ; UX-22:123-125
 
 ### Passe D · Avec le back-office : notifications et mails
@@ -358,6 +368,7 @@ Le back-office de production redéployé (P2), le 5b fait (P4), Resend en servic
   - Gestes : Proposer un item, accepter la phrase puis la boîte du système ; le faire valider au back-office ; attendre ; taper la notification.
   - Attendu : Reçue « en moins d'une minute », par « l'environnement de production d'APNs, qu'aucune build de développement ne touche » ; le tap ouvre le composer sur la bonne case.
   - **Versé par le 32 le 28 novembre : le composer est refait, la case validée perd son sablier et garde sa place dans le plateau ; la logique de l'ouverture n'a pas changé (D16 du 32). Vu au simulateur avec une notification simulée, à revoir ici avec une vraie.**
+  - **Versé par le 34 le 1er décembre : app ouverte, la notification est montrée par l'app, en haut, 4 s, sans bannière ni son du système, et reste dans son centre ; la toucher mène au composer et la retire du centre ; sous une boîte, une feuille ou une route en modale, le système la montre comme avant (D6, D21 du 34). Vu au simulateur avec des notifications simulées ; jamais à l'émulateur, dont la build de développement n'a pas Firebase : à voir ici sur les deux, l'Android rangeant la notification sans bandeau ni son. Les textes du volet du système, ceux de la maquette `n03`, n'ont pas changé.**
   - Sources : RM:782, RM:806, RM:1285-1288 ; UX-17:692-695, UX-17:700-702, UX-17:1047-1048, UX-17:1157-1158, UX-17:1183
 - **17-b · L'écran verrouillé.** Les deux. Versé.
   - Prérequis : Comme 17-a.
@@ -486,6 +497,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (31) les onglets l'un après l'autre, avec et sans nouveautés ; le bandeau de mise à jour ; les trois écrans de l'accueil ; la mise à jour requise ;
     (32) le composer refait, case par case, une case d'édition remplie ; la recherche d'une case, son champ, ses résultats, « Proposer » ; une demande (« Garde ton bento », l'accord des éditions, le rappel) ; le pseudo et sa vérification ;
     (33) La table refaite, post par post, un épisode, un bento d'édition ; Trouver, son champ, une puce, une ligne de résultat ; la page d'un compte de haut en bas, la sienne et celle d'un autre, sa barre d'onglets ; les options, « Bloquer », la feuille de signalement ; les mêmes goûts ; les abonnés, leurs onglets, une demande, « Retirer » ; les commentaires, un commentaire masqué, le champ ; « Tes pourquoi » ;
+    (34) « Garde ton compte », « J'ai déjà un compte » et « Reconnecte-toi », leurs champs et leurs boîtes ; les réglages de haut en bas, un interrupteur, « Débloquer », les trois boîtes ; « Modifier le profil », le choix de Popy, les champs, le pseudo bloqué, « Passer à @… ? » ; les crédits ; « Quoi de neuf ? », « Nouveau », une ligne, la notification reçue app ouverte ;
     (1) la page web dans Safari d'iPhone.
   - Attendu : (11) l'ordre de lecture suit l'écran, « Case Film » s'annonce avant son contenu, un toast se dit tout seul, la perte et le retour de connexion s'annoncent, chaque élément tapable dit son rôle, « aucun libellé ne s'annonce en anglais » (D18) ;
     (3) la grille atteinte en balayant vers la droite, le nombre de propositions annoncé, le toast annoncé ;
@@ -504,6 +516,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (31) chaque onglet dit son nom et « onglet n sur 5 », ou sur 4 quand Notifs est coupé ; le bandeau se lit le premier, « Nouvelle version dispo », « Mettre à jour », « Fermer » ; « Étape 2 sur 3 » et 67 %, jamais plus de 100 % ; le bento vide en un seul arrêt, ses six catégories dans l'ordre, ses autocollants tus ; l'affiche d'une traite, « Une boîte. Six envies. » ; les deux liens des règles atteints un à un. Relu à l'arbre, jamais entendu ;
     (32) chaque case remplie dit sa catégorie ou sa question, puis son titre et son sous-titre, une case vide « Ajouter : » et ce qu'elle attend ; dans la recherche, chaque affiche en un arrêt, en bouton, titre et sous-titre, le nombre de résultats n'étant pas annoncé ; une demande est seule à l'écran pour le lecteur, ses deux choix en boutons, le retour d'Android la ferme sans répondre ; « On vérifie… », « Libre » ou le refus se disent d'eux-mêmes, le compteur dans l'indice du champ ; l'image partagée, hors de l'écran, n'est jamais atteinte. Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 6 du 32, jamais entendu ;
     (33) le logo « Bento Pop », puis « Tout le monde, onglet 1 sur 2 » ; chaque post lu d'une traite, édition comprise, « Bento de @…, publié il y a 18 h. Édition « … ». », ses cases remplies dans l'ordre, puis « J'aime, 0 » et « Commenter » ; un épisode en lien, son titre, sa durée et sa date ; dans Trouver, « Trouve un bento. » en titre, la pastille « Recherche » et « Voir » tus (D1), chaque puce « Chercher …, présent dans 5 bentos », chaque ligne « Voir le bento de @… » ; sur la page d'un compte, la barre du haut d'abord, puis le nom et la date en toutes lettres, « Léa, bento publié le 28 septembre 2026 », les nombres, les boutons, le plateau, les pourquoi et leur menu après eux, les succès ; la feuille de signalement dit son titre, ses six motifs, son champ, « Envoyer » inactif avant un motif ; chaque ligne des mêmes goûts dit le bento et tous ses items ; les onglets des abonnés leur nombre et leur rang ; chaque commentaire d'une traite, son auteur en lien avant lui, son menu après ; les six champs des pourquoi nommés par leur case, « Pourquoi Lieu, Japon ». Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 6 du 33, jamais entendu ;
+    (34) le titre de chaque étape en titre, le champ « Adresse email » et son aide, le champ du code « Code reçu par mail, 6 chiffres » ; dans les réglages, les en-têtes en titres, les deux pages web en liens, une ligne en attente « en cours », chaque interrupteur avec sa note ; « Popy gêné, sélectionné » (D20 du 34), le pseudo bloqué estompé ; aux crédits, les sources en liens ; la pilule « Notifications » tue (D1 du 34), chaque ligne de Notifs d'une traite, « nouveau » compris ; la notification de l'app avec « Ouvrir » et « Fermer ». Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 5 du 34, jamais entendu ;
     (1) « chaque case annoncée avec sa catégorie et son titre ».
   - **Corrigé le 27 octobre (D18) : sur iOS, VoiceOver lisait en anglais les mots que React Native compose, « checkbox, unchecked », « radio button », « busy », même sur un iPhone en français. Relu sur une build Release corrigée, la case des conditions s'annonce « non coché » sur un bouton, cf. §8 ; la voix elle-même reste à entendre ici.**
   - Sources : RM:148-149, RM:1183-1188, RM:1211-1214, RM:1231-1235, RM:1328-1330, RM:1353, RM:1354-1355 ; UX-01:538 ; UX-02:394-406, UX-02:790-791 ; UX-03:437-449, UX-03:1054-1055 ; UX-11:306-309, UX-11:412, UX-11:528-550, UX-11:679-684 ; UX-12:607-609, UX-12:617-618, UX-12:716-717 ; UX-19:213-215, UX-19:609-613, UX-19:646-649, UX-19:710 ; UX-20:445-447, UX-20:459-463, UX-20:584 ; UX-21:765-769, UX-21:859-862 ; UX-22:289-290, UX-22:600-601, UX-22:731-732 ; UX-23:475-476, UX-23:558 ; UX-24:116, UX-24:357-358, UX-24:438 ; UX-25:57-59, UX-25:241, UX-25:307 ; UX-27:72-73, UX-27:225 ; UX-28:599-601 ; REC:995-997 ; ROLES:108-110, ROLES:517
@@ -963,7 +976,7 @@ sont en ligne depuis la fusion, servis par bento-pop.com le 27 octobre à
 | 12 | VoiceOver ne lit plus aucun mot anglais de React Native (D18) | ✅ le 27 octobre, relu au simulateur ; la voix à la recette (11-a) |
 | 13 | L'âge minimum fixé (D23) | ✅ le 27 octobre, 15 ans |
 | 14 | Les textes légaux justes, l'âge minimum compris (D14) | ✅ le 27 octobre, en ligne depuis la fusion, le soir même |
-| 15 | La refonte visuelle faite et recettée, chantiers 30 à 34 (D25) | 🟡 ajoutée le 28 octobre ; le 30 fait et recetté le 30 octobre, le 31 le 5 novembre, le 32 le 28 novembre, le 33 le 30 novembre, leurs parts versées au §4 ; le 34 à faire |
+| 15 | La refonte visuelle faite et recettée, chantiers 30 à 34 (D25) | ✅ ajoutée le 28 octobre ; le 30 fait et recetté le 30 octobre, le 31 le 5 novembre, le 32 le 28 novembre, le 33 le 30 novembre, le 34 le 1er décembre, leurs parts versées au §4 |
 
 ---
 

@@ -10,7 +10,11 @@ import {
   composerStacks,
   actionTexts,
   commentLabel,
+  medallionDrawing,
   metaLine,
+  notificationRowLabel,
+  notificationTimeText,
+  popyPickColumns,
   profileStat,
   statLabel,
   whyLabel,
@@ -131,5 +135,76 @@ describe('rien ne se coupe au milieu d’un mot, aux grandes tailles', () => {
     assert.equal(composerStacks(370, 102, 100), false);
     assert.equal(composerStacks(343, 164, 200), true);
     assert.equal(composerStacks(0, 102, 100), false);
+  });
+
+  it('le choix de Popy garde trois colonnes, puis en perd plutôt que de couper un nom', () => {
+    // 343 au SE : trois colonnes de 109, un disque de 84 y tient.
+    assert.equal(popyPickColumns(343, 60), 3);
+    assert.equal(popyPickColumns(370, 0), 3);
+    assert.equal(popyPickColumns(0, 60), 3);
+    // « surpris » au-delà de 200 % : plus large que sa colonne.
+    assert.equal(popyPickColumns(343, 112), 2);
+    assert.equal(popyPickColumns(343, 200), 1);
+  });
+
+  it('une colonne du choix ne descend jamais sous son disque de 84', () => {
+    // 260 de large : trois colonnes de 81, trop étroites pour le disque.
+    assert.equal(popyPickColumns(260, 40), 2);
+  });
+});
+
+describe('les médaillons du dossier (chantier 34)', () => {
+  it('une icône sur son fond pour un j’aime, une validation, un refus, une édition', () => {
+    assert.deepEqual(medallionDrawing('like'), {
+      kind: 'icon',
+      icon: { icon: 'heart', background: 'ume-300', weight: 'fill' },
+    });
+    assert.deepEqual(medallionDrawing('validated'), {
+      kind: 'icon',
+      icon: { icon: 'check', background: 'wasabi-300', weight: 'bold' },
+    });
+    assert.deepEqual(medallionDrawing('refused'), {
+      kind: 'icon',
+      icon: { icon: 'x', background: 'neutral-100', weight: 'bold' },
+    });
+    assert.deepEqual(medallionDrawing('edition'), {
+      kind: 'icon',
+      icon: { icon: 'sparkle', background: 'yolk-300', weight: 'bold' },
+    });
+  });
+
+  it('la Popy d’un succès, sinon l’avatar d’un compte', () => {
+    assert.deepEqual(medallionDrawing('achievement'), { kind: 'achievement' });
+    assert.deepEqual(medallionDrawing('follow'), { kind: 'avatar' });
+    assert.deepEqual(medallionDrawing('comment'), { kind: 'avatar' });
+    assert.deepEqual(medallionDrawing(undefined), { kind: 'avatar' });
+  });
+});
+
+describe('une ligne de « Quoi de neuf ? » (chantier 34)', () => {
+  it('se lit d’une traite, la phrase puis l’heure', () => {
+    const parts = [
+      { text: '@rosalie', strong: true },
+      { text: ' et ' },
+      { text: '@lea.cine', strong: true },
+      { text: ' ont commenté ton bento' },
+    ];
+    assert.equal(
+      notificationRowLabel(parts, 'il y a 45 min'),
+      '@rosalie et @lea.cine ont commenté ton bento, il y a 45 min',
+    );
+  });
+
+  it('l’heure reste collée au dernier mot, sauf dès 130 %', () => {
+    // Insécables : « Premier / bento · il y a 44 min », comme le `nowrap` du dossier.
+    assert.equal(notificationTimeText('il y a 44 min', true), ' · il y a 44 min');
+    assert.equal(notificationTimeText(' hier ', true), ' · hier');
+    // Sécables aux grandes tailles : le bloc ne tiendrait plus sur une ligne.
+    assert.equal(notificationTimeText('il y a 44 min', false), ' · il y a 44 min');
+  });
+
+  it('sans heure, la phrase seule', () => {
+    assert.equal(notificationRowLabel([{ text: 'Succès débloqué : Premier bento' }]), 'Succès débloqué : Premier bento');
+    assert.equal(notificationRowLabel([{ text: '4 personnes ont aimé ton bento ' }], '  '), '4 personnes ont aimé ton bento');
   });
 });
