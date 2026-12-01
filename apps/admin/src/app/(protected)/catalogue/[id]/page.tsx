@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
-import { loadItemUsage, STATUS_LABELS } from '@/lib/catalogue-types';
+import { lookalikesFor } from '@/lib/catalogue-insights';
+import { loadItemUsage, readAll, STATUS_LABELS, type ItemStatus } from '@/lib/catalogue-types';
 import { isStarterItem } from '@/lib/starter-import';
 import { createMobileClient } from '@/lib/supabase/mobile';
-import { ItemEditClient, type ItemDetail } from './ItemEditClient';
+import { ItemEditClient, type ItemDetail, type Lookalike } from './ItemEditClient';
 import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -36,30 +37,28 @@ export default async function ItemDetailPage({ params }: { params: Params }) {
     .maybeSingle();
   if (!item) notFound();
 
-  const [{ data: category }, { data: aliases }, { data: submitter }, { data: typeRows }] = await Promise.all([
-    // Un item sans case, un livre créé par le back-office, n'a pas de catégorie.
-    item.category_id === null
-      ? Promise.resolve({ data: null })
-      : mobile
-          .from('bento_categories')
-          .select('label_fr, key')
-          .eq('id', item.category_id)
-          .maybeSingle(),
-    mobile
-      .from('item_aliases')
-      .select('id, alias')
-      .eq('item_id', item.id)
-      .order('alias'),
-    item.submitted_by
-      ? mobile
-          .from('users')
-          .select('pseudo')
-          .eq('id', item.submitted_by)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    mobile.from('item_types').select('id, key, label_fr, is_active').order('display_order'),
-  ]);
-  const types = (typeRows ?? []).map((t) => ({ id: t.id, key: t.key, label: t.label_fr, active: t.is_active }));
+  const [{ data: category }, { data: aliases }, { data: submitter }, { data: typeRows }] =
+    await Promise.all([
+      // Un item sans case, un livre créé par le back-office, n'a pas de catégorie.
+      item.category_id === null
+        ? Promise.resolve({ data: null })
+        : mobile
+            .from('bento_categories')
+            .select('label_fr, key')
+            .eq('id', item.category_id)
+            .maybeSingle(),
+      mobile.from('item_aliases').select('id, alias').eq('item_id', item.id).order('alias'),
+      item.submitted_by
+        ? mobile.from('users').select('pseudo').eq('id', item.submitted_by).maybeSingle()
+        : Promise.resolve({ data: null }),
+      mobile.from('item_types').select('id, key, label_fr, is_active').order('display_order'),
+    ]);
+  const types = (typeRows ?? []).map((t) => ({
+    id: t.id,
+    key: t.key,
+    label: t.label_fr,
+    active: t.is_active,
+  }));
 
   const detail: ItemDetail = {
     id: item.id,
@@ -88,10 +87,7 @@ export default async function ItemDetailPage({ params }: { params: Params }) {
   // via service-role : pas de filtre published_at. Trois requêtes séparées
   // (bento_items → bentos → users), cohérent avec le reste du BO qui évite
   // les jointures cross-schema.
-  const { data: usageRows } = await mobile
-    .from('bento_items')
-    .select('bento_id')
-    .eq('item_id', id);
+  const { data: usageRows } = await mobile.from('bento_items').select('bento_id').eq('item_id', id);
   const usageBentoIds = [...new Set((usageRows ?? []).map((r) => r.bento_id))];
   const { data: usageBentos } = usageBentoIds.length
     ? await mobile.from('bentos').select('id, user_id, published_at').in('id', usageBentoIds)
@@ -117,12 +113,61 @@ export default async function ItemDetailPage({ params }: { params: Params }) {
     pseudo: pseudoByBento.get(p.bentoId) ?? '(supprimé)',
   }));
 
+  // Les items validés du même type qui lui ressemblent : de quoi fusionner un
+  // doublon sans le chercher (cf. docs/MON-BENTO-POP-CATALOG.md §14).
+  let lookalikes: Lookalike[] = [];
+  if (item.status !== 'merged') {
+    const pool = await readAll((from, to) =>
+      mobile
+        .from('items')
+        .select('id, title, subtitle, year, image_url, type_id, status, created_at')
+        .eq('type_id', item.type_id)
+        .eq('status', 'validated')
+        .order('id')
+        .range(from, to),
+    );
+    lookalikes = lookalikesFor(
+      {
+        id: item.id,
+        title: item.title,
+        subtitle: item.subtitle,
+        year: item.year,
+        typeId: item.type_id,
+      },
+      pool.map((p) => ({
+        id: p.id,
+        title: p.title,
+        subtitle: p.subtitle,
+        year: p.year,
+        typeId: p.type_id,
+        status: p.status as ItemStatus,
+        imageUrl: p.image_url,
+        createdAt: p.created_at,
+        bentoCount: 0,
+        source: 'import',
+      })),
+    ).map((l) => ({
+      id: l.item.id,
+      title: l.item.title,
+      meta: [
+        l.item.subtitle,
+        l.item.year && String(l.item.year) !== l.item.subtitle ? String(l.item.year) : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      imageUrl: l.item.imageUrl,
+      score: l.score,
+      warning: l.warning,
+      likely: l.likely,
+    }));
+  }
+
   return (
     <PageShell
       crumbs={`Catalogue · ${detail.typeLabel} · ${STATUS_LABELS[detail.status]}`}
       title={detail.title}
     >
-      <ItemEditClient item={detail} types={types} placements={placements} />
+      <ItemEditClient item={detail} types={types} placements={placements} lookalikes={lookalikes} />
       <BentoUsageCard usage={usage} />
     </PageShell>
   );

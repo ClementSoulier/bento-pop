@@ -751,3 +751,201 @@ de Steam, des livres qu'Open Library ne connaît que sous leur titre anglais,
 cinq musiques de jeu absentes de Deezer en version originale et « Ces soirées-là ». Ils restent
 invisibles dans la recherche jusqu'à leur validation au back-office. Les jeux
 vidéo et les livres ne sont cherchables que lorsque leur type est actif.
+
+### 13.4 Les types ouverts et les jeux sans fiche Steam
+
+Le même jour, sur la demande de Clément :
+
+- **Les quatre types du chantier 15 sont actifs** (`item_types.is_active`) :
+  Jeu vidéo, Livre, Plat et Activité. Avant, la case « Jeu au pied du
+  sapin » de l'édition de Noël ne trouvait aucun jeu : `search_items` et
+  `popular_items` ignorent un type inactif. Plat et Activité restent vides ;
+  leurs listes de départ attendent dans `starter-lists/`.
+- **Les jeux absents de Steam ont une image officielle** :
+  - l'eShop européen de Nintendo, par sa recherche publique
+    (`searching.nintendo-europe.com`) ;
+  - l'App Store pour les jeux mobiles, par l'API de recherche d'iTunes ;
+  - les pages de jeu de playstation.com et les sites officiels (balise
+    `og:image`) ;
+  - pour un vieux jeu, une compilation ou une réédition récente : Super Mario
+    3D All-Stars pour Super Mario 64, Tomb Raider I-III Remastered, DOOM +
+    DOOM II, PAC-MAN Museum+.
+
+  Toutes sont servies par leur vitrine, comme les jaquettes Steam (crédits
+  `Image : Nintendo eShop`, `Icône : App Store`, `Image : site officiel
+  (hôte)`). Le back-office, redéployé le même jour avec la double
+  authentification, n'accepte plus que des images de Wikimedia Commons :
+  les 38 images hors Steam ont donc été posées par SQL, sur le feu vert
+  explicite de Clément, et leurs suggestions marquées acceptées. Leurs cinq
+  hôtes ont rejoint ceux de la landing : `www.nintendo.com`,
+  `is1-ssl.mzstatic.com`, `image.api.playstation.com`,
+  `blz-contentstack-images.akamaized.net` et `cmsassets.rgpub.io`.
+- 44 jeux passent de brouillon à validé
+  (`corrections/20261201200000_jeux_vitrines_officielles.sql`). Restent en
+  brouillon, faute d'image fiable : Gran Turismo (1997), Tekken 3 et
+  Mortal Kombat (1992). Le type Jeu vidéo compte alors 108 items validés,
+  GTA VI compris, dont 107 illustrés ; le catalogue, 1 022 items validés.
+
+### 13.5 Les listes Plat et Activité
+
+Toujours le 1er décembre 2026, sur la demande de Clément, les deux types
+ouverts mais vides ont reçu leurs listes de départ du chantier 15
+(`corrections/20261201210000_plats_activites.sql`) :
+
+- **Vérification** : l'article Wikipédia FR, en requêtes groupées par 45
+  titres. Un nom de liste n'est pas toujours celui de l'article (« Burger »
+  pour Hamburger, « Croissant » pour Croissant (viennoiserie), « Pêche » pour
+  Pêche de loisir). Une page d'homonymie ou un mauvais sens ne compte pas :
+  Cookie, Crochet, Blind test (l'article traite du test à l'aveugle) et
+  Marathon de films restent en brouillon.
+- **Photos** : l'image de tête de l'article, sur Commons, copiée dans le
+  bucket par `/catalogue/illustrations`. Pour un sport, l'image de tête est
+  souvent un pictogramme olympique qui s'affiche en noir. D'autres images ne
+  vont pas : un lac pour l'île flottante, des santons pour les figurines, une
+  statue sumérienne pour l'écriture. Toutes ont été remplacées par une photo
+  choisie sur Commons. Panini, Géocaching, Collection de figurines, Randonnée
+  et Musculation restent sans image, faute d'une photo convenable.
+- **Vignettes Commons** : 960 px pour une photo. Il faut le suffixe `.png`
+  pour un SVG (`…/960px-LEGO_logo.svg.png`) et la forme `960px--…webm.jpg`
+  pour une vidéo. Sinon, Wikimedia répond 400 et le back-office refuse
+  l'image.
+- **Résultat** : 114 plats validés et 1 brouillon, 108 activités validées et
+  3 brouillons, 217 photos. Aucun sous-titre, comme le veut le §11. Le
+  catalogue compte alors 1 244 items validés.
+
+### 13.6 Les derniers items sans image
+
+Des 27 items validés encore sans image, 13 en ont reçu une
+(`corrections/20261201220000_items_restants_images.sql`) :
+
+- 10 photos Commons copiées dans le bucket : des gravures du domaine public
+  pour Candide (Moreau), Le Comte de Monte-Cristo (Gavarni), Les Misérables
+  (Cosette, Bayard) et Les Trois Mousquetaires (Leloir), la place centrale de
+  Rovaniemi, un panini, une boîte de géocaching, la musculation, un sentier de
+  randonnée et le logo Samsung ;
+- 3 images servies par leur fournisseur : les pochettes Cover Art Archive de
+  « Waka Waka Waka » et « Y Y Y », retrouvées par l'identifiant MusicBrainz
+  de l'item, et l'affiche officielle de GTA VI sur rockstargames.com.
+
+Les 14 restants n'ont pas d'image sûre :
+
+- introuvables ou impossibles à identifier : « [unknown] », « J. »,
+  « dawns7 », « Marko Ventura », « Interstate Intercourse », « Lease » ;
+- chansons introuvables sur Deezer, sans pochette dans Cover Art Archive :
+  « G G. G » et « The Secret » ;
+- chansons ambiguës, sans artiste : « Si loin de toi » et « Wake Up World » ;
+- sans photo libre : Eiichirō Oda, qui ne se laisse pas photographier, et
+  Edgar-Yves ; Disneyland Paris, dont Commons n'offre que les châteaux
+  d'Anaheim, d'Ussé ou de Neuschwanstein ; Collection de figurines.
+
+Une adresse de vignette Commons se prend dans l'API (`iiurlwidth=960`), pas
+en la construisant : les noms de fichier cachent parfois un caractère
+invisible, et une image plus étroite que 960 px se sert depuis son original.
+Un 429 sur le poste de travail ne vaut que pour lui : le back-office
+télécharge depuis son propre serveur.
+
+## 14. Centre de tri du back-office (décembre 2026)
+
+Demande de Clément, le 1er décembre 2026 : revoir l'ergonomie du catalogue
+dans le back-office pour voir bien plus facilement les nouveautés, ce qui
+attend une validation, les fusions probables et les images à ajouter en
+priorité. Avant, `/catalogue` empilait la file de modération, un encart de
+doublons au titre exact et un tableau de 1 300 lignes rendu d'un coup.
+
+### 14.1 La page
+
+`/catalogue` s'ouvre sur cinq cartes chiffrées, qui servent d'onglets. La vue
+ouverte vit dans l'URL (`?vue=`), sans recharger la page.
+
+| Carte | `?vue=` | Contenu |
+|---|---|---|
+| À valider | `valider` | Les propositions des joueurs, la plus ancienne en tête, puis les brouillons de l'équipe |
+| Fusions probables | `fusions` | Les items d'un même type au titre identique ou voisin, côte à côte |
+| À illustrer | `images` | Les items validés sans image, ceux que des bentos portent en tête |
+| Nouveautés | `nouveautes` | Les entrées des 7 ou 30 derniers jours, jour par jour, avec leur provenance |
+| Tout le catalogue | `tout` | Le tableau complet, paginé par 50, avec vignettes et filtres |
+
+Sans `?vue=`, la page ouvre la première file qui a du travail, dans cet
+ordre : À valider, Fusions, À illustrer, sinon Nouveautés. `?type=&statut=`
+(les liens de l'écran Types) ouvre le tableau filtré.
+
+- **À valider** : chaque proposition montre les items validés qui lui
+  ressemblent. Un doublon probable passe en tête, avec « Fusionner dedans »
+  en bouton principal et « Valider quand même » en second. Le refus se fait en
+  ligne, avec trois motifs prêts à l'emploi, envoyés à l'auteur dans sa
+  notification. Les brouillons se valident un par un ou par lot ; « Cocher les
+  N sans doublon » laisse de côté ceux qui ressemblent à un item validé.
+- **Fusions probables** : on choisit l'item gardé (le plus utilisé est
+  proposé), la carte dit combien de cases de bento passeront dessus, puis on
+  fusionne par `admin_merge_items`. Garder une proposition plutôt que l'item
+  validé la valide dans la foulée. « Pas un doublon » écarte la paire sur ce
+  navigateur seulement (`localStorage`) : aucune table ne s'en souvient encore.
+- **À illustrer** : recherche Wikimedia Commons en ligne (la même action que
+  la file de modération), et renvoi vers `/catalogue/illustrations` pour les
+  items où le script a déjà proposé des images.
+- **Nouveautés** : provenance lue dans `external_source` et `external_id` :
+  Joueur (`user`), Liste de départ (`starter:…`), Équipe (`admin`), Import.
+- **Tout le catalogue** : filtres par type, statut (les fusionnés masqués par
+  défaut), provenance, « Sans image » et « Dans un bento » ; tri par titre,
+  type, année, statut, bentos et date d'ajout.
+
+Les décisions s'annoncent par un message en bas d'écran, et les erreurs y
+restent jusqu'à ce qu'on les ferme. Les `window.prompt` et `window.confirm` de
+la file de modération ont disparu.
+
+### 14.2 La règle des doublons
+
+Le code vit dans `apps/admin/src/lib/catalogue-insights.ts`, en fonctions
+pures testées. Il remplace `findDuplicateGroups`, qui ne rapprochait que les
+titres identiques, sans garde-fou : « La vie est belle » de 1946 et celle de
+1997 s'y retrouvaient.
+
+- **Similarité** : Jaccard sur les trigrammes du titre normalisé, comme
+  `pg_trgm`, au sein d'un même type.
+- **Garde-fous**, en plus de ceux du §10.1 (numérotation, années à plus d'un
+  an d'écart, sous-titres différents) :
+  - une numérotation compte aussi « 13e » (Paris et Paris 13e) ;
+  - **un titre prolonge l'autre** par des mots qui changent d'œuvre : Super
+    Mario Bros. et Super Mario Bros. Wonder, Hollow Knight et Hollow Knight:
+    Silksong ;
+  - **fins de titre différentes** après un début commun : Le Seigneur des
+    anneaux : Les Deux Tours et Le Retour du roi ;
+  - un ajout générique (« Inception (film) ») ou le sous-titre de l'autre item
+    (« Tokyo, Japon » face à Tokyo, sous-titre Japon) ne compte pas.
+- **Doublon probable** : aucun garde-fou, et un score d'au moins 0,5 **ou** un
+  titre contenu dans l'autre (tous ses mots porteurs, deux au moins, se
+  retrouvent dans le titre et le sous-titre de l'autre : « Zelda breath of the
+  wild » dans « The Legend of Zelda: Breath of the Wild »).
+- **Item gardé** : le validé, puis le plus posé dans des bentos, puis
+  l'illustré, puis le plus ancien.
+
+**Calibrage sur les 1 244 items validés de la production, le 1er décembre
+2026** : sans les nouveaux garde-fous, le seuil de 0,6 sortait 4 paires, toutes
+fausses (les quatre exemples ci-dessus). Avec eux, aucune paire à 0,5 ni à
+0,45, et aucune paire par titre contenu. Les premiers faux positifs
+apparaissent à 0,4 : Éclair au chocolat et Pain au chocolat, Frites et
+Moules-frites. Le seuil de 0,5 garde donc une marge, et attrape « Squeezy »
+pour Squeezie (0,55).
+
+### 14.3 La fiche item et les suggestions d'images
+
+- Une proposition en attente se valide ou se refuse depuis sa fiche, motif
+  compris.
+- La fiche liste les items validés du même type qui lui ressemblent, avec
+  « Fusionner ici ». Un doublon probable remonte en tête de page.
+- La section Illustration cherche sur Commons sans quitter la fiche.
+- `/catalogue/illustrations` passe à une ligne par item, ses candidats en
+  vignettes de 148 px au lieu d'une grille pleine largeur. Elle affiche le type
+  de l'item (et non plus sa case, « ? » pour un item créé sans case), et compte
+  ses bentos par pages : la lecture d'un bloc était coupée à 1 000 lignes.
+
+### 14.4 Ce qui n'a pas changé
+
+Aucune migration ni aucune nouvelle action serveur : la refonte réutilise
+`validateItem`, `rejectItem`, `mergeItems`, `validateDraftsAction`,
+`suggestImageForItem`, `acceptImageSuggestion`, `acceptStoredSuggestion` et
+`dismissItemSuggestions`. Les données viennent d'une seule lecture des items,
+de leur usage dans les bentos et des suggestions d'images en attente.
+
+Pistes laissées de côté : retenir « Pas un doublon » en base pour le partager
+entre admins, des raccourcis clavier pour enchaîner les décisions.

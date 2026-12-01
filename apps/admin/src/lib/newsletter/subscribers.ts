@@ -23,6 +23,7 @@ export const FREE_PLAN_ALERT = 800;
 const SOURCE_LABELS: Record<string, string> = {
   home: 'Accueil',
   footer: 'Pied de page',
+  app: 'App',
   landing: 'Landing',
 };
 

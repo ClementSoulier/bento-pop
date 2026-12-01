@@ -4,7 +4,14 @@ import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { retypeBlockers, STATUS_LABELS, type ItemUsage } from '@/lib/catalogue-types';
-import { mergeItems, searchAnyItems, type AnyItemMatch } from '../actions';
+import {
+  mergeItems,
+  rejectItem,
+  searchAnyItems,
+  validateItem,
+  type AnyItemMatch,
+} from '../actions';
+import { FeedbackProvider, ImageSearchPanel, ItemThumb } from '../hub/shared';
 import {
   addAlias,
   changeItemTypeAction,
@@ -43,38 +50,60 @@ export type TypeChoice = { id: number; key: string; label: string; active: boole
 /** Une case où l'item est posé, avec le pseudo du bento. */
 export type Placement = ItemUsage & { pseudo: string };
 
+/** Un item validé du même type dont le titre ressemble, et ce qui l'en distingue peut-être. */
+export type Lookalike = {
+  id: string;
+  title: string;
+  meta: string;
+  imageUrl: string | null;
+  score: number;
+  warning: string | null;
+  likely: boolean;
+};
+
 export function ItemEditClient({
   item,
   types,
   placements,
+  lookalikes,
 }: {
   item: ItemDetail;
   types: TypeChoice[];
   placements: Placement[];
+  lookalikes: Lookalike[];
 }) {
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-      <div className="flex flex-col gap-6">
-        {error ? (
-          <div className="admin-card border-bento-red bg-bento-red/10 px-4 py-3 text-[13px] text-bento-red">
-            {error}
-          </div>
-        ) : null}
+    <FeedbackProvider>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="flex flex-col gap-6">
+          {error ? (
+            <div className="admin-card border-bento-red bg-bento-red/10 px-4 py-3 text-[13px] text-bento-red">
+              {error}
+            </div>
+          ) : null}
 
-        {item.status === 'draft' ? <DraftBanner item={item} setError={setError} /> : null}
-        <MetaSection item={item} setError={setError} />
-        <TypeSection item={item} types={types} placements={placements} setError={setError} />
-        <AliasSection item={item} setError={setError} />
-        {item.status !== 'merged' ? <MergeSection item={item} setError={setError} /> : null}
+          {item.status === 'draft' ? <DraftBanner item={item} setError={setError} /> : null}
+          {item.status === 'pending' ? <PendingBanner item={item} setError={setError} /> : null}
+          {/* Un doublon probable passe avant tout le reste : on fusionne plutôt que de corriger. */}
+          {item.status !== 'merged' && lookalikes.some((l) => l.likely) ? (
+            <MergeSection item={item} lookalikes={lookalikes} setError={setError} />
+          ) : null}
+          <MetaSection item={item} setError={setError} />
+          <TypeSection item={item} types={types} placements={placements} setError={setError} />
+          <AliasSection item={item} setError={setError} />
+          {item.status !== 'merged' && !lookalikes.some((l) => l.likely) ? (
+            <MergeSection item={item} lookalikes={lookalikes} setError={setError} />
+          ) : null}
+        </div>
+
+        <aside className="flex flex-col gap-6">
+          <ImageSection item={item} setError={setError} />
+          <AuditSection item={item} />
+        </aside>
       </div>
-
-      <aside className="flex flex-col gap-6">
-        <ImageSection item={item} setError={setError} />
-        <AuditSection item={item} />
-      </aside>
-    </div>
+    </FeedbackProvider>
   );
 }
 
@@ -179,12 +208,22 @@ function MetaSection({
 
 /* ─── Brouillon ────────────────────────────────────────────────────── */
 
-function DraftBanner({ item, setError }: { item: ItemDetail; setError: (e: string | null) => void }) {
+function DraftBanner({
+  item,
+  setError,
+}: {
+  item: ItemDetail;
+  setError: (e: string | null) => void;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   const onValidate = () => {
-    if (!confirm(`Valider « ${item.title} » ?\n\nIl devient cherchable dans l'app dès que son type est actif et porté par une case.`)) {
+    if (
+      !confirm(
+        `Valider « ${item.title} » ?\n\nIl devient cherchable dans l'app dès que son type est actif et porté par une case.`,
+      )
+    ) {
       return;
     }
     setError(null);
@@ -198,7 +237,8 @@ function DraftBanner({ item, setError }: { item: ItemDetail; setError: (e: strin
   return (
     <div className="admin-card flex items-center justify-between gap-3 px-4 py-3 text-[13px]">
       <span>
-        <strong>Brouillon.</strong> Invisible dans l&apos;app : un brouillon ne sort dans aucune recherche.
+        <strong>Brouillon.</strong> Invisible dans l&apos;app : un brouillon ne sort dans aucune
+        recherche.
       </span>
       <button
         type="button"
@@ -208,6 +248,84 @@ function DraftBanner({ item, setError }: { item: ItemDetail; setError: (e: strin
       >
         {pending ? 'Validation…' : 'Valider'}
       </button>
+    </div>
+  );
+}
+
+/**
+ * Une proposition d'un joueur se modère aussi depuis sa fiche, après avoir
+ * corrigé son titre par exemple. Le motif de refus part chez l'auteur.
+ */
+function PendingBanner({
+  item,
+  setError,
+}: {
+  item: ItemDetail;
+  setError: (e: string | null) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState('');
+
+  const act = (action: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
+    setError(null);
+    startTransition(async () => {
+      const res = await action();
+      if (!res.ok) setError(res.error);
+      else router.refresh();
+    });
+  };
+
+  return (
+    <div className="admin-card flex flex-col gap-3 border-bento-red/40 px-4 py-3 text-[13px]">
+      <div className="flex items-center justify-between gap-3">
+        <span>
+          <strong>Proposition en attente</strong>
+          {item.submittedByPseudo ? ` de @${item.submittedByPseudo}` : ''}. L’auteur reçoit une
+          notification à la décision.
+        </span>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={() => setRejecting((r) => !r)}
+            disabled={pending}
+            className="admin-btn admin-btn-sm admin-btn-danger"
+          >
+            Refuser
+          </button>
+          <button
+            type="button"
+            onClick={() => act(() => validateItem({ itemId: item.id }))}
+            disabled={pending}
+            className="admin-btn admin-btn-sm admin-btn-accent"
+          >
+            Valider
+          </button>
+        </div>
+      </div>
+      {rejecting ? (
+        <div className="flex items-center gap-2">
+          <input
+            className="admin-input flex-1 py-2 text-[13px]"
+            placeholder="Motif pour l’auteur (facultatif)"
+            aria-label="Motif du refus"
+            value={reason}
+            maxLength={280}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <button
+            type="button"
+            onClick={() =>
+              act(() => rejectItem({ itemId: item.id, reason: reason.trim() || undefined }))
+            }
+            disabled={pending}
+            className="admin-btn admin-btn-sm admin-btn-danger"
+          >
+            Refuser la proposition
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -238,7 +356,11 @@ function TypeSection({
 
   const onChange = () => {
     if (!target || typeId === item.typeId || blockers.length > 0) return;
-    if (!confirm(`Passer « ${item.title} » de ${item.typeLabel} à ${target.label} ?\n\nIl ne sortira plus dans la recherche de ses anciennes cases.`)) {
+    if (
+      !confirm(
+        `Passer « ${item.title} » de ${item.typeLabel} à ${target.label} ?\n\nIl ne sortira plus dans la recherche de ses anciennes cases.`,
+      )
+    ) {
       return;
     }
     setError(null);
@@ -251,12 +373,16 @@ function TypeSection({
 
   return (
     <section>
-      <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-admin-muted">Type</h2>
+      <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-admin-muted">
+        Type
+      </h2>
       <div className="admin-card overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 px-6 py-4 text-[13px]">
           <span>
             Rangé en <strong>{item.typeLabel}</strong>
-            {item.caseLabel ? <span className="text-admin-muted">, proposé dans la case {item.caseLabel}</span> : null}
+            {item.caseLabel ? (
+              <span className="text-admin-muted">, proposé dans la case {item.caseLabel}</span>
+            ) : null}
           </span>
           <select
             className="admin-input w-[200px]"
@@ -281,13 +407,16 @@ function TypeSection({
         {blockers.length > 0 ? (
           <div className="border-t border-admin-border bg-admin-bg/40 px-6 py-3 text-[12px]">
             <p className="mb-2">
-              Posé dans {blockers.length} case{blockers.length > 1 ? 's' : ''} d&apos;un autre type : retire-le de ces
-              bentos avant de changer son type.
+              Posé dans {blockers.length} case{blockers.length > 1 ? 's' : ''} d&apos;un autre type
+              : retire-le de ces bentos avant de changer son type.
             </p>
             <ul className="flex flex-col gap-1">
               {blockers.map((b) => (
                 <li key={`${b.bentoId}:${b.caseKey}`} className="flex items-baseline gap-2">
-                  <Link href={`/bentos/${b.bentoId}`} className="font-semibold underline-offset-2 hover:underline">
+                  <Link
+                    href={`/bentos/${b.bentoId}`}
+                    className="font-semibold underline-offset-2 hover:underline"
+                  >
                     @{b.pseudo}
                   </Link>
                   <span className="text-admin-muted">case {b.caseLabel}</span>
@@ -308,7 +437,15 @@ function TypeSection({
  * l'autre, son titre devient un alias. Sert aux doublons, par exemple une
  * Personne proposée jadis comme artiste et comme créateur.
  */
-function MergeSection({ item, setError }: { item: ItemDetail; setError: (e: string | null) => void }) {
+function MergeSection({
+  item,
+  lookalikes,
+  setError,
+}: {
+  item: ItemDetail;
+  lookalikes: Lookalike[];
+  setError: (e: string | null) => void;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState('');
@@ -332,7 +469,7 @@ function MergeSection({ item, setError }: { item: ItemDetail; setError: (e: stri
     }, 250);
   };
 
-  const onMergeInto = (canonical: AnyItemMatch) => {
+  const onMergeInto = (canonical: Pick<AnyItemMatch, 'id' | 'title'>) => {
     if (
       !confirm(
         `Fusionner « ${item.title} » dans « ${canonical.title} » ?\n\nSes bentos passent à « ${canonical.title} », et son titre devient un alias. L'opération ne se défait pas.`,
@@ -357,6 +494,45 @@ function MergeSection({ item, setError }: { item: ItemDetail; setError: (e: stri
         Fusionner dans un autre item
       </h2>
       <div className="admin-card overflow-hidden">
+        {lookalikes.length > 0 ? (
+          <div className="flex flex-col gap-2 border-b border-admin-border bg-admin-surface-2 px-4 py-3">
+            <p className="text-[12px] font-semibold text-admin-ink-2">
+              {lookalikes.some((l) => l.likely)
+                ? 'Doublon probable : ces items validés lui ressemblent'
+                : 'Items validés au titre voisin'}
+            </p>
+            <ul className="flex flex-col gap-2">
+              {lookalikes.map((l) => (
+                <li key={l.id} className="flex items-center gap-3">
+                  <ItemThumb item={l} size="xs" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Link
+                      href={`/catalogue/${l.id}`}
+                      className="truncate text-[13px] font-semibold underline-offset-2 hover:underline"
+                    >
+                      {l.title}
+                      {l.meta ? (
+                        <span className="font-normal text-admin-muted"> · {l.meta}</span>
+                      ) : null}
+                    </Link>
+                    <span className="text-[11px] text-admin-muted">
+                      titre ressemblant à {Math.round(l.score * 100)} %
+                      {l.warning ? ` · sans doute une autre œuvre : ${l.warning}` : ''}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onMergeInto(l)}
+                    disabled={pending}
+                    className={`admin-btn admin-btn-sm ${l.likely ? 'admin-btn-accent' : ''}`}
+                  >
+                    Fusionner ici
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <div className="px-4 py-3">
           <input
             className="admin-input w-full"
@@ -372,7 +548,10 @@ function MergeSection({ item, setError }: { item: ItemDetail; setError: (e: stri
                 <span className="rounded border border-admin-border bg-admin-bg px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.12em] text-admin-muted">
                   {STATUS_LABELS[m.status]}
                 </span>
-                <Link href={`/catalogue/${m.id}`} className="flex-1 truncate font-semibold underline-offset-2 hover:underline">
+                <Link
+                  href={`/catalogue/${m.id}`}
+                  className="flex-1 truncate font-semibold underline-offset-2 hover:underline"
+                >
                   {m.title}
                 </Link>
                 <button
@@ -456,8 +635,8 @@ function AliasSection({
           </ul>
         ) : (
           <div className="px-4 py-4 text-center text-[12px] text-admin-muted">
-            Aucun alias. Ajoute des variantes de titre pour améliorer la recherche
-            fuzzy (ex : « La Guerre des Étoiles » pour « Star Wars »).
+            Aucun alias. Ajoute des variantes de titre pour améliorer la recherche fuzzy (ex : « La
+            Guerre des Étoiles » pour « Star Wars »).
           </div>
         )}
         <div className="flex items-center gap-2 border-t border-admin-border bg-admin-bg/40 px-4 py-3">
@@ -497,6 +676,7 @@ function ImageSection({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [attribution, setAttribution] = useState(item.imageCredit ?? '');
+  const [searching, setSearching] = useState(false);
 
   const onUpload = async (formData: FormData) => {
     setError(null);
@@ -512,7 +692,7 @@ function ImageSection({
   };
 
   const onRemove = () => {
-    if (!confirm('Retirer l\'image associée à cet item ?')) return;
+    if (!confirm("Retirer l'image associée à cet item ?")) return;
     setError(null);
     startTransition(async () => {
       const res = await removeItemImage({ itemId: item.id });
@@ -525,26 +705,47 @@ function ImageSection({
   };
 
   return (
-    <section>
+    <section id="image" className="scroll-mt-24">
       <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-admin-muted">
         Illustration
       </h2>
+      <div className="mb-3">
+        {searching ? (
+          <ImageSearchPanel
+            itemId={item.id}
+            compact
+            onDone={() => {
+              setSearching(false);
+              router.refresh();
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setSearching(true)}
+            className="admin-btn admin-btn-sm w-full"
+          >
+            {item.imageUrl
+              ? 'Chercher une autre image sur Commons'
+              : 'Chercher une image libre sur Commons'}
+          </button>
+        )}
+      </div>
       <div className="admin-card overflow-hidden">
         {item.imageUrl ? (
           <div className="aspect-[3/4] w-full bg-admin-bg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={item.imageUrl}
-              alt={item.title}
-              className="h-full w-full object-cover"
-            />
+            <img src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
           </div>
         ) : (
           <div className="aspect-[3/4] w-full bg-admin-bg flex items-center justify-center text-[12px] text-admin-muted">
             Pas d&apos;image
           </div>
         )}
-        <form action={onUpload} className="flex flex-col gap-3 border-t border-admin-border bg-admin-bg/40 px-4 py-3">
+        <form
+          action={onUpload}
+          className="flex flex-col gap-3 border-t border-admin-border bg-admin-bg/40 px-4 py-3"
+        >
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
               Crédit (affiché en mini sous l&apos;image)
@@ -582,11 +783,7 @@ function ImageSection({
             ) : (
               <span />
             )}
-            <button
-              type="submit"
-              disabled={pending}
-              className="admin-btn admin-btn-primary"
-            >
+            <button type="submit" disabled={pending} className="admin-btn admin-btn-primary">
               {pending ? 'Upload…' : 'Uploader'}
             </button>
           </div>
@@ -613,18 +810,10 @@ function AuditSection({ item }: { item: ItemDetail }) {
           {item.submittedByPseudo ? (
             <Row label="Soumis par" value={`@${item.submittedByPseudo}`} />
           ) : null}
-          {item.submittedAt ? (
-            <Row label="Soumis le" value={formatDate(item.submittedAt)} />
-          ) : null}
-          {item.validatedAt ? (
-            <Row label="Validé le" value={formatDate(item.validatedAt)} />
-          ) : null}
-          {item.rejectedAt ? (
-            <Row label="Refusé le" value={formatDate(item.rejectedAt)} />
-          ) : null}
-          {item.rejectedReason ? (
-            <Row label="Motif refus" value={item.rejectedReason} />
-          ) : null}
+          {item.submittedAt ? <Row label="Soumis le" value={formatDate(item.submittedAt)} /> : null}
+          {item.validatedAt ? <Row label="Validé le" value={formatDate(item.validatedAt)} /> : null}
+          {item.rejectedAt ? <Row label="Refusé le" value={formatDate(item.rejectedAt)} /> : null}
+          {item.rejectedReason ? <Row label="Motif refus" value={item.rejectedReason} /> : null}
           {item.mergedIntoId ? (
             <Row
               label="Mergé dans"

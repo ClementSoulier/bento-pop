@@ -24,6 +24,12 @@ const ALLOWED_HOSTS = new Set([
   // Jaquettes Steam et couvertures Open Library (enrichissement, déc. 2026).
   'shared.akamai.steamstatic.com',
   'covers.openlibrary.org',
+  // Jeux absents de Steam : vitrines officielles et sites des éditeurs.
+  'www.nintendo.com',
+  'is1-ssl.mzstatic.com',
+  'image.api.playstation.com',
+  'blz-contentstack-images.akamaized.net',
+  'cmsassets.rgpub.io',
 ]);
 
 function isAllowed(url: string): boolean {

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
+import { readAll } from '@/lib/catalogue-types';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { IllustrationsClient, type SuggestionGroup } from './IllustrationsClient';
 import { requireAdmin } from '@/lib/auth';
@@ -56,16 +57,25 @@ export default async function IllustrationsPage() {
 
   const { data: items } = await mobile
     .from('items')
-    .select('id, title, subtitle, year, image_url, category_id, status')
+    .select('id, title, subtitle, year, image_url, type_id, status')
     .in('id', itemIds);
 
-  const { data: categories } = await mobile.from('bento_categories').select('id, label_fr');
-  const catLabel = new Map((categories ?? []).map((c) => [c.id, c.label_fr]));
+  const { data: typeRows } = await mobile.from('item_types').select('id, label_fr');
+  const typeLabel = new Map((typeRows ?? []).map((t) => [t.id, t.label_fr]));
 
-  // Compte de bentos par item : on traite en priorité ce qui est visible.
-  const { data: bentoItems } = await mobile.from('bento_items').select('item_id');
+  // Compte de bentos par item : on traite en priorité ce qui est visible. Par
+  // pages : Supabase coupe une réponse à 1 000 lignes sans le dire.
+  const bentoItems = await readAll((from, to) =>
+    mobile
+      .from('bento_items')
+      .select('item_id')
+      .in('item_id', itemIds)
+      .order('bento_id')
+      .order('category_id')
+      .range(from, to),
+  );
   const bentoCount = new Map<string, number>();
-  (bentoItems ?? []).forEach((bi) => {
+  bentoItems.forEach((bi) => {
     bentoCount.set(bi.item_id, (bentoCount.get(bi.item_id) ?? 0) + 1);
   });
 
@@ -78,7 +88,7 @@ export default async function IllustrationsPage() {
       title: item.title,
       subtitle: item.subtitle ?? null,
       year: item.year ?? null,
-      categoryLabel: (item.category_id === null ? undefined : catLabel.get(item.category_id)) ?? '?',
+      typeLabel: typeLabel.get(item.type_id) ?? '?',
       bentoCount: bentoCount.get(item.id) ?? 0,
       candidates: [],
     });
@@ -109,11 +119,8 @@ export default async function IllustrationsPage() {
           Propositions Wikimedia Commons que le script n&apos;a pas osé poser tout seul. Une image
           acceptée est copiée dans le bucket <code>item-images</code> et créditée automatiquement.
         </p>
-        <Link
-          href="/catalogue"
-          className="shrink-0 rounded-md border border-admin-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] hover:bg-admin-ink hover:text-bento-cream"
-        >
-          ← Catalogue
+        <Link href="/catalogue?vue=images" className="admin-btn admin-btn-sm shrink-0">
+          ← Items à illustrer
         </Link>
       </div>
       <IllustrationsClient groups={groups} />
