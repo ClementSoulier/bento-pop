@@ -4,6 +4,8 @@ import { clientAddress } from '@/lib/bento/visits';
 import { createRateLimiter } from '@/lib/newsletter/rate-limit';
 import { parseCart } from '@/lib/shop/cart';
 import type { CartApiResponse } from '@/lib/shop/cart-api';
+import { siteUrl } from '@/lib/shop/invoice-delivery';
+import { addressKey, refuseRequest } from '@/lib/shop/request-guard';
 
 /**
  * Relit un panier en base (docs/BOUTIQUE.md, D7) : prix, stock et photo de
@@ -20,8 +22,14 @@ const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: Request) {
-  if (!limiter.take(clientAddress(request.headers) ?? 'inconnu')) {
-    return NextResponse.json({ error: 'Trop de demandes, réessaie dans une minute.' }, { status: 429, headers: NO_STORE });
+  if (refuseRequest(request.headers, siteUrl())) {
+    return NextResponse.json({ error: 'Demande refusée.' }, { status: 400, headers: NO_STORE });
+  }
+  if (!limiter.take(addressKey(clientAddress(request.headers)))) {
+    return NextResponse.json(
+      { error: 'Trop de demandes, réessaie dans une minute.' },
+      { status: 429, headers: NO_STORE },
+    );
   }
 
   let body: unknown;
@@ -53,7 +61,13 @@ export async function POST(request: Request) {
       freeFromCents: settings.freeShippingFromCents,
       delayLabel: settings.shippingDelayLabel,
     },
-    pickups: pickups.map((e) => ({ id: e.id, title: e.title, date: e.date, place: e.place, stand: e.stand })),
+    pickups: pickups.map((e) => ({
+      id: e.id,
+      title: e.title,
+      date: e.date,
+      place: e.place,
+      stand: e.stand,
+    })),
     lines: cart.map((line) => {
       const variant = byId.get(line.variantId);
       return variant

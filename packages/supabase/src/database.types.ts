@@ -24,11 +24,19 @@ type LandingVoteResponseFields = {
   voted_at: string;
 };
 
+/** Un inscrit, ou une demande en attente de confirmation (docs/NEWSLETTER.md, D9). */
 type LandingNewsletterSubscriberFields = {
   id: string;
   email: string;
   source: string;
+  /** Date de la demande d'inscription. */
   consent_at: string;
+  /** Vide tant que le lien du mail n'a pas été confirmé. */
+  confirmed_at: string | null;
+  /** SHA-256 hexadécimal du jeton du lien, effacé à la confirmation. */
+  confirm_token_hash: string | null;
+  /** Dernier mail de confirmation envoyé. */
+  confirm_sent_at: string | null;
 };
 
 /** Un numéro de la newsletter (docs/NEWSLETTER-ENVOI.md). */
@@ -622,8 +630,18 @@ export type Database = {
       };
       landing_newsletter_subscribers: {
         Row: LandingNewsletterSubscriberFields;
-        Insert: Omit<LandingNewsletterSubscriberFields, 'id' | 'source' | 'consent_at'> &
-          Partial<Pick<LandingNewsletterSubscriberFields, 'id' | 'source' | 'consent_at'>>;
+        // `confirmed_at` reste obligatoire à l'écriture : son défaut `now()` ne
+        // sert qu'au code d'avant la double validation, le nouveau l'envoie vide.
+        Insert: Omit<
+          LandingNewsletterSubscriberFields,
+          'id' | 'source' | 'consent_at' | 'confirm_token_hash' | 'confirm_sent_at'
+        > &
+          Partial<
+            Pick<
+              LandingNewsletterSubscriberFields,
+              'id' | 'source' | 'consent_at' | 'confirm_token_hash' | 'confirm_sent_at'
+            >
+          >;
         Update: Partial<LandingNewsletterSubscriberFields>;
         Relationships: [];
       };

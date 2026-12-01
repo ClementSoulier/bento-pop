@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '@/components/LegalPage';
-import { NewsletterUnsubscribe } from '@/components/newsletter/NewsletterUnsubscribe';
 
 export const metadata: Metadata = {
   title: 'Politique de confidentialité',
@@ -71,10 +70,15 @@ export default function ConfidentialitePage() {
           <li>
             <strong>Newsletter</strong> : l&apos;adresse email saisie dans le
             formulaire d&apos;inscription (sur l&apos;accueil ou en pied de
-            page), avec la date de l&apos;inscription et le formulaire
-            d&apos;où elle vient. Elle sert uniquement à envoyer la newsletter
-            de Bento Pop, par Resend (§5) : elle n&apos;est jamais affichée
-            publiquement, ni cédée. Une adresse qui n&apos;existe plus (le mail
+            page), avec la date de la demande et le formulaire d&apos;où elle
+            vient. Un mail part à cette adresse avec un lien de confirmation :
+            l&apos;adresse n&apos;est inscrite qu&apos;une fois ce lien ouvert
+            et le bouton de confirmation de sa page utilisé, et la date de la
+            confirmation est gardée. Du lien, seule une empreinte est
+            conservée, effacée à la confirmation. Sans confirmation,
+            l&apos;adresse ne reçoit rien d&apos;autre que ce mail. Elle sert
+            uniquement à envoyer la newsletter de Bento Pop, par Resend
+            (§5) : elle n&apos;est jamais affichée publiquement, ni cédée. Une adresse qui n&apos;existe plus (le mail
             revient en erreur) ou qui signale la newsletter comme indésirable
             est retirée de la liste. L&apos;équipe est prévenue de chaque
             inscription, désinscription et retrait par un message qui ne donne
@@ -385,7 +389,8 @@ export default function ConfidentialitePage() {
           </li>
           <li>
             <strong>Newsletter</strong> : vous envoyer la newsletter
-            (consentement, donné en vous inscrivant et retiré en vous
+            (consentement, donné en vous inscrivant puis en confirmant
+            l&apos;inscription par le lien reçu par mail, et retiré en vous
             désinscrivant, <a href="#newsletter">ci-dessous</a>).
           </li>
           <li>
@@ -474,9 +479,11 @@ export default function ConfidentialitePage() {
             signalé jusque-là, même s&apos;il est supprimé entre-temps.
           </li>
           <li>
-            <strong>Adresse de la newsletter</strong> : jusqu&apos;à la
-            désinscription, qui l&apos;efface immédiatement de notre liste et
-            de celle de Resend. Après un mail revenu en erreur ou une plainte
+            <strong>Adresse de la newsletter</strong> : une demande
+            d&apos;inscription non confirmée est effacée au bout de 7 jours ;
+            une adresse confirmée est gardée jusqu&apos;à la désinscription,
+            qui l&apos;efface immédiatement de notre liste et de celle de
+            Resend. Après un mail revenu en erreur ou une plainte
             pour courrier indésirable, Resend garde l&apos;adresse dans sa
             liste de blocage, pour ne plus jamais lui écrire.
           </li>
@@ -491,7 +498,8 @@ export default function ConfidentialitePage() {
           <li>Logs serveur : 30 jours.</li>
           <li>
             Journaux d&apos;envoi chez Resend (codes de connexion, mails de
-            modération, newsletter, mails de la boutique) : 30 jours.
+            modération, newsletter et mails de confirmation de
+            l&apos;inscription, mails de la boutique) : 30 jours.
           </li>
           <li>
             Logs Supabase de l&apos;app : 1 jour. Sa base n&apos;a pas de
@@ -526,10 +534,11 @@ export default function ConfidentialitePage() {
             utilisateurs qui gardent leur compte, et des mails de modération :
             à l&apos;équipe, et à l&apos;adresse d&apos;un compte gardé que
             l&apos;équipe supprime, pour lui en donner le motif. Resend reçoit
-            l&apos;adresse et le message. Resend envoie aussi la newsletter :
-            il garde pour cela la liste des adresses inscrites, effacées chez
-            lui en même temps que chez nous, et le lien de désinscription de
-            chaque newsletter mène à sa page. Il envoie enfin les mails de la
+            l&apos;adresse et le message. Resend envoie aussi le mail de
+            confirmation de l&apos;inscription à la newsletter, puis la
+            newsletter : il garde pour cela la liste des adresses inscrites
+            (confirmées), effacées chez lui en même temps que chez nous, et le
+            lien de désinscription de chaque newsletter mène à sa page. Il envoie enfin les mails de la
             boutique (commande expédiée ou prête au retrait, accusé de
             rétractation), avec l&apos;adresse et le contenu du mail. Le transfert hors de l&apos;Union européenne est
             encadré par les clauses contractuelles types de la Commission
@@ -610,13 +619,16 @@ export default function ConfidentialitePage() {
           Se désinscrire de la newsletter
         </h3>
         <p>
-          Chaque newsletter porte un lien de désinscription en un clic. Vous
-          pouvez aussi saisir ici l&apos;adresse qui la reçoit : elle est
-          effacée de la liste immédiatement et définitivement. Pour vous réinscrire
-          plus tard, il suffira de la saisir à nouveau dans le formulaire
-          d&apos;inscription.
+          Chaque newsletter porte un lien de désinscription personnel : un
+          clic suffit, et l&apos;adresse est effacée immédiatement et
+          définitivement de notre liste et de celle de Resend. Vous pouvez
+          aussi écrire à{' '}
+          <a href="mailto:contact@bento-pop.com">contact@bento-pop.com</a> en
+          indiquant l&apos;adresse à désinscrire : nous l&apos;effaçons de la
+          même façon. Pour vous réinscrire plus tard, il suffira de la saisir à
+          nouveau dans le formulaire d&apos;inscription, puis de confirmer
+          par le lien reçu par mail.
         </p>
-        <NewsletterUnsubscribe />
         <p>
           Pour exercer les autres droits, contactez-nous à{' '}
           <a href="mailto:contact@bento-pop.com">contact@bento-pop.com</a>. Une

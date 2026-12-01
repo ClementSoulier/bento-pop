@@ -11,8 +11,10 @@ import { planWebhookEvent, verifySvix } from '@/lib/newsletter/webhook';
  *   - `contact.updated` désinscrit : l'adresse est effacée chez nous et chez
  *     Resend, et l'équipe le sait sur Discord ;
  *   - `email.bounced` définitif ou `email.complained` : pareil, et compté sur
- *     le numéro ;
- *   - `email.sent` : compté sur le numéro, qui passe à « envoyé ».
+ *     le numéro ; sur le mail de confirmation (même domaine, sans numéro), la
+ *     demande en attente est effacée ;
+ *   - `email.sent` : compté sur le numéro, qui passe à « envoyé » (celui
+ *     d'un mail de confirmation n'a pas de numéro, et n'est que noté).
  *
  * Signature vérifiée par `RESEND_WEBHOOK_SECRET` (variable runtime de la
  * landing). Une erreur de base répond 500 pour que Resend réessaie :
@@ -51,18 +53,21 @@ export async function POST(request: Request) {
   if (!supabase) return NextResponse.json({ error: 'base indisponible' }, { status: 503 });
 
   if (plan.kind === 'erase') {
+    // Une demande encore en attente est effacée aussi, par exemple quand le
+    // mail de confirmation revient en erreur ; elle n'était pas inscrite,
+    // donc Discord n'en entend pas parler.
     const { data, error } = await supabase
       .from(SUBSCRIBERS_TABLE)
       .delete()
       .eq('email', plan.email)
-      .select('id');
+      .select('id, confirmed_at');
     if (error) {
       console.error(`[newsletter] webhook, effacement refusé par la base : ${error.code} ${error.message}`);
       return NextResponse.json({ error: 'base' }, { status: 500 });
     }
     const contacts = newsletterContactsFromEnv();
     if (contacts) await bestEffort('contact Resend non effacé', () => contacts.remove(plan.email));
-    if (data.length > 0) {
+    if (data.some((row) => row.confirmed_at !== null)) {
       notifyTeam(supabase, (total) =>
         plan.reason === 'unsubscribe' ? unsubscriptionMessage(total) : removalMessage(plan.reason, total),
       );

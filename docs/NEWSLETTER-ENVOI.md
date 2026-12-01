@@ -31,7 +31,7 @@ Sources : [tarifs Resend](https://resend.com/pricing), [limites de l'API](https:
 | D5 | **Envoi de test** : un vrai mail par l'API classique, vers l'adresse saisie (celle de l'admin connecté par défaut), objet précédé de « [Test] », lien de désinscription remplacé par la page Confidentialité. Il compte pour 1 dans les 100 mails du jour. |
 | D6 | **Envoyer aux inscrits** : le BO aligne d'abord la liste de Resend sur la nôtre, puis demande confirmation avec le nombre exact de destinataires, puis crée et envoie le Broadcast. Un mail par destinataire, jamais de liste en copie. |
 | D7 | **Programmation** : date et heure de Paris, au moins 10 minutes plus tard. Annulable tant que rien n'est parti : le numéro redevient brouillon. |
-| D8 | **Désinscription** : `{{desinscription}}` devient le lien personnel de Resend (`{{{RESEND_UNSUBSCRIBE_URL}}}`), qui ouvre la page de Resend aux couleurs de Bento Pop (la mention « Powered by Resend » reste au plan gratuit). Le webhook efface aussitôt l'adresse chez nous et chez Resend. Le formulaire de la page Confidentialité reste, et efface lui aussi le contact chez Resend. Les en-têtes `List-Unsubscribe` et `List-Unsubscribe-Post` : la doc de Resend ne dit pas qu'il les pose sur les Broadcasts, c'est **contrôlé au premier envoi réel** ; s'ils manquaient, le lien passerait sur une page à nous (cf. §9). |
+| D8 | **Désinscription** : `{{desinscription}}` devient le lien personnel de Resend (`{{{RESEND_UNSUBSCRIBE_URL}}}`), qui ouvre la page de Resend aux couleurs de Bento Pop (la mention « Powered by Resend » reste au plan gratuit). Le webhook efface aussitôt l'adresse chez nous et chez Resend. ~~Le formulaire de la page Confidentialité reste, et efface lui aussi le contact chez Resend.~~ Formulaire retiré le 01/12/2026 (NEWSLETTER.md, D10) : la page renvoie au lien de chaque newsletter et à `contact@bento-pop.com`. Les en-têtes `List-Unsubscribe` et `List-Unsubscribe-Post` : la doc de Resend ne dit pas qu'il les pose sur les Broadcasts, c'est **contrôlé au premier envoi réel** ; s'ils manquaient, le lien passerait sur une page à nous (cf. §9). |
 | D9 | **Rebonds définitifs et plaintes** : l'adresse est effacée chez nous et chez Resend, comptée dans l'historique du numéro, et Discord reçoit un message sans adresse (« 📭 Une adresse retirée de la newsletter : rebond (141 inscrits) »). |
 | D10 | **Garde-fous** : l'envoi aux inscrits est refusé si le HTML ne contient pas `{{desinscription}}`. Avertissements, sans blocage : images chargées depuis `/_next/static/` (leur adresse change à chaque mise en ligne), poids au-delà de 100 Ko (Gmail coupe le message, lien de désinscription compris), version texte vide. |
 | D11 | **Historique** des numéros : date d'envoi ou de programmation, objet, destinataires, mails partis, rebonds, plaintes. Les mails partis sont comptés par le webhook. |
@@ -89,7 +89,7 @@ RLS : les admins lisent et écrivent les numéros (`is_admin()`), un numéro ne 
 - `email.bounced` ou `email.complained` : pareil, compté sur le numéro, message Discord de D9 ;
 - `email.sent` : compté sur le numéro, qui passe à « envoyé » au premier.
 
-**Inscription et désinscription par la landing** : le contact est créé ou effacé chez Resend juste après la réponse (`after()`), comme le message Discord. L'alignement de l'étape 1 rattrape un appel perdu.
+**Inscription par la landing** : depuis la double validation (NEWSLETTER.md, D9), le contact est créé chez Resend à la confirmation, juste après la réponse (`after()`), comme le message Discord. Une demande en attente n'est jamais un contact, et l'alignement de l'étape 1 ne prend que les inscrits confirmés. L'alignement rattrape un appel perdu. Le mail de confirmation part du même domaine : son `email.sent` n'a pas de numéro et n'est que noté, et son rebond définitif ou une plainte efface la demande, sans message Discord.
 
 ## 7. Lots
 
@@ -140,4 +140,4 @@ Contre une pile Supabase dédiée, un faux Resend (contacts, segments, Broadcast
 
 ## 11. Hors V1
 
-Statistiques d'ouverture et de clics, page de désinscription à nous (lien porté par une propriété du contact chez Resend), double validation par mail, segmentation, modèles, duplication d'un numéro. Au-delà de 1 000 inscrits : passer au plan Marketing payant ou changer d'outil, décision à prendre à 800.
+Statistiques d'ouverture et de clics, page de désinscription à nous (lien porté par une propriété du contact chez Resend), segmentation, modèles, duplication d'un numéro. Au-delà de 1 000 inscrits : passer au plan Marketing payant ou changer d'outil, décision à prendre à 800.

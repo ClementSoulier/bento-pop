@@ -41,15 +41,26 @@ function hostnameOf(rawUrl: string | undefined): string | null {
  *
  * Ce sont des hostnames fixes, sans joker : pas de proxy d'images ouvert.
  */
-const imageHosts = [
+const storageHosts = [
   hostnameOf(process.env.NEXT_PUBLIC_SUPABASE_URL),
   hostnameOf(process.env.NEXT_PUBLIC_MOBILE_SUPABASE_URL),
-  'i.ytimg.com',
-  'img.youtube.com',
-  'image.tmdb.org',
-  'upload.wikimedia.org',
-  'coverartarchive.org',
 ].filter((host): host is string => Boolean(host));
+
+/**
+ * Chaque hôte, limité à ses chemins d'images (comme `lib/images.ts`) :
+ * l'optimiseur ne va chercher que des images, pas n'importe quelle page d'un
+ * hôte connu.
+ */
+const imagePatterns: Array<{ hostname: string; pathname: string }> = [
+  ...storageHosts.map((hostname) => ({ hostname, pathname: '/storage/v1/object/public/**' })),
+  { hostname: 'i.ytimg.com', pathname: '/vi/**' },
+  { hostname: 'i.ytimg.com', pathname: '/vi_webp/**' },
+  { hostname: 'img.youtube.com', pathname: '/vi/**' },
+  { hostname: 'image.tmdb.org', pathname: '/t/p/**' },
+  { hostname: 'upload.wikimedia.org', pathname: '/wikipedia/**' },
+  { hostname: 'coverartarchive.org', pathname: '/release/**' },
+  { hostname: 'coverartarchive.org', pathname: '/release-group/**' },
+];
 
 /**
  * Politique de contenu complète, d'abord en observation (`Report-Only`) : le
@@ -144,10 +155,24 @@ const nextConfig: NextConfig = {
    * redimensionne et les sert depuis son cache disque.
    */
   images: {
-    remotePatterns: imageHosts.map((hostname) => ({
+    remotePatterns: imagePatterns.map(({ hostname, pathname }) => ({
       protocol: 'https' as const,
       hostname,
+      pathname,
     })),
+
+    /**
+     * Une seule qualité, celle de `next/image` par défaut : sinon chaque
+     * valeur de `q` (1 à 100) ferait une variante de plus à calculer et à
+     * garder en cache.
+     */
+    qualities: [75],
+
+    /** Une source de plus de 15 Mo n'est pas une illustration : refusée (50 Mo par défaut). */
+    maximumResponseBody: 15_000_000,
+
+    /** Cache disque des variantes plafonné à 2 Go (la moitié du disque libre par défaut). */
+    maximumDiskCacheSize: 2_000_000_000,
 
     /**
      * 1 an. Durée de rétention des variantes optimisées ET `max-age` renvoyé
@@ -200,6 +225,11 @@ const nextConfig: NextConfig = {
       // référent (cf. `boutique/facture/[token]/route.ts`).
       {
         source: '/boutique/facture/:token',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+      // Le lien de confirmation de la newsletter porte son jeton dans l'adresse.
+      {
+        source: '/newsletter/confirmer',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
     ];

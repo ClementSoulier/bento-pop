@@ -11,8 +11,18 @@
  * `next/image` throw en runtime et casse la page entière.
  */
 
+/**
+ * Les chemins acceptés sur chaque hôte, comme les `pathname` de
+ * `images.remotePatterns` : l'optimiseur ne va chercher que des images, pas
+ * n'importe quelle page d'un hôte connu.
+ */
+const STORAGE_PATHS = ['/storage/v1/object/public/'] as const;
+
 /** Miniatures YouTube (`youtubeThumbnail()` dans `lib/episodes.ts`). */
-const YOUTUBE_IMAGE_HOSTS = ['i.ytimg.com', 'img.youtube.com'] as const;
+const YOUTUBE_IMAGE_PATHS: Record<string, readonly string[]> = {
+  'i.ytimg.com': ['/vi/', '/vi_webp/'],
+  'img.youtube.com': ['/vi/'],
+};
 
 /**
  * Illustrations du catalogue mobile (`items.image_url`), affichées par la
@@ -21,11 +31,11 @@ const YOUTUBE_IMAGE_HOSTS = ['i.ytimg.com', 'img.youtube.com'] as const;
  * vers les APIs externes d'origine. Relevé de production du 11 septembre
  * 2026 : 82 affiches TMDb, 5 photos Wikimedia, 1 pochette MusicBrainz.
  */
-const CATALOG_IMAGE_HOSTS = [
-  'image.tmdb.org',
-  'upload.wikimedia.org',
-  'coverartarchive.org',
-] as const;
+const CATALOG_IMAGE_PATHS: Record<string, readonly string[]> = {
+  'image.tmdb.org': ['/t/p/'],
+  'upload.wikimedia.org': ['/wikipedia/'],
+  'coverartarchive.org': ['/release/', '/release-group/'],
+};
 
 function hostnameOf(rawUrl: string | undefined): string | null {
   if (!rawUrl) return null;
@@ -45,18 +55,20 @@ function hostnameOf(rawUrl: string | undefined): string | null {
  * propriété, et pas via une variable ou une boucle : c'est ce qui permet à
  * Next d'inliner la valeur au build dans le bundle client.
  */
-const OPTIMIZABLE_HOSTS: ReadonlySet<string> = new Set(
-  [
+const OPTIMIZABLE_PATHS: ReadonlyMap<string, readonly string[]> = new Map([
+  ...[
     hostnameOf(process.env.NEXT_PUBLIC_SUPABASE_URL),
     hostnameOf(process.env.NEXT_PUBLIC_MOBILE_SUPABASE_URL),
-    ...YOUTUBE_IMAGE_HOSTS,
-    ...CATALOG_IMAGE_HOSTS,
-  ].filter((host): host is string => Boolean(host)),
-);
+  ]
+    .filter((host): host is string => Boolean(host))
+    .map((host): [string, readonly string[]] => [host, STORAGE_PATHS]),
+  ...Object.entries(YOUTUBE_IMAGE_PATHS),
+  ...Object.entries(CATALOG_IMAGE_PATHS),
+]);
 
 /**
- * `true` si l'URL peut être servie par l'optimiseur Next (asset local ou
- * hôte connu), `false` s'il faut retomber sur un `<img>` brut.
+ * `true` si l'URL peut être servie par l'optimiseur Next (asset local, ou
+ * hôte connu sur un chemin d'images), `false` s'il faut retomber sur un `<img>` brut.
  */
 export function isOptimizableImage(src: string): boolean {
   // Assets locaux (`/_next/static/media/…` issus des imports du package brand)
@@ -66,7 +78,9 @@ export function isOptimizableImage(src: string): boolean {
     const url = new URL(src);
     // `remotePatterns` n'accepte que le https : une adresse http d'un hôte connu ferait
     // lever `next/image` et tomber toute la page. Elle passe donc par le `<img>` brut.
-    return url.protocol === 'https:' && OPTIMIZABLE_HOSTS.has(url.hostname);
+    if (url.protocol !== 'https:') return false;
+    const paths = OPTIMIZABLE_PATHS.get(url.hostname);
+    return Boolean(paths?.some((prefix) => url.pathname.startsWith(prefix)));
   } catch {
     return false;
   }

@@ -29,9 +29,15 @@ export type WithdrawalParse =
 
 export const WITHDRAWAL_MAX = { name: 120, orderNumber: 40, items: 500 } as const;
 
-/** Un lien n'a rien à faire dans un nom ou une liste d'articles : l'accusé les reprend. */
-const LINK = /(https?:|www\.|:\/\/)/i;
-const NO_LINK = 'Sans lien, s’il te plaît.';
+/**
+ * Un lien n'a rien à faire dans un nom ou une liste d'articles : l'accusé les
+ * reprend tels quels, dans un mail envoyé depuis le domaine de Bento Pop. Les
+ * webmails rendent cliquable un simple nom de domaine (« exemple.fr/connexion »,
+ * « bit.ly/x ») : il est refusé comme une adresse complète, et une adresse
+ * mail aussi.
+ */
+const LINK = /(https?:|www\.|:\/\/|@|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\b)/i;
+const NO_LINK = 'Sans lien ni adresse, s’il te plaît.';
 
 const schema = z
   .object({
@@ -46,17 +52,31 @@ const schema = z
       .trim()
       .min(1, 'Indique le numéro de ta commande.')
       .max(WITHDRAWAL_MAX.orderNumber, 'Ce numéro est trop long.'),
-    email: z.string().trim().email('Cette adresse n’est pas valide.').max(254, 'Cette adresse est trop longue.'),
+    email: z
+      .string()
+      .trim()
+      .email('Cette adresse n’est pas valide.')
+      .max(254, 'Cette adresse est trop longue.'),
     scope: z.enum(['all', 'partial'], { message: 'Choisis toute la commande ou une partie.' }),
-    items: z.string().trim().max(WITHDRAWAL_MAX.items, `${WITHDRAWAL_MAX.items} caractères au plus.`),
+    items: z
+      .string()
+      .trim()
+      .max(WITHDRAWAL_MAX.items, `${WITHDRAWAL_MAX.items} caractères au plus.`),
   })
   .superRefine((v, ctx) => {
     if (v.scope !== 'partial') return;
-    if (!v.items) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Dis-nous quels articles tu renvoies.' });
-    else if (LINK.test(v.items)) ctx.addIssue({ code: 'custom', path: ['items'], message: NO_LINK });
+    if (!v.items)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['items'],
+        message: 'Dis-nous quels articles tu renvoies.',
+      });
+    else if (LINK.test(v.items))
+      ctx.addIssue({ code: 'custom', path: ['items'], message: NO_LINK });
   });
 
-const text = (value: FormDataEntryValue | null | undefined) => (typeof value === 'string' ? value : '');
+const text = (value: FormDataEntryValue | null | undefined) =>
+  typeof value === 'string' ? value : '';
 
 export function parseWithdrawal(form: Pick<FormData, 'get'>): WithdrawalParse {
   const parsed = schema.safeParse({
@@ -111,12 +131,21 @@ export type WithdrawalReceipt = WithdrawalInput & {
   matched: boolean;
 };
 
+/**
+ * Ce que la page affiche après l'envoi : tout le reçu, sauf le rapprochement
+ * avec une commande, qui reste à l'équipe (BO) et au mail envoyé à l'adresse
+ * saisie. La page ne doit pas dire si une adresse a commandé.
+ */
+export type WithdrawalPageReceipt = Omit<WithdrawalReceipt, 'matched'>;
+
 export function scopeLabel(receipt: Pick<WithdrawalReceipt, 'scope' | 'items'>): string {
-  return receipt.scope === 'all' ? 'toute la commande' : `une partie de la commande : ${receipt.items ?? ''}`;
+  return receipt.scope === 'all'
+    ? 'toute la commande'
+    : `une partie de la commande : ${receipt.items ?? ''}`;
 }
 
 /** Les lignes de la déclaration, dans l'accusé comme sur la page. */
-export function declarationLines(receipt: WithdrawalReceipt): Array<[string, string]> {
+export function declarationLines(receipt: WithdrawalPageReceipt): Array<[string, string]> {
   return [
     ['Nom et prénom', receipt.name],
     ['Commande', receipt.orderNumber],
@@ -127,7 +156,12 @@ export function declarationLines(receipt: WithdrawalReceipt): Array<[string, str
 }
 
 const escape = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 function greeting(name: string): string {
   const first = name.trim().split(/\s+/)[0];
@@ -192,7 +226,9 @@ ${steps.map((s) => `<p style="margin:0 0 12px">${escape(s)}</p>`).join('\n')}
 }
 
 /** Le message Discord de l'équipe : jamais de nom ni d'adresse (D17). */
-export function withdrawalDiscordMessage(receipt: Pick<WithdrawalReceipt, 'orderNumber' | 'matched' | 'scope'>): string {
+export function withdrawalDiscordMessage(
+  receipt: Pick<WithdrawalReceipt, 'orderNumber' | 'matched' | 'scope'>,
+): string {
   if (!receipt.matched) {
     return '↩️ Rétractation reçue pour une commande introuvable : à rapprocher au BO.';
   }

@@ -8,8 +8,12 @@ import { clsx } from '@/lib/clsx';
 import { Honeypot } from './Honeypot';
 import { useNewsletterForm, type NewsletterMessageKey } from './useNewsletterForm';
 
+/*
+ * Le succès dit la même chose que l'adresse soit nouvelle, en attente ou déjà
+ * inscrite : personne ne peut s'en servir pour savoir qui est inscrit.
+ */
 const MESSAGES: Record<NewsletterMessageKey, string> = {
-  success: 'C’est noté. La prochaine newsletter arrivera à cette adresse.',
+  success: 'Presque fini : regarde ta boîte mail pour confirmer ton inscription.',
   invalid_email: 'Cette adresse email ne semble pas valide.',
   rate_limited: 'Trop de tentatives à la suite. Réessaie dans un quart d’heure.',
   unavailable: 'L’inscription ne répond pas pour le moment. Réessaie un peu plus tard.',
@@ -23,7 +27,8 @@ type Props = {
 
 /**
  * Inscription à la newsletter (docs/NEWSLETTER.md) : une adresse email, rien
- * d'autre. La désinscription se fait sur /confidentialite#newsletter.
+ * d'autre, puis la confirmation par le lien reçu par mail (D9). La
+ * désinscription se fait par le lien de chaque newsletter (D10).
  */
 export function NewsletterSignup({ source, variant }: Props) {
   const { onSubmit, pending, messageKey, isError } = useNewsletterForm(subscribeNewsletter);
@@ -125,11 +130,12 @@ export function NewsletterSignup({ source, variant }: Props) {
             : 'mt-1 text-[12px] leading-[1.5] text-bento-cream/55',
         )}
       >
-        Ton adresse ne sert qu’à t’envoyer la newsletter. Désinscription à tout moment sur la page{' '}
+        Ton adresse ne sert qu’à t’envoyer la newsletter, une fois confirmée par mail.
+        Désinscription en un clic dans chaque numéro (voir la page{' '}
         <Link href="/confidentialite#newsletter" className="underline underline-offset-[3px]">
           Confidentialité
         </Link>
-        .
+        ).
       </p>
     </form>
   );
