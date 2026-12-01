@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { router } from 'expo-router';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { useBentoActions } from '@/components/social/use-bento-actions';
@@ -27,9 +28,11 @@ type TablePostProps = {
 export const TablePost = memo(function TablePost({ bento, width, now }: TablePostProps) {
   const { heart, bubble, onLike, onComment } = useBentoActions(bento.bentoId, bento.userId);
   const popy = popyKeyFor(bento.pseudo, bento.avatar);
+  const guest = useGuestMarks()({ id: bento.userId, pseudo: bento.pseudo });
   return (
     <Post
       handle={`@${bento.pseudo}`}
+      guest={guest}
       name={bento.displayName}
       time={relativeDate(bento.publishedAt, now)}
       mood={popy}
@@ -37,7 +40,7 @@ export const TablePost = memo(function TablePost({ bento, width, now }: TablePos
       slots={sharedSlots(bento.cases, bento.slots)}
       width={width}
       sticker={stickerFor(bento)}
-      accessibilityLabel={feedAccessibilityLabel(bento, now)}
+      accessibilityLabel={feedAccessibilityLabel(bento, now, guest !== null)}
       onPress={() => router.push(bentoRoute(bento.pseudo, bento.slug, bento.isPrimary))}
       heart={heart}
       bubble={bubble}

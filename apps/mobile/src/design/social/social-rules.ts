@@ -69,25 +69,36 @@ export function accountRowLabel({
   name,
   detail,
   detailLabel,
+  guest = false,
 }: {
   handle: string;
   name?: string | null;
   detail?: string | null;
   /** La catégorie de l'item en commun, « Artiste ». */
   detailLabel?: string | null;
+  /** Le tampon d'invité, dit après le pseudo (chantier 35, D23). */
+  guest?: boolean;
 }): string {
   const shown = detail?.trim();
   const what = shown ? (detailLabel ? `${detailLabel} : ${shown}` : shown) : null;
-  return [handle, name?.trim(), what].filter(Boolean).join(', ');
+  return [handle, guest ? GUEST_LABEL : null, name?.trim(), what].filter(Boolean).join(', ');
 }
+
+/**
+ * Ce que le lecteur d'écran dit du tampon d'invité, après le pseudo, dans une
+ * ligne ou une carte (chantier 35, D23). Même texte que `GUEST_BADGE_LABEL`
+ * de `lib/guest-claim.ts`, ici sans dépendance vers `lib`.
+ */
+export const GUEST_LABEL = 'invité de Bento Pop';
 
 /** Un commentaire, lu d'une traite : « @noxito, il y a 2 semaines : Inception… ». */
 export function commentLabel(
   handle: string,
   time: string | null | undefined,
   text: string,
+  guest = false,
 ): string {
-  const who = [handle, time?.trim()].filter(Boolean).join(', ');
+  const who = [handle, guest ? GUEST_LABEL : null, time?.trim()].filter(Boolean).join(', ');
   return `${who} : ${text.trim()}`;
 }
 
@@ -185,7 +196,12 @@ export function medallionDrawing(kind: MedallionKind | undefined): MedallionDraw
 }
 
 /** Un morceau de la phrase d'une notification : un pseudo ou un nom de succès en gras. */
-export type NotificationRowPart = { text: string; strong?: boolean };
+export type NotificationRowPart = {
+  text: string;
+  strong?: boolean;
+  /** Un pseudo qui porte le tampon d'invité (chantier 35, D22). */
+  guest?: boolean;
+};
 
 /** Une ligne de « Quoi de neuf ? », lue d'une traite : la phrase, puis l'heure. */
 export function notificationRowLabel(
@@ -193,7 +209,7 @@ export function notificationRowLabel(
   time?: string | null,
 ): string {
   const sentence = parts
-    .map((part) => part.text)
+    .map((part) => (part.guest ? `${part.text}, ${GUEST_LABEL},` : part.text))
     .join('')
     .trim();
   const when = time?.trim();

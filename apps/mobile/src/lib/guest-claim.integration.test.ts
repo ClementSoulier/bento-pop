@@ -6,6 +6,7 @@ import {
   claimGuestProfile,
   fetchGuestBadges,
   hasGuestBadge,
+  isComposedByTeam,
   previewGuestClaim,
   type GuestClaimClient,
 } from './guest-claim';
@@ -90,12 +91,14 @@ describe('la réclamation', () => {
 
 describe('les comptes à tampon', () => {
   it('lit les seuls comptes à tampon, identifiant et pseudo', async () => {
-    stub.enqueue([{ id: 'u1', pseudo: 'Elda' }]);
+    stub.enqueue([{ id: 'u1', pseudo: 'Elda', kind: 'editorial' }, { id: 'u2', pseudo: 'Rob', kind: 'member' }]);
     const badges = await fetchGuestBadges(client);
     assert.equal(stub.requests[0]?.path, '/rest/v1/users');
-    assert.match(stub.requests[0]?.query ?? '', /select=id,pseudo/);
+    assert.match(stub.requests[0]?.query ?? '', /select=id,pseudo,kind/);
     assert.match(stub.requests[0]?.query ?? '', /guest_badge_at=not\.is\.null/);
     assert.equal(hasGuestBadge(badges, { pseudo: 'elda' }), true);
+    assert.equal(isComposedByTeam(badges, { pseudo: 'elda' }), true);
+    assert.equal(isComposedByTeam(badges, { id: 'u2' }), false);
   });
 
   it('rend une liste vide sur une base d’avant la migration', async () => {

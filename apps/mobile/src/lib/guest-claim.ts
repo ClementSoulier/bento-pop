@@ -54,13 +54,13 @@ export function isCompleteGuestCode(raw: string): boolean {
 
 /** Le texte d'un refus, cf. §5.2 de la spécification. */
 const ERROR_MESSAGES: Record<GuestClaimError, string> = {
-  guest_code_invalid: "Ce code ne marche pas. Vérifie-le, ou demande-en un nouveau à l'équipe.",
-  guest_claim_rate_limited: "Trop d'essais. Réessaie dans une heure.",
+  guest_code_invalid: "Ce code ne marche pas. Vérifie-le, ou demande-en un nouveau à l’équipe.",
+  guest_claim_rate_limited: "Trop d’essais. Réessaie dans une heure.",
   guest_claim_edition_conflict:
-    "On ne peut pas réunir ces deux profils tout seuls. Écris-nous, on s'en occupe.",
+    "On ne peut pas réunir ces deux profils tout seuls. Écris-nous, on s’en occupe.",
   guest_claims_disabled: 'La récupération de profil est en pause. Réessaie plus tard.',
   guest_claim_needs_kept_account: 'Garde ton compte avec ton adresse pour récupérer ce profil.',
-  guest_claim_needs_terms: "Accepte les conditions d'utilisation pour récupérer ce profil.",
+  guest_claim_needs_terms: "Accepte les conditions d’utilisation pour récupérer ce profil.",
 };
 
 /** Un refus connu, traduit ; un inconnu se laisse au message commun de l'app. */
@@ -128,9 +128,20 @@ export type GuestBadges = {
   readonly ids: ReadonlySet<string>;
   /** En minuscules : un pseudo se compare sans sa casse. */
   readonly pseudos: ReadonlySet<string>;
+  /**
+   * Ceux qui ne sont pas encore réclamés, par identifiant et par pseudo : leur
+   * feuille dit que l'équipe a composé leur bento.
+   */
+  readonly editorialIds: ReadonlySet<string>;
+  readonly editorialPseudos: ReadonlySet<string>;
 };
 
-export const NO_GUEST_BADGES: GuestBadges = { ids: new Set(), pseudos: new Set() };
+export const NO_GUEST_BADGES: GuestBadges = {
+  ids: new Set(),
+  pseudos: new Set(),
+  editorialIds: new Set(),
+  editorialPseudos: new Set(),
+};
 
 /**
  * Lit la liste. Une colonne encore absente (`42703`, base d'avant la
@@ -139,17 +150,22 @@ export const NO_GUEST_BADGES: GuestBadges = { ids: new Set(), pseudos: new Set()
 export async function fetchGuestBadges(client: GuestClaimClient): Promise<GuestBadges> {
   const { data, error } = await client
     .from('users')
-    .select('id, pseudo')
+    .select('id, pseudo, kind')
     .not('guest_badge_at', 'is', null);
   if (error?.code === '42703') return NO_GUEST_BADGES;
   if (error) throw error;
   return toGuestBadges(data ?? []);
 }
 
-export function toGuestBadges(rows: readonly { id: string; pseudo: string }[]): GuestBadges {
+export function toGuestBadges(
+  rows: readonly { id: string; pseudo: string; kind?: string | null }[],
+): GuestBadges {
+  const editorial = rows.filter((r) => r.kind === 'editorial');
   return {
     ids: new Set(rows.map((r) => r.id)),
     pseudos: new Set(rows.map((r) => r.pseudo.toLowerCase())),
+    editorialIds: new Set(editorial.map((r) => r.id)),
+    editorialPseudos: new Set(editorial.map((r) => r.pseudo.toLowerCase())),
   };
 }
 
@@ -162,6 +178,17 @@ export function hasGuestBadge(
   return Boolean(account.pseudo && badges.pseudos.has(account.pseudo.replace(/^@/, '').toLowerCase()));
 }
 
+/** Ce compte à tampon n'est-il pas encore réclamé ? Son bento est alors celui de l'équipe. */
+export function isComposedByTeam(
+  badges: GuestBadges,
+  account: { id?: string | null; pseudo?: string | null },
+): boolean {
+  if (account.id && badges.editorialIds.has(account.id)) return true;
+  return Boolean(
+    account.pseudo && badges.editorialPseudos.has(account.pseudo.replace(/^@/, '').toLowerCase()),
+  );
+}
+
 /** Le libellé du lecteur d'écran, ajouté après le pseudo dans une ligne (D23). */
 export const GUEST_BADGE_LABEL = 'invité de Bento Pop';
 
@@ -170,6 +197,6 @@ export const GUEST_BADGE_LABEL = 'invité de Bento Pop';
  * « passé » reste juste pour une invitée comme pour un invité.
  */
 export function guestSheetLine(pseudo: string, composedByTeam: boolean): string {
-  const base = `Le compte @${pseudo} est passé dans l'émission.`;
-  return composedByTeam ? `${base} Son bento a été composé par l'équipe.` : base;
+  const base = `Le compte @${pseudo} est passé dans l’émission.`;
+  return composedByTeam ? `${base} Son bento a été composé par l’équipe.` : base;
 }

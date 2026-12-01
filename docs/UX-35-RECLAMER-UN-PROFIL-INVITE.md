@@ -16,12 +16,13 @@
 > petit tampon Bento Pop, collé au pseudo partout où il s'affiche, dit pour
 > toujours qu'il est passé dans l'émission.
 >
-> **Lots 1 à 4 faits le 1er décembre** (§9.1 à §9.4) : la base, avec 85
+> **Lots 1 à 5 faits le 1er décembre** (§9.1 à §9.5) : la base, avec 85
 > contrôles verts, treize défauts introduits exprès tous attrapés et la
 > batterie existante inchangée ; le back-office et la landing, recettés dans
-> le navigateur contre la pile locale ; les données de l'app et le tampon, au
-> catalogue, dessin validé par Clément. Migration pas encore appliquée en
-> production.
+> le navigateur contre la pile locale ; l'app, son tampon validé par Clément,
+> réclamation et fusion recettées au simulateur. Reste le lot 6 : la recette
+> aux trois appareils, la mise à jour à distance. Migration pas encore
+> appliquée en production.
 >
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
@@ -949,6 +950,63 @@ Lint, typage et 1 182 tests de l'app au vert. **Rendu au simulateur** iPhone
 build de développement du jour copiée dans le banc c35 : le tampon et la
 feuille rendent comme prévu. **Validé par Clément le 1er décembre** (D21),
 sur deux captures du catalogue : le dessin tel quel, à poser partout au lot 5.
+
+### 9.5 Lot 5 · Les écrans de l'app
+
+Fait le 1er décembre 2026, sur la même branche.
+
+- **Le tampon posé partout** (D22) : une prop `guest` sur `PostHeader`,
+  `AccountRow`, `ProfileHeader`, `Comment` et `TopBar` (titre et sur-titre),
+  un morceau `guest` dans `NotificationRow`, `guest` sur `ShareCard`, dont
+  le pseudo garde la place du tampon dans son calcul de taille. Branchés sur
+  « La table », la page d'un bento (en-tête, barre du haut, image partagée,
+  profil pas en ligne), « Trouver », « Mêmes goûts », les abonnés, les
+  demandes, les comptes bloqués, les commentaires, les notifications et le
+  sur-titre du composer.
+- **Une feuille pour toute l'app** : `GuestStampHost`, monté à la racine
+  comme les autres hôtes, ouvert par `useGuestMarks`, qui rend pour chaque
+  compte de quoi poser son tampon. La liste des comptes à tampon dit aussi
+  lesquels ne sont pas réclamés : leur feuille ajoute « Son bento a été
+  composé par l'équipe ».
+- **Le lecteur d'écran** (D23) : « invité de Bento Pop » après le pseudo
+  dans le libellé du post, de la ligne, du commentaire, de la notification
+  et du résultat de recherche ; un bouton dans l'en-tête du profil.
+- **L'écran « Code d'invité »** (`app/account/guest-code.tsx`) et ses quatre
+  étapes : le code, l'aperçu, « Garde ton compte » qui pousse l'écran du 28
+  et reprend seul au retour, les CGU sans profil. Les deux entrées, à
+  l'accueil et dans les réglages, derrière l'interrupteur.
+- **Écarts au dessin de §5**, sans changer une décision : l'aperçu montre le
+  Popy, le pseudo, son tampon et le nom, sans la vignette du bento ; la
+  feuille se ferme par sa croix, comme celle d'un succès, sans bouton
+  « Fermer » ; dans une notification, le tampon ne se touche pas, la ligne
+  entière s'ouvre déjà.
+
+Typage, lint et 1 190 tests de l'app au vert, dont huit de plus pour les
+libellés et l'image partagée.
+
+**Recetté au simulateur iPhone 17 Pro**, contre la pile c35 relancée avec
+Mailpit : à la première ouverture, « J'ai un code d'invité », le code formaté
+à la frappe, l'aperçu, le compte gardé par une adresse et son code reçu par
+Mailpit, les CGU, la réclamation, et l'arrivée sur son profil avec son tampon
+et son abonné ; puis, depuis les réglages, la fusion d'un second profil
+invité, son bento devenu `mon-bento-2` ; le tampon dans le fil, sur le profil,
+dans le composer et dans « Trouver », sa feuille ouverte depuis le fil et
+depuis le profil ; un code faux refusé sous le champ. Vérifié en base à chaque
+étape. **Trois défauts trouvés et corrigés** :
+
+- le profil pas encore en ligne n'avait pas de tampon (`NotPublished`) ;
+- les résultats de « Trouver », qui ont leur propre libellé, ne disaient pas
+  le tampon au lecteur d'écran ;
+- les messages de refus et la phrase de la feuille mêlaient l'apostrophe
+  droite à l'apostrophe typographique des écrans.
+
+**Laissé au lot 6**, avec la recette de §7.2 : l'iPhone SE, l'émulateur
+Android, la taille du texte à 130 %, VoiceOver et TalkBack en vrai.
+
+La build de développement copiée dans le banc visait la pile d'une autre
+session : son adresse est figée dans `EXConstants.bundle/app.config`, pas dans
+le code servi par Metro. Rebranchée sur la pile c35 en modifiant ce fichier
+dans la copie, re-signée, réinstallée, comme le dit `RECETTE-MOBILE.md`.
 
 ---
 

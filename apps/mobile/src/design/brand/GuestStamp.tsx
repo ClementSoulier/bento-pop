@@ -13,6 +13,12 @@ import {
   stampSize,
 } from './guest-stamp-rules';
 
+/**
+ * Ce qu'un composant du design reçoit pour poser le tampon à côté d'un pseudo :
+ * de quoi ouvrir sa feuille. Absent ou `null` : pas de tampon.
+ */
+export type GuestMark = { onPress?: () => void };
+
 export type GuestStampProps = {
   /**
    * Le style du texte qu'il suit : sa taille règle celle du tampon.

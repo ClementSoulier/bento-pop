@@ -2,6 +2,7 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 import type { PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
 import { Text, useFontScale } from '../Text';
+import { GuestStamp } from '../brand/GuestStamp';
 import { useTheme } from '../theme';
 import { reachesWrapScale } from '../type';
 import { Medallion } from './Medallion';
@@ -85,6 +86,14 @@ export function NotificationRow({
               color={fresh ? 'on-accent-soft' : 'text-primary'}
             >
               {part.text}
+              {/* Le tampon dans la phrase : décoratif, la ligne entière s'ouvre au
+                  toucher, et son libellé le dit déjà. */}
+              {part.guest ? (
+                <>
+                  {' '}
+                  <GuestStamp variant="subhead-strong" />
+                </>
+              ) : null}
             </Text>
           ) : (
             part.text

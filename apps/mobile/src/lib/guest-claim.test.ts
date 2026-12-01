@@ -74,10 +74,10 @@ describe('les comptes à tampon (D17)', () => {
 
 describe('la phrase de la feuille (§5.6)', () => {
   it('nomme le compte, dont l’accord tient pour une invitée', () => {
-    assert.equal(guestSheetLine('elda', false), "Le compte @elda est passé dans l'émission.");
+    assert.equal(guestSheetLine('elda', false), 'Le compte @elda est passé dans l’émission.');
   });
 
   it('dit qui a composé le bento tant qu’il n’est pas réclamé', () => {
-    assert.match(guestSheetLine('elda', true), /Son bento a été composé par l'équipe\.$/);
+    assert.match(guestSheetLine('elda', true), /Son bento a été composé par l’équipe\.$/);
   });
 });

@@ -1,12 +1,15 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import type { GuestMark } from '@/design';
 import {
   NO_GUEST_BADGES,
   fetchGuestBadges,
   hasGuestBadge,
+  isComposedByTeam,
   type GuestBadges,
 } from '@/lib/guest-claim';
+import { useGuestSheet } from './guest-sheet';
 import { publicSupabase } from '@/supabase/client';
 
 /**
@@ -48,4 +51,23 @@ export function useGuestBadges(): GuestBadges {
 /** Ce compte porte-t-il le tampon ? Par son identifiant, à défaut son pseudo. */
 export function useHasGuestBadge(account: { id?: string | null; pseudo?: string | null }): boolean {
   return hasGuestBadge(useGuestBadges(), account);
+}
+
+/**
+ * De quoi poser le tampon d'un compte, ou `null` s'il n'en porte pas : à
+ * donner tel quel à la prop `guest` d'un composant du design, qui le pose et
+ * ouvre sa feuille au toucher. Une fonction, pour les listes : un seul
+ * crochet par écran, appelé pour chaque ligne.
+ */
+export function useGuestMarks(): (account: { id?: string | null; pseudo?: string | null }) => GuestMark | null {
+  const badges = useGuestBadges();
+  const open = useGuestSheet((s) => s.open);
+  return useCallback(
+    (account) => {
+      if (!hasGuestBadge(badges, account)) return null;
+      const pseudo = (account.pseudo ?? '').replace(/^@/, '');
+      return { onPress: () => open(pseudo, isComposedByTeam(badges, account)) };
+    },
+    [badges, open],
+  );
 }

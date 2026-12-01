@@ -249,11 +249,11 @@ export function accountBentoTitle(bento: {
  * fil de son contenu pour un utilisateur non voyant. L'énumération donne tout
  * en un balayage, sur un élément activable.
  */
-export function feedAccessibilityLabel(bento: FeedBento, now?: number): string {
+export function feedAccessibilityLabel(bento: FeedBento, now?: number, guestBadge = false): string {
   const when = relativeDate(bento.publishedAt, now);
   // Ce que dit l'étiquette, en tête : le libellé contient ce qu'on lit à
-  // l'écran.
-  const lead = `Bento de @${bento.pseudo}`;
+  // l'écran. Le tampon d'invité, juste après le pseudo (chantier 35, D23).
+  const lead = `Bento de @${bento.pseudo}${guestBadge ? ', invité de Bento Pop' : ''}`;
   const parts = [when ? `${lead}, publié ${when}.` : `${lead}.`];
   // Même priorité qu'à l'écran, cf. `stickerFor` : « invité » d'abord, parce que
   // c'est la seule information qu'un lecteur ne peut déduire de rien d'autre,

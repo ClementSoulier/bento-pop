@@ -1,4 +1,5 @@
 import { startDraft } from '@/state/draft-mirror';
+import { GuestStampHost } from '@/components/guest/GuestStampHost';
 import { Stack, router, usePathname, useRootNavigationState } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -201,6 +202,8 @@ function RootScreens() {
             {/* Chantier 32 (D10) : les demandes, une à la fois, et la célébration
                 de la publication. « Garde ton bento » n'est plus une route. */}
             <AskHost />
+            {/* Chantier 35 (D8) : la feuille du tampon d'invité, une pour toute l'app. */}
+            <GuestStampHost />
             {/* La case du captcha, quand Cloudflare la demande (`lib/captcha.ts`). */}
             <CaptchaSheet />
           </QueryClientProvider>

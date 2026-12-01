@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { useGuestClaimsEnabled } from '@/components/guest/use-guest-claims-enabled';
+import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { Linking, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -41,6 +43,8 @@ type Confirm = 'unpublish' | 'sign-out' | 'delete';
  */
 export default function SettingsScreen() {
   const userId = useSession((s) => s.user?.id);
+  const guestMarks = useGuestMarks();
+  const guestClaims = useGuestClaimsEnabled();
   // Chantier 28 : l'adresse qui garde le compte, ou `null` pour un anonyme.
   const kept = useSession((s) => keptEmail(s.user));
   const publishedAt = useBento((s) => s.publishedAt);
@@ -163,6 +167,24 @@ export default function SettingsScreen() {
   // désigne plus rien de précis. Chantier 16.
   const nom = own.length > 1 && current && !current.isPrimary ? ` « ${bentoName(current)} »` : '';
 
+  // Chantier 35 (D20) : récupérer un profil invité, dans les deux états du
+
+  // compte : un membre gardé fusionne aussi.
+
+  const guestRow = guestClaims ? (
+
+    <ListRow
+
+      icon="sparkle"
+
+      title="J’ai un code d’invité"
+
+      onPress={() => router.push('/account/guest-code')}
+
+    />
+
+  ) : null;
+
   const unpublishRow = publishedAt ? (
     <ListRow
       icon="eye-slash"
@@ -229,6 +251,7 @@ export default function SettingsScreen() {
                 return (
                   <AccountRow
                     key={entry.userId ?? entry.pseudo}
+                    guest={guestMarks({ id: entry.userId, pseudo: entry.pseudo })}
                     handle={`@${entry.pseudo}`}
                     mood={popy}
                     color={popyTint(popy)}
@@ -265,6 +288,7 @@ export default function SettingsScreen() {
                 trailing={signingOut ? 'spinner' : 'chevron'}
                 onPress={signingOut ? undefined : () => setConfirm('sign-out')}
               />
+              {guestRow}
               {unpublishRow}
             </List>
           ) : (
@@ -285,6 +309,7 @@ export default function SettingsScreen() {
                   title="J’ai déjà un compte"
                   onPress={() => router.push('/account/sign-in')}
                 />
+                {guestRow}
                 {unpublishRow}
               </List>
             </>

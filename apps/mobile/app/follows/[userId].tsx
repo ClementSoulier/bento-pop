@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { FlatList, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -210,6 +211,7 @@ function Requests({
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   // Un compte déjà ouvert plus bas y ramène (D4 du retour de recette de la 2.0.0).
   const account = useOpenAccount();
+  const guestMarks = useGuestMarks();
   const shown = entries.filter((e) => !answered.has(e.userId));
   if (shown.length === 0) return null;
 
@@ -238,6 +240,7 @@ function Requests({
         return (
           <AccountRow
             key={entry.userId}
+            guest={guestMarks({ id: entry.userId, pseudo: entry.pseudo })}
             handle={`@${entry.pseudo}`}
             name={entry.displayName}
             mood={popy}
@@ -285,6 +288,7 @@ function Requests({
  */
 function FollowRow({ entry, removable }: { entry: FollowEntry; removable: boolean }) {
   const popy = popyKeyFor(entry.pseudo, entry.avatar);
+  const guest = useGuestMarks()({ id: entry.userId, pseudo: entry.pseudo });
   const refresh = useFollowsRefresh();
   const showToast = useToast((s) => s.show);
   const [gone, setGone] = useState(false);
@@ -313,6 +317,7 @@ function FollowRow({ entry, removable }: { entry: FollowEntry; removable: boolea
     <>
       <AccountRow
         handle={`@${entry.pseudo}`}
+        guest={guest}
         name={entry.displayName}
         mood={popy}
         color={popyTint(popy)}

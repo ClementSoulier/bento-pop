@@ -162,6 +162,15 @@ describe('cursorOf', () => {
 });
 
 describe('feedAccessibilityLabel', () => {
+  it('dit le tampon d’invité juste après le pseudo (chantier 35, D23)', () => {
+    const bento = mapFeedRow(row());
+    assert.ok(bento);
+    assert.match(
+      feedAccessibilityLabel(bento, NOW, true),
+      /^Bento de @dark_hifus, invité de Bento Pop, publié il y a 2 jours\. /,
+    );
+  });
+
   it('énumère la composition dans l’ordre canonique', () => {
     const bento = mapFeedRow(row());
     assert.ok(bento);

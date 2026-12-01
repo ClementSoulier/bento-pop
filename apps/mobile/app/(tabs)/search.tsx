@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { ScrollView, SectionList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -316,6 +317,7 @@ function Eyebrow({
  */
 function Row({ match }: { match: SearchMatch }) {
   const popy = popyKeyFor(match.pseudo, match.avatar);
+  const guest = useGuestMarks()({ pseudo: match.pseudo });
   // L'adresse du bento trouvé, et non celle du compte : deux bentos d'une même
   // personne sont deux résultats, à deux adresses.
   const open = () => router.push(bentoRoute(match.pseudo, match.slug, match.isPrimary));
@@ -327,13 +329,14 @@ function Row({ match }: { match: SearchMatch }) {
   return (
     <AccountRow
       handle={`@${match.pseudo}`}
+      guest={guest}
       name={match.displayName}
       detail={match.item ? cleanTitle(match.item.title) : null}
       detailCategory={category}
       mood={popy}
       color={popyTint(popy)}
       onPress={open}
-      accessibilityLabel={matchAccessibilityLabel(match)}
+      accessibilityLabel={matchAccessibilityLabel(match, guest !== null)}
       actions={[{ label: 'Voir', onPress: open, hidden: true }]}
     />
   );

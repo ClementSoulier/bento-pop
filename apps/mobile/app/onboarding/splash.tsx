@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useGuestClaimsEnabled } from '@/components/guest/use-guest-claims-enabled';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Logo, Popy, Screen, Steps, Sticker, Text } from '@/design';
@@ -18,6 +19,7 @@ const SHORT_SCREEN = 720;
  */
 export default function SplashOnboarding() {
   const insets = useSafeAreaInsets();
+  const guestClaims = useGuestClaimsEnabled();
   const { height } = useWindowDimensions();
   return (
     <Screen tone="brand">
@@ -61,6 +63,17 @@ export default function SplashOnboarding() {
           style={{ alignSelf: 'center' }}
           onPress={() => router.push('/account/sign-in')}
         />
+        {/* Chantier 35 (D1, D20) : un invité de l'émission récupère le profil
+            que l'équipe a composé pour lui. */}
+        {guestClaims ? (
+          <Button
+            variant="tertiary"
+            size="md"
+            label="J’ai un code d’invité"
+            style={{ alignSelf: 'center' }}
+            onPress={() => router.push('/account/guest-code')}
+          />
+        ) : null}
       </View>
     </Screen>
   );

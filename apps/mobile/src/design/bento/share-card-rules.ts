@@ -92,6 +92,17 @@ function fitLine(
   return { fontSize: fitted, letterSpacing: (letterSpacing * fitted) / fontSize };
 }
 
+/** Le tampon d'invité de l'image partagée : sa taille, et la place qu'il prend avec son écart. */
+export function shareStampSize(handleFontSize: number): number {
+  return Math.round(handleFontSize * 0.85);
+}
+
+export function shareStampRoom(): number {
+  return shareStampSize(SHARE_CARD.handle.fontSize) + SHARE_STAMP_GAP;
+}
+
+export const SHARE_STAMP_GAP = 14;
+
 /**
  * L'autocollant tient sur une ligne : un titre d'édition va jusqu'à 30
  * caractères, et rapetisse plutôt que de passer à la ligne.
@@ -117,12 +128,17 @@ export function shareHandle(pseudo: string): string {
  * se couper. Son interligne reste celui du dossier, le plateau ne bouge pas.
  * Gasoek One, mesurée sans crénage, majore le rendu.
  */
-export function shareHandleType(handle: string): LineType & { lineHeight: number } {
+export function shareHandleType(
+  handle: string,
+  guest = false,
+): LineType & { lineHeight: number } {
   const { fontSize, letterSpacing, lineHeight } = SHARE_CARD.handle;
   const upper = handle.toLocaleUpperCase('fr');
   const fit = fitLine(
     (size, spacing) => gasoekTextWidth(upper, size, spacing),
-    SHARE_PLATE_WIDTH,
+    // Le tampon d'invité prend sa place sur la ligne, à sa plus grande taille
+    // (chantier 35) : le pseudo rapetisse plutôt que de le pousser dehors.
+    SHARE_PLATE_WIDTH - (guest ? shareStampRoom() : 0),
     fontSize,
     letterSpacing,
   );
