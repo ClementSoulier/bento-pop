@@ -70,6 +70,14 @@ export type PostProps = PostAuthor & {
 };
 
 /**
+ * Ce dont l'étiquette dépasse au-dessus du plateau, quelle que soit la taille du
+ * texte : elle grandit vers le bas. Un écran qui pose le plateau sous autre chose
+ * que l'auteur d'un post garde cette hauteur libre au-dessus (la page d'un
+ * compte, sous ses deux boutons).
+ */
+export const STICKER_RISE = 14;
+
+/**
  * Le plateau d'un post, en `feed`, et son étiquette au coin (D21 du chantier 33) :
  * celui de La table, et celui de la page d'un compte, sous son en-tête.
  */
@@ -89,7 +97,7 @@ export function PostPlate({
       {sticker ? (
         <View
           pointerEvents="none"
-          style={{ position: 'absolute', top: -14, right: -6, maxWidth: '75%' }}
+          style={{ position: 'absolute', top: -STICKER_RISE, right: -6, maxWidth: '75%' }}
         >
           <Sticker label={sticker.label} tone={sticker.tone} tilt={0} />
         </View>

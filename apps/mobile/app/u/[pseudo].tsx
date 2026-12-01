@@ -23,6 +23,7 @@ import {
   EmptyState,
   PostPlate,
   ProfileHeader,
+  STICKER_RISE,
   Screen,
   SectionHeader,
   StatusPill,
@@ -93,6 +94,9 @@ const TITLE_AFTER = 120;
 
 /** À cette distance du bas, la page suivante de la liste se charge. */
 const LIST_NEAR_END = 600;
+
+/** L'écart de la page entre les boutons de l'en-tête et le plateau, le 14 de `r01`. */
+const PLATE_GAP = 14;
 
 /**
  * Page publique d'un compte, `/u/<pseudo>`, et d'un bento nommé,
@@ -605,6 +609,8 @@ function FoundPage({
   }));
 
   const popy = popyKeyFor(bento.pseudo, bento.avatar);
+  // Une édition dit déjà son titre devant la date : l'étiquette le tait.
+  const sticker = stickerFor(bento, { edition: false });
 
   return (
     // La page commence sous la barre, l'avatar remontant de 18 dessous : elle y
@@ -629,13 +635,12 @@ function FoundPage({
           actions={[main, share]}
         />
         <BentoStrip pseudo={bento.pseudo} others={others} sideInset={sideInset} />
-        <View style={{ marginTop: 14 }}>
-          {/* Une édition dit déjà son titre devant la date : l'étiquette le tait. */}
-          <PostPlate
-            slots={shareSlots}
-            width={plateWidth}
-            sticker={stickerFor(bento, { edition: false })}
-          />
+        {/* L'étiquette dépasse du plateau de `STICKER_RISE` : il descend d'autant,
+            et elle garde sous les boutons l'écart de 14 de la page, au lieu de
+            se coller à « Partager » et de couvrir son ombre (retour de recette
+            de la 2.0.0, 1er décembre 2026). */}
+        <View style={{ marginTop: PLATE_GAP + (sticker ? STICKER_RISE : 0) }}>
+          <PostPlate slots={shareSlots} width={plateWidth} sticker={sticker} />
         </View>
         <View style={{ marginTop: 10 }}>
           <ActionBar heart={heart} bubble={bubble} onLike={onLike} onComment={onComment} />
