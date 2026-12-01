@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { withAbortTimeout } from './abort-timeout';
-import { bentoRoute } from './bento-address';
 import { cleanTitle } from './text';
 import { isBlockedAccount, type BlockedAccounts } from './blocked-accounts';
 import { isViewerAccount, type ViewerAccount } from './viewer-account';
@@ -160,11 +159,6 @@ export function visibleMatches(
   return matches.filter(
     (match) => !isBlockedAccount(blocked, match) && !isViewerAccount(viewer, match),
   );
-}
-
-/** L'adresse du bento d'un match, celle de « Trouver » et du fil. */
-export function matchRoute(match: BentoMatch) {
-  return bentoRoute(match.pseudo, match.slug, match.isPrimary);
 }
 
 /** « Dune », « Dune et Arcane », « Dune, Arcane et Severance ». */

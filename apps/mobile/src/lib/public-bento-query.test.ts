@@ -2,25 +2,25 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { AbortTimeoutError } from './abort-timeout';
-import { ACCOUNT_BENTOS_QUERY_ROOT } from './account-bentos';
 import { FEED_QUERY_KEY } from './feed';
-import type { PublicBentoResult } from './public-bento';
+import type { PublicBentoClient, PublicBentoResult, PublicBentoRow } from './public-bento';
 import { MAIN_CASES } from '@bento-pop/supabase-mobile/bento';
 import {
   PUBLIC_BENTO_QUERY_ROOT,
   PUBLIC_BENTO_STALE_TIME_MS,
   publicBentoQueryKey,
+  publicBentoQueryOptions,
   refreshPublicViews,
   shouldRetryPublicBento,
 } from './public-bento-query';
 
 /** Ce que la personne a vu en ouvrant sa page avant de publier. */
-const NOTHING_ONLINE: PublicBentoResult = { pseudo: 'dark_hifus', bento: null, others: [] };
+const NOTHING_ONLINE: PublicBentoResult = { pseudo: 'dark_hifus', bento: null, bentos: [] };
 
 /** Ce que la base dit juste après la publication. */
 const PUBLISHED: PublicBentoResult = {
   pseudo: 'dark_hifus',
-  others: [],
+  bentos: [],
   bento: {
     id: 'b-principal',
     slug: 'mon-bento',
@@ -92,27 +92,89 @@ function firstRenderOnReopen(client: QueryClient, pseudo: string, answer: Public
 
 describe('publicBentoQueryKey', () => {
   it('range un pseudo sous une seule clé, quelle que soit sa casse', () => {
-    assert.deepEqual(publicBentoQueryKey('  Dark_Hifus '), [
-      PUBLIC_BENTO_QUERY_ROOT,
-      'dark_hifus',
-      null,
-    ]);
+    assert.deepEqual(publicBentoQueryKey('  Dark_Hifus '), [PUBLIC_BENTO_QUERY_ROOT, 'dark_hifus']);
     assert.deepEqual(publicBentoQueryKey('DARK_HIFUS'), publicBentoQueryKey('dark_hifus'));
   });
+});
 
-  it('sépare la page du compte de celle d’un bento nommé', () => {
-    // Servir l’une à la place de l’autre afficherait le mauvais bento.
-    assert.notDeepEqual(
-      publicBentoQueryKey('dark_hifus'),
-      publicBentoQueryKey('dark_hifus', 'hebdo-38'),
-    );
-    assert.deepEqual(publicBentoQueryKey('dark_hifus', 'hebdo-38'), [
-      PUBLIC_BENTO_QUERY_ROOT,
-      'dark_hifus',
-      'hebdo-38',
-    ]);
+/**
+ * Retour de recette de la 2.0.0, D1 : la page change de bento sur place. Le
+ * compte se charge une fois, tous ses bentos compris, et `select` choisit
+ * celui à montrer : un autre bento n'est qu'un autre choix dans la même
+ * réponse, sans requête, même hors ligne.
+ */
+describe('publicBentoQueryOptions, un compte et ses bentos', () => {
+  const PRINCIPAL = '2026-05-28T08:00:00.000000+00:00';
+  const AVENT = '2026-12-01T10:00:00.000000+00:00';
+  const link = (title: string) => ({
+    category_id: 1,
+    items: { id: `it-${title}`, title, subtitle: null, image_url: null, image_credit: null },
+  });
+  const ACCOUNT: PublicBentoRow = {
+    id: 'u-1',
+    pseudo: 'keremasan',
+    display_name: null,
+    kind: 'member',
+    bentos: [
+      { id: 'b-principal', slug: 'mon-bento', is_primary: true, published_at: PRINCIPAL, is_featured: true, bento_items: [link('Inception')] },
+      { id: 'b-avent', slug: 'avent', is_primary: false, published_at: AVENT, is_featured: false, bento_items: [link('Le Seigneur des anneaux')] },
+    ],
+  };
+
+  /** Un client qui ne doit jamais servir : la réponse vient du cache. */
+  const unused = {} as PublicBentoClient;
+
+  function observe(client: QueryClient, slug: string | null) {
+    return new QueryObserver(client, publicBentoQueryOptions(unused, 'keremasan', slug));
+  }
+
+  it('partage une entrée entre la page du compte et celle d’un bento nommé', () => {
+    const { queryKey } = publicBentoQueryOptions(unused, 'Keremasan', 'avent');
+    assert.deepEqual(queryKey, publicBentoQueryKey('keremasan'));
   });
 
+  it('choisit chaque bento dans la même réponse, sans nouvelle requête', () => {
+    const client = newQueryClient();
+    client.setQueryData(publicBentoQueryKey('keremasan'), ACCOUNT);
+
+    const principal = observe(client, null).getCurrentResult();
+    const avent = observe(client, 'avent').getCurrentResult();
+
+    assert.equal(principal.data?.bento?.id, 'b-principal');
+    assert.equal(avent.data?.bento?.id, 'b-avent');
+    assert.equal(avent.data?.bento?.slots.film?.title, 'Le Seigneur des anneaux');
+    assert.equal(avent.isFetching, false, 'aucune requête pour changer de bento');
+    // La même bande, quel que soit le bento affiché.
+    assert.deepEqual(avent.data?.bentos, principal.data?.bentos);
+  });
+
+  /**
+   * La page reste abonnée et change seulement de `slug`. Le client ne sait rien
+   * faire : une requête lancée mettrait la page en erreur.
+   */
+  it('change de bento sur place : un autre `slug`, la même réponse', async () => {
+    const client = newQueryClient();
+    client.setQueryData(publicBentoQueryKey('keremasan'), ACCOUNT);
+    const observer = observe(client, null);
+    const unsubscribe = observer.subscribe(() => {});
+    assert.equal(observer.getCurrentResult().data?.bento?.id, 'b-principal');
+
+    observer.setOptions(publicBentoQueryOptions(unused, 'keremasan', 'avent'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    assert.equal(result.data?.bento?.id, 'b-avent');
+    assert.equal(result.status, 'success');
+    assert.equal(result.fetchStatus, 'idle', 'aucune requête pour changer de bento');
+  });
+
+  it('dit « introuvable » pour un pseudo inconnu, quel que soit le slug', () => {
+    const client = newQueryClient();
+    client.setQueryData(publicBentoQueryKey('keremasan'), null);
+    assert.equal(observe(client, null).getCurrentResult().data, null);
+    assert.equal(observe(client, 'avent').getCurrentResult().data, null);
+  });
 });
 
 describe('shouldRetryPublicBento', () => {
@@ -175,7 +237,7 @@ describe('refreshPublicViews', () => {
   it('remet à zéro toutes les pages publiques, pas seulement la sienne', async () => {
     const client = newQueryClient();
     await visitAndLeave(client, 'dark_hifus', NOTHING_ONLINE);
-    await visitAndLeave(client, 'keremasan', { pseudo: 'keremasan', bento: null, others: [] });
+    await visitAndLeave(client, 'keremasan', { pseudo: 'keremasan', bento: null, bentos: [] });
 
     refreshPublicViews(client);
 
@@ -184,26 +246,23 @@ describe('refreshPublicViews', () => {
   });
 
   /**
-   * Chantier 16 : un compte a désormais deux pages en cache, la sienne et
-   * celle de chaque bento nommé. Une page de bento périmée dirait « rien en
-   * ligne » juste après sa publication, exactement comme le piège du §6.3.
+   * Chantier 16, puis le retour de recette de la 2.0.0 : la page d'un bento
+   * nommé lit l'entrée du compte. Remise à zéro, elle repart du squelette,
+   * comme celle du compte, au lieu de dire « rien en ligne » juste après sa
+   * publication (le piège du §6.3).
    */
   it('remet à zéro la page d’un bento nommé autant que celle du compte', async () => {
     const client = newQueryClient();
-    const observer = new QueryObserver(client, {
-      queryKey: publicBentoQueryKey('dark_hifus', 'hebdo-38'),
-      queryFn: async () => NOTHING_ONLINE,
-      staleTime: PUBLIC_BENTO_STALE_TIME_MS,
-    });
-    const unsubscribe = observer.subscribe(() => {});
-    await waitFor(() => observer.getCurrentResult().status === 'success');
-    unsubscribe();
     await visitAndLeave(client, 'dark_hifus', NOTHING_ONLINE);
 
     refreshPublicViews(client);
 
-    assert.equal(client.getQueryData(publicBentoQueryKey('dark_hifus')), undefined);
-    assert.equal(client.getQueryData(publicBentoQueryKey('dark_hifus', 'hebdo-38')), undefined);
+    const options = publicBentoQueryOptions({} as PublicBentoClient, 'dark_hifus', 'hebdo-38');
+    const first = new QueryObserver(client, options).getOptimisticResult(
+      client.defaultQueryOptions(options),
+    );
+    assert.equal(first.status, 'pending');
+    assert.equal(first.data, undefined);
   });
 
   it('invalide le fil sans le vider', () => {
@@ -216,15 +275,4 @@ describe('refreshPublicViews', () => {
     assert.deepEqual(client.getQueryData(FEED_QUERY_KEY), { pages: ['page 1'] });
   });
 
-  /** Chantier 21 : la liste sous la page d'un compte suit sa publication. */
-  it('invalide la liste des autres bentos d’un compte sans la vider', () => {
-    const client = newQueryClient();
-    const key = [ACCOUNT_BENTOS_QUERY_ROOT, 'u-1', 'b-principal'];
-    client.setQueryData(key, { pages: ['page 1'] });
-
-    refreshPublicViews(client);
-
-    assert.equal(client.getQueryState(key)?.isInvalidated, true);
-    assert.deepEqual(client.getQueryData(key), { pages: ['page 1'] });
-  });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Linking,
   ScrollView,
   View,
@@ -8,7 +9,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { ShareCard } from '@/design/bento/ShareCard';
 import { SkeletonBar, useSkeletonPulse } from '@/design/overlays/Skeleton';
@@ -25,7 +26,6 @@ import {
   ProfileHeader,
   STICKER_RISE,
   Screen,
-  SectionHeader,
   StatusPill,
   Text,
   TopBar,
@@ -39,9 +39,9 @@ import {
 } from '@/design';
 import type { ProfileAction } from '@/design/social/ProfileHeader';
 import { RouteTabBar } from '@/components/RouteTabBar';
-import { warningFeedback } from '@/lib/haptics';
+import { selectionFeedback, warningFeedback } from '@/lib/haptics';
 import { useBentoActions } from '@/components/social/use-bento-actions';
-import { TablePost, stickerFor, tablePlateWidth, tableSideInset } from '@/components/feed';
+import { stickerFor, tablePlateWidth, tableSideInset } from '@/components/feed';
 import { useToast } from '@/components/primitives';
 import {
   bentoMatchesQueryOptions,
@@ -74,11 +74,10 @@ import { useBlocked } from '@/state/blocked';
 import { useSession, useViewerAccount } from '@/state/session';
 import { publicSupabase, supabase } from '@/supabase/client';
 import { redirectPath, resolvePseudoQueryOptions } from '@/lib/pseudo-redirect';
-import { accountBentosQueryOptions } from '@/lib/account-bentos';
-import { bentoRoute } from '@/lib/bento-address';
-import { accountBentoTitle, type FeedBento } from '@/lib/feed';
-import { WhySection, PROFILE_SECTION_GAP } from '@/components/whys/WhySection';
+import { accountBentoTitle } from '@/lib/feed';
+import { WhySection } from '@/components/whys/WhySection';
 import { AchievementSection } from '@/components/achievements/AchievementSection';
+import { useAccountChoice } from '@/state/account-choice';
 
 /** En route, `/u/<pseudo>`, ou dans l'onglet Profil pour son propre compte. */
 type AccountMode = 'route' | 'tab';
@@ -92,9 +91,6 @@ const AVATAR_RISE = 18;
 /** Au-delà, le pseudo est passé sous la barre : elle le prend pour titre (`r02`). */
 const TITLE_AFTER = 120;
 
-/** À cette distance du bas, la page suivante de la liste se charge. */
-const LIST_NEAR_END = 600;
-
 /** L'écart de la page entre les boutons de l'en-tête et le plateau, le 14 de `r01`. */
 const PLATE_GAP = 14;
 
@@ -104,8 +100,8 @@ const PLATE_GAP = 14;
  * de toute la recherche. Lecture seule.
  *
  * Les deux routes rendent ce même écran. Sans `slug`, le contenu principal est
- * le bento principal du compte, et ses autres bentos sont listés dessous : les
- * liens déjà partagés gardent donc leur contenu (chantier 16, D5).
+ * le bento principal du compte : les liens déjà partagés gardent donc leur
+ * contenu (chantier 16, D5). La bande de ses bentos en change sur place.
  *
  * Cet écran ne décide rien, il rend. Les données viennent de `public-bento.ts`
  * par `public-bento-query.ts`, et l'état à montrer de `public-page-state.ts`,
@@ -115,8 +111,14 @@ const PLATE_GAP = 14;
  * ce même écran pour son propre compte (D3), cf. `AccountScreen`. Depuis le
  * chantier 33 (lot 4, `r01` à `r06`, `u04`, `u06`), il a le dessin du design :
  * une page qui défile, sur le fond clair, sous la barre d'onglets (D7), son
- * `ProfileHeader`, son plateau en `feed`, sa barre d'actions, ses pourquoi, ses
- * succès et ses autres bentos ; sa logique est celle d'avant (D5).
+ * `ProfileHeader`, son plateau en `feed`, sa barre d'actions, ses pourquoi et ses
+ * succès ; sa logique est celle d'avant (D5).
+ *
+ * Depuis le retour de recette de la 2.0.0 (1er décembre 2026, D1 et D2, choisis
+ * par Clément), un compte à plusieurs bentos les a tous dans sa bande, celui
+ * affiché en encre, et un tap en change **sur place** : ni page empilée, ni
+ * historique qui repasse par chaque bento vu. La liste de ses autres bentos,
+ * sous les succès, est partie avec.
  */
 export default function PublicBentoRoute() {
   const { pseudo: rawPseudo, slug: rawSlug } = useLocalSearchParams<{
@@ -146,12 +148,43 @@ export function AccountScreen({
   const ownPseudo = useSession((s) => s.profile?.pseudo);
   const isOffline = useIsOffline();
 
-  // Client sans session : la page ne doit jamais attendre l'authentification,
-  // cf. `supabase/public-reads.ts`.
-  const { data, isError, isFetching, refetch } = useQuery(
-    publicBentoQueryOptions(publicSupabase, pseudo, slug),
+  // Le bento montré (D1 du retour de recette de la 2.0.0) : celui de l'adresse,
+  // puis celui choisi dans la bande, sur place. Le choix vaut pour cette adresse :
+  // une autre, le pseudo changé dans l'onglet Profil, repart de la sienne.
+  const address = `${pseudo.trim().toLowerCase()}|${slug ?? ''}`;
+  const [choice, setChoice] = useState<{ address: string; slug: string | null } | null>(null);
+  const chosen = choice?.address === address;
+  const shownSlug = chosen ? choice.slug : slug;
+  const choose = useCallback(
+    (next: string | null) => setChoice({ address, slug: next }),
+    [address],
   );
+
+  // Ramené ici par la navigation, un compte n'étant jamais deux fois dans
+  // l'historique (D4) : le bento demandé, un des mêmes goûts par exemple.
+  const pending = useAccountChoice((s) => s.pending);
+  useEffect(() => {
+    if (mode !== 'route' || !pending) return;
+    const taken = useAccountChoice.getState().take(pseudo);
+    if (taken) choose(taken.slug);
+  }, [mode, pending, pseudo, choose]);
+
+  // Client sans session : la page ne doit jamais attendre l'authentification,
+  // cf. `supabase/public-reads.ts`. Le compte se charge une fois, tous ses
+  // bentos compris : en changer n'est qu'un autre choix dans la même réponse.
+  const pageQuery = useMemo(
+    () => publicBentoQueryOptions(publicSupabase, pseudo, shownSlug),
+    [pseudo, shownSlug],
+  );
+  const { data, isError, isFetching, refetch } = useQuery(pageQuery);
   const state = publicPageState({ ownPseudo, data, isError, isFetching, isOffline });
+
+  // Un bento choisi qui n'est plus en ligne, retiré depuis : la page revient à
+  // celui de son adresse plutôt que de dire « introuvable ».
+  const lost = chosen && data !== undefined && data !== null && data.bento === null;
+  useEffect(() => {
+    if (lost) setChoice(null);
+  }, [lost]);
 
   // Chantier 8 : chaque affichage d'un bento trouvé compte une visite, par le
   // client avec session, le seul qui laisse la base reconnaître le
@@ -247,7 +280,8 @@ export function AccountScreen({
         {state.kind === 'found' ? (
           <FoundPage
             bento={state.bento}
-            others={state.others}
+            bentos={state.bentos}
+            onSelect={(ref) => choose(ref.isPrimary ? null : ref.slug)}
             visits={visits}
             isOwn={state.isOwn}
             matchCount={matchCount}
@@ -422,7 +456,8 @@ function followLook(model: FollowButtonModel): { icon: IconName; primary: boolea
 
 function FoundPage({
   bento,
-  others,
+  bentos,
+  onSelect,
   visits,
   isOwn,
   matchCount,
@@ -430,8 +465,10 @@ function FoundPage({
   onScrollY,
 }: {
   bento: PublicBento;
-  /** Les autres bentos publiés du compte. Vide tant qu'il n'en a qu'un. */
-  others: PublicBentoRef[];
+  /** Tous les bentos publiés du compte, `bento` compris. Un seul tant qu'il n'en a qu'un. */
+  bentos: PublicBentoRef[];
+  /** Un autre bento de la bande, à montrer sur place (D1 du retour de recette de la 2.0.0). */
+  onSelect: (ref: PublicBentoRef) => void;
   /**
    * Le compteur de visites (chantier 8). `null` quand son propriétaire le masque,
    * `undefined` tant que la base n'a pas répondu.
@@ -455,31 +492,21 @@ function FoundPage({
     [bento.cases, bento.slots],
   );
   const { heart, bubble, onLike, onComment } = useBentoActions(bento.id, bento.userId);
-
-  // Chantier 21 (D1, D2, D11) : ses autres bentos, sous la page, en entier. Par
-  // le client sans session, comme la page, et à part d'elle : le premier écran
-  // ne les attend jamais. Une page de plus quand on approche du bas.
-  const accountBentos = useInfiniteQuery(
-    accountBentosQueryOptions(publicSupabase, bento.userId ?? '', {
-      id: bento.id,
-      isPrimary: bento.isPrimary,
-    }),
-  );
-  const listed = useMemo(
-    () => (accountBentos.data?.pages ?? []).flatMap((page) => page.bentos),
-    [accountBentos.data],
-  );
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = accountBentos;
   const onScroll = useCallback(
-    ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
-      onScrollY(contentOffset.y);
-      if (!hasNextPage || isFetchingNextPage) return;
-      if (layoutMeasurement.height + contentOffset.y >= contentSize.height - LIST_NEAR_END) {
-        void fetchNextPage();
-      }
+    ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
+      onScrollY(nativeEvent.contentOffset.y),
+    [onScrollY],
+  );
+
+  // Un autre bento de la bande : il s'affiche sur place, avec le retour d'une
+  // sélection, et le lecteur d'écran dit lequel, la page changeant sous lui.
+  const select = useCallback(
+    (ref: PublicBentoRef) => {
+      selectionFeedback();
+      onSelect(ref);
+      AccessibilityInfo.announceForAccessibility(`${accountBentoTitle(ref)}, affiché`);
     },
-    [hasNextPage, isFetchingNextPage, fetchNextPage, onScrollY],
+    [onSelect],
   );
 
   const onShare = async () => {
@@ -634,7 +661,7 @@ function FoundPage({
           stats={stats}
           actions={[main, share]}
         />
-        <BentoStrip pseudo={bento.pseudo} others={others} sideInset={sideInset} />
+        <BentoStrip bentos={bentos} shownId={bento.id} onSelect={select} sideInset={sideInset} />
         {/* L'étiquette dépasse du plateau de `STICKER_RISE` : il descend d'autant,
             et elle garde sous les boutons l'écart de 14 de la page, au lieu de
             se coller à « Partager » et de couvrir son ombre (retour de recette
@@ -658,7 +685,6 @@ function FoundPage({
         {/* Chantier 27 (D2) : ses succès, après les pourquoi ; rien sans eux. Chacun
             se touche et dit ce qu'il récompense (D3 du retour de recette). */}
         <AchievementSection userId={bento.userId} pseudo={bento.pseudo} isOwn={isOwn} />
-        <AccountBentoList bentos={listed} isOwn={isOwn} width={plateWidth} />
       </ScrollView>
       <ActionSheet {...follow.sheet} />
 
@@ -699,68 +725,81 @@ function FoundPage({
 }
 
 /**
- * Les autres bentos publiés du compte, en `Chip` sous les deux boutons (D2) :
- * « Bento principal » puis ses éditions et ses autres bentos, comme la liste du
- * bas. Rien tant qu'il n'en a qu'un. La bande déborde jusqu'aux bords de l'écran.
+ * Les bentos du compte, en `Chip` sous les deux boutons (chantier 21, D2) :
+ * « Bento principal » puis ses éditions et ses autres bentos, du plus récent au
+ * plus ancien. Depuis le retour de recette de la 2.0.0 (D1, choisi par Clément),
+ * ils y sont tous, celui affiché en encre (la puce choisie du design), et un tap
+ * en change sur place. Rien tant que le compte n'en a qu'un. La bande déborde
+ * jusqu'aux bords de l'écran, et garde la puce affichée en vue.
  */
 function BentoStrip({
-  pseudo,
-  others,
+  bentos,
+  shownId,
+  onSelect,
   sideInset,
 }: {
-  pseudo: string;
-  others: PublicBentoRef[];
+  bentos: PublicBentoRef[];
+  shownId: string;
+  onSelect: (ref: PublicBentoRef) => void;
   sideInset: number;
 }) {
-  if (others.length === 0) return null;
+  const scroller = useRef<ScrollView>(null);
+  const width = useRef(0);
+  const offset = useRef(0);
+  const chips = useRef(new Map<string, { x: number; width: number }>());
+  // La puce affichée hors de vue, au bout d'une longue bande : la bande défile
+  // jusqu'à elle, à l'ouverture comme au choix.
+  const reveal = useCallback(
+    (animated: boolean) => {
+      const chip = chips.current.get(shownId);
+      if (!chip || width.current === 0) return;
+      const left = chip.x - sideInset;
+      const right = chip.x + chip.width + sideInset - width.current;
+      if (left < offset.current) scroller.current?.scrollTo({ x: Math.max(0, left), animated });
+      else if (right > offset.current) scroller.current?.scrollTo({ x: right, animated });
+    },
+    [shownId, sideInset],
+  );
+  useEffect(() => reveal(true), [reveal]);
+
+  if (bentos.length < 2) return null;
   return (
     <ScrollView
+      ref={scroller}
       horizontal
       showsHorizontalScrollIndicator={false}
+      onLayout={(event) => {
+        width.current = event.nativeEvent.layout.width;
+        reveal(false);
+      }}
+      onScroll={(event) => {
+        offset.current = event.nativeEvent.contentOffset.x;
+      }}
+      scrollEventThrottle={32}
       style={{ marginTop: 14, marginHorizontal: -sideInset, flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: sideInset, gap: 8 }}
     >
-      {others.map((other) => (
-        <Chip
-          key={other.id}
-          label={accountBentoTitle(other)}
-          accessibilityLabel={
-            other.isPrimary
-              ? `Voir le bento principal de @${pseudo}`
-              : `Voir le bento ${accountBentoTitle(other)} de @${pseudo}`
-          }
-          onPress={() => router.push(bentoRoute(pseudo, other.slug, other.isPrimary))}
-        />
-      ))}
+      {bentos.map((ref) => {
+        const shown = ref.id === shownId;
+        return (
+          <View
+            key={ref.id}
+            onLayout={(event) => {
+              const { x, width: chipWidth } = event.nativeEvent.layout;
+              chips.current.set(ref.id, { x, width: chipWidth });
+              if (shown) reveal(false);
+            }}
+          >
+            <Chip
+              label={accountBentoTitle(ref)}
+              selected={shown}
+              accessibilityHint={shown ? undefined : 'Affiche ce bento sur la page'}
+              onPress={shown ? undefined : () => onSelect(ref)}
+            />
+          </View>
+        );
+      })}
     </ScrollView>
-  );
-}
-
-/**
- * Les autres bentos du compte, sous la page (chantier 21, D1, D2), en `Post` du
- * design (D2 du 33), chacun en entier, son en-tête disant son édition ou
- * « Bento principal » plutôt que son auteur, déjà en tête de page. Rien tant que
- * le compte n'a qu'un bento : la page ne change pas d'un point.
- */
-function AccountBentoList({
-  bentos,
-  isOwn,
-  width,
-}: {
-  bentos: readonly FeedBento[];
-  isOwn: boolean;
-  width: number;
-}) {
-  if (bentos.length === 0) return null;
-  return (
-    <View style={{ marginTop: PROFILE_SECTION_GAP, gap: 12 }}>
-      <SectionHeader title={isOwn ? 'Tes autres bentos' : 'Ses autres bentos'} />
-      <View style={{ gap: 22 }}>
-        {bentos.map((other) => (
-          <TablePost key={other.bentoId} bento={other} width={width} labelFor="bento" />
-        ))}
-      </View>
-    </View>
   );
 }
 

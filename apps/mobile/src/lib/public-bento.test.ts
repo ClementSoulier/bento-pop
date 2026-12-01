@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { paletteKeyForItem } from '@bento-pop/supabase-mobile/bento';
-import { bentoRows, mapPublicBento, publicWhy, type PublicBentoRow } from './public-bento';
+import {
+  bentoRows,
+  mapPublicBento,
+  pickPublicBento,
+  publicWhy,
+  type PublicBentoRow,
+} from './public-bento';
 
 /** Six décimales : la précision d'un `timestamptz`, à reprendre telle quelle. */
 const PUBLISHED = '2026-09-08T15:49:11.227431+00:00';
@@ -143,7 +149,7 @@ describe('mapPublicBento, « rien en ligne » et « introuvable » sont deux cho
     assert.deepEqual(mapPublicBento(row({ bentos: null })), {
       pseudo: 'dark_hifus',
       bento: null,
-      others: [],
+      bentos: [],
     });
   });
 
@@ -283,8 +289,8 @@ describe('mapPublicBento, plusieurs bentos par compte', () => {
       const result = mapPublicBento(row({ bentos: liste }));
       assert.equal(result.bento?.slug, 'mon-bento');
       assert.deepEqual(
-        result.others.map((o) => o.slug),
-        ['hebdo-38'],
+        result.bentos.map((o) => o.slug),
+        ['mon-bento', 'hebdo-38'],
       );
     }
   });
@@ -300,56 +306,99 @@ describe('mapPublicBento, plusieurs bentos par compte', () => {
       row({ bentos: [principal({ published_at: null }), secondaire()] }),
     );
     assert.equal(result.bento?.slug, 'hebdo-38', 'le publié doit être montré');
-    assert.deepEqual(result.others, [], 'le brouillon ne se liste pas');
-  });
-
-  /**
-   * Chantier 21 (D2) : la bande résume la liste sous la boîte, dans son ordre,
-   * le plus récent d'abord. Elle allait du plus ancien au plus récent, l'ordre
-   * du choix du bento, et se lisait à rebours de la liste.
-   */
-  it('classe les autres comme la liste : du plus récent au plus ancien', () => {
-    const vieux = secondaire({ id: 'b-vieux', slug: 'archives-2025', published_at: '2025-01-01T00:00:00.000000+00:00' });
-    const result = mapPublicBento(row({ bentos: [vieux, principal(), secondaire()] }));
     assert.deepEqual(
-      result.others.map((o) => o.slug),
-      ['hebdo-38', 'archives-2025'],
+      result.bentos.map((o) => o.slug),
+      ['hebdo-38'],
+      'le brouillon ne se liste pas',
     );
   });
 
-  it('met le principal en tête sous un bento nommé, comme la liste', () => {
+  /**
+   * Chantier 21 (D2) : la bande suit l'ordre de la liste d'alors, le principal
+   * d'abord, puis le plus récent. Depuis le retour de recette de la 2.0.0 (D1),
+   * elle porte tous les bentos, celui affiché compris, à sa place.
+   */
+  it('classe la bande : le principal, puis du plus récent au plus ancien', () => {
+    const vieux = secondaire({ id: 'b-vieux', slug: 'archives-2025', published_at: '2025-01-01T00:00:00.000000+00:00' });
+    const result = mapPublicBento(row({ bentos: [vieux, principal(), secondaire()] }));
+    assert.deepEqual(
+      result.bentos.map((o) => o.slug),
+      ['mon-bento', 'hebdo-38', 'archives-2025'],
+    );
+  });
+
+  it('garde le bento affiché à sa place dans la bande, sous un bento nommé', () => {
     const vieux = secondaire({ id: 'b-vieux', slug: 'archives-2025', published_at: '2025-01-01T00:00:00.000000+00:00' });
     const recent = secondaire({ id: 'b-recent', slug: 'semaine-43', published_at: '2026-10-20T00:00:00.000000+00:00' });
     const result = mapPublicBento(row({ bentos: [vieux, recent, principal(), secondaire()] }), 'hebdo-38');
+    assert.equal(result.bento?.slug, 'hebdo-38');
     assert.deepEqual(
-      result.others.map((o) => [o.slug, o.isPrimary]),
+      result.bentos.map((o) => [o.slug, o.isPrimary]),
       [
         ['mon-bento', true],
         ['semaine-43', false],
+        ['hebdo-38', false],
         ['archives-2025', false],
       ],
     );
   });
 
-  it('n’a rien à lister tant qu’un compte n’a qu’un bento', () => {
-    // La promesse de §5.4 : rien ne change à l'écran avant le deuxième.
-    assert.deepEqual(mapPublicBento(row({ bentos: [principal()] })).others, []);
-  });
-
-  it('rend le bento que le slug nomme, et liste les autres', () => {
-    const result = mapPublicBento(row({ bentos: [principal(), secondaire()] }), 'hebdo-38');
-    assert.equal(result.bento?.slug, 'hebdo-38');
+  it('rend la même bande quel que soit le bento affiché', () => {
+    const liste = [principal(), secondaire()];
     assert.deepEqual(
-      result.others.map((o) => o.slug),
-      ['mon-bento'],
-      'la page d’un bento nommé doit mener au principal',
+      mapPublicBento(row({ bentos: liste }), 'hebdo-38').bentos,
+      mapPublicBento(row({ bentos: liste })).bentos,
     );
   });
 
-  it('ne retombe jamais sur le principal pour un slug inconnu', () => {
+  it('porte de quoi nommer chaque bento de la bande', () => {
+    const edition = secondaire({ editions: { slug: 'avent', title: 'Ton Bento de l’Avent !', bento_categories: [] } });
+    const [, ref] = mapPublicBento(row({ bentos: [principal({ is_featured: true }), edition] })).bentos;
+    assert.deepEqual(ref, {
+      id: 'b-hebdo',
+      slug: 'hebdo-38',
+      isPrimary: false,
+      editionTitle: 'Ton Bento de l’Avent !',
+      isFeatured: false,
+      publishedAt: '2026-09-15T10:00:00.000000+00:00',
+    });
+  });
+
+  it('n’a qu’un bento dans sa bande tant qu’un compte n’en a qu’un', () => {
+    // La promesse de §5.4 du 16 : rien ne change à l'écran avant le deuxième.
+    assert.deepEqual(
+      mapPublicBento(row({ bentos: [principal()] })).bentos.map((o) => o.id),
+      ['b-principal'],
+    );
+  });
+
+  /**
+   * Choisi, un bento dont aucune case ne se lit ne montrerait que « rien en
+   * ligne », et la page perdrait sa bande : il n'y est pas.
+   */
+  it('laisse hors de la bande un bento sans case lisible', () => {
+    const masque = secondaire({ bento_items: [{ category_id: 1, items: null }] });
+    const result = mapPublicBento(row({ bentos: [principal(), masque] }));
+    assert.deepEqual(
+      result.bentos.map((o) => o.slug),
+      ['mon-bento'],
+    );
+  });
+
+  it('rend le bento que le slug nomme', () => {
+    const result = mapPublicBento(row({ bentos: [principal(), secondaire()] }), 'hebdo-38');
+    assert.equal(result.bento?.slug, 'hebdo-38');
+    assert.equal(result.bento?.id, 'b-hebdo');
+  });
+
+  it('ne retombe jamais sur le principal pour un slug inconnu, et garde la bande', () => {
     const result = mapPublicBento(row({ bentos: [principal(), secondaire()] }), 'jamais-publie');
     assert.equal(result.bento, null);
-    assert.deepEqual(result.others, []);
+    // La page y retrouve les bentos du compte, pour y revenir.
+    assert.deepEqual(
+      result.bentos.map((o) => o.slug),
+      ['mon-bento', 'hebdo-38'],
+    );
   });
 
   it('porte l’identité du bento choisi, pas celle du compte', () => {
@@ -357,5 +406,54 @@ describe('mapPublicBento, plusieurs bentos par compte', () => {
     assert.equal(bento?.id, 'b-principal');
     assert.equal(bento?.isPrimary, true);
     assert.equal(bento?.publishedAt, PUBLISHED);
+  });
+});
+
+/**
+ * Le `select` de la page (D1 du retour de recette de la 2.0.0) : le compte se
+ * charge une fois, et chaque bento se choisit dans la même réponse.
+ */
+describe('pickPublicBento', () => {
+  const deux = row({
+    bentos: [
+      {
+        id: 'b-principal',
+        slug: 'mon-bento',
+        is_primary: true,
+        published_at: PUBLISHED,
+        is_featured: false,
+        bento_items: fullLinks,
+      },
+      {
+        id: 'b-avent',
+        slug: 'avent',
+        is_primary: false,
+        published_at: '2026-12-01T10:00:00.000000+00:00',
+        is_featured: true,
+        bento_items: [{ category_id: 1, items: item('it-noel', 'Le Seigneur des anneaux') }],
+      },
+    ],
+  });
+
+  it('lit un pseudo inconnu comme « introuvable »', () => {
+    assert.equal(pickPublicBento(null), null);
+    assert.equal(pickPublicBento(null, 'avent'), null);
+  });
+
+  it('choisit le principal sans slug, le bento nommé sinon', () => {
+    assert.equal(pickPublicBento(deux)?.bento?.id, 'b-principal');
+    assert.equal(pickPublicBento(deux, 'avent')?.bento?.id, 'b-avent');
+    assert.equal(pickPublicBento(deux, 'avent')?.bento?.isFeatured, true);
+  });
+
+  it('lit un slug hors format comme une adresse qui n’existe pas', () => {
+    for (const slug of ['', 'A-Majuscule', '-tiret', 'ok']) {
+      assert.equal(pickPublicBento(deux, slug), null, slug);
+    }
+  });
+
+  it('rend la même chose que le chargement d’un bento nommé', () => {
+    assert.deepEqual(pickPublicBento(deux, 'avent'), mapPublicBento(deux, 'avent'));
+    assert.deepEqual(pickPublicBento(deux), mapPublicBento(deux));
   });
 });

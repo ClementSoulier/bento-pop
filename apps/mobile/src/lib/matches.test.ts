@@ -3,7 +3,6 @@ import { describe, it } from 'node:test';
 import {
   matchAccessibilityLabel,
   matchReasonLabel,
-  matchRoute,
   matchesPillAccessibilityLabel,
   matchesPillLabel,
   parseMatchRow,
@@ -197,11 +196,4 @@ describe('à l’écran', () => {
     assert.equal(visibleMatches(list, NO_BLOCKED_ACCOUNTS, NO_VIEWER).length, 2);
   });
 
-  it('mène au bento du match, à l’adresse du compte pour son principal', () => {
-    assert.equal(matchRoute(match()), '/u/alice');
-    assert.equal(
-      matchRoute(match({ is_primary: false, slug: 'mes-series' })),
-      '/u/alice/mes-series',
-    );
-  });
 });

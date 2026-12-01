@@ -155,7 +155,7 @@ describe('loadPublicBento, réponses', () => {
     assert.deepEqual(await loadPublicBento(client, 'keremasan'), {
       pseudo: 'keremasan',
       bento: null,
-      others: [],
+      bentos: [],
     });
 
     stub.enqueue([]);
@@ -283,10 +283,10 @@ describe('loadPublicBento, un bento nommé', () => {
     stub.enqueue([rowFor('dark_hifus')]);
     const result = await loadPublicBento(client, 'dark_hifus', { slug: 'jamais-publie' });
     assert.equal(result?.bento, null, 'ne doit pas retomber sur le principal');
+    // Les bentos du compte restent, pour que la page y ramène.
     assert.deepEqual(
-      result?.others.map((o) => o.slug),
-      [],
-      'sans bento choisi, rien à lister',
+      result?.bentos.map((o) => o.slug),
+      ['mon-bento'],
     );
   });
 });

@@ -237,7 +237,9 @@ Dans `src/design/social/`, aux mesures de `bundle.css`, leurs règles pures et t
 - **Un compte à plusieurs bentos** (D2) : la bande de ses bentos en `Chip` sous les deux
   boutons, « Bento principal » puis ses éditions et ses autres bentos ; « Ses autres
   bentos » en `Post`, densité `feed`, sous les succès, chargés par page comme
-  aujourd'hui.
+  aujourd'hui. **Revu au retour de recette de la 2.0.0, le 1er décembre 2026** : la
+  bande porte tous les bentos, celui affiché en encre, et en change sur place ; la
+  liste du bas est retirée (cf. le chantier 21, §5.1).
 - **« Pourquoi ces choix »** : sur son profil sans pourquoi, la carte de `r02` ; avec,
   ses `WhyEntry` sans menu et « Modifier » ; chez un autre, ses `WhyEntry` avec menu,
   « Masqué par l'équipe » gardé.

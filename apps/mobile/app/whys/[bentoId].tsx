@@ -144,7 +144,7 @@ export default function WhysScreen() {
     setErrors(next);
     setBusy(false);
     // Les pourquoi visibles de tous se relisent avec la page.
-    void queryClient.invalidateQueries({ queryKey: publicBentoQueryKey(pseudo, slug) });
+    void queryClient.invalidateQueries({ queryKey: publicBentoQueryKey(pseudo) });
     if (Object.values(next).every((error) => error === null)) {
       AccessibilityInfo.announceForAccessibility('Tes pourquoi sont enregistrés.');
       setOpen(false);

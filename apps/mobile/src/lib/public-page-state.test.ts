@@ -33,9 +33,9 @@ const input = (overrides: Partial<PublicPageInput> = {}): PublicPageInput => ({
 describe('publicPageState, réponses', () => {
   it('montre le bento trouvé', () => {
     const state = publicPageState(
-      input({ data: { pseudo: 'Dark_Hifus', bento: BENTO, others: [] } }),
+      input({ data: { pseudo: 'Dark_Hifus', bento: BENTO, bentos: [] } }),
     );
-    assert.deepEqual(state, { kind: 'found', bento: BENTO, isOwn: false, others: [] });
+    assert.deepEqual(state, { kind: 'found', bento: BENTO, isOwn: false, bentos: [] });
   });
 
   it('dit « introuvable » pour un pseudo qui n’existe pas', () => {
@@ -44,13 +44,13 @@ describe('publicPageState, réponses', () => {
 
   it('dit « rien en ligne » pour un compte sans bento publié', () => {
     const state = publicPageState(
-      input({ data: { pseudo: 'keremasan', bento: null, others: [] } }),
+      input({ data: { pseudo: 'keremasan', bento: null, bentos: [] } }),
     );
     assert.deepEqual(state, {
       kind: 'nothing-online',
       pseudo: 'keremasan',
       isOwn: false,
-      others: [],
+      bentos: [],
     });
   });
 
@@ -60,29 +60,29 @@ describe('publicPageState, réponses', () => {
    */
   it('reconnaît sa propre page sans bento, à la casse près', () => {
     const state = publicPageState(
-      input({ ownPseudo: 'KEREMASAN', data: { pseudo: 'keremasan', bento: null, others: [] } }),
+      input({ ownPseudo: 'KEREMASAN', data: { pseudo: 'keremasan', bento: null, bentos: [] } }),
     );
     assert.deepEqual(state, {
       kind: 'nothing-online',
       pseudo: 'keremasan',
       isOwn: true,
-      others: [],
+      bentos: [],
     });
   });
 
   it('reconnaît son propre bento, et seulement le sien', () => {
     const own = publicPageState(
-      input({ ownPseudo: 'dark_hifus', data: { pseudo: 'Dark_Hifus', bento: BENTO, others: [] } }),
+      input({ ownPseudo: 'dark_hifus', data: { pseudo: 'Dark_Hifus', bento: BENTO, bentos: [] } }),
     );
     assert.equal(own.kind === 'found' && own.isOwn, true);
 
     const other = publicPageState(
-      input({ ownPseudo: 'keremasan', data: { pseudo: 'Dark_Hifus', bento: BENTO, others: [] } }),
+      input({ ownPseudo: 'keremasan', data: { pseudo: 'Dark_Hifus', bento: BENTO, bentos: [] } }),
     );
     assert.equal(other.kind === 'found' && other.isOwn, false);
 
     const anonymous = publicPageState(
-      input({ ownPseudo: '', data: { pseudo: 'Dark_Hifus', bento: BENTO, others: [] } }),
+      input({ ownPseudo: '', data: { pseudo: 'Dark_Hifus', bento: BENTO, bentos: [] } }),
     );
     assert.equal(anonymous.kind === 'found' && anonymous.isOwn, false);
   });
@@ -115,7 +115,7 @@ describe('publicPageState, chargement et pannes', () => {
    * que la personne regardait.
    */
   it('garde une réponse déjà reçue, hors ligne comme après un rafraîchissement raté', () => {
-    const data = { pseudo: 'Dark_Hifus', bento: BENTO, others: [] };
+    const data = { pseudo: 'Dark_Hifus', bento: BENTO, bentos: [] };
     assert.equal(publicPageState(input({ data, isOffline: true })).kind, 'found');
     assert.equal(publicPageState(input({ data, isError: true })).kind, 'found');
     assert.equal(publicPageState(input({ data: null, isOffline: true })).kind, 'not-found');

@@ -37,8 +37,9 @@ export function stickerFor(
     editionTitle?: string | null;
   },
   /**
-   * `false` dans la liste d'un compte, où le titre de l'édition est déjà celui
-   * du post (chantier 21, D2) : l'étiquette ne le redit pas.
+   * `false` sur la page d'un compte, où le titre de l'édition est déjà dit
+   * devant la date, et dans la bande (chantier 21, D2) : l'étiquette ne le
+   * redit pas.
    */
   { edition = true }: { edition?: boolean } = {},
 ): FeedSticker | null {

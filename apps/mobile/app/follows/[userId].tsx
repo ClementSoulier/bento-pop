@@ -33,6 +33,7 @@ import {
   type FollowEntry,
 } from '@/lib/follows';
 import { selectionFeedback, warningFeedback } from '@/lib/haptics';
+import { useOpenAccount } from '@/lib/use-open-account';
 import { useBlocked } from '@/state/blocked';
 import { supabase } from '@/supabase/client';
 
@@ -207,6 +208,8 @@ function Requests({
   const refresh = useFollowsRefresh();
   const showToast = useToast((s) => s.show);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  // Un compte déjà ouvert plus bas y ramène (D4 du retour de recette de la 2.0.0).
+  const account = useOpenAccount();
   const shown = entries.filter((e) => !answered.has(e.userId));
   if (shown.length === 0) return null;
 
@@ -239,7 +242,7 @@ function Requests({
             name={entry.displayName}
             mood={popy}
             color={popyTint(popy)}
-            onPress={() => router.push(`/u/${entry.pseudo}`)}
+            onPress={() => account.open(entry.pseudo)}
             accessibilityHint="Ouvre son profil"
             actions={[
               {
@@ -288,6 +291,8 @@ function FollowRow({ entry, removable }: { entry: FollowEntry; removable: boolea
   const [confirming, setConfirming] = useState(false);
   // Le retrait, une fois la boîte sortie : la ligne qui la porte disparaît avec lui.
   const afterDialog = useRef<(() => void) | null>(null);
+  // Un compte déjà ouvert plus bas y ramène (D4 du retour de recette de la 2.0.0).
+  const account = useOpenAccount();
   if (gone) return null;
 
   const remove = () => {
@@ -311,7 +316,7 @@ function FollowRow({ entry, removable }: { entry: FollowEntry; removable: boolea
         name={entry.displayName}
         mood={popy}
         color={popyTint(popy)}
-        onPress={() => router.push(`/u/${entry.pseudo}`)}
+        onPress={() => account.open(entry.pseudo)}
         accessibilityHint="Ouvre son profil"
         actions={
           removable
