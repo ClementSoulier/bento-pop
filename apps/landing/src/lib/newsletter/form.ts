@@ -15,9 +15,25 @@ export type NewsletterSource = (typeof NEWSLETTER_SOURCES)[number];
  */
 export const HONEYPOT_FIELD = 'website';
 
+/**
+ * La réponse de l'inscription. `success` veut dire « regarde ta boîte mail
+ * pour confirmer », que l'adresse soit nouvelle, en attente ou déjà inscrite.
+ */
 export type NewsletterResult =
   | { status: 'success' }
   | { status: 'error'; reason: 'invalid_email' | 'rate_limited' | 'unavailable' };
+
+/** Le champ du formulaire de la page de confirmation qui porte le jeton du lien. */
+export const CONFIRM_TOKEN_FIELD = 't';
+
+/**
+ * La réponse du bouton « Confirmer mon inscription ». `invalid` couvre le
+ * lien inconnu, expiré ou déjà utilisé, sans dire lequel.
+ */
+export type NewsletterConfirmResult =
+  | { status: 'confirmed' }
+  | { status: 'invalid' }
+  | { status: 'error'; reason: 'rate_limited' | 'unavailable' };
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 

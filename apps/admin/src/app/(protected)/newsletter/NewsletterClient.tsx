@@ -43,10 +43,14 @@ function downloadCsv(rows: readonly SubscriberRow[]) {
 export function NewsletterClient({
   rows,
   lastMonth,
+  pending,
 }: {
+  /** Les inscrits confirmés : les demandes en attente n'y sont pas. */
   rows: SubscriberRow[];
-  /** Inscriptions des 30 derniers jours, comptées par le serveur. */
+  /** Inscriptions confirmées des 30 derniers jours, comptées par le serveur. */
   lastMonth: number;
+  /** Demandes en attente de confirmation ; `null` si le compte a échoué. */
+  pending: number | null;
 }) {
   const [query, setQuery] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -81,7 +85,15 @@ export function NewsletterClient({
           hint={`sur ${formatNumber(FREE_PLAN_CONTACTS)} du plan gratuit de Resend`}
           alert={rows.length >= FREE_PLAN_ALERT}
         />
-        <Stat label="30 derniers jours" value={lastMonth} hint="nouvelles inscriptions" />
+        <Stat
+          label="30 derniers jours"
+          value={lastMonth}
+          hint={
+            pending
+              ? `nouvelles inscriptions · ${formatNumber(pending)} en attente de confirmation`
+              : 'nouvelles inscriptions'
+          }
+        />
         <div className="admin-card flex flex-col justify-center gap-2 p-4">
           <button
             type="button"
@@ -149,7 +161,7 @@ export function NewsletterClient({
                 >
                   <td className="px-4 py-3 text-[13px] font-semibold">{r.email}</td>
                   <td className="px-4 py-3 font-mono text-[11px] text-admin-muted">
-                    {DATE.format(new Date(r.consent_at))}
+                    {DATE.format(new Date(r.confirmed_at))}
                   </td>
                   <td className="px-4 py-3 text-[12px]">{sourceLabel(r.source)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">

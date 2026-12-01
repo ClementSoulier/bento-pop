@@ -175,6 +175,8 @@ export async function prepareSend(id: string): Promise<ActionResult<{ recipients
   const blocking = firstBlockingError(issue);
   if (blocking) return { ok: false, error: blocking };
 
+  // Les inscrits confirmés seulement : une demande en attente de confirmation
+  // (docs/NEWSLETTER.md, D9) n'entre jamais dans le segment de Resend.
   const { rows, error } = await loadSubscribers(supabase);
   if (error) return { ok: false, error: `La liste des inscrits n’a pas pu être lue : ${error}` };
   if (rows.length === 0) return { ok: false, error: 'Personne n’est inscrit : rien à envoyer.' };
@@ -189,7 +191,8 @@ export async function prepareSend(id: string): Promise<ActionResult<{ recipients
         const { error: eraseError } = await supabase
           .from('landing_newsletter_subscribers')
           .delete()
-          .in('email', emails);
+          .in('email', emails)
+          .not('confirmed_at', 'is', null);
         if (eraseError) throw new Error(eraseError.message);
       },
     });

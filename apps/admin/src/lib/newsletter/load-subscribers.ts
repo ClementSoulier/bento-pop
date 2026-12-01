@@ -7,7 +7,12 @@ type Client = Awaited<ReturnType<typeof createServerClient>>;
 const PAGE = 1000;
 const MAX_ROWS = 50_000;
 
-/** Toute la liste des inscrits, sous la RLS des admins, de la plus récente à la plus ancienne. */
+/**
+ * Toute la liste des inscrits confirmés, sous la RLS des admins, du plus
+ * récent au plus ancien. Les demandes en attente de confirmation n'y sont
+ * pas (docs/NEWSLETTER.md, D9) : elles ne reçoivent rien, et la
+ * synchronisation avec Resend avant un envoi part de cette liste.
+ */
 export async function loadSubscribers(
   supabase: Client,
 ): Promise<{ rows: SubscriberRow[]; error: string | null }> {
@@ -15,13 +20,25 @@ export async function loadSubscribers(
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await supabase
       .from('landing_newsletter_subscribers')
-      .select('id, email, source, consent_at')
-      .order('consent_at', { ascending: false })
+      .select('id, email, source, confirmed_at')
+      .not('confirmed_at', 'is', null)
+      .order('confirmed_at', { ascending: false })
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) return { rows, error: error.message };
-    rows.push(...((data ?? []) as SubscriberRow[]));
-    if (!data || data.length < PAGE) break;
+    // Le client du BO ne déduit pas le type des lignes (`never`) : on le pose.
+    const page = (data ?? []) as unknown as SubscriberRow[];
+    rows.push(...page);
+    if (page.length < PAGE) break;
   }
   return { rows, error: null };
+}
+
+/** Le nombre de demandes en attente de confirmation (effacées au bout de 7 jours). */
+export async function countPendingSubscribers(supabase: Client): Promise<number | null> {
+  const { count, error } = await supabase
+    .from('landing_newsletter_subscribers')
+    .select('id', { count: 'exact', head: true })
+    .is('confirmed_at', null);
+  return error ? null : (count ?? 0);
 }

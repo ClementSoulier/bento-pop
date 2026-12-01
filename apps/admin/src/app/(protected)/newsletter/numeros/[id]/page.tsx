@@ -29,9 +29,11 @@ export default async function IssuePage({ params }: { params: Params }) {
     issue = await refreshIssue(supabase, nr, data as unknown as IssueRow);
   }
 
+  // Les inscrits confirmés seulement : une demande en attente ne reçoit rien (D9 de NEWSLETTER.md).
   const { count } = await supabase
     .from('landing_newsletter_subscribers')
-    .select('id', { count: 'exact', head: true });
+    .select('id', { count: 'exact', head: true })
+    .not('confirmed_at', 'is', null);
 
   const landingUrl = (process.env.LANDING_URL || 'https://bento-pop.com').replace(/\/+$/, '');
 

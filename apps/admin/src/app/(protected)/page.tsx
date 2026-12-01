@@ -29,7 +29,11 @@ export default async function DashboardPage() {
         .order('starts_at', { ascending: false })
         .limit(5),
       supabase.from('landing_vote_results').select('option_id, votes'),
-      supabase.from('landing_newsletter_subscribers').select('id', { count: 'exact', head: true }),
+      // Les inscrits confirmés seulement (docs/NEWSLETTER.md, D9).
+      supabase
+        .from('landing_newsletter_subscribers')
+        .select('id', { count: 'exact', head: true })
+        .not('confirmed_at', 'is', null),
       supabase.from('landing_links').select('id, enabled', { count: 'exact' }),
       supabase
         .from('landing_show_episodes')

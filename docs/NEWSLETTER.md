@@ -1,6 +1,6 @@
 # Newsletter de bento-pop.com
 
-Inscription à la newsletter sur la landing, liste des inscrits au back-office, message Discord à chaque inscription et désinscription. Arbitrée le 26/11/2026.
+Inscription à la newsletter sur la landing, liste des inscrits au back-office, message Discord à chaque inscription et désinscription. Arbitrée le 26/11/2026, passée en double validation le 01/12/2026 (D9 et D10).
 
 ## 1. Objectif
 
@@ -10,14 +10,16 @@ Récolter les adresses email des personnes qui veulent recevoir la newsletter de
 
 | N° | Décision |
 | --- | --- |
-| D1 | **Une adresse email, rien d'autre.** Pas de double validation par mail : l'inscription est enregistrée dès l'envoi du formulaire. |
+| D1 | **Une adresse email, rien d'autre.** ~~Pas de double validation par mail : l'inscription est enregistrée dès l'envoi du formulaire.~~ Remplacée par D9 le 01/12/2026 pour la validation ; le formulaire ne demande toujours que l'adresse. |
 | D2 | **Deux formulaires** : une section « La newsletter » sur l'accueil, entre la Team et le pied de page (fond crème entre une section jaune et le footer noir), et un champ compact dans le pied de page des autres pages. Le footer de l'accueil n'a pas de champ, pour ne pas doubler la section juste au-dessus. |
 | D3 | La provenance est gardée (`home` ou `footer`) et lisible au BO. |
-| D4 | **Discord : le compteur seul.** « 📬 Nouvelle inscription à la newsletter (142 inscrits) », « 👋 Une désinscription de la newsletter (141 inscrits) ». Jamais d'adresse : Discord ne reçoit aucune donnée personnelle et n'a pas à figurer dans la politique de confidentialité. Une adresse déjà inscrite ne déclenche pas de message. |
-| D5 | **Désinscription** par un formulaire sur `/confidentialite#newsletter` : l'adresse est effacée de la base, définitivement. La réponse est la même qu'elle soit inscrite ou non, pour que personne ne puisse tester qui est dans la liste. L'inscription répond de même. |
-| D6 | **Back-office** `/newsletter` : la liste (adresse, date, provenance), une recherche, un export CSV de toute la liste (`email,inscrit_le,provenance`) et un bouton pour retirer une adresse, par exemple sur une demande reçue par mail. Retirer depuis le BO ne prévient pas Discord. |
+| D4 | **Discord : le compteur seul.** « 📬 Nouvelle inscription à la newsletter (142 inscrits) », « 👋 Une désinscription de la newsletter (141 inscrits) ». Jamais d'adresse : Discord ne reçoit aucune donnée personnelle et n'a pas à figurer dans la politique de confidentialité. Une adresse déjà inscrite ne déclenche pas de message. Depuis D9, le message part à la confirmation, et le compteur ne compte que les inscrits confirmés. |
+| D5 | ~~**Désinscription** par un formulaire sur `/confidentialite#newsletter` : l'adresse est effacée de la base, définitivement. La réponse est la même qu'elle soit inscrite ou non, pour que personne ne puisse tester qui est dans la liste. L'inscription répond de même.~~ Remplacée par D10 le 01/12/2026. |
+| D6 | **Back-office** `/newsletter` : la liste (adresse, date, provenance), une recherche, un export CSV de toute la liste (`email,inscrit_le,provenance`) et un bouton pour retirer une adresse, par exemple sur une demande reçue par mail. Retirer depuis le BO ne prévient pas Discord. Depuis D9, la liste, l'export, le compteur du tableau de bord et l'envoi ne prennent que les inscrits confirmés, datés de leur confirmation ; les demandes en attente ne sont qu'un nombre, sous « 30 derniers jours ». |
 | D7 | **Anti-abus** sans service tiers : un champ piège invisible (un robot qui le remplit reçoit un faux succès) et 5 envois par adresse IP et par quart d'heure pour chaque formulaire, en mémoire du conteneur de la landing. |
 | D8 | Les écritures publiques passent par les actions serveur de la landing, en service-role : la table n'a aucune policy pour les visiteurs. Le BO lit et efface sous la RLS (`is_admin()`). |
+| D9 | **Double validation par mail** (01/12/2026). Le formulaire enregistre une demande en attente et envoie un mail avec un lien de confirmation ; l'adresse n'est inscrite qu'une fois confirmée. Le lien mène à `/newsletter/confirmer`, qui ne confirme rien à l'ouverture (les antivirus des messageries ouvrent les liens tout seuls) : la page montre l'adresse et un bouton « Confirmer mon inscription », et seul ce clic inscrit. Le contact Resend est créé et Discord prévenu à ce moment-là. Le lien porte 32 octets aléatoires ; la base n'en garde que le SHA-256, effacé à la confirmation, et un second clic ne refait rien. Le lien vaut 7 jours, et une demande non confirmée est effacée au bout de 7 jours, par la landing elle-même après une inscription (pas de tâche planifiée). Les inscrits d'avant le 01/12/2026 restent inscrits. **Mails** : expéditeur `Bento Pop <newsletter@news.bento-pop.com>`, par la clé `RESEND_NEWSLETTER_API_KEY` déjà posée sur la landing ; ils comptent dans les 100 mails du jour du compte Resend, d'où 20 mails de confirmation par heure au plus, tous visiteurs confondus, et aucun renvoi à une même adresse moins d'une heure après le précédent, en plus des 5 envois par adresse IP et par quart d'heure de D7. **Réponse** : toujours « regarde ta boîte mail pour confirmer », que l'adresse soit nouvelle, en attente ou déjà inscrite, que le mail parte ou non (plafond atteint, clé absente). Une adresse déjà inscrite ne reçoit pas de mail. |
+| D10 | **Désinscription** (01/12/2026) : par le lien personnel de Resend que porte chaque newsletter (NEWSLETTER-ENVOI.md, D8), ou en écrivant à `contact@bento-pop.com` (l'équipe retire l'adresse au BO). Le formulaire de `/confidentialite#newsletter` est retiré ; la page explique ces deux voies. |
 
 ## 3. Données
 
@@ -28,14 +30,19 @@ Table `landing_newsletter_subscribers` du Supabase de la landing, créée par la
 | `id` | uuid | Clé |
 | `email` | citext, unique, 3 à 254 caractères | L'adresse, en minuscules à l'écriture ; l'unicité ignore la casse |
 | `source` | text, `home`, `footer` ou `landing` | Le formulaire d'origine (`landing` : valeur par défaut d'origine) |
-| `consent_at` | timestamptz | Date de l'inscription, donc du consentement |
+| `consent_at` | timestamptz | Date de la demande d'inscription (la dernière, si un nouveau lien a été envoyé) |
+| `confirmed_at` | timestamptz | Date de la confirmation ; vide pour une demande en attente. Défaut `now()`, gardé pour le code d'avant D9 ; le code actuel l'écrit toujours vide à la demande |
+| `confirm_token_hash` | text, 64 caractères hexadécimaux, unique quand rempli | SHA-256 du jeton du lien ; effacé à la confirmation |
+| `confirm_sent_at` | timestamptz | Dernier mail de confirmation : validité du lien (7 jours) et délai avant un renvoi (1 heure) |
 
 Policies : `admins read newsletter` (select) et `admins delete newsletter` (delete), pour les admins. La migration répare au passage la tuile « Newsletter » du dashboard, qui lisait la table sans droit et affichait toujours 0.
 
+La double validation (D9) vient de `20261201150000_newsletter_double_optin.sql` : colonnes, contraintes (format du haché, pas de jeton sur une ligne confirmée), index du haché et des demandes en attente. Les inscrits déjà présents y reçoivent `confirmed_at = consent_at`. La migration se joue avant la mise en ligne du nouveau code, et se rejoue sans jamais confirmer une demande en attente.
+
 ## 4. Code
 
-- Landing : `src/lib/newsletter/` (actions serveur, message Discord, limite d'envois, lecture du formulaire), `src/components/newsletter/` (formulaires d'inscription et de désinscription), `src/sections/Newsletter/`.
-- Back-office : `src/app/(protected)/newsletter/`, `src/lib/newsletter.ts` (CSV, recherche).
+- Landing : `src/lib/newsletter/` (actions serveur, jeton, délais et mail de confirmation dans `confirmation.ts`, message Discord, limites d'envois, lecture du formulaire), `src/components/newsletter/` (formulaire d'inscription, bouton de confirmation), `src/app/newsletter/confirmer/` (page du lien, `noindex`), `src/sections/Newsletter/`.
+- Back-office : `src/app/(protected)/newsletter/`, `src/lib/newsletter/` (CSV, recherche, lecture des inscrits confirmés).
 
 ## 5. Mise en service
 
@@ -43,6 +50,12 @@ Policies : `admins read newsletter` (select) et `admins delete newsletter` (dele
 2. Créer un webhook dans le salon Discord choisi (Paramètres du salon, Intégrations, Webhooks) et copier son URL.
 3. Dans Coolify, sur l'**app landing**, ajouter `NEWSLETTER_DISCORD_WEBHOOK_URL` en variable **runtime** (sans « Build Variable ») : elle est lue à chaque envoi, côté serveur. Sans elle, les formulaires marchent et rien ne part sur Discord.
 4. Fusionner : la landing se redéploie seule, le back-office se redéploie à la main dans Coolify.
+
+**Double validation (D9)**, dans cet ordre :
+
+1. Jouer `supabase/migrations/20261201150000_newsletter_double_optin.sql` dans le Studio de `supabase.bento-pop.com`, avant la mise en ligne du code : le code en service continue d'inscrire directement, et ses inscrits sont confirmés d'office.
+2. Aucune variable nouvelle : le mail de confirmation part par `RESEND_NEWSLETTER_API_KEY`, déjà posée en runtime sur l'app landing. Sans elle, l'inscription répond pareil mais n'enregistre rien (journal du serveur).
+3. Fusionner, puis redéployer le back-office à la main.
 
 ## 6. Le jour du premier envoi
 
@@ -54,4 +67,4 @@ Policies : `admins read newsletter` (select) et `admins delete newsletter` (dele
 
 ## 7. Hors V1
 
-Double validation par mail, envoi de la newsletter depuis le BO, synchronisation automatique avec un outil d'envoi, lien de désinscription en un clic propre à chaque adresse, préférences de contenu.
+Préférences de contenu. Depuis, sont venus l'envoi depuis le BO, la synchronisation avec Resend et le lien de désinscription personnel (NEWSLETTER-ENVOI.md), puis la double validation par mail (D9).

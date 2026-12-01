@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { filterSubscribers, sourceLabel, subscribersCsv, type SubscriberRow } from './subscribers';
 
 const rows: SubscriberRow[] = [
-  { id: '1', email: 'alice@exemple.fr', source: 'home', consent_at: '2026-11-26T19:00:00+00:00' },
-  { id: '2', email: 'Bob@Exemple.FR', source: 'footer', consent_at: '2026-11-25T08:30:00.123+00:00' },
+  { id: '1', email: 'alice@exemple.fr', source: 'home', confirmed_at: '2026-11-26T19:00:00+00:00' },
+  { id: '2', email: 'Bob@Exemple.FR', source: 'footer', confirmed_at: '2026-11-25T08:30:00.123+00:00' },
 ];
 
 test('le CSV met l’adresse d’abord, en CRLF', () => {
@@ -18,7 +18,7 @@ test('le CSV met l’adresse d’abord, en CRLF', () => {
 });
 
 test('une cellule à séparateur passe entre guillemets', () => {
-  const odd: SubscriberRow = { id: '3', email: '"a,b"@exemple.fr', source: 'x', consent_at: '2026-01-01T00:00:00Z' };
+  const odd: SubscriberRow = { id: '3', email: '"a,b"@exemple.fr', source: 'x', confirmed_at: '2026-01-01T00:00:00Z' };
   assert.equal(
     subscribersCsv([odd]).split('\r\n')[1],
     '"""a,b""@exemple.fr",2026-01-01T00:00:00.000Z,x',
