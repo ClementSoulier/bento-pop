@@ -671,8 +671,10 @@ A12 au Brésil, où « Social Media » vaut déjà A16.
 App Store Connect, App Privacy. L'inventaire du 27 octobre, tiré des
 migrations et du code, fait foi : **aucune analytique, aucun rapport de
 plantage, aucune publicité, aucun identifiant publicitaire**, aucune
-connexion par un réseau social. Supabase, Expo, Apple, Google et Resend
-traitent pour le compte de l'éditeur.
+connexion par un réseau social. Supabase, Expo, Apple, Google, Resend et,
+depuis le captcha de la 2.0, Cloudflare traitent pour le compte de
+l'éditeur ; Cloudflare se sert aussi des signaux de Turnstile pour améliorer
+sa détection des robots, une mesure de sécurité, sans pistage.
 
 **Collectez-vous des données ?** Oui. **Pistage** (« Used to Track You ») :
 **non**, pour toutes.
@@ -684,9 +686,28 @@ traitent pour le compte de l'éditeur.
 | Contact Info · Other User Contact Info | les pseudos Instagram et TikTok, facultatifs (25) | Oui | App Functionality |
 | User Content · Other User Content | bentos, items proposés, pourquoi, commentaires, détail d'un signalement | Oui | App Functionality |
 | Identifiers · User ID | l'identifiant du compte et le pseudo | Oui | App Functionality |
-| Identifiers · Device ID | le jeton de notification (17), l'identifiant des mises à jour d'Expo | Oui | App Functionality |
+| Identifiers · Device ID | le jeton de notification (17), l'identifiant des mises à jour d'Expo, les signaux du navigateur intégré que lit le captcha (adresse IP, user-agent, empreinte TLS) | Oui | App Functionality |
 | Usage Data · Product Interaction | j'aime, abonnements, blocages, lecture de « Notifs », dernier lancement, visites comptées | Oui | App Functionality, Analytics |
 | Diagnostics · Other Diagnostic Data | la plateforme et la version de l'app à chaque lancement (14) | Oui | Analytics |
+
+**Le captcha de la 2.0 (Cloudflare Turnstile) ne change aucune réponse.**
+Il faut pourtant le déclarer : Apple compte ce que recueillent une page
+dans une WebView et le code d'un tiers, et Cloudflare garde les signaux
+au-delà de la demande, pour améliorer sa détection. Mais ils entrent dans
+une ligne déjà cochée :
+
+- Apple demande de déclarer une adresse IP selon son usage, et cite
+  l'identifiant d'appareil parmi les types possibles. Ici, l'adresse et les
+  signaux du navigateur caractérisent l'appareil, pour distinguer une
+  personne d'un robot : **Identifiers · Device ID**, déjà déclaré, lié à l'utilisateur (une adresse
+  IP est une donnée personnelle, qu'Apple compte comme liée), pour **App
+  Functionality**, qu'Apple définit en y mettant la prévention des fraudes
+  et les mesures de sécurité.
+- **Pas de pistage** : Cloudflare ne relie ces signaux à aucune donnée de
+  tiers pour de la publicité, ni ne les cède à un courtier, et déclare ne
+  chercher à identifier, profiler ni cibler personne.
+- **Pas de localisation** : Cloudflare ne déclare tirer aucune position de
+  l'adresse, et l'app non plus.
 
 **Non collectées** : localisation, contacts, santé, finances, données
 sensibles, historique de navigation, **historique de recherche** (les
@@ -696,7 +717,8 @@ de plantage et de performance, données publicitaires.
 **Le manifeste de confidentialité** que la build embarque est celui
 qu'Expo génère, relevé au §8 : horodatage des fichiers, `UserDefaults`,
 heure de démarrage du système, aucun pistage. Chaque bibliothèque y
-ajoute le sien. C'est le même mécanisme qu'a accepté la revue de la 1.1 ;
+ajoute le sien ; `react-native-webview` 13.16.1, ajouté pour le captcha,
+n'en apporte pas. C'est le même mécanisme qu'a accepté la revue de la 1.1 ;
 le rapport de confidentialité de l'archive (Xcode, Organizer, « Generate
 Privacy Report ») le confirmera sur la build de production.
 
@@ -749,7 +771,27 @@ compte de l'éditeur : **aucune donnée n'est partagée**.
 | Activité dans l'app · Autres contenus générés par l'utilisateur | bentos, items proposés, pourquoi, commentaires, détail d'un signalement | Facultative | Fonctionnement de l'app |
 | Activité dans l'app · Autres actions | j'aime, abonnements, blocages | Facultative | Fonctionnement de l'app |
 | Infos et performances de l'app · Autres données sur les performances | la plateforme et la version de l'app | Obligatoire | Analyses |
-| Appareil ou autres ID | le jeton de notification, l'identifiant d'installation de Firebase une fois `google-services.json` ajouté (5b), celui des mises à jour d'Expo | Obligatoire | Fonctionnement de l'app |
+| Appareil ou autres ID | le jeton de notification, l'identifiant d'installation de Firebase une fois `google-services.json` ajouté (5b), celui des mises à jour d'Expo, les signaux du navigateur intégré que lit le captcha | Obligatoire | Fonctionnement de l'app, **prévention des fraudes, sécurité et conformité** |
+
+**Le captcha de la 2.0 (Cloudflare Turnstile) change une réponse** : la
+finalité « Prévention des fraudes, sécurité et conformité », à cocher en
+plus sur « Appareil ou autres ID ». Pourquoi :
+
+- Google demande de déclarer ce que recueille une WebView dont l'app tient
+  le code, ce qu'est la page du captcha ; seule la navigation sur le web
+  ouvert en est dispensée.
+- Ce n'est pas un traitement éphémère : Cloudflare garde les signaux pour
+  améliorer sa détection.
+- Google range dans « Appareil ou autres ID » les identifiants associés à
+  un appareil ou à un navigateur, ce que sont l'empreinte et les signaux que
+  lit Turnstile ; la ligne est déjà déclarée, obligatoire.
+- Google donne pour exemple de cette finalité la surveillance des tentatives
+  de connexion : c'est l'usage du captcha.
+- **Toujours aucun partage** : Cloudflare vérifie pour le compte de
+  l'éditeur, en prestataire. Son usage propre, améliorer sa détection,
+  reste au service de cette même vérification, sans publicité.
+- **Pas de position approximative** : Google ne la demande que si on la
+  déduit de l'adresse IP, ce que ni l'app ni Cloudflare ne déclarent faire.
 
 ### 6.5 Google Play : la classification, le public cible, l'accès
 
