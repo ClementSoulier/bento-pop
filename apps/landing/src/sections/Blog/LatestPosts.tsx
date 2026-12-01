@@ -15,8 +15,7 @@ export async function LatestPosts() {
     <section id="blog" aria-labelledby="blog-titre" className="bg-bento-yellow px-7 py-[90px]">
       <div className="mx-auto max-w-[1180px]">
         <SectionHead
-          eyebrow="Le blog"
-          title={<span id="blog-titre">Derniers articles</span>}
+          title={<span id="blog-titre">Ça parle pop culture</span>}
           description="Dossiers, critiques et coulisses, écrits par la team."
         />
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

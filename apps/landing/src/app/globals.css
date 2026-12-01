@@ -184,73 +184,8 @@ button {
   color: rgba(10, 10, 10, 0.7);
 }
 
-/* ---------- Parallax photo bento ----------
- * 4 dérives indépendantes (jx/dh/pm/cnv) avec durées et trajectoires
- * différentes pour que les 4 photos n'avancent pas à l'unisson. Le scale(1.1)
- * de base donne la « marge intérieure » qui permet la translation sans
- * révéler les bords. Désactivé pour les utilisateurs qui demandent moins de
- * mouvement (prefers-reduced-motion).
- */
-@keyframes bp-bento-drift-jx {
-  0%,
-  100% {
-    transform: translate(-3%, -2%) scale(1.1);
-  }
-  50% {
-    transform: translate(3%, 2%) scale(1.1);
-  }
-}
-@keyframes bp-bento-drift-dh {
-  0%,
-  100% {
-    transform: translate(2%, -3%) scale(1.1);
-  }
-  50% {
-    transform: translate(-2%, 3%) scale(1.1);
-  }
-}
-@keyframes bp-bento-drift-pm {
-  0%,
-  100% {
-    transform: translate(-2%, 3%) scale(1.1);
-  }
-  50% {
-    transform: translate(2%, -3%) scale(1.1);
-  }
-}
-@keyframes bp-bento-drift-cnv {
-  0%,
-  100% {
-    transform: translate(3%, 2%) scale(1.1);
-  }
-  50% {
-    transform: translate(-3%, -2%) scale(1.1);
-  }
-}
-
-.bp-bento-photo {
-  transform: scale(1.1);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .bp-bento-photo {
-    will-change: transform;
-  }
-  .bp-bento-photo[data-tone='jx'] {
-    animation: bp-bento-drift-jx 14s ease-in-out infinite;
-  }
-  .bp-bento-photo[data-tone='dh'] {
-    animation: bp-bento-drift-dh 17s ease-in-out infinite;
-    animation-delay: -3s;
-  }
-  .bp-bento-photo[data-tone='pm'] {
-    animation: bp-bento-drift-pm 16s ease-in-out infinite;
-    animation-delay: -7s;
-  }
-  .bp-bento-photo[data-tone='cnv'] {
-    animation: bp-bento-drift-cnv 19s ease-in-out infinite;
-    animation-delay: -2s;
-  }
-}
+/* Les 4 photos du bento du héros restent fixes : leur dérive en boucle a été
+ * retirée le 01/12/2026 (audit unslop, mouvement sans raison). */
 
 /* Focus ring accessible mais discret, accordé à l'identité Bento */
 :focus-visible {

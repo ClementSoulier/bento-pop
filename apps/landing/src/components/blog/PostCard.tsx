@@ -27,7 +27,7 @@ export function PostCard({ post, priority = false }: { post: BlogPostSummary; pr
             fill
             priority={priority}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center font-display text-[56px] text-bento-ink/80">

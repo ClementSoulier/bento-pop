@@ -98,7 +98,7 @@ export function InvitesSlider({ shorts, playlistUrl }: InvitesSliderProps) {
                       alt=""
                       fill
                       sizes="272px"
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="object-cover"
                     />
                     <span className="absolute inset-0 bg-black/10" />
                     <span className="absolute left-1/2 top-1/2 grid h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[5px] border-bento-ink bg-bento-cream shadow-[0_6px_0_var(--bento-ink)] transition-[transform,box-shadow] duration-150 group-hover:-translate-y-[54%] group-hover:shadow-[0_10px_0_var(--bento-ink)]">

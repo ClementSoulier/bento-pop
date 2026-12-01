@@ -101,7 +101,7 @@ export function ThermometreClient({ week, initialCounts, closingNote }: Props) {
       </div>
       <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-[0.1em] text-bento-ink/60">
         <span>
-          {formatVoteCount(total)} votes · {closingNote}
+          {formatVoteCount(total)} {total > 1 ? 'votes' : 'vote'} · {closingNote}
         </span>
       </div>
     </div>

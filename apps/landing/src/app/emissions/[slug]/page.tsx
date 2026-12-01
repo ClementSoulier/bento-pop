@@ -295,7 +295,7 @@ async function RelatedShowEpisodes({ currentSlug }: { currentSlug: string }) {
                 alt={e.title}
                 fill
                 sizes="128px"
-                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                className="h-full w-full object-cover"
               />
             </div>
             <div className="min-w-0 flex-1">

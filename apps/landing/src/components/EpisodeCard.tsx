@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { clsx } from '@/lib/clsx';
 import { HostAvatar } from '@/components/HostAvatar';
 import { SmartImage } from '@/components/SmartImage';
+import { PlayIcon, SpotifyIcon } from '@/components/icons';
 import {
   formatDurationShort,
   formatPublishedDate,
@@ -62,11 +63,11 @@ export function EpisodeCard({
             alt=""
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center font-display text-bento-cream text-[64px]">
-            {kind === 'show' ? '▶' : '🎙'}
+          <div className="flex h-full w-full items-center justify-center text-bento-cream">
+            {kind === 'show' ? <PlayIcon className="h-16 w-16" /> : <SpotifyIcon className="h-16 w-16" />}
           </div>
         )}
         <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border-[2px] border-bento-ink bg-bento-yellow px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-bento-ink">

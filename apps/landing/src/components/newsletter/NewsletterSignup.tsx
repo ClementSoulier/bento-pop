@@ -9,7 +9,7 @@ import { Honeypot } from './Honeypot';
 import { useNewsletterForm, type NewsletterMessageKey } from './useNewsletterForm';
 
 const MESSAGES: Record<NewsletterMessageKey, string> = {
-  success: 'C’est noté ! La prochaine newsletter arrivera à cette adresse.',
+  success: 'C’est noté. La prochaine newsletter arrivera à cette adresse.',
   invalid_email: 'Cette adresse email ne semble pas valide.',
   rate_limited: 'Trop de tentatives à la suite. Réessaie dans un quart d’heure.',
   unavailable: 'L’inscription ne répond pas pour le moment. Réessaie un peu plus tard.',

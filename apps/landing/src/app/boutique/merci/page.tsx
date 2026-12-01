@@ -83,7 +83,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
           ) : (
             <>
               <ClearCart />
-              <SectionHead eyebrow="La boutique" title="Merci !" align="left" />
+              <SectionHead eyebrow="La boutique" title="Merci" align="left" />
               <div className="rounded-[22px] border-[3px] border-bento-ink bg-bento-cream p-6 text-[16px] leading-[1.6] shadow-stamp">
                 {state.kind === 'pending' ? (
                   <p>
