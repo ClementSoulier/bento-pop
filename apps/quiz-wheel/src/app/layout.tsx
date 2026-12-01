@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import { Bungee, Fredoka } from 'next/font/google';
 import './globals.css';
 
 const extenda = localFont({
@@ -10,16 +9,23 @@ const extenda = localFont({
   weight: '900',
 });
 
-const fredoka = Fredoka({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+/**
+ * Les polices Google sont servies depuis `packages/brand/assets/fonts/google/` :
+ * les fichiers latins que Google Fonts servait à `next/font/google` (polices
+ * variables, un seul fichier pour toutes les graisses), copiés le 01/12/2026
+ * pour que le build ne télécharge plus rien (la CI tombait quand Google ne
+ * répondait pas). Licence OFL à côté de chaque fichier.
+ */
+const fredoka = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/fredoka-latin.woff2',
+  weight: '500 700',
   variable: '--font-fredoka',
   display: 'swap',
 });
 
-const bungee = Bungee({
-  subsets: ['latin'],
-  weight: ['400'],
+const bungee = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/bungee-latin.woff2',
+  weight: '400',
   variable: '--font-bungee',
   display: 'swap',
 });

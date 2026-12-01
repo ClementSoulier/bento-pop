@@ -74,7 +74,7 @@ pnpm --filter quiz-wheel start:offline  # lance le serveur standalone (Node, san
 - **Imports** : alias `@/` configuré dans `apps/*/tsconfig.json`. Pour les packages partagés, importer depuis `@bento-pop/<package>`.
 - **Assets** : source unique dans `packages/brand/assets/`. Côté app Next.js, importer via `@bento-pop/brand/assets/...` (le subpath export est défini, et `next.config.ts` transpile le package).
 - **Tokens** : ne jamais hardcoder de couleurs Bento Pop. Utiliser le preset Tailwind (classes `bg-bento-yellow`, `border-bento-ink`, `shadow-stamp`, …) ou les variables CSS `--bento-*` exposées par `@bento-pop/brand/tokens.css`.
-- **Polices** : chargées via `next/font` côté app, en pointant vers `packages/brand/assets/fonts/` pour la police custom **Extenda 100 Yotta**. Les Google Fonts (Fredoka, Bungee) sont chargées par `next/font/google`.
+- **Polices** : chargées via `next/font/local` côté app, en pointant vers `packages/brand/assets/fonts/` pour la police custom **Extenda 100 Yotta**. Les polices Google (Fredoka, Bungee, Yuji Syuku, JetBrains Mono) sont copiées dans `packages/brand/assets/fonts/google/` et chargées de la même façon : ne pas revenir à `next/font/google`, qui télécharge au build et faisait tomber la CI quand Google ne répondait pas.
 - **Conventional Commits** : `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, etc.
 - **Branches** : `main` protégée, branches feature `feat/<sujet>`, `fix/<sujet>`, `chore/<sujet>`.
 - **Composants client** : marquer `'use client'` en tête de fichier dès qu'il y a un hook React, des handlers d'événements ou de l'animation. Garder un maximum de composants serveur quand possible (mais l'app `quiz-wheel` est essentiellement client à cause du tirage).
