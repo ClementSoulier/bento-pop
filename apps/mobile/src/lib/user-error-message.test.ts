@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { CaptchaError } from './captcha';
 import { userErrorMessage } from './user-error-message';
 
 /** Messages réellement levés par l'app, relevés au journal. */
@@ -52,6 +53,18 @@ describe('userErrorMessage', () => {
     assert.equal(
       userErrorMessage('publish', new Error('Pseudo non autorisé.')),
       "La publication n'a pas marché. Réessaie.",
+    );
+  });
+
+  it('dit que la vérification anti-robot a échoué, et non le réseau', () => {
+    const captcha = "La vérification anti-robot n'a pas abouti. Réessaie.";
+    assert.equal(userErrorMessage('create-profile', new CaptchaError('timeout')), captcha);
+    assert.equal(userErrorMessage('create-profile', new CaptchaError('failed', '600010')), captcha);
+    assert.equal(userErrorMessage('create-profile', { code: 'captcha_failed', message: 'captcha protection' }), captcha);
+    // Turnstile injoignable : le réseau, le plus souvent.
+    assert.equal(
+      userErrorMessage('create-profile', new CaptchaError('unavailable', 'load')),
+      'Pas de connexion. Réessaie quand tu es en ligne.',
     );
   });
 

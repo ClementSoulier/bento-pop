@@ -9,6 +9,8 @@
  * Aucun import de `react-native` : testé sous `node:test`.
  */
 
+import { CAPTCHA_MESSAGE, captchaFailure } from './captcha';
+
 /** Longueur du code, celle de `otp_length` dans la configuration (D7). */
 export const CODE_LENGTH = 6;
 
@@ -76,6 +78,7 @@ export type AccountError =
   | 'too-many'
   | 'no-account'
   | 'send-failed'
+  | 'captcha'
   | 'network'
   | 'unknown';
 
@@ -92,6 +95,10 @@ const WAIT_SECONDS = /after (\d+) seconds?/i;
  * le plafond d'envoi, `otp_disabled` pour une adresse sans compte.
  */
 export function accountError(error: unknown): AccountError {
+  // Le captcha, avant le reste : son délai dépassé n'est pas le réseau.
+  const captcha = captchaFailure(error);
+  if (captcha === 'captcha') return 'captcha';
+  if (captcha === 'network') return 'network';
   const e = (error ?? {}) as ErrorLike;
   const code = e.code ?? '';
   if (code === 'email_exists' || code === 'user_already_exists') return 'email-taken';
@@ -126,6 +133,7 @@ const MESSAGES: Record<AccountError, string> = {
   'too-many': 'Trop de demandes pour le moment. Réessaie dans une heure.',
   'no-account': "Aucun compte n'est gardé avec cette adresse.",
   'send-failed': "Le code n'a pas pu partir. Réessaie un peu plus tard.",
+  captcha: CAPTCHA_MESSAGE,
   network: 'Pas de connexion. Réessaie quand tu es en ligne.',
   unknown: "Ça n'a pas marché. Réessaie dans un instant.",
 };

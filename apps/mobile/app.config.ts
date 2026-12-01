@@ -16,6 +16,19 @@ import baseConfig from './app.json';
  */
 const config = baseConfig as { expo: ExpoConfig };
 
+/**
+ * La clé de site de Turnstile, publique (cf. `src/lib/captcha.ts`). Une build
+ * de production sans elle n'enverrait aucun jeton, et ne pourrait plus créer
+ * de compte une fois le captcha exigé par Supabase : elle s'arrête ici.
+ * `EAS_BUILD_PROFILE` n'existe que sous `eas build`.
+ */
+const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY;
+if (process.env.EAS_BUILD_PROFILE === 'production' && !TURNSTILE_SITE_KEY) {
+  throw new Error(
+    'EXPO_PUBLIC_TURNSTILE_SITE_KEY manque dans l’environnement « production » d’EAS (docs/DEPLOIEMENT-MOBILE.md, §2.3).',
+  );
+}
+
 export default (): ExpoConfig => ({
   ...config.expo,
   extra: {
@@ -24,5 +37,7 @@ export default (): ExpoConfig => ({
     SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
     // Facultative : `bento-pop.com` par défaut, cf. `src/lib/landing-url.ts`.
     LANDING_URL: process.env.EXPO_PUBLIC_LANDING_URL,
+    // Facultative hors production : sans elle, aucun jeton de captcha.
+    TURNSTILE_SITE_KEY,
   },
 });

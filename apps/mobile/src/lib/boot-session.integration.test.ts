@@ -11,6 +11,7 @@ import {
   serializeDeviceAccount,
   type DeviceAccount,
 } from './boot-session';
+import { CaptchaError } from './captcha';
 import { withTimeout } from './with-timeout';
 
 /**
@@ -66,6 +67,7 @@ function phone({ stored, device }: { stored?: object; device?: DeviceAccount } =
     auth: client.auth,
     readStoredSession: async () => parseStoredSession((await storage.getItem(key)) ?? null),
     readDeviceAccount: async () => parseDeviceAccount((await storage.getItem(DEVICE_ACCOUNT_KEY)) ?? null),
+    captchaToken: async (): Promise<string | undefined> => undefined,
     timeoutMs: TIMEOUT,
   };
   const storedUser = () => parseStoredSession(storage.items.get(key) ?? null)?.userId ?? null;
@@ -208,9 +210,76 @@ describe('bootSession', () => {
       auth: client.auth,
       readStoredSession: async () => null,
       readDeviceAccount: async () => null,
+      captchaToken: async () => undefined,
       timeoutMs: TIMEOUT,
     });
-    assert.deepEqual(outcome, { kind: 'offline' });
+    assert.equal(outcome.kind, 'offline');
+  });
+});
+
+describe('bootSession et le captcha', () => {
+  const signupBody = () => {
+    const request = stub.requests.find((r) => r.path === '/auth/v1/signup');
+    return request ? (JSON.parse(request.body || '{}') as Record<string, unknown>) : null;
+  };
+
+  it('joint le jeton à la création du compte, là où GoTrue le lit', async () => {
+    const { deps } = phone();
+    const outcome = await bootSession({ ...deps, captchaToken: async () => 'jeton-de-test' });
+    assert.equal(outcome.kind, 'created');
+    assert.deepEqual(signupBody()?.gotrue_meta_security, { captcha_token: 'jeton-de-test' });
+  });
+
+  it('ne joint rien sans clé de site', async () => {
+    const { deps } = phone();
+    await bootSession(deps);
+    assert.equal(stub.signups.length, 1);
+    const security = signupBody()?.gotrue_meta_security as { captcha_token?: unknown } | undefined;
+    assert.equal(security?.captcha_token, undefined);
+  });
+
+  it('ne demande pas de jeton quand la session rangée suffit', async () => {
+    let asked = 0;
+    const { deps } = phone({ stored: makeSession(OLD), device: { userId: OLD.id, email: null } });
+    const outcome = await bootSession({
+      ...deps,
+      captchaToken: async () => {
+        asked += 1;
+        return 'jeton-de-test';
+      },
+    });
+    assert.equal(outcome.kind, 'session');
+    assert.equal(asked, 0);
+  });
+
+  /** Turnstile injoignable, ou une case à toucher au lancement : comme hors ligne, l'échec rapporté. */
+  it('s’ouvre hors ligne quand le captcha échoue, sans rien demander à GoTrue', async () => {
+    const { deps } = phone();
+    const failure = new CaptchaError('interactive');
+    const outcome = await bootSession({
+      ...deps,
+      captchaToken: async () => {
+        throw failure;
+      },
+    });
+    assert.deepEqual(outcome, { kind: 'offline', error: failure });
+    assert.equal(stub.signups.length, 0);
+    assert.equal(stub.requests.filter((r) => r.path === '/auth/v1/signup').length, 0);
+  });
+
+  it('rapporte le refus de GoTrue, jeton refusé par Cloudflare', async () => {
+    stub.fail.set('/auth/v1/signup', {
+      status: 400,
+      body: { code: 400, error_code: 'captcha_failed', msg: 'captcha protection: request disallowed (invalid-input-response)' },
+    });
+    try {
+      const { deps } = phone();
+      const outcome = await bootSession({ ...deps, captchaToken: async () => 'jeton-refuse' });
+      assert.equal(outcome.kind, 'offline');
+      assert.equal(outcome.kind === 'offline' && (outcome.error as { code?: string }).code, 'captcha_failed');
+    } finally {
+      stub.fail.clear();
+    }
   });
 });
 

@@ -8,12 +8,11 @@ import {
   AccountSecondary,
 } from '@/components/account/AccountScreen';
 import { CODE_LENGTH, accountErrorMessage, isCompleteCode, maskEmail } from '@/lib/account';
-import { requestSignInCode } from '@/lib/account-actions';
+import { captchaCancelled } from '@/lib/captcha';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
-import { signInWithCode } from '@/state/account-flow';
+import { sendSignInCode, signInWithCode } from '@/state/account-flow';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
-import { supabase } from '@/supabase/client';
 
 /**
  * « Reconnecte-toi », chantier 28 (D6) : la session d'un compte gardé a été
@@ -54,12 +53,13 @@ export default function ReconnectScreen() {
     setBusy(true);
     setError(null);
     try {
-      await requestSignInCode(supabase, email);
+      await sendSignInCode(email);
       setSentAt(Date.now());
       setCode('');
     } catch (e) {
       console.warn('[compte] reconnecte-toi, envoi du code', e);
-      setError(accountErrorMessage(e));
+      // La feuille du captcha fermée : rien à dire, on peut renvoyer.
+      if (!captchaCancelled(e)) setError(accountErrorMessage(e));
     } finally {
       setBusy(false);
     }

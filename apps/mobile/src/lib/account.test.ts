@@ -12,6 +12,7 @@ import {
   normalizeEmail,
   waitSeconds,
 } from './account';
+import { CaptchaError } from './captcha';
 
 describe('les adresses', () => {
   it('se rangent sans espaces autour et en minuscules', () => {
@@ -89,6 +90,11 @@ describe('accountError', () => {
     [new TypeError('Network request failed'), 'network'],
     [{ status: 500, code: 'unexpected_failure', message: 'boom' }, 'unknown'],
     [null, 'unknown'],
+    // Le captcha : le refus de GoTrue, puis les échecs de Turnstile dans l'app.
+    [{ status: 400, code: 'captcha_failed', message: 'captcha protection: request disallowed' }, 'captcha'],
+    [new CaptchaError('failed', '110200'), 'captcha'],
+    [new CaptchaError('timeout'), 'captcha'],
+    [new CaptchaError('unavailable', 'load'), 'network'],
   ];
   for (const [error, kind] of cases) {
     it(`${JSON.stringify(error) ?? String(error)} → ${kind}`, () => {
