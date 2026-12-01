@@ -2,12 +2,12 @@
  * Ce que les CGV, la page de rétractation et ses mails disent du vendeur
  * (docs/BOUTIQUE.md, §9). Les mêmes données que la page Mentions légales.
  *
- * `draft` : tant que les CGV ne sont pas relues et que le médiateur n'est pas
- * désigné, la page `/cgv` l'annonce en tête et ne s'indexe pas. À passer à
- * `false` avec la relecture, avant l'ouverture des paiements.
+ * `draft` : la page `/cgv` s'annonce « version provisoire » et ne s'indexe pas.
+ * Passé à `false` le 01/12/2026 : médiateur signé, article « Textiles »
+ * tranché par Refashion (D29).
  */
 export const SHOP_LEGAL = {
-  draft: true,
+  draft: false,
   seller: {
     name: 'Liventure SAS',
     brand: 'Bento Pop',
@@ -25,17 +25,25 @@ export const SHOP_LEGAL = {
   /** Où renvoyer un article après une rétractation : le siège (confirmé le 30/11/2026). */
   returnAddress: ['Liventure SAS · Bento Pop', '9 rue des Chênes', '72300 Souvigné-sur-Sarthe'],
   /**
-   * Le médiateur de la consommation (§9) : la SMP, choisie le 30/11/2026
-   * (25 € HT pour 3 ans), adresse de correspondance tirée de ses mentions
-   * légales. Effectif une fois la convention signée.
+   * Le médiateur de la consommation (§9) : la SMP, convention signée le
+   * 01/12/2026 pour 3 ans ; l'adresse est celle de saisine de sa charte.
    */
   mediator: {
     name: 'Société Médiation Professionnelle',
     address: 'Alteritae, 5 rue Salvaing, 12000 Rodez',
     url: 'https://www.mediateur-consommation-smp.fr',
   } as null | { name: string; address: string; url: string },
-  /** L'identifiant unique Refashion des t-shirts (§9), reçu à l'inscription. */
-  refashionIdu: null as string | null,
+  /**
+   * Les t-shirts (D29) : achetés vierges à un fournisseur français adhérent de
+   * Refashion, qui les déclare. « Bento Pop » n'est pas une marque de vêtements
+   * déposée : selon Refashion (réponse du 01/12/2026), Liventure n'a alors pas
+   * à adhérer ni d'identifiant unique propre.
+   */
+  textiles: {
+    supplier: "Design'Partner SAS",
+    supplierBrand: 'La Maison du Tee-shirt',
+    supplierIdu: 'FR356161_11LHHS',
+  },
 } as const;
 
 /** La page de la fonctionnalité de rétractation (D21). */

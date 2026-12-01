@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 const SITE = 'https://bento-pop.com';
-const { seller } = SHOP_LEGAL;
+const { seller, textiles } = SHOP_LEGAL;
 
 /** Ce qui reste à fournir avant l'ouverture (docs/BOUTIQUE.md, §9), bien visible. */
 function ToComplete({ children }: { children: ReactNode }) {
@@ -22,14 +22,14 @@ function ToComplete({ children }: { children: ReactNode }) {
 const box = 'my-5 rounded-[18px] border-[3px] border-bento-ink bg-bento-cream px-5 py-4 text-[15px]';
 
 /**
- * Brouillon des CGV de la boutique (docs/BOUTIQUE.md, lot 6), à faire relire
- * avant l'ouverture des paiements. L'encadré des garanties légales (annexe de
+ * Les CGV de la boutique (docs/BOUTIQUE.md, lot 6, complétées le 30/11 et le
+ * 01/12/2026). L'encadré des garanties légales (annexe de
  * l'article D211-2) et le formulaire type de rétractation (annexe de l'article
  * R221-1) reprennent les textes officiels mot pour mot.
  */
 export default function CgvPage() {
   return (
-    <LegalPage eyebrow="La boutique" title="Conditions générales de vente" updatedAt="30/11/2026">
+    <LegalPage eyebrow="La boutique" title="Conditions générales de vente" updatedAt="01/12/2026">
       {SHOP_LEGAL.draft ? (
         <p className={box}>
           <strong>Version provisoire, en cours de relecture.</strong> Ces conditions s’appliqueront à l’ouverture des
@@ -371,9 +371,15 @@ export default function CgvPage() {
       <section>
         <h2>15. Textiles</h2>
         <p>
-          {seller.name} est inscrite auprès de Refashion, l’éco-organisme de la filière des textiles, pour les vêtements
-          qu’elle met sur le marché. Identifiant unique (IDU) :{' '}
-          {SHOP_LEGAL.refashionIdu ?? <ToComplete>IDU reçu à l’inscription</ToComplete>}.
+          Les t-shirts de la boutique sont des t-shirts vierges achetés à{' '}
+          {`${textiles.supplier} (${textiles.supplierBrand})`}, puis imprimés aux visuels de {seller.brand}. Ce
+          fournisseur établi en France, adhérent de Refashion,
+          l’éco-organisme de la filière des textiles (identifiant unique {textiles.supplierIdu}), les déclare et en verse
+          l’éco-contribution.
+        </p>
+        <p>
+          Un vêtement usé ne se jette pas avec les ordures ménagères : il se dépose propre et sec dans un point de
+          collecte des textiles, même abîmé, pour être réemployé ou recyclé.
         </p>
       </section>
 
