@@ -95,23 +95,46 @@ describe('libellés', () => {
       .slice(0, n)
       .map((title, i) => ({ id: `i${i}`, title }));
 
-  it('dit ce qu’ils ont en commun, trois au plus, les plus rares d’abord', () => {
+  it('nomme le plus rare et compte les autres (chantier 39, D1)', () => {
     assert.equal(matchReasonLabel(match({ items: items(1), shared: 1 })), 'Dune en commun');
     assert.equal(
       matchReasonLabel(match({ items: items(2), shared: 2 })),
-      'Dune et Arcane en commun',
+      'Dune et 1\u00a0autre en commun',
     );
     assert.equal(
       matchReasonLabel(match({ items: items(3), shared: 3 })),
-      'Dune, Arcane et Severance en commun',
-    );
-    assert.equal(
-      matchReasonLabel(match({ items: items(4), shared: 4 })),
-      'Dune, Arcane, Severance et 1 autre en commun',
+      'Dune et 2\u00a0autres en commun',
     );
     assert.equal(
       matchReasonLabel(match({ items: items(5), shared: 5 })),
-      'Dune, Arcane, Severance et 2 autres en commun',
+      'Dune et 4\u00a0autres en commun',
+    );
+  });
+
+  it('compte d’après `shared`, un titre illisible compris (D3)', () => {
+    // La base dit 3 items en commun ; le deuxième titre est vide, écarté à la lecture.
+    const m = match({
+      shared: 3,
+      items: [
+        { id: 'i1', title: 'Amixem', category_id: 5 },
+        { id: 'i2', title: '   ', category_id: 1 },
+        { id: 'i3', title: 'Dune', category_id: 1 },
+      ],
+    });
+    assert.equal(m.items.length, 2);
+    assert.equal(matchReasonLabel(m), 'Amixem et 2\u00a0autres en commun');
+    // Un `shared` plus petit que les items lus ne fait pas mentir le compte.
+    assert.equal(
+      matchReasonLabel(match({ items: items(3), shared: 1 })),
+      'Dune et 2\u00a0autres en commun',
+    );
+  });
+
+  it('garde un titre long entier, sans le couper ni l’entourer', () => {
+    const title = 'How To Train Your Dragon: The Hidden World';
+    assert.equal(
+      matchReasonLabel(match({ items: [{ id: 'i1', title }, ...items(2)], shared: 3 })),
+      `${title} et 2\u00a0autres en commun`,
     );
   });
 
@@ -146,15 +169,22 @@ describe('à l’écran', () => {
   it('écarte les comptes bloqués sur l’appareil, quelle que soit la casse', () => {
     const list: BentoMatch[] = [match({ pseudo: 'Alice' }), match({ pseudo: 'bob' })];
     assert.deepEqual(
-      visibleMatches(list, blockedIndex([{ userId: null, pseudo: 'alice' }]), NO_VIEWER).map((m) => m.pseudo),
+      visibleMatches(list, blockedIndex([{ userId: null, pseudo: 'alice' }]), NO_VIEWER).map(
+        (m) => m.pseudo,
+      ),
       ['bob'],
     );
   });
 
   it('écarte un compte bloqué qui a changé de pseudo depuis (chantier 21, D8)', () => {
-    const list: BentoMatch[] = [match({ pseudo: 'nouveau', user_id: 'u-1' }), match({ pseudo: 'bob', user_id: 'u-2' })];
+    const list: BentoMatch[] = [
+      match({ pseudo: 'nouveau', user_id: 'u-1' }),
+      match({ pseudo: 'bob', user_id: 'u-2' }),
+    ];
     assert.deepEqual(
-      visibleMatches(list, blockedIndex([{ userId: 'u-1', pseudo: 'ancien' }]), NO_VIEWER).map((m) => m.pseudo),
+      visibleMatches(list, blockedIndex([{ userId: 'u-1', pseudo: 'ancien' }]), NO_VIEWER).map(
+        (m) => m.pseudo,
+      ),
       ['bob'],
     );
   });
@@ -168,11 +198,23 @@ describe('à l’écran', () => {
     const list: BentoMatch[] = [
       match({ pseudo: 'chiquito', user_id: 'u-chiquito' }),
       match({ pseudo: 'keremasan', user_id: 'u-kere' }),
-      match({ pseudo: 'keremasan', user_id: 'u-kere', bento_id: 'b-2', slug: 'mes-lieux', is_primary: false }),
+      match({
+        pseudo: 'keremasan',
+        user_id: 'u-kere',
+        bento_id: 'b-2',
+        slug: 'mes-lieux',
+        is_primary: false,
+      }),
       match({ pseudo: 'naorii', user_id: 'u-naorii' }),
     ];
-    const shown = visibleMatches(list, NO_BLOCKED_ACCOUNTS, { userId: 'u-kere', pseudo: 'keremasan' });
-    assert.deepEqual(shown.map((m) => m.pseudo), ['chiquito', 'naorii']);
+    const shown = visibleMatches(list, NO_BLOCKED_ACCOUNTS, {
+      userId: 'u-kere',
+      pseudo: 'keremasan',
+    });
+    assert.deepEqual(
+      shown.map((m) => m.pseudo),
+      ['chiquito', 'naorii'],
+    );
     assert.equal(shown.length, 2);
   });
 
@@ -192,8 +234,10 @@ describe('à l’écran', () => {
   });
 
   it('ne retire rien sans session', () => {
-    const list: BentoMatch[] = [match({ pseudo: 'alice' }), match({ pseudo: 'bob', user_id: 'u-bob' })];
+    const list: BentoMatch[] = [
+      match({ pseudo: 'alice' }),
+      match({ pseudo: 'bob', user_id: 'u-bob' }),
+    ];
     assert.equal(visibleMatches(list, NO_BLOCKED_ACCOUNTS, NO_VIEWER).length, 2);
   });
-
 });

@@ -54,9 +54,6 @@ export const BENTO_MATCHES_TIMEOUT_MS = 5000;
 /** Les matchs valent 5 minutes : ils ne bougent qu'à la publication d'un bento. */
 export const BENTO_MATCHES_STALE_MS = 5 * 60 * 1000;
 
-/** Trois items nommés au plus, les plus rares d'abord (D11). */
-export const MATCH_REASON_ITEMS = 3;
-
 export function bentoMatchesQueryKey(bentoId: string) {
   return [BENTO_MATCHES_QUERY_ROOT, bentoId] as const;
 }
@@ -168,21 +165,23 @@ function joinTitles(titles: readonly string[]): string {
 }
 
 /**
- * Ce qu'ils ont en commun, les plus rares d'abord, trois au plus (D11) :
- * « Dune et Arcane en commun », « Dune, Arcane, Severance et 2 autres en
- * commun ».
+ * Ce qu'ils ont en commun : le plus rare nommé, celui que `bento_matches` rend
+ * en premier, les autres comptés (chantier 39, D1) : « Amixem en commun »,
+ * « Amixem et 1 autre en commun », « Amixem et 2 autres en commun ». Le
+ * nombre vient de `shared` (D3) : un titre écarté à la lecture reste un item
+ * en commun. Le nombre et son nom ne se séparent pas à la ligne.
  */
 export function matchReasonLabel(match: Pick<BentoMatch, 'items' | 'shared'>): string {
-  const named = match.items.slice(0, MATCH_REASON_ITEMS).map((item) => item.title);
-  const others = Math.max(match.shared, match.items.length) - named.length;
-  if (others <= 0) return `${joinTitles(named)} en commun`;
-  return `${named.join(', ')} et ${others} ${others > 1 ? 'autres' : 'autre'} en commun`;
+  const named = match.items[0]?.title ?? '';
+  const others = Math.max(match.shared, match.items.length) - 1;
+  if (others <= 0) return `${named} en commun`;
+  return `${named} et ${others}\u00a0${others > 1 ? 'autres' : 'autre'} en commun`;
 }
 
 /**
  * Le libellé d'une ligne, d'un seul élément (§5.3) : « Bento de @alice : 2
- * items en commun, Dune et Arcane. » Tous les items, pas seulement les trois
- * affichés : la largeur de la ligne ne limite pas VoiceOver.
+ * items en commun, Dune et Arcane. » Tous les items, pas seulement celui
+ * affiché (chantier 39, D2) : la ligne raccourcit à l'œil, pas à l'oreille.
  */
 export function matchAccessibilityLabel(match: BentoMatch): string {
   const whose = match.editionTitle

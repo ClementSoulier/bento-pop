@@ -157,8 +157,8 @@ match ; la pastille et l'écran des matchs ; le réglage au profil ; le
 ### 5.3 L'écran « Ils ont les mêmes goûts » (D11, D13)
 
 - **Une liste**, au plus 20 bentos, du plus ressemblant au moins : le Popy et
-  le pseudo, le nom affiché, puis ce qu'ils ont en commun, les items les plus
-  rares d'abord, trois au plus : « Dune, Arcane et 1 autre en commun ».
+  le pseudo, le nom affiché, puis ce qu'ils ont en commun, le plus rare nommé,
+  les autres comptés : « Dune et 2 autres en commun » (chantier 39, D1).
 - **Le tap** ouvre la page de ce bento, d'où l'on peut rebondir.
 - **Les comptes bloqués sur l'appareil** sont écartés, comme dans le fil.
 - **L'accessibilité** : chaque ligne, un seul élément, « Bento de @alice : 2

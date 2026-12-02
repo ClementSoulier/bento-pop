@@ -12,6 +12,9 @@
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 39 ;
 > [le chantier 20](./UX-20-MATCH-PAR-BENTO.md) pour les mêmes goûts ;
 > [le chantier 33](./UX-33-TABLE-PROFILS-ET-SOCIAL.md) pour `AccountRow`.
+>
+> **Fait et recetté le 2 décembre 2026**, un lot, sur `feat/ux-39-memes-gouts`,
+> DoD 4 sur 4, cf. §9. Une décision prise en route (D4).
 
 ---
 
@@ -87,7 +90,9 @@ Rien ne change que le texte de la troisième ligne de `AccountRow`.
 Le nombre vient de `shared` et non de la longueur de `items` : si un titre
 illisible est écarté par `parseMatchRow`, il compte quand même parmi « les
 autres ». Le titre nommé reste sans guillemets, comme aujourd'hui, et garde
-ses insécables.
+ses insécables. Le nombre et « autre » ou « autres » sont liés par une
+insécable : la ligne se coupe avant le nombre ou après le mot, jamais entre
+les deux (D4).
 
 ## 6. Lot unique
 
@@ -102,10 +107,10 @@ ses insécables.
 
 ## 7. Définition de terminé
 
-1. Les trois cas du §5 affichés et lus comme écrit, aux trois appareils.
-2. Les tests de `matches.test.ts` couvrent la nouvelle règle, CI locale verte.
-3. Aucun mot coupé au milieu à 200 % au SE.
-4. La ligne du chantier 20 (`UX-20:161`) corrigée.
+1. ✅ Les trois cas du §5 affichés et lus comme écrit, aux trois appareils.
+2. ✅ Les tests de `matches.test.ts` couvrent la nouvelle règle, CI locale verte.
+3. ✅ Aucun mot coupé au milieu à 200 % au SE.
+4. ✅ La ligne du chantier 20 (`UX-20:161`) corrigée.
 
 ## 8. Décisions
 
@@ -114,3 +119,30 @@ ses insécables.
 | **D1** | Un seul item nommé, le plus rare, les autres comptés : « Amixem et 2 autres en commun », dès deux items (« et 1 autre ») | Demandé par Clément le 2 décembre 2026, son exemple à la lettre ; « plusieurs valeurs » couvre deux items aussi |
 | **D2** | Le lecteur d'écran lit toujours tous les items | Rien n'oblige à raccourcir à l'oreille ; la liste complète est la seule façon de les connaître sans ouvrir le bento |
 | **D3** | Le nombre vient de `shared` | Un titre écarté à la lecture reste un item en commun |
+| **D4** | Une insécable entre le nombre et « autre » ou « autres » | Prise à l'implémentation : au SE et à 200 %, la ligne tient sur deux ou trois lignes, et « 2 » seul en fin de ligne, « autres » en tête de la suivante, se lirait mal. Le titre, lui, se coupe librement |
+
+## 9. Recette du 2 décembre 2026
+
+Sur la pile locale, la page de `@theo.pixel`, qui a quatre bentos en commun
+de 1 à 4 items, vue depuis le 17 Pro (`@bento43`), le SE (`@lucioletest`) et
+le Pixel 8 (`@androtest`), chacun écartant son propre compte.
+
+- **Affiché**, aux trois appareils : « Le Pont Neuf et 3 autres en commun »,
+  « Le Pont Neuf et 2 autres en commun », « Alan Lee et 1 autre en commun »,
+  « Squeezie en commun » ; la puce de catégorie, celle de l'item nommé (Lieu,
+  Artiste, Créa).
+- **Lu**, aux trois appareils (arbre d'accessibilité par `idb` et
+  `uiautomator`) : tous les items, « Bento de @lucioletest : 4 items en
+  commun, Le Pont Neuf, Alan Lee, How To Train Your Dragon et Squeezie. ».
+- **À 200 %** (taille maximale d'iOS, plafonnée par le design ; 2,0 sur
+  Android) : aucun mot coupé au milieu, le nombre jamais séparé de son mot,
+  au SE comme ailleurs.
+- **Catalogue** : la ligne `@lea.mtn`, « Amixem et 2 autres en commun »,
+  puce Créa, au SE et au Pixel 8.
+- **Aucun autre écran ne change** : le profil et la page de `@theo.pixel`
+  comparés au pixel à la base (`ed4ecd5`), deux séries de chaque côté pour
+  mesurer le bruit ; zéro écart, sauf au Pixel une rangée d'un pixel au bord
+  des cartes de la page, écart déjà connu d'une série à l'autre. Seul l'écran
+  des mêmes goûts diffère, comme prévu.
+- **Tests** : `matches.test.ts`, 1, 2, 3 et 5 items, `shared` plus grand et
+  plus petit que les items lus, un titre long.
