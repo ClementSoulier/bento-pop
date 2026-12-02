@@ -24,6 +24,7 @@ import {
 import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
 import { useViewer } from '@/components/follows/use-follows';
 import { NewsletterOffer } from '@/components/notifications/NewsletterOffer';
+import { PushOffer } from '@/components/notifications/PushOffer';
 import {
   useNotificationList,
   useNotificationsReady,
@@ -73,6 +74,10 @@ const NOTIFICATIONS_LABEL: TopBarAction = { kind: 'label', label: 'Notifications
  * En bas, au-dessus des onglets, le bandeau de la newsletter pour un compte
  * gardé pas encore inscrit (docs/NEWSLETTER.md, D11) : la liste défile
  * au-dessus.
+ *
+ * En tête de liste, sous le grand titre, la carte « Sois prévenu tout de
+ * suite » pour qui n'a jamais été invité à autoriser les notifications
+ * (chantier 40, D14).
  */
 export default function NotificationsTab() {
   const { colors } = useTheme();
@@ -149,9 +154,13 @@ export default function NotificationsTab() {
             ) : undefined
           }
           ListHeaderComponent={
-            <View onLayout={(event) => setThreshold(event.nativeEvent.layout.height - 10)}>
-              <TopBar variant="large" title={TITLE} actions={[NOTIFICATIONS_LABEL]} />
-            </View>
+            <>
+              <View onLayout={(event) => setThreshold(event.nativeEvent.layout.height - 10)}>
+                <TopBar variant="large" title={TITLE} actions={[NOTIFICATIONS_LABEL]} />
+              </View>
+              {/* Chantier 40 (D14) : sous le grand titre, que la barre mesure seul. */}
+              <PushOffer />
+            </>
           }
           renderSectionHeader={({ section }) => (
             <Text

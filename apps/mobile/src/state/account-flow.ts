@@ -59,6 +59,9 @@ export async function signOutAccount(): Promise<void> {
   useSocial.getState().reset();
   useOwnWhys.getState().reset();
   await useSession.getState().resetAndReinit();
+  // Chantier 40 (D16) : le jeton passe aussitôt au compte neuf, et l'ancien
+  // ne sonne plus sur ce téléphone, sans attendre le retour au premier plan.
+  void refreshPush(true);
 }
 
 /** « Supprimer mon compte » (D8), puis l'app repart de zéro. */
@@ -70,4 +73,6 @@ export async function deleteAccountAndRestart(): Promise<void> {
   useSocial.getState().reset();
   useOwnWhys.getState().reset();
   await useSession.getState().resetAndReinit();
+  // Le jeton est parti avec le compte : le compte neuf le reprend (D16 du 40).
+  void refreshPush(true);
 }

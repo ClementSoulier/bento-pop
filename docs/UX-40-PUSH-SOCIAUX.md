@@ -13,7 +13,8 @@
 > par heure, sans nommer personne (D2) ; quatre interrupteurs par téléphone,
 > allumés d'office (D3). D4 à D20 sont pris par la spécification, D21 à D25
 > en écrivant la base (lot 1, §11.1), D26 et D27 en écrivant le back-office
-> (lot 2, §11.2), dont D26 rendue par Clément en QCM.
+> (lot 2, §11.2), dont D26 rendue par Clément en QCM, D28 à D31 en écrivant
+> l'app (lot 3, §11.3).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 40 ;
 > [le chantier 17](./UX-17-NOTIFICATIONS-PUSH.md) pour l'envoi ;
@@ -264,11 +265,16 @@ ne part que sur le bouton.
 
 - `pushTargetFromData` connaît les cinq sortes ; `PushResponder` navigue
   vers la cible elle-même, et non plus toujours vers Compose, pour les
-  sortes sociales (le chemin des items ne change pas).
+  sortes sociales (le chemin des items ne change pas). Compose ne prend plus
+  que les cibles des items. Le bento s'ouvre par son adresse (D29), la liste
+  des abonnés seulement pour le compte de ce téléphone (D28), une feuille
+  ouverte se ferme d'abord (D30).
 - App ouverte, la notification s'affiche en `InAppNotice` (D6 du 34) ; son
-  « Ouvrir » suit le même chemin. Elle relit aussi la pastille de Notifs.
+  toucher suit le même chemin. Elle relit aussi la pastille et la liste de
+  Notifs.
 - À la déconnexion, `signOutAccount` appelle `refreshPush` : le téléphone
-  cesse aussitôt de recevoir les push de l'ancien compte (D16).
+  cesse aussitôt de recevoir les push de l'ancien compte (D16). La
+  suppression du compte aussi (D31).
 
 ## 6. La base
 
@@ -438,6 +444,10 @@ migration, pas de redéploiement du back-office depuis `main`.
 | **D25** | Pas de contrainte « pas vers soi » sur le journal ; `push_social_record` n'en écrit jamais, et le verdict range un geste devenu vers soi en `undone` | Trouvé par la batterie existante : sans profil, la réclamation d'un profil invité lui donne l'identifiant du compte, et un j'aime que ce compte lui avait laissé devient, par la cascade, un geste vers soi ; la contrainte faisait échouer la réclamation ; lot 1 |
 | **D26** | Chaque push social n'obéit qu'à l'interrupteur de sa sorte ; « Mes items » éteint ne les coupe pas | Rendue par Clément en QCM le 2 décembre 2026, l'option recommandée : chaque ligne des réglages fait ce qu'elle dit ; lot 2 |
 | **D27** | Expo injoignable ou appareils illisibles : les lignes prises sont rendues, le battement les reprend | `push_social_take` pose `sent_at` avant l'envoi ; sans cela, un geste serait noté parti alors que rien n'est arrivé. Comme la D17, dans les 24 heures ; un j'aime rendu repart au battement suivant, aucun push de j'aime n'étant parti dans l'heure ; lot 2 |
+| **D28** | Le tap d'un abonné ou d'une demande n'ouvre la liste des abonnés que si le push est adressé au compte de ce téléphone ; sinon l'app s'ouvre là où elle était | Après une déconnexion, une notification de l'ancien compte peut rester dans le centre : elle ouvrirait les abonnés d'un autre, avec ses demandes ; lot 3 |
+| **D29** | Le tap d'un j'aime ou d'une publication ouvre le bento par son adresse, `/u/<pseudo>/<slug>`, le principal compris ; sans slug, la page du compte | Les données du tap portent le pseudo et le slug (lot 2), la page rend n'importe quel bento par son slug : nul besoin de savoir s'il est le principal ; lot 3 |
+| **D30** | Sous une feuille ou une route en modale, le tap la ferme avant d'ouvrir sa cible | Sinon la cible s'ouvrirait sous la feuille, invisible ; la notification y reste au système (D21 du 34), son toucher passe par le centre ou la bannière ; lot 3 |
+| **D31** | La suppression du compte relit aussi l'enregistrement du téléphone, comme la déconnexion (D16) | La ligne du téléphone part avec le compte ; sans relecture, le nouveau compte anonyme ne recevrait rien jusqu'au retour au premier plan ; lot 3 |
 
 ## 11. Livraison
 
@@ -581,3 +591,96 @@ push d'items du 17 passent par le même chemin ; la DoD demande moins de
 
 **Pas encore en production**, comme le lot 1 : migration et back-office
 partent ensemble au lot 4, dans cet ordre (§6.5).
+
+### 11.3 Lot 3 · L'app
+
+Fait le 2 décembre 2026, sur la même pile locale.
+
+- **`push.ts`** : les cinq sortes lues par `pushTargetFromData`, chaque
+  donnée vérifiée (un identifiant illisible, un pseudo ou un slug hors de
+  leur forme, et rien ne s'ouvre) ; `socialPushRoute`, l'écran de chaque
+  sorte (D28, D29) ; les six lignes des réglages, leurs textes et leurs
+  colonnes ; la règle de la carte de Notifs (D14).
+- **`push-runtime.ts`** : les quatre canaux Android, nommés comme les
+  lignes ; les six réglages lus et écrits ; les canaux coupés lus tous les
+  six ; un écouteur des push sociaux reçus app ouverte.
+- **`NotificationSettings.tsx`** : six interrupteurs, chacun pour sa
+  colonne (D26), la note d'un canal coupé sous la ligne concernée.
+- **`PushOffer.tsx`** : la carte « Sois prévenu tout de suite » en tête de
+  Notifs, rangée 30 jours sur ce téléphone par sa croix ou un refus.
+- **`_layout.tsx`** (`PushResponder`) : les sortes sociales ouvertes depuis
+  la racine, une feuille fermée d'abord (D30) ; Compose ne prend plus que
+  les items.
+- **`account-flow.ts`** : `refreshPush` après la déconnexion (D16) et la
+  suppression du compte (D31).
+- **`use-notifications.ts`** : un push social reçu app ouverte relit la liste
+  et la pastille de Notifs.
+
+**1 231 tests de l'app, tous verts**, dont les nouveaux sur les cinq sortes
+et leurs données refusées, l'écran de chaque sorte, les six lignes (chacune
+ne lit que sa colonne, D26) et la carte de Notifs. Typage et lint propres.
+
+**De bout en bout, avec le vrai Expo** : l'app de développement au
+simulateur iOS (APNs de test) et à l'émulateur Android (FCM), le
+back-office en développement contre la pile locale, ses déclencheurs
+branchés par le coffre. Chaque push est à l'écran dès la première capture,
+1,3 à 4 secondes après le geste ; le back-office l'a remis à Expo dans la
+seconde, sans aucune erreur.
+
+| Sorte | iPhone | Android |
+|---|---|---|
+| Abonné | app ouverte : bandeau, liste de Notifs relue ; toucher, les abonnés | app ouverte sur Réglages : bandeau ; toucher, les abonnés |
+| J'aime | app en arrière-plan : bannière du système ; « 2 nouveaux j'aime » touché, le bento | app en arrière-plan : volet ; toucher, le bento |
+| Commentaire | app tuée : toucher, démarrage à froid sur la feuille des commentaires | app tuée : de même |
+| Demande | feuille ouverte : la notification reste au système ; toucher, la feuille se ferme, la demande en tête des abonnés (D30) | de même, depuis le volet |
+| Publication | app ouverte sur une page poussée : bandeau « Découvre ses quatre cases. » ; toucher, le nouveau bento, pas le principal (D29) | app en arrière-plan : le nouveau bento, choisi dans la liste de ses bentos |
+
+**La règle de l'heure**, au simulateur : un premier j'aime part tout de
+suite, deux autres attendent ; un battement avant l'heure n'envoie rien ;
+le journal avancé de 61 minutes, le battement suivant envoie « 2 nouveaux
+j'aime », « 2 personnes ont aimé ton bento. ».
+
+**Les réglages** : six lignes, avec leurs aides. « Commentaires » coupé, la
+colonne passe à `false` aussitôt, et le commentaire suivant se range en
+`no_device` sans partir ; rallumé, avec « Mes items » coupé, un commentaire
+part quand même (D26). Sur Android, les six canaux existent avec leurs
+noms et leurs aides ; « Commentaires » coupé dans Android, les réglages de
+l'app le disent sous sa ligne et ajoutent « Ouvrir les réglages ».
+
+**La carte de Notifs (D14)** : au simulateur, la boîte du système ne s'ouvre
+que sur « Activer », la carte attend en « Un instant… » sans sa croix, puis
+s'en va, le téléphone enregistré avec ses six réglages allumés. À
+l'émulateur, la croix la range, et elle reste rangée après une relance ;
+l'autorisation y vient alors de « Activer les notifications » des réglages.
+
+**D16 et D31.** Au simulateur, le compte gardé, déconnexion à 12:09:10 : à
+12:09:11 le téléphone appartient au nouveau compte anonyme, et un
+abonnement vers l'ancien se range en `no_device`. À l'émulateur, suppression
+du compte à 12:15:22 : la ligne du téléphone part avec le compte, et se
+réinscrit à 12:15:25 sur le nouveau compte anonyme, créé à la même
+milliseconde.
+
+**Décidé en écrivant l'app**, et reporté plus haut : la liste des abonnés
+pour le seul compte du téléphone (D28) ; le bento par son adresse (D29) ;
+la feuille fermée avant la cible (D30) ; la suppression qui relit
+l'enregistrement (D31).
+
+**Vu en passant, hors du lot.** Pendant la suppression du compte, les
+nombres sociaux d'un bento encore à l'écran sont demandés dans l'instant où
+plus aucun compte n'est connecté, et la base refuse (`permission denied for
+function bento_social`, en avertissement de développement). Sans effet
+visible, ils sont relus à la demande suivante ; c'était déjà le cas avant.
+Sur Android, une notification arrivée sous une feuille n'apparaît pas en
+haut de l'écran : les canaux sont d'importance normale, comme ceux des
+items depuis le 17, et elle attend dans le volet.
+
+**Les pièges du banc**, notés pour la suite : au simulateur, toucher une
+notification dans le centre de notifications n'ouvre pas l'app (déjà dans
+`RECETTE-MOBILE.md`), on touche la bannière ; sur Android, une app arrêtée
+de force ne reçoit plus FCM, on la tue par `am kill` ; un compte rendu
+« gardé » en base n'est vu par l'app qu'au rafraîchissement de son jeton,
+qu'on obtient en avançant son expiration dans le stockage de l'app.
+
+**Reste au lot 4** : 130 et 200 %, VoiceOver et TalkBack, la part du 29 sur
+un vrai téléphone, puis la mise en service, migration d'abord et aussitôt le
+back-office (§6.5).

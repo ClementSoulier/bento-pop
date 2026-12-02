@@ -27,6 +27,7 @@ import { useSession } from '@/state/session';
 import { usePushTarget } from '@/state/push-target';
 import { editableBentoId, markPublishOnValidation, publishBento } from '@/lib/bento-actions';
 import { followPushTarget } from '@/lib/push-navigation';
+import { isSocialTarget } from '@/lib/push';
 import {
   acceptReadyReminder,
   cancelReadyReminder,
@@ -174,13 +175,14 @@ export default function ComposeTab() {
   // depuis un onglet caché ouvrirait la recherche par-dessus un autre.
   // `take` l'oublie aussitôt : un tap ne se suit qu'une fois. Les cases sont
   // relues d'abord, lot 5b : composer déjà à l'écran, rien d'autre ne les
-  // relisait, et la case tapée gardait son ancien état.
+  // relisait, et la case tapée gardait son ancien état. Une cible sociale
+  // (chantier 40, D15) n'est pas la sienne : la racine l'ouvre, il la laisse.
   const focused = useIsFocused();
   const pushTarget = usePushTarget((s) => s.target);
   useEffect(() => {
-    if (!pushTarget || !hydrated || !focused) return;
+    if (!pushTarget || isSocialTarget(pushTarget) || !hydrated || !focused) return;
     const target = usePushTarget.getState().take();
-    if (target) {
+    if (target && !isSocialTarget(target)) {
       void refreshProfile()
         .then(() => followPushTarget(target))
         .catch((e) => console.warn('[push] tap', e));

@@ -14,11 +14,15 @@ import {
   EDITORIAL_ASK_DECLINE,
   EDITORIAL_ASK_MESSAGE,
   EDITORIAL_ASK_TITLE,
+  LINE_TEXT,
+  NOTIFICATION_LINES,
+  NO_CHANNEL_BLOCKS,
   PUSH_ASK_ACCEPT,
   PUSH_ASK_LATER,
   PUSH_ASK_MESSAGE,
   apnsSandboxOverride,
   coalescePushRefresh,
+  isSocialTarget,
   pushAskTitle,
   pushTargetFromData,
   refreshPushRegistration,
@@ -26,6 +30,7 @@ import {
   shouldOfferPushAsk,
   type ChannelBlocks,
   type DeviceSettings,
+  type NotificationLine,
   type PushPermission,
   type PushPlatform,
   type PushRegistrationDeps,
@@ -51,6 +56,9 @@ import {
 
 /** Le canal Android des rappels, chantier 8. */
 const REMINDER_CHANNEL = 'reminders';
+
+/** Les canaux des sortes sociales, chantier 40 (D6). */
+const SOCIAL_LINES: readonly NotificationLine[] = ['followers', 'likes', 'comments', 'following'];
 
 /**
  * Notifications push, le branchement sur `expo-notifications` et Supabase.
@@ -78,7 +86,8 @@ let appStateListener: ReturnType<typeof AppState.addEventListener> | null = null
 /**
  * Un canal par régime (§1.4), pour qu'Android laisse couper l'un sans l'autre
  * depuis ses propres réglages. Il doit exister avant la demande
- * d'autorisation, à partir d'Android 13.
+ * d'autorisation, à partir d'Android 13. Depuis le chantier 40, un par sorte
+ * sociale aussi (D6), nommé et décrit comme sa ligne des réglages.
  */
 async function ensureAndroidChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
@@ -92,6 +101,13 @@ async function ensureAndroidChannels(): Promise<void> {
     description: 'Quand une nouvelle édition sort.',
     importance: Notifications.AndroidImportance.DEFAULT,
   });
+  for (const line of SOCIAL_LINES) {
+    await Notifications.setNotificationChannelAsync(line, {
+      name: LINE_TEXT[line].title,
+      description: LINE_TEXT[line].help,
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
   // Chantier 8, D12 : le rappel qu'on a demandé, sur son propre canal, pour
   // qu'Android le laisse couper seul.
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
@@ -332,10 +348,23 @@ export function onItemModeratedReceived(listener: () => void): () => void {
   return () => subscription.remove();
 }
 
+/**
+ * Un push social reçu pendant qu'on se sert de l'app (chantier 40, §5.6) :
+ * l'onglet Notifs relit sa pastille et sa liste, qui portent le même geste.
+ */
+export function onSocialPushReceived(listener: () => void): () => void {
+  if (Platform.OS === 'web') return () => {};
+  const subscription = Notifications.addNotificationReceivedListener((notification) => {
+    const target = pushTargetFromData(notification.request.content.data);
+    if (target && isSocialTarget(target)) listener();
+  });
+  return () => subscription.remove();
+}
+
 // ─── Lot 4 : les réglages de cet appareil ────────────────────────────────
 
 /**
- * Les deux réglages de cet appareil (D8), ou `null` s'il n'est pas
+ * Les réglages de cet appareil (D8, et D3 du 40), ou `null` s'il n'est pas
  * enregistré. Enregistre d'abord si l'autorisation est accordée et que ce
  * n'est pas encore fait.
  */
@@ -349,7 +378,7 @@ export async function readDeviceSettings(): Promise<DeviceSettings | null> {
 
   const { data, error } = await supabase
     .from('push_tokens')
-    .select('transactional, editorial')
+    .select('transactional, editorial, social_followers, social_likes, social_comments, social_following')
     .eq('token', token)
     .maybeSingle();
   if (error) throw error;
@@ -357,15 +386,16 @@ export async function readDeviceSettings(): Promise<DeviceSettings | null> {
 }
 
 /**
- * Règle un type sur cet appareil. La RLS du lot 1 ne laisse écrire que ces
- * deux colonnes, et seulement sur ses propres appareils.
+ * Règle un type sur cet appareil. La base ne laisse écrire que ces six
+ * colonnes, et seulement sur ses propres appareils.
  */
 export async function writeDeviceSetting(setting: keyof DeviceSettings, on: boolean): Promise<void> {
   const token = memory?.token;
   if (!token) throw new Error('Cet appareil n’est pas enregistré.');
+  const patch: Partial<DeviceSettings> = { [setting]: on };
   const { data, error } = await supabase
     .from('push_tokens')
-    .update(setting === 'transactional' ? { transactional: on } : { editorial: on })
+    .update(patch)
     .eq('token', token)
     .select('id');
   if (error) throw error;
@@ -374,17 +404,21 @@ export async function writeDeviceSetting(setting: keyof DeviceSettings, on: bool
 
 /** Android laisse couper un canal depuis ses propres réglages (§1.4). */
 export async function readChannelBlocks(): Promise<ChannelBlocks> {
-  if (Platform.OS !== 'android') return { items: false, editions: false };
-  const [items, editions] = await Promise.all([
-    Notifications.getNotificationChannelAsync('items'),
-    Notifications.getNotificationChannelAsync('editions'),
-  ]);
-  const off = (channel: Notifications.NotificationChannel | null) =>
-    channel?.importance === Notifications.AndroidImportance.NONE;
-  return { items: off(items), editions: off(editions) };
+  const blocks = { ...NO_CHANNEL_BLOCKS };
+  if (Platform.OS !== 'android') return blocks;
+  const channels = await Promise.all(
+    NOTIFICATION_LINES.map((line) => Notifications.getNotificationChannelAsync(line)),
+  );
+  NOTIFICATION_LINES.forEach((line, index) => {
+    blocks[line] = channels[index]?.importance === Notifications.AndroidImportance.NONE;
+  });
+  return blocks;
 }
 
-/** « Activer les notifications », depuis le profil : un geste explicite, la boîte directement. */
+/**
+ * « Activer les notifications », depuis le profil, et « Activer » de la carte
+ * de Notifs (D14 du 40) : un geste explicite, la boîte directement.
+ */
 export async function enablePushFromProfile(): Promise<boolean> {
   try {
     return await requestPermissionAndRegister();
