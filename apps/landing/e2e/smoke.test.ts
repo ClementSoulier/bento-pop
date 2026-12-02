@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { popyKeyForPseudo } from '@bento-pop/supabase-mobile/bento';
 import { NEWSLETTER_PUBLIC_IMAGES, pngWidth } from '../src/lib/newsletter/public-images';
-import { bentoId, shopVariantId, startStub, type EpisodeQuery, type VisitCall } from './stub';
+import { BLOG_DOC, bentoId, shopVariantId, startStub, type EpisodeQuery, type VisitCall } from './stub';
 
 /**
  * Tests d'intégration HTTP de la page bento publique.
@@ -891,6 +891,129 @@ describe('épisodes pour l’app', () => {
     const res = await get('/api/episodes');
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('cache-control'), 'no-store');
+    await resetStub();
+  });
+});
+
+/**
+ * Chantier 36 : les articles du blog que l'app range dans « La table » et
+ * dessine elle-même. Le bouchon rend aussi un article programmé et un article
+ * sans date, sans filtrer : c'est aux routes de les écarter, et elles doivent
+ * aussi demander à la base le filtre du blog.
+ */
+describe('articles pour l’app', () => {
+  type Article = Record<string, unknown> & { id: string };
+  const blogQueries = () => fetch(`${STUB_URL}/__blog`).then((r) => r.json() as Promise<EpisodeQuery[]>);
+  const CACHE = 'public, max-age=60, s-maxage=60, stale-while-revalidate=300';
+
+  const assertVisibility = (q: EpisodeQuery, before: number, after: number) => {
+    assert.deepEqual(q.params.status, ['eq.published']);
+    const at = (q.params.or?.[0] ?? '').match(/^\(published_at\.is\.null,published_at\.lte\.(.+)\)$/)?.[1];
+    assert.ok(at, `filtre de visibilité absent, « ${q.params.or?.[0]} »`);
+    // L'heure de la requête, et non une heure figée au démarrage du serveur.
+    const time = Date.parse(at);
+    assert.ok(time >= before - 1000 && time <= after + 1000, `filtre daté du ${at}`);
+  };
+
+  it('rend les articles visibles du plus récent au plus ancien, sans programmé ni article sans date', async () => {
+    await resetStub();
+    const res = await get('/api/blog');
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+    assert.equal(res.headers.get('cache-control'), CACHE);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+    const { articles } = (await res.json()) as { articles: Article[] };
+    assert.deepEqual(
+      articles.map((a) => a.id),
+      ['blog-2', 'blog-1'],
+    );
+    assert.deepEqual(articles[1], {
+      id: 'blog-1',
+      slug: 'control-resonant-univers-lore',
+      title: "Control Resonant : l'univers de Control sort de sa boîte",
+      excerpt: 'Le chapô.',
+      coverUrl: 'https://cdn.bento-pop.test/blog-media/covers/a.webp',
+      coverAlt: 'Jesse Faden face au Bureau',
+      category: { slug: 'jeux-video', name: 'Jeux vidéo' },
+      publishedAt: '2026-11-27T07:00:00.000Z',
+      readingMinutes: 4,
+    });
+    // Une couverture en http n'est pas rendue ; les microsecondes de la base
+    // sont ramenées à la milliseconde.
+    assert.equal(articles[0]?.coverUrl, null);
+    assert.equal(articles[0]?.publishedAt, '2026-11-30T13:27:16.123Z');
+  });
+
+  it('demande à la base les 30 derniers articles publiés, sans date ou à date passée', async () => {
+    await resetStub();
+    const before = Date.now();
+    await get('/api/blog');
+    const after = Date.now();
+    const queries = await blogQueries();
+    assert.equal(queries.length, 1);
+    const q = queries[0]!;
+    assertVisibility(q, before, after);
+    assert.deepEqual(q.params.order, ['published_at.desc.nullslast,created_at.desc']);
+    assert.deepEqual(q.params.limit, ['30']);
+  });
+
+  it('rend un article entier : auteurs, document tel que rangé, épisodes liés visibles', async () => {
+    await resetStub();
+    const before = Date.now();
+    const res = await get('/api/blog/control-resonant-univers-lore');
+    const after = Date.now();
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), CACHE);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+    const { article } = (await res.json()) as {
+      article: Article & { authors: unknown; content: unknown; episodes: Array<Record<string, unknown>> };
+    };
+    assert.equal(article.id, 'blog-1');
+    assert.equal(article.readingMinutes, 4);
+    assert.deepEqual(article.authors, [
+      { name: 'Dark Hifus', nick: 'Le Captain' },
+      { name: 'Keremasan', nick: 'Le Monteur' },
+    ]);
+    assert.deepEqual(article.content, BLOG_DOC);
+    assert.deepEqual(
+      article.episodes.map((e) => [e.id, e.platform, e.openUrl]),
+      [
+        ['show-lie', 'youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+        ['podcast-lie', 'site', `${SITE_URL}/podcasts/ambiance-tokyo-a-la-maison`],
+      ],
+    );
+    const queries = await blogQueries();
+    assert.equal(queries.length, 1);
+    assertVisibility(queries[0]!, before, after);
+    assert.deepEqual(queries[0]!.params.slug, ['eq.control-resonant-univers-lore']);
+    assert.deepEqual(queries[0]!.params.limit, ['1']);
+  });
+
+  it('répond 404 sans cache pour un article programmé, sans date ou inconnu', async () => {
+    await resetStub();
+    for (const slug of ['article-programme', 'article-sans-date', 'article-inconnu']) {
+      const res = await get(`/api/blog/${slug}`);
+      assert.equal(res.status, 404, slug);
+      assert.equal(res.headers.get('cache-control'), 'no-store', slug);
+    }
+  });
+
+  it('répond 404 à une adresse qui ne peut pas être celle d’un article, sans interroger la base', async () => {
+    await resetStub();
+    for (const slug of ['Control-Resonant', 'a_b', '-a', '%C3%A9t%C3%A9', 'a'.repeat(201)]) {
+      const res = await get(`/api/blog/${slug}`);
+      assert.equal(res.status, 404, slug);
+    }
+    assert.deepEqual(await blogQueries(), []);
+  });
+
+  it('répond 503 sans cache quand la base ne répond pas', async () => {
+    await breakStub();
+    for (const path of ['/api/blog', '/api/blog/control-resonant-univers-lore']) {
+      const res = await get(path);
+      assert.equal(res.status, 503, path);
+      assert.equal(res.headers.get('cache-control'), 'no-store', path);
+    }
     await resetStub();
   });
 });

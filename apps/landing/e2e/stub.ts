@@ -204,6 +204,135 @@ const EPISODE_SELECTS: Record<string, string> = {
 export type EpisodeQuery = { table: string; params: Record<string, string[]> };
 
 /**
+ * Les articles du blog, chantier 36, tels que la base les rendrait… sans
+ * appliquer de filtre : un article programmé et un article sans date en font
+ * partie, et c'est aux routes de les écarter (D19). Les filtres qu'elles
+ * demandent à la base sont relevés à part, cf. `/__blog`.
+ */
+export const BLOG_DOC = {
+  type: 'doc',
+  content: [
+    { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Le Bureau' }] },
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Un ' },
+        { type: 'text', text: 'profil', marks: [{ type: 'link', attrs: { href: '/u/keremasan' } }] },
+      ],
+    },
+    { type: 'youtube', attrs: { src: 'https://www.youtube-nocookie.com/embed/JkEwC9RjvnA?rel=0' } },
+    { type: 'nouveauNoeud', attrs: { quoi: 'plus tard' } },
+  ],
+};
+
+const blogShow = (id: string, status: string, published_at: string) => ({
+  id,
+  slug: `${id}-slug`,
+  title: `Émission ${id}`,
+  youtube_id: 'dQw4w9WgXcQ',
+  thumbnail_url: null,
+  duration_seconds: 2530,
+  published_at,
+  season: 2,
+  episode_number: 5,
+  status,
+});
+
+const BLOG_POSTS = [
+  {
+    id: 'blog-1',
+    slug: 'control-resonant-univers-lore',
+    title: "Control Resonant : l'univers de Control sort de sa boîte",
+    excerpt: 'Le chapô.',
+    cover_url: 'https://cdn.bento-pop.test/blog-media/covers/a.webp',
+    cover_alt: 'Jesse Faden face au Bureau',
+    published_at: '2026-11-27T07:00:00+00:00',
+    reading_minutes: 4,
+    landing_blog_categories: { slug: 'jeux-video', name: 'Jeux vidéo' },
+    content: BLOG_DOC,
+    landing_blog_post_authors: [
+      { display_order: 1, landing_team: { name: 'Keremasan', nick: 'Le Monteur' } },
+      { display_order: 0, landing_team: { name: 'Dark Hifus', nick: 'Le Captain' } },
+    ],
+    landing_blog_post_episodes: [
+      {
+        display_order: 1,
+        landing_show_episodes: null,
+        landing_podcast_episodes: {
+          id: 'podcast-lie',
+          slug: 'ambiance-tokyo-a-la-maison',
+          title: 'Ambiance Tokyo à la maison',
+          spotify_episode_id: 'A_REMPLACER',
+          audio_platform: 'spotify',
+          audio_show_id: null,
+          thumbnail_url: null,
+          duration_seconds: 1800,
+          published_at: '2026-11-01T16:00:00+00:00',
+          season: 2,
+          episode_number: 3,
+          status: 'published',
+        },
+      },
+      { display_order: 0, landing_show_episodes: blogShow('show-lie', 'published', '2026-10-20T16:00:00+00:00'), landing_podcast_episodes: null },
+      { display_order: 2, landing_show_episodes: blogShow('show-brouillon', 'draft', '2026-10-21T16:00:00+00:00'), landing_podcast_episodes: null },
+      { display_order: 3, landing_show_episodes: blogShow('show-programme', 'published', '2099-01-01T16:00:00+00:00'), landing_podcast_episodes: null },
+    ],
+  },
+  {
+    id: 'blog-2',
+    slug: 'thermometre-en-convention',
+    title: 'Résultats du Thermomètre : En convention, tu fonces d’abord vers… ?',
+    excerpt: 'Vous avez été 47 personnes à répondre.',
+    cover_url: 'http://cdn.bento-pop.test/couverture.webp',
+    cover_alt: '',
+    published_at: '2026-11-30T13:27:16.123456+00:00',
+    reading_minutes: 1,
+    landing_blog_categories: null,
+    content: { type: 'doc', content: [] },
+    landing_blog_post_authors: [],
+    landing_blog_post_episodes: [],
+  },
+  {
+    id: 'blog-programme',
+    slug: 'article-programme',
+    title: 'Un article programmé',
+    excerpt: '',
+    cover_url: null,
+    cover_alt: '',
+    published_at: '2099-01-01T07:00:00+00:00',
+    reading_minutes: 1,
+    landing_blog_categories: null,
+    content: { type: 'doc', content: [] },
+    landing_blog_post_authors: [],
+    landing_blog_post_episodes: [],
+  },
+  {
+    id: 'blog-sans-date',
+    slug: 'article-sans-date',
+    title: 'Un article sans date',
+    excerpt: '',
+    cover_url: null,
+    cover_alt: '',
+    published_at: null,
+    reading_minutes: 1,
+    landing_blog_categories: null,
+    content: { type: 'doc', content: [] },
+    landing_blog_post_authors: [],
+    landing_blog_post_episodes: [],
+  },
+];
+
+/** Les deux sélections de `/api/blog` et `/api/blog/<slug>`, que seules ces routes demandent. */
+const BLOG_LIST_SELECT =
+  'id,slug,title,excerpt,cover_url,cover_alt,published_at,reading_minutes,landing_blog_categories(slug,name)';
+const BLOG_POST_SELECT =
+  `${BLOG_LIST_SELECT},content,landing_blog_post_authors(display_order,landing_team(name,nick)),` +
+  'landing_blog_post_episodes(display_order,landing_show_episodes(' +
+  'id,slug,title,youtube_id,thumbnail_url,duration_seconds,published_at,season,episode_number,status),' +
+  'landing_podcast_episodes(' +
+  'id,slug,title,spotify_episode_id,audio_platform,audio_show_id,thumbnail_url,duration_seconds,published_at,season,episode_number,status))';
+
+/**
  * La boutique (docs/BOUTIQUE.md, lot 3), telle que la clé anonyme la voit :
  * deux fiches publiées et un brouillon que le filtre `status=eq.published`
  * doit écarter. Le t-shirt a une taille épuisée et une presque épuisée.
@@ -669,6 +798,7 @@ export function startStub(port: number): Promise<Server> {
   let before35 = false;
   const visitCalls: VisitCall[] = [];
   const episodeQueries: EpisodeQuery[] = [];
+  const blogQueries: EpisodeQuery[] = [];
 
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
@@ -682,6 +812,9 @@ export function startStub(port: number): Promise<Server> {
     if (url.pathname === '/__episodes') {
       return json(res, 200, episodeQueries);
     }
+    if (url.pathname === '/__blog') {
+      return json(res, 200, blogQueries);
+    }
     if (url.pathname === '/__reset') {
       requests = 0;
       failing = false;
@@ -694,6 +827,7 @@ export function startStub(port: number): Promise<Server> {
       before35 = false;
       visitCalls.length = 0;
       episodeQueries.length = 0;
+      blogQueries.length = 0;
       return json(res, 200, { ok: true });
     }
     if (url.pathname === '/__fail') {
@@ -735,6 +869,21 @@ export function startStub(port: number): Promise<Server> {
     if (shop) {
       if (failing) return json(res, 500, { message: 'stub en panne simulée' });
       return json(res, shop.status, shop.body);
+    }
+
+    // Les articles de `/api/blog` et `/api/blog/<slug>`, chantier 36. Les
+    // pages du blog, qui demandent d'autres colonnes, restent sur leur repli.
+    if (url.pathname === '/rest/v1/landing_blog_posts') {
+      if (failing) return json(res, 500, { message: 'stub en panne simulée' });
+      const select = url.searchParams.get('select');
+      if (select !== BLOG_LIST_SELECT && select !== BLOG_POST_SELECT) {
+        return json(res, 404, { message: 'route non bouchonnée', path: url.pathname });
+      }
+      const params: Record<string, string[]> = {};
+      for (const [key, value] of url.searchParams) (params[key] ??= []).push(value);
+      blogQueries.push({ table: 'landing_blog_posts', params });
+      const slug = url.searchParams.get('slug')?.replace(/^eq\./, '');
+      return json(res, 200, slug === undefined ? BLOG_POSTS : BLOG_POSTS.filter((p) => p.slug === slug));
     }
 
     // Le Supabase de la landing, branché sur le même bouchon depuis le

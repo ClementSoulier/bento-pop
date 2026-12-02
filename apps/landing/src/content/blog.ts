@@ -4,6 +4,13 @@ import { createAnonServerClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { asBlogDoc, type BlogDoc } from '@/lib/blog/document';
 import { mapHosts, type DbTeamMember, type EpisodeHost } from '@/content/episodes';
+import {
+  BLOG_API_LIMIT,
+  BLOG_API_POST_SELECT,
+  BLOG_API_SUMMARY_SELECT,
+  type BlogPostRow,
+  type BlogSummaryRow,
+} from '@/lib/blog-api';
 
 /**
  * Chargeurs du blog (docs/BLOG.md). Lecture anonyme : la RLS ne renvoie que les
@@ -292,4 +299,43 @@ export async function getRelatedPosts(post: BlogPostSummary, limit = 3): Promise
     : [];
   const rest = others.filter((p) => !sameCategory.includes(p));
   return [...sameCategory, ...rest].slice(0, limit);
+}
+
+/**
+ * Les lignes de `/api/blog` (chantier 36) : les articles visibles, du plus
+ * récent au plus ancien, `null` si la base ne répond pas. La route doit
+ * distinguer une base en panne (503) d'un blog vide, d'où un chargeur à part
+ * plutôt que `getBlogPosts`, qui rend une liste vide dans les deux cas.
+ */
+export async function getApiBlogRows(): Promise<BlogSummaryRow[] | null> {
+  const supabase = createAnonServerClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('landing_blog_posts')
+    .select(BLOG_API_SUMMARY_SELECT)
+    .eq('status', 'published')
+    .or(visibilityFilter())
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false })
+    .limit(BLOG_API_LIMIT);
+  if (error || !data) return null;
+  return data as unknown as BlogSummaryRow[];
+}
+
+/**
+ * La ligne de `/api/blog/<slug>` : `{ row: null }` si l'article n'est pas
+ * visible, `null` si la base ne répond pas.
+ */
+export async function getApiBlogPostRow(slug: string): Promise<{ row: BlogPostRow | null } | null> {
+  const supabase = createAnonServerClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('landing_blog_posts')
+    .select(BLOG_API_POST_SELECT)
+    .eq('status', 'published')
+    .or(visibilityFilter())
+    .eq('slug', slug)
+    .limit(1);
+  if (error || !data) return null;
+  return { row: (data as unknown as BlogPostRow[])[0] ?? null };
 }

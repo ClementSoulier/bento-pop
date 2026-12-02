@@ -38,6 +38,11 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
     detail:
       'Post, ProfileHeader, ActionBar, Achievements, WhyEntry, Comment, NotificationRow, AccountRow, PopyPick',
   },
+  {
+    href: '/dev/catalogue/contenus',
+    title: 'Contenus du site',
+    detail: 'ArticlePost (chantier 36)',
+  },
 ];
 
 /**
