@@ -123,8 +123,8 @@ Cinquante-quatre points, rassemblés le 27 octobre depuis la roadmap et les
 vingt-six spécifications, puis dédoublonnés, deux de plus versés par le 30
 le 30 octobre (30-a, 30-b), trois par le 31 le 5 novembre (31-a à 31-c) et un par
 le 32 le 28 novembre (32-a) ; le 33 n'en ajoute aucun le 30 novembre, ses écrans se
-relisant dans des points existants ; le 34 en verse un le 1er décembre (34-a) :
-un contrôle demandé par
+relisant dans des points existants ; le 34 en verse un le 1er décembre (34-a), le 40
+un le 2 décembre (40-a) : un contrôle demandé par
 plusieurs chantiers n'a qu'une ligne, numérotée au chantier qui en tient la
 version la plus complète. Chaque point dit d'où il vient : *versé*, listé par
 la roadmap au chantier 29 ; *spec seule*, laissé à l'appareil par une
@@ -192,6 +192,12 @@ l'export et sa feuille de partage ; la notification reçue app ouverte, montrée
 bannière du système sous une boîte, une feuille ou une modale (D6, D21 du 34), en 17-a, Android
 compris ; les vrais codes de « Garde ton compte », « J'ai déjà un compte » et « Reconnecte-toi »
 refaits en 28-a ; le compte, les réglages, le profil à modifier, les crédits et Notifs en 11-a.
+
+**Les évolutions du 2 décembre (D26)** versent aussi leur part, chacune à sa livraison. Le 40 a
+versé la sienne le 2 décembre : 40-a en passe D, les cinq sortes de push sociaux reçues et
+touchées sur de vrais téléphones, l'écran verrouillé compris, avec le service de production
+d'APNs ; les six interrupteurs des notifications, la carte « Sois prévenu tout de suite » et la
+notification sociale reçue app ouverte en 11-a.
 
 ### Passe A · Avant d'installer, puis au premier lancement
 
@@ -407,6 +413,19 @@ Le back-office de production redéployé (P2), le 5b fait (P4), Resend en servic
   - Gestes : Désinstaller l'app d'un téléphone enregistré ; envoyer une notification à son compte ; relire l'appareil en base.
   - Attendu : L'accusé finit par dire `DeviceNotRegistered` et le jeton se révoque, puis « cesse d'être utilisé en moins de 24 heures » ; « Expo ne promet aucun délai ».
   - Sources : RM:1294-1295 ; UX-17:706-708, UX-17:1051, UX-17:1074-1075, UX-17:1164-1165, UX-17:1189
+- **40-a · Les push sociaux reçus en build de production.** Les deux, à deux téléphones. Versé par le 40 (§8 du 40).
+  - Prérequis : P1, P3, P4, P6 ; la migration du 40 appliquée en production et le back-office redéployé aussitôt après (§6.5 du 40) ; le compte de Clément sur le téléphone A, le compte de recette sur le téléphone B, un bento publié de chaque côté, aucun des deux abonné à l'autre.
+  - Gestes : Sur A, ouvrir Notifs : si l'app n'a encore jamais demandé l'autorisation, la carte « Sois prévenu tout de suite » est en tête ; « Activer », puis accepter la boîte du système. Ensuite, une sorte à la fois, A tour à tour verrouillé, l'app en arrière-plan, tuée, ouverte, et ouverte sous une feuille :
+    (abonné) B suit A, « Valider mes abonnés » éteint sur A ;
+    (demande) « Valider mes abonnés » allumé sur B, A demande à suivre B : c'est B qui reçoit ;
+    (j'aime) B aime le bento de A ;
+    (commentaire) B commente le bento de A d'un texte de plus de 80 caractères ;
+    (publication) A suit B, B publie un autre bento ;
+    puis, sur A, éteindre « Commentaires » dans les réglages de l'app et faire commenter B une seconde fois ; sur l'Android, couper le canal « J'aime » dans les réglages d'Android et revenir aux réglages de l'app.
+  - Attendu : Chaque push arrive en quelques secondes, avec le titre et le texte du §5.1 du 40 : « Nouvel abonné », « @… te suit. » ; « Demande d'abonnement » ; « Un j'aime », « Quelqu'un a aimé ton bento. » ; « @… a commenté ton bento », le commentaire coupé à 80 caractères ; « @… a publié son bento », « Découvre ses … cases. ». Sur l'écran verrouillé, la notification s'affiche, et son tap, une fois le téléphone déverrouillé, ouvre la cible : les abonnés, la demande en tête avec « Accepter » et « Refuser » ; la page du bento aimé ; la feuille des commentaires ; le bento publié, pas le principal. App ouverte, l'app montre la notification 4 s en haut et la liste de Notifs se relit ; sous une feuille, le système la garde, et son tap ferme la feuille avant d'ouvrir la cible (D30 du 40). « Commentaires » éteint, le second commentaire n'arrive pas, les autres sortes si (D26 du 40). Sur l'Android, les quatre canaux « Abonnés », « J'aime », « Commentaires » et « Comptes suivis » dans les réglages d'Android de l'app ; la notification attend dans le volet, sans bandeau en haut de l'écran, ses canaux étant d'importance normale comme ceux des items ; le canal coupé, « Coupé dans les réglages d'Android. » sous la ligne « J'aime », et « Ouvrir les réglages ».
+  - Le j'aime groupé (« 2 personnes ont aimé ton bento. », une heure après le premier) demande un troisième compte : facultatif ici, vu au simulateur en avançant le journal.
+  - **Vu le 2 décembre au simulateur iOS et à l'émulateur Android, avec le vrai Expo mais des builds de développement (APNs de test, FCM) : chaque sorte reçue et touchée, app ouverte, en arrière-plan et tuée. Jamais sur un vrai téléphone ni l'écran verrouillé, jamais par le service de production d'APNs : à voir ici.**
+  - Sources : UX-40:172-191, UX-40:193-208, UX-40:237-262, UX-40:264-277, UX-40:393-396, UX-40:400-414, UX-40:595-686
 - **18-a · « Bento publié » sur un vrai téléphone.** Les deux. Versé.
   - Prérequis : P1, P3, P4 : « Le tap sur Android se voit dès le lot 5b ».
   - Gestes : Compléter un bento par une proposition, le bouton dit « Publication à la validation » ; valider la proposition au back-office ; recevoir ; taper.
@@ -520,6 +539,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (32) le composer refait, case par case, une case d'édition remplie ; la recherche d'une case, son champ, ses résultats, « Proposer » ; une demande (« Garde ton bento », l'accord des éditions, le rappel) ; le pseudo et sa vérification ;
     (33) La table refaite, post par post, un épisode, un bento d'édition ; Trouver, son champ, une puce, une ligne de résultat ; la page d'un compte de haut en bas, la sienne et celle d'un autre, sa barre d'onglets ; les options, « Bloquer », la feuille de signalement ; les mêmes goûts ; les abonnés, leurs onglets, une demande, « Retirer » ; les commentaires, un commentaire masqué, le champ ; « Tes pourquoi » ;
     (34) « Garde ton compte », « J'ai déjà un compte » et « Reconnecte-toi », leurs champs et leurs boîtes ; les réglages de haut en bas, un interrupteur, « Débloquer », les trois boîtes ; « Modifier le profil », le choix de Popy, les champs, le pseudo bloqué, « Passer à @… ? » ; les crédits ; « Quoi de neuf ? », « Nouveau », une ligne, la notification reçue app ouverte ;
+    (40) les six interrupteurs de « Notifications » dans les réglages ; dans Notifs, la carte « Sois prévenu tout de suite », « Activer » et sa croix, avant d'avoir autorisé les notifications ; un push social reçu app ouverte ;
     (1) la page web dans Safari d'iPhone.
   - Attendu : (11) l'ordre de lecture suit l'écran, « Case Film » s'annonce avant son contenu, un toast se dit tout seul, la perte et le retour de connexion s'annoncent, chaque élément tapable dit son rôle, « aucun libellé ne s'annonce en anglais » (D18) ;
     (3) la grille atteinte en balayant vers la droite, le nombre de propositions annoncé, le toast annoncé ;
@@ -539,9 +559,10 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (32) chaque case remplie dit sa catégorie ou sa question, puis son titre et son sous-titre, une case vide « Ajouter : » et ce qu'elle attend ; dans la recherche, chaque affiche en un arrêt, en bouton, titre et sous-titre, le nombre de résultats n'étant pas annoncé ; une demande est seule à l'écran pour le lecteur, ses deux choix en boutons, le retour d'Android la ferme sans répondre ; « On vérifie… », « Libre » ou le refus se disent d'eux-mêmes, le compteur dans l'indice du champ ; l'image partagée, hors de l'écran, n'est jamais atteinte. Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 6 du 32, jamais entendu ;
     (33) le logo « Bento Pop », puis « Tout le monde, onglet 1 sur 2 » ; chaque post lu d'une traite, édition comprise, « Bento de @…, publié il y a 18 h. Édition « … ». », ses cases remplies dans l'ordre, puis « J'aime, 0 » et « Commenter » ; un épisode en lien, son titre, sa durée et sa date ; dans Trouver, « Trouve un bento. » en titre, la pastille « Recherche » et « Voir » tus (D1), chaque puce « Chercher …, présent dans 5 bentos », chaque ligne « Voir le bento de @… » ; sur la page d'un compte, la barre du haut d'abord, puis le nom et la date en toutes lettres, « Léa, bento publié le 28 septembre 2026 », les nombres, les boutons, le plateau, les pourquoi et leur menu après eux, les succès ; la feuille de signalement dit son titre, ses six motifs, son champ, « Envoyer » inactif avant un motif ; chaque ligne des mêmes goûts dit le bento et tous ses items ; les onglets des abonnés leur nombre et leur rang ; chaque commentaire d'une traite, son auteur en lien avant lui, son menu après ; les six champs des pourquoi nommés par leur case, « Pourquoi Lieu, Japon ». Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 6 du 33, jamais entendu ;
     (34) le titre de chaque étape en titre, le champ « Adresse email » et son aide, le champ du code « Code reçu par mail, 6 chiffres » ; dans les réglages, les en-têtes en titres, les deux pages web en liens, une ligne en attente « en cours », chaque interrupteur avec sa note ; « Popy gêné, sélectionné » (D20 du 34), le pseudo bloqué estompé ; aux crédits, les sources en liens ; la pilule « Notifications » tue (D1 du 34), chaque ligne de Notifs d'une traite, « nouveau » compris ; la notification de l'app avec « Ouvrir » et « Fermer ». Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 5 du 34, jamais entendu ;
+    (40) chaque interrupteur de « Notifications » dit son titre, son état et son aide, comme ceux de la confidentialité ; la carte en trois arrêts, son titre et son message d'une traite, puis « Activer » et « Fermer » en boutons ; le push reçu app ouverte en un seul bouton, « Un j'aime, maintenant. Quelqu'un a aimé ton bento. ». Relu à l'arbre au simulateur et à l'émulateur au lot 4 du 40, jamais entendu ;
     (1) « chaque case annoncée avec sa catégorie et son titre ».
   - **Corrigé le 27 octobre (D18) : sur iOS, VoiceOver lisait en anglais les mots que React Native compose, « checkbox, unchecked », « radio button », « busy », même sur un iPhone en français. Relu sur une build Release corrigée, la case des conditions s'annonce « non coché » sur un bouton, cf. §8 ; la voix elle-même reste à entendre ici.**
-  - Sources : RM:148-149, RM:1183-1188, RM:1211-1214, RM:1231-1235, RM:1328-1330, RM:1353, RM:1354-1355 ; UX-01:538 ; UX-02:394-406, UX-02:790-791 ; UX-03:437-449, UX-03:1054-1055 ; UX-11:306-309, UX-11:412, UX-11:528-550, UX-11:679-684 ; UX-12:607-609, UX-12:617-618, UX-12:716-717 ; UX-19:213-215, UX-19:609-613, UX-19:646-649, UX-19:710 ; UX-20:445-447, UX-20:459-463, UX-20:584 ; UX-21:765-769, UX-21:859-862 ; UX-22:289-290, UX-22:600-601, UX-22:731-732 ; UX-23:475-476, UX-23:558 ; UX-24:116, UX-24:357-358, UX-24:438 ; UX-25:57-59, UX-25:241, UX-25:307 ; UX-27:72-73, UX-27:225 ; UX-28:599-601 ; REC:995-997 ; ROLES:108-110, ROLES:517
+  - Sources : RM:148-149, RM:1183-1188, RM:1211-1214, RM:1231-1235, RM:1328-1330, RM:1353, RM:1354-1355 ; UX-01:538 ; UX-02:394-406, UX-02:790-791 ; UX-03:437-449, UX-03:1054-1055 ; UX-11:306-309, UX-11:412, UX-11:528-550, UX-11:679-684 ; UX-12:607-609, UX-12:617-618, UX-12:716-717 ; UX-19:213-215, UX-19:609-613, UX-19:646-649, UX-19:710 ; UX-20:445-447, UX-20:459-463, UX-20:584 ; UX-21:765-769, UX-21:859-862 ; UX-22:289-290, UX-22:600-601, UX-22:731-732 ; UX-23:475-476, UX-23:558 ; UX-24:116, UX-24:357-358, UX-24:438 ; UX-25:57-59, UX-25:241, UX-25:307 ; UX-27:72-73, UX-27:225 ; UX-28:599-601 ; REC:995-997 ; ROLES:108-110, ROLES:517 ; UX-40:237-262, UX-40:393-396
 
 ### Passe G · Après la mise en ligne et le plancher de version
 

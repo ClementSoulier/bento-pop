@@ -14,7 +14,7 @@
 > allumés d'office (D3). D4 à D20 sont pris par la spécification, D21 à D25
 > en écrivant la base (lot 1, §11.1), D26 et D27 en écrivant le back-office
 > (lot 2, §11.2), dont D26 rendue par Clément en QCM, D28 à D31 en écrivant
-> l'app (lot 3, §11.3).
+> l'app (lot 3, §11.3). Recette d'ensemble au lot 4 (§11.4).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 40 ;
 > [le chantier 17](./UX-17-NOTIFICATIONS-PUSH.md) pour l'envoi ;
@@ -684,3 +684,72 @@ qu'on obtient en avançant son expiration dans le stockage de l'app.
 **Reste au lot 4** : 130 et 200 %, VoiceOver et TalkBack, la part du 29 sur
 un vrai téléphone, puis la mise en service, migration d'abord et aussitôt le
 back-office (§6.5).
+
+### 11.4 Lot 4 · La recette d'ensemble et la mise en service
+
+Fait le 2 décembre 2026, sur le banc du lot 3 : les deux apps réinstallées,
+leur autorisation jamais demandée, le back-office de développement et le
+vrai Expo.
+
+**La taille du texte**, à 100, 130 et 200 % au Pixel 8, à 100, 135 %
+(`extra-extra-extra-large`) et au plus grand au simulateur iOS (17 Pro),
+l'app relancée à chaque fois :
+
+- **La carte de Notifs** : à 100 %, « Activer » et la croix à droite du
+  texte ; dès 130 %, « Activer » passe sous le message, la croix reste à
+  droite ; au plus grand, le titre tient sur deux lignes, le message sur
+  trois, rien n'est coupé. « Activer » ouvre la boîte du système à chaque
+  taille ; accordée, la carte s'en va, le téléphone enregistré avec ses six
+  réglages allumés.
+- **Les réglages** : les six lignes de « Notifications » se lisent en
+  entier à chaque taille, l'interrupteur reste à droite, centré sur sa
+  ligne, la note « Réglé sur ce téléphone. » dessous.
+- **Le push reçu app ouverte** : un commentaire de plus de 80 caractères,
+  coupé par la base en « … » : le titre sur deux lignes, l'extrait sur cinq
+  au plus grand, le bandeau entier à l'écran ; de même pour une publication
+  (« Découvre ses quatre cases. »). Sur Android, la liste de Notifs se relit
+  sous le bandeau, le commentaire en tête de « Nouveau ».
+- **Le changement à chaud sur iOS**, réglages ouverts, du plus grand au
+  défaut et retour : la page se remet en place, sans mise en page périmée.
+
+**À la voix**, relu à l'arbre (`idb` au simulateur, `uiautomator` à
+l'émulateur), jamais entendu :
+
+- **Les six interrupteurs** : chacun nommé par son titre, son état allumé
+  ou éteint, sa description en aide sur iOS, comme ceux de la
+  confidentialité ; sur Android, un `Switch` nommé, coché ou non.
+- **La carte** : sur iOS, trois arrêts, le titre et le message d'une
+  traite, puis « Activer » et « Fermer » en boutons ; sur Android, le titre
+  et le message en textes, puis les deux boutons. Les petits boutons du
+  design gardent une zone de toucher de 44 points (`hitSlop`), « Activer »
+  n'en mesurant que 32 de haut.
+- **Le push reçu app ouverte** : un seul bouton sur les deux, « Un j'aime,
+  maintenant. Quelqu'un a aimé ton bento. ».
+
+**La part du 29** : le point 40-a en passe D, les cinq sortes reçues et
+touchées sur deux vrais téléphones, l'écran verrouillé, le service de
+production d'APNs, les canaux d'Android et un interrupteur éteint ; les
+écrans du 40 dans le point 11-a, VoiceOver et TalkBack à la voix.
+
+**Les pièges du banc** : un tap vers la barre d'onglets, depuis les
+réglages qui n'en ont pas, tombe sur une ligne et bascule son interrupteur
+(rattrapé : « Apparaître dans la recherche » éteint puis rallumé, relu en
+base) ; deux gestes lancés en parallèle créent chacun leur compte d'acteur,
+le second n'étant pas noté dans l'état du banc ; sur iOS, une autorisation
+accordée ne se reprend qu'en réinstallant l'app (Android : `pm revoke`).
+
+**La CI locale**, sous Node 20 comme celle de GitHub : lint, typage, tests
+et builds, 22 tâches vertes d'un seul tenant (app 1 231 tests, back-office
+411, landing 348), puis l'e2e de la landing, 84 tests. Deux passages
+d'avant sont tombés sur des pièges connus, sans rapport avec le chantier :
+le typage de quiz-wheel dans un worktree neuf (`next-env.d.ts`), puis
+`boot-session.integration.test.ts`, qui laisse 150 ms à une connexion
+contre un bouchon local, la machine chargée à 33.
+
+**La production relue en lecture seule** le 2 décembre, avant la migration :
+`register_push_token` et `push_purge` identiques à celles du dépôt
+(empreintes md5 de `20260917140000` et `20260923100000`), aucune fonction
+`push_social_*` ni journal, les contraintes des tickets et de la santé sans
+la sorte `social`, `push_tokens` à neuf colonnes ; les deux secrets du
+coffre présents, le battement actif toutes les 5 minutes et sans erreur ;
+trois appareils enregistrés.
