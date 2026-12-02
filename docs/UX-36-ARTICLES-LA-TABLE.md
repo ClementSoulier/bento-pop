@@ -10,7 +10,12 @@
 > jour en QCM**, chaque fois l'option recommandée : l'app dessine l'article
 > elle-même, sans vue web (D1) ; les écrans nouveaux sont composés avec le
 > design system v2 et validés par Clément sur capture au lot qui les fait
-> (D2). D3 à D18 sont pris par la spécification.
+> (D2). D3 à D18 sont pris par la spécification, D19 et D20 en écrivant
+> les routes (lot 1, §11.1).
+>
+> **Planifié le 2 décembre 2026** sur `feat/ux-36-articles-la-table`, depuis
+> `main` (`7dadcf2`, le chantier 40 fusionné). **Lot 1, la landing, fait le
+> même jour** (§11.1).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 36 ;
 > [le blog](./BLOG.md) pour le format des articles ;
@@ -34,7 +39,11 @@ l'app sans renvoyer vers le site.
 
 - **3 articles publiés** (flux `/blog/feed.xml`) : un article de l'équipe
   (« Control Resonant », 27 novembre) et deux résultats du Thermomètre
-  (dont le 30 novembre).
+  (dont le 30 novembre). **Relu l'après-midi, à la planification : 2
+  articles**, un résultat du Thermomètre ayant été retiré ; restent « Control
+  Resonant » (intertitres, listes, citations, cinq images, une vidéo) et
+  les résultats du 30 novembre (une liste numérotée, une image, le bloc du
+  sondage, un lien vers `/#thermometre`).
 - Un article est un document Tiptap en JSON, validé à l'écriture par
   `validateBlogDoc` (`apps/admin/src/lib/blog/document.ts`) : 12 sortes de
   nœuds, 5 marques.
@@ -195,7 +204,7 @@ de l'article (D6).
 | `/podcasts/<slug>` | l'écran du podcast une fois le 37 livré ; avant, la page du site |
 | `/emissions/<slug>` | la vidéo YouTube de l'émission si elle est connue, sinon la page du site |
 | `/#thermometre` | le sondage de la semaine une fois le 38 livré ; avant, la page du site |
-| tout autre chemin du site, http(s), `mailto:` | le navigateur ou l'app de mail |
+| tout autre chemin du site, `/blog/categorie/…` compris, http(s), `mailto:` | le navigateur ou l'app de mail |
 
 Un lien est lu par le lecteur d'écran comme un lien, dans sa phrase.
 
@@ -227,9 +236,14 @@ plus ancien.
 }
 ```
 
-**`GET /api/blog/<slug>`** : l'article entier, mêmes champs plus
-`authors` (`name`, `nick`), `content` (le document tel que rangé) et
-`episodes` (au format de `/api/episodes`), 404 s'il n'est pas visible.
+**`GET /api/blog/<slug>`** : l'article entier, `{ "article": … }`, mêmes
+champs plus `authors` (`name`, `nick`), `content` (le document tel que
+rangé) et `episodes` (au format de `/api/episodes`), 404 sans cache s'il
+n'est pas visible ou si l'adresse ne peut pas être celle d'un article (le
+motif du back-office, sans interroger la base), 503 sans cache si la base ne
+répond pas (D20).
+
+Un article sans date est écarté des deux routes (D19).
 
 Les adresses d'images sont rendues telles que rangées, en https seulement.
 Le contenu n'est pas retouché : l'app le valide à son tour (D5).
@@ -266,8 +280,8 @@ Le contenu n'est pas retouché : l'app le valide à son tour (D5).
 
 ## 9. Définition de terminé
 
-1. Les trois articles de la production apparaissent à leur date dans La
-   table, au simulateur et à l'émulateur.
+1. Les articles de la production (deux le 2 décembre) apparaissent à leur
+   date dans La table, au simulateur et à l'émulateur.
 2. Chaque nœud et chaque marque du §4.2 rendus comme au §5.3, sur l'article
    de test.
 3. Chaque ligne du §5.4 éprouvée.
@@ -300,3 +314,66 @@ Le contenu n'est pas retouché : l'app le valide à son tour (D5).
 | **D16** | Pas d'image en plein écran ni de zoom | Les images d'un article sont des illustrations, à la largeur du texte |
 | **D17** | Pas de lecture hors connexion | Les articles sont rares et courts ; l'erreur du guide suffit |
 | **D18** | Les images d'article passent par `expo-image`, cache disque | Comme les vignettes, l'egress du site reste bas |
+| **D19** | Un article publié sans date est écarté des deux routes | Prise en écrivant les routes : l'app ne saurait pas le ranger dans le fil ; le back-office pose toujours une date à la publication, seul un article écrit à la main en base peut en manquer. Comme un épisode sans date (D6 du 19) |
+| **D20** | 404 et 503 sans cache, l'article entier sous `article` | Prise en écrivant les routes : un article remis en ligne se relit aussitôt ; l'enveloppe laisse la place d'un champ de plus sans casser l'app |
+
+## 11. Livraison
+
+### 11.1 Lot 1 · La landing
+
+Fait le 2 décembre 2026, sur `feat/ux-36-articles-la-table`.
+
+**Le code.** La mise en forme est pure et testée sans réseau, dans
+`apps/landing/src/lib/blog-api.ts`, sur le modèle de `episodes-api.ts`, dont
+elle reprend la date et le filtre https (`publishedAtOf` et `httpsUrl`,
+exportés pour l'occasion) et la forme des épisodes. Deux chargeurs à part
+dans `content/blog.ts`, `getApiBlogRows` et `getApiBlogPostRow`, qui
+distinguent une base en panne (`null`, 503) d'un blog vide, ce que
+`getBlogPosts` ne fait pas. Deux routes, `app/api/blog/route.ts` et
+`app/api/blog/[slug]/route.ts`, sans rien changer aux pages du blog.
+
+- La liste : les colonnes de la carte seulement, filtrées par la base
+  (`status`, date passée ou absente), puis par la route (D19), du plus
+  récent au plus ancien, l'identifiant à date égale, 30 au plus.
+- L'article : les mêmes champs, les auteurs dans l'ordre du back-office
+  (pseudo et rôle), le document tel que rangé, les épisodes liés au format
+  de `/api/episodes`, sans brouillon ni programmé.
+- Une couverture qui n'est pas en https est rendue `null` ; le document
+  n'est pas retouché, l'app le revalide (D5).
+
+**Les tests.** 16 tests unitaires (`blog-api.test.ts`), qui attrapent les
+douze défauts introduits exprès dans la mise en forme (le podcast lié en
+brouillon une fois son cas ajouté) ; 6 cas dans l'e2e de
+la landing (`e2e/smoke.test.ts`, « articles pour l'app »), contre le
+bouchon, qui rend aussi un article programmé et un article sans date sans
+filtrer : les colonnes demandées, le filtre de visibilité daté de la
+requête, l'ordre et la limite demandés à la base, l'article entier, les 404
+sans cache, l'adresse malformée refusée sans interroger la base, la panne en
+503 sans cache.
+
+**La recette**, contre une pile Supabase locale du site, à part de celles
+des autres sessions (`bento-pop-c36`, API 55621), la landing du worktree sur
+127.0.0.1:3236. Sept articles de recette : l'article de test, qui porte
+chaque nœud et chaque marque du §4.2, deux auteurs, quatre épisodes liés
+dont un brouillon et un programmé, une image en http et un nœud inconnu ;
+un résultat du Thermomètre sans auteur ni couverture ; une couverture en
+http ; deux articles à la même date ; un programmé, un brouillon, un publié
+sans date. Vérifié :
+
+- `/api/blog` : les quatre visibles, dans l'ordre, le programmé, le
+  brouillon et l'article sans date absents, la couverture en http à `null`,
+  les deux articles de même date rangés par identifiant ;
+- `/api/blog/article-de-test-36` : les deux auteurs dans l'ordre, l'émission
+  publiée vers YouTube et le podcast sans plateforme vers sa page du site,
+  le brouillon et le programmé absents, le document identique à celui de la
+  base, nœud inconnu et image en http compris ;
+- 404 sans cache pour le programmé, le brouillon, l'article sans date, une
+  adresse inconnue, une adresse en majuscules et `categorie` ;
+- PostgREST arrêté : 503 sans cache sur les deux routes, 200 dès son retour.
+
+**La CI locale**, sous Node 20 : lint, typage, tests et builds, 22 tâches
+vertes (app 1 231 tests, back-office 411, landing 364), puis l'e2e de la
+landing, 90 tests.
+
+Les deux routes partiront en production au redéploiement de la landing qui
+suit la fusion du chantier, sans rien changer d'autre sur le site.

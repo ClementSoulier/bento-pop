@@ -86,7 +86,7 @@ function isRealYoutubeId(id: string): boolean {
  * ne se lit pas, ou n'est pas encore passée. La base écarte déjà les épisodes
  * programmés ; refaire le test ici ne coûte rien et ne dépend plus d'elle.
  */
-function publishedAtOf(raw: string | null, now: number): string | null {
+export function publishedAtOf(raw: string | null, now: number): string | null {
   if (!raw) return null;
   const time = Date.parse(raw);
   if (Number.isNaN(time) || time > now) return null;
@@ -99,7 +99,7 @@ function durationOf(seconds: number | null): number | null {
 }
 
 /** Une vignette en `https`, la seule que l'app chargera, ou `null`. */
-function httpsUrl(raw: string | null): string | null {
+export function httpsUrl(raw: string | null): string | null {
   const value = raw?.trim();
   if (!value) return null;
   try {
