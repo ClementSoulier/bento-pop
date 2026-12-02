@@ -11,7 +11,8 @@
 > recommandée : les deux sens de l'abonnement, qui te suit et ce que publient
 > ceux que tu suis (D1) ; les j'aime regroupés, au plus un push par bento et
 > par heure, sans nommer personne (D2) ; quatre interrupteurs par téléphone,
-> allumés d'office (D3). D4 à D20 sont pris par la spécification.
+> allumés d'office (D3). D4 à D20 sont pris par la spécification, D21 à D25
+> en écrivant la base (lot 1, §11.1).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 40 ;
 > [le chantier 17](./UX-17-NOTIFICATIONS-PUSH.md) pour l'envoi ;
@@ -277,26 +278,32 @@ Une table `push_social_events`, sans accès client :
 | `id` | identifiant |
 | `kind` | `follow`, `follow_request`, `like`, `comment`, `followed_bento` |
 | `recipient_id` | le destinataire, vers `users` en cascade |
-| `actor_id` | l'auteur du geste, vers `users` en cascade (nul pour rien) |
+| `actor_id` | l'auteur du geste, **sans clé** (D22) : un compte sans profil pour un j'aime, un profil invité sans compte pour une publication |
 | `bento_id` | le bento concerné, s'il y en a un, en cascade |
 | `comment_id` | le commentaire, en cascade |
 | `created_at` | le geste |
 | `sent_at` | l'envoi, nul tant qu'il attend |
-| `skipped` | la raison d'un non-envoi (`blocked`, `undone`, `setting`, `no_device`, …) |
+| `skipped` | la raison d'un non-envoi : `missing`, `disabled`, `blocked`, `undone`, `hidden`, `unpublished`, `setting`, `expired` (posées par la base), `no_device` (par le back-office) |
 
 Un index unique par geste dédoublonne (D9) : `(kind, recipient_id,
 actor_id, bento_id)` pour les j'aime, abonnés, demandes et publications,
-`comment_id` pour les commentaires. Les lignes de plus de 30 jours partent
-avec la purge de nuit du 17.
+`comment_id` pour les commentaires ; le premier en `nulls not distinct`,
+pour qu'un abonnement, sans bento, se heurte à lui-même. Les lignes de plus
+de 30 jours partent avec la purge de nuit du 17. Pas de contrainte « pas vers
+soi » sur la table : `push_social_record` n'en écrit jamais, et une
+réclamation peut en faire naître un (D25).
 
 ### 6.2 Les déclencheurs
 
 Après insertion dans `bento_likes`, `bento_comments`, `account_follows`, et
 au passage de `bentos.published_at` de nul à une date : une ligne du journal
 (`on conflict do nothing`), puis, si elle est neuve,
-`push_webhook_post('/api/push', {type: 'social', id})`. Comme le déclencheur
-des items, il avale toute erreur : un geste ne doit jamais échouer à cause
-d'un push. Une publication insère une ligne par abonné accepté.
+`push_webhook_post('/api/push', {type: 'social', ids})`, un seul appel par
+geste avec toutes ses lignes (D23). Comme le déclencheur des items, il avale
+toute erreur : un geste ne doit jamais échouer à cause d'un push. Une
+publication insère une ligne par abonné accepté. Seul un geste de moins
+d'une minute sonne (D24) : la fusion d'un profil invité (chantier 35)
+réinsère des abonnements à leur date d'origine.
 
 ### 6.3 Les réglages
 
@@ -320,18 +327,28 @@ chantier. Les colonnes ajoutées ont des défauts, aucune lecture existante ne
 change : la compatibilité se prouve comme pour les migrations précédentes,
 sur un Supabase local remis dans l'état de la production.
 
+**L'ordre de mise en service.** La migration se joue en production le jour
+où le back-office du lot 2 est redéployé, pas avant. Le back-office
+d'aujourd'hui répond 400 à `{type: 'social'}`, sans dommage, mais le journal
+se remplirait, et le premier battement du nouveau reprendrait les gestes des
+24 heures d'avant (D17), contre la D11.
+
 ## 7. Le back-office
 
-- `POST /api/push` accepte `{type: 'social', id}` ; le traitement relit la
-  ligne du journal et applique le §5.3 avant tout envoi ; il pose `sent_at`
-  ou `skipped`.
+- `POST /api/push` accepte `{type: 'social', ids}` et appelle
+  `push_social_take(ids)` : la base relit chaque ligne, applique le §5.3,
+  pose `skipped` ou `sent_at`, et rend de quoi écrire chaque push (D21). Le
+  back-office choisit les appareils (réglage de la sorte, régime, 60 jours)
+  comme au 17, et pose `no_device` s'il n'y en a aucun.
 - Les j'aime : s'il est parti un push de j'aime pour ce bento depuis moins
-  d'une heure, la ligne attend (`sent_at` nul, sans `skipped`).
-- Le battement (`/api/push/tick`) ajoute une étape : pour chaque bento dont
-  des j'aime attendent et dont le dernier push de j'aime a plus d'une heure,
-  un push groupé, qui compte les auteurs distincts encore présents ; puis il
-  renvoie les lignes neuves de plus d'une minute que le déclencheur n'a pas
-  pu passer (back-office injoignable), dans les 24 heures du geste.
+  d'une heure, `push_social_take` laisse la ligne attendre (`sent_at` nul,
+  sans `skipped`).
+- Le battement (`/api/push/tick`) ajoute une étape, `push_social_due()` :
+  ce qui attend depuis plus de 24 heures se range (`expired`) ; pour chaque
+  bento dont des j'aime attendent et dont le dernier push de j'aime a plus
+  d'une heure, un push groupé, qui compte les auteurs distincts encore
+  présents ; puis les lignes neuves de plus d'une minute que le déclencheur
+  n'a pas pu passer (back-office injoignable) sont reprises.
 - `content.ts` porte les textes du §5.1, testés comme ceux du 17.
 - `PushHealthCard` affiche le dernier envoi social comme les autres.
 
@@ -394,3 +411,86 @@ sur un Supabase local remis dans l'état de la production.
 | **D18** | Pas de pastille sur l'icône de l'app | Inchangé (`allowBadge: false`) ; Notifs a la sienne |
 | **D19** | Pas d'heures de silence | Gestes rares ; le mode concentration du téléphone s'en charge |
 | **D20** | Le texte d'un commentaire est montré dans le push, coupé à 80 caractères | Il a passé le filtre avant publication (D6 du 22) ; un commentaire masqué ensuite ne part plus |
+| **D21** | Les règles du §5.3 et le rythme des j'aime vivent dans la base, en trois fonctions que seul le rôle de service appelle : `push_social_verdict`, `push_social_take` au geste, `push_social_due` au battement ; le back-office garde le choix des appareils, comme au 17 | Relire, décider et marquer dans la même transaction : deux appels simultanés ne prennent jamais la même ligne, deux j'aime du même bento passent un par un (verrou par bento) ; décidé en écrivant la base, lot 1 |
+| **D22** | `actor_id` n'a pas de clé étrangère | L'auteur d'un j'aime peut être un compte sans profil (D5 du 22), celui d'une publication un profil invité sans compte (D6 du 23) ; un auteur parti emporte son geste, que le verdict ne retrouve plus (`undone`) ; lot 1 |
+| **D23** | Un appel au back-office par geste, `{type: 'social', ids}`, au lieu d'un par ligne | Une publication écrit une ligne par abonné : un seul appel, quel que soit leur nombre ; lot 1 |
+| **D24** | Seul un geste de moins d'une minute écrit le journal | La fusion d'un profil invité (chantier 35) réinsère ses abonnements à leur date d'origine : ils ne doivent pas sonner ; un geste de l'app a toujours l'heure de la base ; lot 1 |
+| **D25** | Pas de contrainte « pas vers soi » sur le journal ; `push_social_record` n'en écrit jamais, et le verdict range un geste devenu vers soi en `undone` | Trouvé par la batterie existante : sans profil, la réclamation d'un profil invité lui donne l'identifiant du compte, et un j'aime que ce compte lui avait laissé devient, par la cascade, un geste vers soi ; la contrainte faisait échouer la réclamation ; lot 1 |
+
+## 11. Livraison
+
+Sur `feat/ux-40-push-sociaux`, partie de `main` après la fusion du
+chantier 39 (PR #155).
+
+### 11.1 Lot 1 · La base
+
+Fait le 2 décembre 2026, contre une pile Supabase locale à part
+(`bento-pop-c40`, API sur 54361, base sur 54362, montée comme le dit
+`RECETTE-MOBILE.md`), à côté de celles des autres sessions, sans y toucher.
+
+- **`20261202200000_push_social.sql`** : les quatre réglages par appareil et
+  `register_push_token` qui les rallume au changement de compte ; le journal
+  `push_social_events`, ses index et sa purge ; les quatre déclencheurs, dont
+  la publication en deux, à l'insertion et à la mise à jour ; le verdict, la
+  prise au geste et le battement (D21) ; la sorte `social` des tickets et de
+  la santé. Rejouable : appliquée plusieurs fois de suite, elle ne change
+  rien de plus.
+- **`check-push-social.mjs`** : 95 contrôles en onze sections, tous verts,
+  avec un récepteur local à la place du back-office pour les appels des
+  déclencheurs (§6.2). Le ménage de fin retire tout ce que le passage a créé.
+- **`check-push-social.sql`** : huit verdicts, tous à `true` sur la pile
+  locale.
+
+**Vingt-cinq défauts introduits exprès**, un par un, dans une copie de la
+migration : un geste vers soi écrit, la contrainte « pas vers soi » remise
+(D25), le verdict qui ne range pas un geste devenu vers soi, qui ignore les
+blocages, un j'aime retiré, le réglage des j'aime, l'interrupteur des
+notifications, un commentaire masqué ou une demande déjà acceptée ; le
+doublon d'un abonnement refait (sans `nulls not distinct`) ; un abonnement
+rapporté par une fusion qui sonne (D24) ; une republication qui sonne ; un
+abonné en attente prévenu d'une publication ; la règle de l'heure ignorée ;
+une ligne déjà prise qui repart ; la prise sans verrou ; le battement qui
+n'expire rien ou ne reprend pas les gestes ratés (D17) ; le journal ouvert
+en lecture aux comptes ; la prise ouverte aux comptes ; un téléphone qui
+garde les réglages du compte précédent ; un réglage éteint d'office ; les
+tickets qui refusent `social` ; la purge qui oublie le journal ; un appel
+par ligne au lieu d'un par geste (D23). **Tous attrapés**, la migration
+d'origine rétablie ensuite repassant tout. Deux ne le sont que par les
+verdicts SQL, et c'est voulu : une republication dans les 30 jours retombe
+sur sa ligne du journal (D9) et ne sonne pas, et un droit de lecture sur le
+journal ne montre rien tant qu'aucune règle RLS ne l'ouvre.
+
+**La batterie existante a trouvé un vrai défaut**, dans la première version
+de la migration : la réclamation d'un profil invité, sans profil, échouait
+dès que le compte avait aimé un bento de l'invité. La réclamation donne au
+profil invité l'identifiant du compte ; par la cascade, le j'aime devenait
+un geste vers soi, que la contrainte du journal refusait. La contrainte est
+retirée, le verdict range ce geste en `undone` (D25), et la section 11 du
+script rejoue la réclamation, sans profil et en fusion. Les défauts ont aussi
+montré qu'un contrôle ne prouvait rien : le j'aime, effacé par la
+réclamation, masquait la nouvelle règle du verdict. Un contrôle direct
+s'ajoute, un geste vers soi inscrit à la main.
+
+**Décidé en écrivant la base**, et reporté plus haut : les règles d'envoi
+dans la base, en trois fonctions (D21, §7) ; `actor_id` sans clé (D22, §6.1) ;
+un appel par geste (D23, §6.2) ; la fenêtre d'une minute (D24, §6.2) ; pas
+de contrainte « pas vers soi » (D25, §6.1).
+
+**Compatible : la batterie existante, avant et après.** Les quatorze
+contrôles de `apps/mobile/scripts` qui tournent sur cette pile, joués avant
+la migration, puis après sa version finale : **mêmes résultats, script par
+script**. `check-privileges.ts` (75 contrôles, dont les lectures et
+écritures des versions publiées), `check-types.ts`, `check-achievements.mjs`,
+`check-admin-users.mjs`, `check-follows.mjs`, `check-notifications.mjs`,
+`check-popular-items.mjs`, `check-social-links.mjs`, `check-social.mjs`,
+`check-whys.mjs`, `check-write-path.mjs` et `check-guest-claims.mjs` (85
+contrôles) passent des deux côtés. Les deux échecs connus du 35 sont là
+avant comme après : `check-search-bentos.mjs` attend des items que le
+catalogue local n'a pas, et `check-public-bento.ts` bute sur les profils
+`invite<horodatage>` que chaque passage de `check-privileges.ts` laisse
+derrière lui. `check-account.mjs` n'a pas tourné : il lit ses codes dans
+Mailpit, que cette pile ne démarre pas, et la migration ne touche pas
+l'authentification.
+
+**Pas encore en production.** La migration se joue avec le back-office du
+lot 2, pas avant (§6.5), puis `check-push-social.sql`.
