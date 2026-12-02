@@ -22,9 +22,13 @@
 > le navigateur contre la pile locale ; l'app, son tampon validé par Clément,
 > recettée à l'iPhone 17 Pro, à l'iPhone SE et au Pixel 8, les neuf cas de
 > §7.2, la taille du texte au plus grand, VoiceOver et TalkBack, deux défauts
-> corrigés. **Reste la mise en service** (§9.7), à Clément : la migration en
-> production, le redéploiement du back-office et de la landing, puis, après
-> la sortie de la 2.0.0, la mise à jour à distance de l'app.
+> corrigés.
+>
+> **En service le 2 décembre** (§9.7) : PR #150 fusionnée, back-office et
+> landing redéployés, migration appliquée en production et contrôlée, ses
+> sept verdicts à `true`. **Reste l'app** : la mise à jour à distance après
+> la sortie de la 2.0.0, puis le drapeau du back-office qui laisse partir les
+> codes.
 >
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
@@ -1107,6 +1111,22 @@ Dans l'ordre de §6.8, chaque étape seulement quand la précédente est faite.
    dans un commit à part, et redéployer le back-office : le dialogue cesse de
    demander d'attendre. Les codes peuvent partir.
 
+**Étapes 1 à 4 faites le 2 décembre 2026.** La PR #150 fusionnée par
+Clément à 9 h 36, heure de Paris (`03c23d3`), le back-office et la landing
+redéployés par lui avant la migration : la landing servait le texte du 35 et
+les pages publiques s'affichaient, par le repli prévu. La migration jouée
+ensuite par l'agent, à la demande de Clément, d'un bloc en transaction, par
+l'outil Supabase plutôt que par l'éditeur SQL, sans ligne dans
+`schema_migrations`, comme les migrations jouées au Studio depuis le
+23 octobre. Avant, en lecture seule : la fonction
+`revalidate_landing_visits` en production identique à celle de
+`20261024100000_profile.sql`, que la migration étend. Après : les neuf
+fonctions identiques au fichier de `main` (empreintes md5), les sept
+verdicts de `check-guest-claims.sql` à `true`, dix clés vers `users` (les
+neuf et celle des codes), toutes en cascade, 94 profils, aucun code ; les
+pages publiques toujours servies. Restent les étapes 5 et 6, après la
+sortie de la 2.0.0.
+
 ---
 
 ## 10. Definition of Done
@@ -1143,8 +1163,8 @@ Relue point par point le 1er décembre 2026, au lot 6.
     200 % au Pixel 8 (§9.6).
 12. ✅ La recette de §7.2 aux trois appareils (§9.6).
 13. 🟡 La migration prouvée compatible ✅ ; la CI rejouée en local ✅ ;
-    appliquée et contrôlée ⬜, mise à jour à distance publiée ⬜ : étapes 2,
-    3 et 5 de §9.7, à Clément, la dernière après la sortie de la 2.0.0.
+    appliquée et contrôlée ✅ le 2 décembre (§9.7) ; mise à jour à distance
+    publiée ⬜ : étape 5 de §9.7, après la sortie de la 2.0.0.
 
 ---
 
