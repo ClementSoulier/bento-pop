@@ -21,6 +21,7 @@ import { cleanTitle } from '@/lib/text';
 import { hasExactTitle } from '@/lib/exact-title';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { ToastHost } from '@/components/ToastHost';
+import { CaptchaSheet } from '@/components/captcha/Captcha';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useToast } from '@/components/primitives';
 import { searchPlaceholder } from '@/components/search';
@@ -430,7 +431,6 @@ export default function SearchModal() {
    * prend un instant.
    */
   const onSubmitNew = async () => {
-    if (!userId) return;
     const title = query.trim();
     if (title.length < 2) return;
     if (!(await confirmWhyLoss('replace'))) return;
@@ -438,8 +438,18 @@ export default function SearchModal() {
     setSubmitting(true);
     try {
       if (caseId === null) throw new Error('Case inconnue.');
+      // Proposer écrit en base : il faut un compte. Le lancement n'a pas
+      // toujours pu le créer (captcha, réseau) ; il naît ici, la case du
+      // captcha permise. Exiger une session avant rendait le bouton muet,
+      // relevé le 2 décembre 2026 sur la build 17. Feuille fermée, ou
+      // « Reconnecte-toi » qui prend la main : rien à dire.
+      const account = userId ? { userId } : await useSession.getState().ensureAccount();
+      if (account.userId === null) {
+        if (account.error === null) return;
+        throw account.error;
+      }
       const itemId = await submitItem(caseId, title);
-      const bentoId = await editableBentoId(userId);
+      const bentoId = await editableBentoId(account.userId);
       if (bentoId && caseId !== null) await setBentoSlot(bentoId, caseId, itemId);
       forgetWhy(bentoId);
       if (fillsBento(cases, useBento.getState().slots, category)) {
@@ -468,7 +478,7 @@ export default function SearchModal() {
       showToast(
         quota
           ? 'Tu as fait beaucoup de propositions aujourd’hui : réessaie demain.'
-          : "La proposition n'a pas pu être envoyée. Réessaie.",
+          : userErrorMessage('propose', e),
         { variant: 'danger', durationMs: 5000 },
       );
     } finally {
@@ -477,12 +487,14 @@ export default function SearchModal() {
   };
 
   const onClear = async () => {
-    if (!userId || !currentSlot) return;
+    if (!currentSlot) return;
     if (!(await confirmWhyLoss('clear'))) return;
     const snapshot = currentSlot;
     setSubmitting(true);
     try {
-      const bentoId = await editableBentoId(userId);
+      // Sans compte, la case n'est que dans le brouillon de l'appareil : rien
+      // à vider en base. Exiger une session rendait « Vider » muet.
+      const bentoId = userId ? await editableBentoId(userId) : null;
       if (bentoId && caseId !== null) await clearBentoSlot(bentoId, caseId);
       forgetWhy(bentoId);
       clearSlot(category);
@@ -710,6 +722,9 @@ export default function SearchModal() {
           échoue : celui de la racine resterait caché sous la route sur iOS
           (chantier 31, D7). La feuille partie, la racine les reprend. */}
       {open ? <ToastHost scope="modal" /> : null}
+      {/* La case du captcha, quand « Ajouter » crée le compte qui manque : celle
+          de la racine s'ouvrirait cachée sous la route, sur iOS. */}
+      {open ? <CaptchaSheet scope="modal" /> : null}
     </View>
   );
 }

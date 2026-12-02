@@ -24,7 +24,8 @@ export type FailedAction =
   | 'report'
   | 'create-profile'
   | 'accept-terms'
-  | 'search';
+  | 'search'
+  | 'propose';
 
 const MESSAGES: Record<FailedAction, string> = {
   publish: "La publication n'a pas marché. Réessaie.",
@@ -35,6 +36,7 @@ const MESSAGES: Record<FailedAction, string> = {
   'create-profile': "Le profil n'a pas pu être créé. Réessaie.",
   'accept-terms': "L'acceptation n'a pas pu être enregistrée. Réessaie.",
   search: "La recherche n'a pas abouti. Vérifie ta connexion.",
+  propose: "La proposition n'a pas pu être envoyée. Réessaie.",
 };
 
 /**

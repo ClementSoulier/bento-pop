@@ -363,17 +363,21 @@ export default function ComposeTab() {
   // revérifiées ici, il n'y a qu'un endroit qui décide. Reste la session, que
   // le CTA ne connaît pas.
   const onPublish = async () => {
-    if (!userId) return;
-
     // Pas encore de profil : c'est ici que le pseudo se demande, et pas trois
     // écrans avant d'avoir vu une case. L'écran suivant crée profil, bento,
     // cases et publication d'un seul geste. Chantier 9.
+    //
+    // Pas encore de compte non plus, parfois : le lancement n'a pas pu le
+    // créer (captcha, réseau). L'écran du pseudo le crée (`ensureAccount`).
+    // Exiger une session avant d'y aller rendait le bouton muet : relevé le
+    // 2 décembre 2026 sur la build 17, sur tous les téléphones neufs.
     if (!profile) {
       // Chantier 8 : revenir de cet écran sans avoir publié propose le rappel.
       publishFlowStarted.current = true;
       router.push('/onboarding/pseudo');
       return;
     }
+    if (!userId) return;
 
     setPublishing(true);
     try {
