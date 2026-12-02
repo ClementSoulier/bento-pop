@@ -124,7 +124,7 @@ vingt-six spécifications, puis dédoublonnés, deux de plus versés par le 30
 le 30 octobre (30-a, 30-b), trois par le 31 le 5 novembre (31-a à 31-c) et un par
 le 32 le 28 novembre (32-a) ; le 33 n'en ajoute aucun le 30 novembre, ses écrans se
 relisant dans des points existants ; le 34 en verse un le 1er décembre (34-a), le 40
-un le 2 décembre (40-a), le 36 un le même jour (36-a) : un contrôle demandé par
+un le 2 décembre (40-a), le 36 un le même jour (36-a), le 38 un aussi (38-a) : un contrôle demandé par
 plusieurs chantiers n'a qu'une ligne, numérotée au chantier qui en tient la
 version la plus complète. Chaque point dit d'où il vient : *versé*, listé par
 la roadmap au chantier 29 ; *spec seule*, laissé à l'appareil par une
@@ -199,7 +199,9 @@ touchées sur de vrais téléphones, l'écran verrouillé compris, avec le servi
 d'APNs ; les six interrupteurs des notifications, la carte « Sois prévenu tout de suite » et la
 notification sociale reçue app ouverte en 11-a. Le 36 a versé la sienne le même jour : 36-a en passe E,
 l'article partagé et ses liens suivis sur de vrais téléphones, le mail et l'app YouTube compris ;
-la carte d'un article et l'article de haut en bas en 11-a.
+la carte d'un article et l'article de haut en bas en 11-a. Le 38 aussi : 38-a en passe E, le vote
+au sondage de la semaine contre la production, la migration du site jouée ; le bandeau, sa croix
+et la feuille du sondage en 11-a.
 
 ### Passe A · Avant d'installer, puis au premier lancement
 
@@ -522,6 +524,13 @@ Ce que l'app produit et que d'autres affichent.
   - **Vu le 2 décembre au simulateur iOS et à l'émulateur Android, contre la landing du worktree : chaque lien suivi, le partage jusqu'à la feuille du système. À l'émulateur, au lot 4, le lien `mailto:` ouvre Gmail, arrêté sur son accueil faute de compte, et la carte de la vidéo l'app YouTube. Jamais sur un vrai téléphone : le simulateur n'a ni app de mail ni YouTube, l'adresse remplie dans un mail n'a pas été vue, et aucun aperçu n'a été vu dans une messagerie.**
   - Sources : UX-36 §5.4, §9, §11.3, §11.4 ; D7, D14 du 36
 
+- **38-a · Le sondage de la semaine voté depuis l'app, contre la production.** Les deux. Versé par le 38 (§13 du 38).
+  - Prérequis : P1 ; la migration du site jouée (§13.5 du 38), la landing redéployée ; un sondage ouvert au back-office ; un compte gardé sur un téléphone, un compte invité sur l'autre.
+  - Gestes : Dans « La table », toucher le bandeau ; avec le compte invité, « Garder mon compte » jusqu'au code reçu par mail, puis revenir ; voter, « Changer ma réponse », revoter ; fermer ; la croix ; relancer l'app ; publier un autre sondage au back-office, tirer pour rafraîchir ; clore le sondage au back-office.
+  - Attendu : Le bandeau sous les onglets aux deux onglets ; l'invité mené à garder son compte, revenu sur les boutons ; « Vote enregistré », les résultats, sa réponse cochée, « Vote modifié », le total inchangé ; la réponse comptée sur la page d'accueil du site ; la croix tient après relance ; le nouveau sondage fait revenir le bandeau ; clos, le bandeau disparaît, et l'article de résultats publié compte les votes de l'app.
+  - **Vu le 2 décembre au simulateur iOS et à l'émulateur Android, contre la landing du worktree branchée sur les piles locales : tout, sauf le code reçu par mail (pas de Mailpit sur la pile du banc ; le compte passé gardé dans la base) et l'article de résultats (sa lecture de la vue relue au code).**
+  - Sources : UX-38 §2, §10, §13 ; D1, D5, D11, D12 du 38
+
 ### Passe F · À la voix : VoiceOver et TalkBack
 
 Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
@@ -549,6 +558,7 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (34) « Garde ton compte », « J'ai déjà un compte » et « Reconnecte-toi », leurs champs et leurs boîtes ; les réglages de haut en bas, un interrupteur, « Débloquer », les trois boîtes ; « Modifier le profil », le choix de Popy, les champs, le pseudo bloqué, « Passer à @… ? » ; les crédits ; « Quoi de neuf ? », « Nouveau », une ligne, la notification reçue app ouverte ;
     (40) les six interrupteurs de « Notifications » dans les réglages ; dans Notifs, la carte « Sois prévenu tout de suite », « Activer » et sa croix, avant d'avoir autorisé les notifications ; un push social reçu app ouverte ;
     (36) dans La table, la carte d'un article ; un article de haut en bas, « Control Resonant » ou un résultat du Thermomètre, ses intertitres, une liste, une citation, une image, la vidéo, le sondage, un lien ; « Partager » ; « Lire sur bento-pop.com » ;
+    (38) dans La table, le bandeau du sondage de la semaine et sa croix ; la feuille du sondage : les réponses en boutons radio, un vote, les résultats, « Changer ma réponse », « Garder mon compte » ;
     (1) la page web dans Safari d'iPhone.
   - Attendu : (11) l'ordre de lecture suit l'écran, « Case Film » s'annonce avant son contenu, un toast se dit tout seul, la perte et le retour de connexion s'annoncent, chaque élément tapable dit son rôle, « aucun libellé ne s'annonce en anglais » (D18) ;
     (3) la grille atteinte en balayant vers la droite, le nombre de propositions annoncé, le toast annoncé ;
@@ -570,9 +580,10 @@ Un seul point, le plus long : chaque écran neuf écouté, écouteurs mis.
     (34) le titre de chaque étape en titre, le champ « Adresse email » et son aide, le champ du code « Code reçu par mail, 6 chiffres » ; dans les réglages, les en-têtes en titres, les deux pages web en liens, une ligne en attente « en cours », chaque interrupteur avec sa note ; « Popy gêné, sélectionné » (D20 du 34), le pseudo bloqué estompé ; aux crédits, les sources en liens ; la pilule « Notifications » tue (D1 du 34), chaque ligne de Notifs d'une traite, « nouveau » compris ; la notification de l'app avec « Ouvrir » et « Fermer ». Relu à l'arbre au simulateur et à l'émulateur aux lots 2 à 5 du 34, jamais entendu ;
     (40) chaque interrupteur de « Notifications » dit son titre, son état et son aide, comme ceux de la confidentialité ; la carte en trois arrêts, son titre et son message d'une traite, puis « Activer » et « Fermer » en boutons ; le push reçu app ouverte en un seul bouton, « Un j'aime, maintenant. Quelqu'un a aimé ton bento. ». Relu à l'arbre au simulateur et à l'émulateur au lot 4 du 40, jamais entendu ;
     (36) la carte d'un article en un seul arrêt, en lien, « Article du blog : », son titre, sa catégorie, sa date et sa durée de lecture ; l'article dans l'ordre de l'écran : la catégorie, le titre en titre, « Par Dark Hifus, le 27 novembre 2026, 13 minutes de lecture », le chapeau, puis le corps, chaque intertitre annoncé titre, chaque image par son texte alternatif, la vidéo « Vidéo YouTube », lien, « S'ouvre dans YouTube », chaque option du sondage d'une traite, « B, Le cosplay : 50 %, 1 vote, en tête », son pied avec le mois en entier, « 2 votes, résultats arrêtés le 30 novembre 2026 », un lien du texte atteint à part, les puces tues et les numéros lus. Relu à l'arbre au simulateur et à l'émulateur au lot 4 du 36 ; TalkBack allumé, ses annonces lues au journal (l'émulateur est en anglais), l'intertitre en « Heading », l'image en « Image », « Lire sur bento-pop.com » en bouton avec son indice, mais à la flèche, qui suit l'écran dans l'espace : son parcours élément par élément ne se pilote pas depuis l'ordinateur. Jamais entendu ;
+    (38) le bandeau en un seul arrêt, en bouton, « Le sondage de la semaine : » puis la question, puis la croix, « Masquer le sondage jusqu'au prochain » ; dans la feuille, le titre et la question annoncés titre, chaque réponse en bouton radio avec son état, chaque résultat d'une traite, « GTA VI : 50 %, 1 vote, ta réponse, en tête », le total. Relu à l'arbre au simulateur et à l'émulateur au lot 4 du 38, jamais entendu ;
     (1) « chaque case annoncée avec sa catégorie et son titre ».
   - **Corrigé le 27 octobre (D18) : sur iOS, VoiceOver lisait en anglais les mots que React Native compose, « checkbox, unchecked », « radio button », « busy », même sur un iPhone en français. Relu sur une build Release corrigée, la case des conditions s'annonce « non coché » sur un bouton, cf. §8 ; la voix elle-même reste à entendre ici.**
-  - Sources : RM:148-149, RM:1183-1188, RM:1211-1214, RM:1231-1235, RM:1328-1330, RM:1353, RM:1354-1355 ; UX-01:538 ; UX-02:394-406, UX-02:790-791 ; UX-03:437-449, UX-03:1054-1055 ; UX-11:306-309, UX-11:412, UX-11:528-550, UX-11:679-684 ; UX-12:607-609, UX-12:617-618, UX-12:716-717 ; UX-19:213-215, UX-19:609-613, UX-19:646-649, UX-19:710 ; UX-20:445-447, UX-20:459-463, UX-20:584 ; UX-21:765-769, UX-21:859-862 ; UX-22:289-290, UX-22:600-601, UX-22:731-732 ; UX-23:475-476, UX-23:558 ; UX-24:116, UX-24:357-358, UX-24:438 ; UX-25:57-59, UX-25:241, UX-25:307 ; UX-27:72-73, UX-27:225 ; UX-28:599-601 ; REC:995-997 ; ROLES:108-110, ROLES:517 ; UX-40:237-262, UX-40:393-396
+  - Sources : RM:148-149, RM:1183-1188, RM:1211-1214, RM:1231-1235, RM:1328-1330, RM:1353, RM:1354-1355 ; UX-01:538 ; UX-02:394-406, UX-02:790-791 ; UX-03:437-449, UX-03:1054-1055 ; UX-11:306-309, UX-11:412, UX-11:528-550, UX-11:679-684 ; UX-12:607-609, UX-12:617-618, UX-12:716-717 ; UX-19:213-215, UX-19:609-613, UX-19:646-649, UX-19:710 ; UX-20:445-447, UX-20:459-463, UX-20:584 ; UX-21:765-769, UX-21:859-862 ; UX-22:289-290, UX-22:600-601, UX-22:731-732 ; UX-23:475-476, UX-23:558 ; UX-24:116, UX-24:357-358, UX-24:438 ; UX-25:57-59, UX-25:241, UX-25:307 ; UX-27:72-73, UX-27:225 ; UX-28:599-601 ; REC:995-997 ; ROLES:108-110, ROLES:517 ; UX-40:237-262, UX-40:393-396 ; UX-38 §5, §13.4
 
 ### Passe G · Après la mise en ligne et le plancher de version
 

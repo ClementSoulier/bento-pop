@@ -1026,7 +1026,8 @@ describe('/api/thermometre/app (chantier 38)', () => {
   });
 
   it('refuse un vote sans jeton ou à jeton illisible, sans cache ni indexation', async () => {
-    for (const headers of [{}, { authorization: 'Basic x' }]) {
+    const variants: Record<string, string>[] = [{}, { authorization: 'Basic x' }];
+    for (const headers of variants) {
       const res = await fetch(URL_, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...headers },

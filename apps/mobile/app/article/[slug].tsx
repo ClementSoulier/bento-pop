@@ -115,6 +115,9 @@ export default function ArticleScreen() {
           }
           return;
         }
+        case 'poll':
+          router.push('/poll');
+          return;
         case 'open':
           Linking.openURL(target.url).catch(() => {});
           return;

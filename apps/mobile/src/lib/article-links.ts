@@ -14,7 +14,7 @@ import { SLUG_REGEX } from './public-bento';
  * | `#<ancre>` | l'intertitre de l'article |
  * | `/emissions/<slug>` | la vidéo YouTube de l'émission si l'app la connaît, sinon la page du site |
  * | `/podcasts/<slug>` | la page du site, jusqu'au chantier 37 |
- * | `/#thermometre` | la page du site, jusqu'au chantier 38 |
+ * | `/#thermometre`, `/?…#thermometre` | la feuille du sondage de la semaine (chantier 38) |
  * | tout autre chemin du site, `/blog/categorie/…` compris | la page du site |
  * | `http(s)`, `mailto:` | le navigateur, l'app de mail, l'app qui reconnaît l'adresse |
  *
@@ -30,6 +30,7 @@ export type ArticleLinkTarget =
   | { kind: 'account'; pseudo: string; slug: string | null }
   | { kind: 'article'; slug: string }
   | { kind: 'anchor'; anchor: string }
+  | { kind: 'poll' }
   | { kind: 'open'; url: string };
 
 export type ArticleLinkContext = {
@@ -62,6 +63,8 @@ function sitePathTarget(path: string, context: ArticleLinkContext): ArticleLinkT
   const site: ArticleLinkTarget = { kind: 'open', url: `${context.landingUrl}${path}` };
   const [section, first, second, ...more] = segmentsOf(path);
   if (more.length > 0) return site;
+  // Le Thermomètre de l'accueil : la feuille du sondage de la semaine (chantier 38).
+  if (section === undefined && path.split('#')[1] === 'thermometre') return { kind: 'poll' };
 
   if (section === 'u' && first && PSEUDO_REGEX.test(first)) {
     if (second === undefined) return { kind: 'account', pseudo: first, slug: null };
@@ -75,8 +78,7 @@ function sitePathTarget(path: string, context: ArticleLinkContext): ArticleLinkT
     const youtube = context.showUrl?.(first) ?? null;
     if (youtube) return { kind: 'open', url: youtube };
   }
-  // `/podcasts/<slug>` et `/#thermometre` restent au site : leurs écrans
-  // viennent aux chantiers 37 et 38.
+  // `/podcasts/<slug>` reste au site : son écran vient au chantier 37.
   return site;
 }
 

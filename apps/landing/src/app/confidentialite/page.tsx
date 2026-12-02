@@ -14,7 +14,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="01/12/2026"
+      updatedAt="02/12/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
@@ -136,6 +136,16 @@ export default function ConfidentialitePage() {
             écrire autre chose, sauf s&apos;il l&apos;inscrit lui-même à la
             newsletter depuis l&apos;app (ci-dessous). Resend, qui envoie ces
             mails, la reçoit (§5).
+          </li>
+          <li>
+            <strong>Vote au sondage de la semaine</strong> : quand un compte
+            gardé vote au Thermomètre depuis l&apos;app, la réponse choisie,
+            l&apos;identifiant de son compte et les dates du premier vote et
+            du dernier changement, rangés par le site avec ses propres votes.
+            Ils servent à compter un seul vote par compte et à le laisser
+            modifier jusqu&apos;à la fin du sondage. Ni adresse ni pseudo
+            n&apos;y sont joints, et les résultats publiés ne montrent que des
+            totaux.
           </li>
           <li>
             <strong>Vérification anti-robot</strong> : à la création du
@@ -354,6 +364,10 @@ export default function ConfidentialitePage() {
             (intérêt légitime).
           </li>
           <li>
+            <strong>Vote depuis l&apos;app</strong> : compter un seul vote par
+            compte et le laisser modifier (intérêt légitime).
+          </li>
+          <li>
             <strong>Cookies de session admin</strong> : exécution du contrat de
             mise à disposition du backoffice (intérêt légitime).
           </li>
@@ -468,6 +482,9 @@ export default function ConfidentialitePage() {
           <li>Cookie <code>bp_anon_id</code> : 1 an (puis renouvellement).</li>
           <li>Votes anonymes en base : durée de la saison en cours, puis
             anonymisés à la clôture de la semaine concernée.</li>
+          <li>Votes depuis l&apos;app : comme les votes du site. À la
+            suppression du compte, le vote reste compté dans les résultats,
+            rattaché à un identifiant qui ne désigne plus personne.</li>
           <li>
             <strong>Données utilisateur app mobile</strong> (pseudo, bento,
             composition, adresse email d&apos;un compte gardé) : conservées

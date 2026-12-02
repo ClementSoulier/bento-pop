@@ -23,6 +23,13 @@
 > compté sans personne derrière (D20) ; l'icône du thermomètre téléchargée
 > du dépôt officiel de Phosphor (D19).
 >
+> **Fait et recetté le 2 décembre 2026** (§13), quatre lots enchaînés à la
+> demande de Clément, absent (« enchaîne tous les lots restants sans
+> interruption. Merge tout. Build les app et envoie-les en tests ») : les
+> captures (D2) restent à valider par lui après coup. D21 et D22 prises à la
+> recette. Reste la migration du site, à jouer par Clément dans le Studio de
+> `supabase.bento-pop.com` (§13.5).
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 38 ;
 > [le blog](./BLOG.md), D15 à D19, pour l'article de résultats publié à la
 > clôture ; [le chantier 28](./UX-28-COMPTE-RECUPERABLE.md) pour le compte
@@ -304,6 +311,8 @@ pas demandé. Proposé en suivi.
 | **D18** | Le vote du site reste tel quel | Non demandé ; proposé en suivi (§9) |
 | **D19** | L'icône du thermomètre est prise au même jeu, Phosphor, en bold et fill, versée dans `docs/design-v2/design-system/icones/` et générée par `pnpm design:icons` | Les 72 icônes du dossier sont des Phosphor (licence MIT) et aucune ne dit le sondage ; pas de dessin nouveau à commander |
 | **D20** | À la suppression d'un compte de l'app, son vote reste compté, sans personne derrière | Rendue par Clément en QCM à la planification, l'option recommandée : la suppression ne touche que la base de l'app ; la base du site ne garde que l'identifiant du compte, qui ne désigne plus personne une fois le compte supprimé ; la politique de confidentialité le dit (D17). Comme la newsletter, le vote n'entre pas dans l'export des données de l'app |
+| **D21** | « Garde ton compte pour voter » collé en bas de la feuille ; dès 130 %, dans le contenu qui défile, sous les réponses | Prise à la recette (lot 3) : collée en bas, l'invite prenait toute la feuille au SE à 200 % et cachait la question et les réponses |
+| **D22** | Avant la migration du site en production, l'app se tait sans casser : un compte gardé ne voit pas le bandeau, un compte anonyme le voit et est mené à garder son compte | Prise à la recette : la route lit `app_user_id` pour un compte gardé et rend 503 tant que la colonne manque, ce qui tait le bandeau ; le Thermomètre de l'accueil n'en dépend pas |
 
 ## 12. Planification
 
@@ -378,3 +387,89 @@ builds de développement déjà installées (17 Pro, SE, Pixel 8).
    migration jouée par Clément dans le Studio de `supabase.bento-pop.com`,
    le SQL fourni en bloc et en fichier, puis la landing redéployée et la
    route lue en production.
+
+## 13. Livraison
+
+Faite le 2 décembre 2026 sur `feat/ux-38-sondage-semaine`, en quatre lots
+enchaînés sans validation intermédiaire, à la demande de Clément.
+
+### 13.1 Lot 1, le site
+
+- Migration `20261202210000_thermometre_app.sql` : `anon_id` facultatif,
+  `app_user_id`, `updated_at`, un votant et un seul par ligne, une ligne par
+  compte et par sondage. Rejouée deux fois sur la base locale du site ; une
+  batterie SQL annulée : un vote du site et un vote de l'app acceptés, ni
+  l'un ni l'autre ou les deux refusés, un doublon de compte refusé, le
+  remplacement garde `voted_at`, la vue compte les deux.
+- `/api/thermometre/app` (`GET`, `POST`) et `src/lib/votes/app.ts`, 8 tests ;
+  3 tests de bout en bout (401 sans jeton ou à jeton illisible, 503 sans clé
+  de service, en-têtes `no-store` et `noindex`).
+- Recette contre la pile locale du site et le GoTrue de la pile mobile du
+  40, avec un vrai jeton anonyme et un vrai jeton gardé : chaque refus du
+  §6.2 provoqué (401, 403 `not_kept`, 400, 409 `closed`), le vote, le
+  changement de réponse (`voted_at` gardé, total inchangé), les résultats
+  rendus seulement après le vote, y compris clos.
+
+### 13.2 Lot 2, le bandeau
+
+- L'icône `thermometer-simple` en regular, bold et fill (351, 354 et 211
+  octets, téléchargée de `phosphor-icons/core`, dossier `assets`), versée
+  dans `docs/design-v2/design-system/icones/` et générée : 73 icônes.
+- `src/lib/poll.ts`, 21 tests : lecture et validation, insécables du 36,
+  vote, plus fort reste, date de fin à l'heure du téléphone, libellés lus.
+- `PollBanner` sous les onglets de La table, relu au retour sur La table, au
+  premier plan et au tirer pour rafraîchir ; parti de lui-même à la date de
+  fin.
+
+### 13.3 Lot 3, la feuille
+
+- `app/poll.tsx` en `transparentModal`, toasts dans la feuille (`OWN_HOST`),
+  `/#thermometre` d'un article vers la feuille (`article-links.ts`, 2 tests
+  de plus).
+
+### 13.4 Lot 4, la recette d'ensemble
+
+À l'iPhone 17 Pro, au SE et au Pixel 8, contre la landing du worktree
+branchée sur les deux piles locales :
+
+- compte invité : le bandeau, la feuille en lecture, l'invite à garder son
+  compte ; compte gardé (le compte invité du 17 Pro passé gardé dans la
+  base locale, sa session rafraîchie) : les boutons, le vote (« Vote
+  enregistré », la ligne écrite dans la base du site), les résultats cochés,
+  « Changer ma réponse », « Vote modifié », le total inchangé, le bandeau
+  « Tu as voté · Modifier » ;
+- la croix : le bandeau rangé, toujours rangé après une relance à froid ; un
+  nouveau sondage publié (huit réponses) le fait revenir au tirer pour
+  rafraîchir ;
+- clos pendant la lecture : le vote refusé, « Ce sondage vient de se
+  terminer », la feuille en lecture, le bandeau parti derrière (D12) ;
+- 100 et 200 % au 17 Pro, au SE et au Pixel : le bandeau sur deux lignes à
+  200 %, les huit réponses atteintes au défilement ; **un défaut corrigé**,
+  l'invite à garder son compte qui cachait tout au SE à 200 % (D21) ;
+- VoiceOver (`idb`) et TalkBack (`uiautomator`) relus à l'arbre : le
+  bandeau, un bouton lu « Le sondage de la semaine : <question> », la croix
+  « Masquer le sondage jusqu'au prochain », le titre et la question en
+  en-têtes, chaque résultat lu « GTA VI : 50 %, 1 vote, ta réponse » ;
+- l'article de résultats : tous les lecteurs des votes (accueil, `castVote`,
+  tableau de bord, page des sondages, `poll-results.ts`) lisent la vue, qui
+  compte les votes de l'app (D8) ;
+- la politique de confidentialité (D17, D20), à jour du 2 décembre.
+- CI locale sous Node 20, sans cache : 22 tâches vertes (app 1 324 tests,
+  back-office 411, landing 372) ; e2e de la landing 93 sur 93.
+
+Non fait sur appareil : le parcours « Garder mon compte » jusqu'au code,
+la pile mobile du banc n'ayant pas de Mailpit (le retour à la feuille,
+compte gardé, a été vu par la session rafraîchie) ; le hors connexion,
+couvert par les tests (`shouldShowPollBanner`). À l'émulateur, le bandeau
+derrière une feuille reste dans l'arbre de TalkBack, comme sous toute
+feuille en route transparente depuis le 33 : rien de propre au 38.
+
+### 13.5 La migration du site, à jouer par Clément
+
+Dans le Studio de `supabase.bento-pop.com` (la base du **site**, pas celle
+de l'app), un onglet SQL vide : le contenu de la migration puis quatre
+contrôles, qui doivent rendre `true` (fichier hors dépôt
+`.context/sql/38-migration-site.sql`, rejoué sur la base locale du site).
+Sans danger : aucune donnée touchée, le site n'écrit que des `anon_id`.
+Avant elle, l'app se tait (D22).
+

@@ -183,6 +183,17 @@ function RootScreens() {
                   contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
+              {/* Chantier 38 (D13) : le sondage de la semaine, une feuille sur La
+                  table ou sur un article, comme le signalement. */}
+              <Stack.Screen
+                name="poll"
+                options={{
+                  presentation: 'transparentModal',
+                  animation: 'none',
+                  gestureEnabled: false,
+                  contentStyle: { backgroundColor: 'transparent' },
+                }}
+              />
               {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
                   feuille pleine sur la page. */}
               <Stack.Screen
