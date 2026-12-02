@@ -10,9 +10,16 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { EpisodePost, TablePost, tablePlateWidth, tableSideInset } from '@/components/feed';
+import {
+  ArticlePost,
+  EpisodePost,
+  TablePost,
+  tablePlateWidth,
+  tableSideInset,
+} from '@/components/feed';
 import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
 import { EmptyState, Screen, Skeleton, Spinner, Tabs, Text, TopBar, useTheme } from '@/design';
+import { articlesQueryOptions, type FeedArticle } from '@/lib/articles';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
 import { EPISODES_GRACE_MS, episodesQueryOptions, type FeedEpisode } from '@/lib/episodes';
 import {
@@ -23,15 +30,17 @@ import {
   loadFollowingPage,
   type FeedCursor,
 } from '@/lib/feed';
-import { interleaveFeed, type FeedItem } from '@/lib/feed-merge';
+import { interleaveFeed, type FeedItem, type SiteContent } from '@/lib/feed-merge';
 import { selectionFeedback } from '@/lib/haptics';
 import { LANDING_URL } from '@/lib/landing-url';
 import { useBlocked } from '@/state/blocked';
 import { useTableFilter } from '@/state/table-filter';
 import { supabase } from '@/supabase/client';
 
-/** Une référence stable tant que la landing n'a rien rendu, pour `useMemo`. */
+/** Des références stables tant que la landing n'a rien rendu, pour `useMemo`. */
 const NO_EPISODES: FeedEpisode[] = [];
+const NO_ARTICLES: FeedArticle[] = [];
+const NO_SITE_CONTENT: SiteContent[] = [];
 
 /** Rien entre deux posts qu'un espace de 22, comme le dossier (`t02`). */
 const POST_GAP = 22;
@@ -108,46 +117,58 @@ export default function TableTab() {
     [data, blocked],
   );
 
-  // Les épisodes viennent de la landing, d'un bloc. En panne, elle laisse le
-  // fil sans épisode et sans message (D9 du 19) : l'erreur se lit comme une
-  // liste vide, et la prochaine requête les redemandera.
+  // Les épisodes et les articles du blog (chantier 36) viennent de la
+  // landing, chacun d'un bloc. En panne, elle laisse le fil sans eux et sans
+  // message (D9 du 19) : l'erreur se lit comme une liste vide, et la
+  // prochaine requête les redemandera.
   const episodesQuery = useQuery(episodesQueryOptions(fetch, LANDING_URL));
   const episodes = episodesQuery.data ?? NO_EPISODES;
+  const articlesQuery = useQuery(articlesQueryOptions(fetch, LANDING_URL));
+  const articles = articlesQuery.data ?? NO_ARTICLES;
+  const siteContents = useMemo<SiteContent[]>(
+    () => [...episodes, ...articles],
+    [episodes, articles],
+  );
   const bentosLoaded = data !== undefined;
-  // Les épisodes ne sont pas un compte : « Abonnements » ne les attend pas
-  // et ne les montre pas (D7 du 23).
+  // Ce ne sont pas des comptes : « Abonnements » ne les attend pas et ne les
+  // montre pas (D7 du 23, D3 du 36). La seconde de grâce vaut pour les deux
+  // requêtes, lancées ensemble.
   const episodesWaitOver = useGrace(
     bentosLoaded,
-    following || episodesQuery.status !== 'pending',
+    following || (episodesQuery.status !== 'pending' && articlesQuery.status !== 'pending'),
     EPISODES_GRACE_MS,
   );
   const waitingForEpisodes = bentosLoaded && !episodesWaitOver;
 
   // Le fil n'est complet qu'une fois sa dernière page chargée : avant, les
-  // épisodes plus anciens que le dernier bento attendent la suivante.
+  // contenus du site plus anciens que le dernier bento attendent la suivante.
   const items = useMemo(
     () =>
       bentosLoaded && episodesWaitOver
-        ? interleaveFeed(bentos, following ? NO_EPISODES : episodes, !hasNextPage)
+        ? interleaveFeed(bentos, following ? NO_SITE_CONTENT : siteContents, !hasNextPage)
         : [],
-    [bentosLoaded, episodesWaitOver, bentos, episodes, hasNextPage, following],
+    [bentosLoaded, episodesWaitOver, bentos, siteContents, hasNextPage, following],
   );
 
   const renderItem = useCallback(
     ({ item }: { item: FeedItem }) =>
       item.type === 'bento' ? (
         <TablePost bento={item.bento} width={plateWidth} />
-      ) : (
+      ) : item.type === 'episode' ? (
         <EpisodePost episode={item.episode} />
+      ) : (
+        <ArticlePost article={item.article} />
       ),
     [plateWidth],
   );
 
   const refetchEpisodes = episodesQuery.refetch;
+  const refetchArticles = articlesQuery.refetch;
   const refresh = useCallback(() => {
     void refetch();
     void refetchEpisodes();
-  }, [refetch, refetchEpisodes]);
+    void refetchArticles();
+  }, [refetch, refetchEpisodes, refetchArticles]);
 
   const onEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();

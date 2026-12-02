@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { FeedArticle } from './articles';
 import type { FeedEpisode } from './episodes';
 import type { FeedBento } from './feed';
-import { interleaveFeed, type FeedItem } from './feed-merge';
+import { compareSiteContents, interleaveFeed, type FeedItem } from './feed-merge';
 
 /** Un bento réduit à ce que la fusion lit : son identifiant et sa date. */
 const bento = (id: string, publishedAt: string): FeedBento =>
@@ -20,6 +21,16 @@ const episode = (
     publishedAt,
     publishedAtMs: Date.parse(publishedAt),
   }) as unknown as FeedEpisode;
+
+/** Un article réduit à ce que la fusion lit (chantier 36). */
+const article = (id: string, publishedAt: string): FeedArticle =>
+  ({
+    key: `article:${id}`,
+    kind: 'article',
+    id,
+    publishedAt,
+    publishedAtMs: Date.parse(publishedAt),
+  }) as unknown as FeedArticle;
 
 const keys = (items: FeedItem[]) => items.map((item) => item.key);
 
@@ -103,5 +114,91 @@ describe('interleaveFeed', () => {
   it('ne donne jamais deux fois la même clé', () => {
     const all = keys(interleaveFeed([...PAGE_1, ...PAGE_2], EPISODES, true));
     assert.equal(new Set(all).size, all.length);
+  });
+});
+
+describe('interleaveFeed, les articles du blog (chantier 36)', () => {
+  const ARTICLES = [
+    article('a-oct21', '2026-10-21T07:00:00.000Z'),
+    article('a-oct01', '2026-10-01T07:00:00.000Z'),
+    article('a-sep01', '2026-09-01T07:00:00.000Z'),
+  ];
+
+  it('range chaque article à sa date, parmi les bentos et les épisodes', () => {
+    assert.deepEqual(
+      keys(interleaveFeed([...PAGE_1, ...PAGE_2], [...EPISODES, ...ARTICLES], true)),
+      [
+        'episode:show:e-oct22',
+        'bento:b1',
+        'article:a-oct21',
+        'episode:show:e-oct20',
+        'episode:podcast:e-oct13',
+        'bento:b2',
+        'article:a-oct01',
+        'episode:podcast:e-sep29',
+        'bento:b3',
+        'article:a-sep01',
+        'episode:show:e-jan9',
+      ],
+    );
+  });
+
+  it('rend chaque article dans un élément à lui, l’article joint', () => {
+    const items = interleaveFeed([], ARTICLES, true);
+    assert.deepEqual(
+      items.map((item) => item.type),
+      ['article', 'article', 'article'],
+    );
+    const first = items[0];
+    assert.ok(first?.type === 'article' && first.article === ARTICLES[0]);
+  });
+
+  it('retient un article plus ancien que le dernier bento chargé tant qu’une page reste à venir', () => {
+    const first = keys(interleaveFeed(PAGE_1, ARTICLES, false));
+    assert.deepEqual(first, ['bento:b1', 'article:a-oct21', 'bento:b2']);
+    const second = keys(interleaveFeed([...PAGE_1, ...PAGE_2], ARTICLES, true));
+    assert.deepEqual(second.slice(0, first.length), first);
+  });
+
+  it('à date égale : l’émission, le podcast, l’article, puis le bento', () => {
+    const same = '2026-10-20T16:00:00.000Z';
+    assert.deepEqual(
+      keys(
+        interleaveFeed(
+          [bento('b', '2026-10-20T16:00:00+00:00')],
+          [article('a', same), episode('p', same, 'podcast'), episode('s', same, 'show')],
+          true,
+        ),
+      ),
+      ['episode:show:s', 'episode:podcast:p', 'article:a', 'bento:b'],
+    );
+  });
+
+  it('trie deux articles de même date par identifiant', () => {
+    const same = '2026-10-20T16:00:00.000Z';
+    assert.deepEqual(keys(interleaveFeed([], [article('b', same), article('a', same)], true)), [
+      'article:a',
+      'article:b',
+    ]);
+  });
+});
+
+describe('compareSiteContents', () => {
+  it('est un ordre total : antisymétrique, et nul seulement sur lui-même', () => {
+    const same = '2026-10-20T16:00:00.000Z';
+    const all = [
+      article('a', same),
+      article('b', same),
+      episode('s', same, 'show'),
+      episode('p', same, 'podcast'),
+      article('c', '2026-10-21T16:00:00.000Z'),
+    ];
+    for (const x of all) {
+      for (const y of all) {
+        const xy = Math.sign(compareSiteContents(x, y));
+        assert.equal(xy, -Math.sign(compareSiteContents(y, x)) || 0, `${x.key} / ${y.key}`);
+        if (x !== y) assert.notEqual(xy, 0, `${x.key} / ${y.key}`);
+      }
+    }
   });
 });

@@ -60,14 +60,14 @@ export const EPISODES_GRACE_MS = 1000;
 
 export const DEFAULT_LANDING_URL = 'https://bento-pop.com';
 
-type ParsedUrl = { protocol: 'http' | 'https'; host: string; path: string };
+export type ParsedUrl = { protocol: 'http' | 'https'; host: string; path: string };
 
 /**
  * Le protocole, l'hôte et le chemin d'une adresse, ou `null`. Une expression
  * plutôt que `URL` : sous Hermes, `URL` ne tient que par le polyfill qu'importe
  * le client Supabase, et ce module ne doit dépendre de rien.
  */
-function parseUrl(raw: string): ParsedUrl | null {
+export function parseUrl(raw: string): ParsedUrl | null {
   const match = /^(https?):\/\/([^/?#\s@]+)(\/[^?#\s]*)?(?:[?#]\S*)?$/i.exec(raw);
   if (!match) return null;
   return {

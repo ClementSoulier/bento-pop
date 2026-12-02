@@ -11,11 +11,12 @@
 > elle-même, sans vue web (D1) ; les écrans nouveaux sont composés avec le
 > design system v2 et validés par Clément sur capture au lot qui les fait
 > (D2). D3 à D18 sont pris par la spécification, D19 et D20 en écrivant
-> les routes (lot 1, §11.1).
+> les routes (lot 1, §11.1), D21 et D22 en écrivant le fil (lot 2, §11.2).
 >
 > **Planifié le 2 décembre 2026** sur `feat/ux-36-articles-la-table`, depuis
 > `main` (`7dadcf2`, le chantier 40 fusionné). **Lot 1, la landing, fait le
-> même jour** (§11.1).
+> même jour** (§11.1). **Lot 2, le fil, fait aussi** (§11.2), la carte en
+> attente de la validation de Clément sur capture.
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 36 ;
 > [le blog](./BLOG.md) pour le format des articles ;
@@ -148,7 +149,7 @@ au lot 2 (la carte) et au lot 3 (l'écran).
 
 Un `Post` comme celui d'un épisode :
 
-- en-tête `PostHeader` « Bento Pop · Le blog », avatar de marque, date
+- en-tête `PostHeader` « Bento Pop - Le blog » (D21), avatar de marque, date
   relative ;
 - la couverture en 16:9, `expo-image`, texte alternatif `cover_alt` ; sans
   couverture, un aplat `yolk` avec Popy, comme l'état vide d'une case ;
@@ -316,6 +317,8 @@ Le contenu n'est pas retouché : l'app le valide à son tour (D5).
 | **D18** | Les images d'article passent par `expo-image`, cache disque | Comme les vignettes, l'egress du site reste bas |
 | **D19** | Un article publié sans date est écarté des deux routes | Prise en écrivant les routes : l'app ne saurait pas le ranger dans le fil ; le back-office pose toujours une date à la publication, seul un article écrit à la main en base peut en manquer. Comme un épisode sans date (D6 du 19) |
 | **D20** | 404 et 503 sans cache, l'article entier sous `article` | Prise en écrivant les routes : un article remis en ligne se relit aussitôt ; l'enveloppe laisse la place d'un champ de plus sans casser l'app |
+| **D21** | L'en-tête signé « Bento Pop - Le blog », avec un tiret | Prise en écrivant la carte : comme « Bento Pop - Podcast » (D3 du 33), le point médian sépare déjà l'auteur de la date sous lui |
+| **D22** | La route de l'article existe dès le lot 2, en écran minimal | Prise en écrivant la carte : les routes typées d'expo-router refusent un lien vers un écran absent, et un tap ne doit mener nulle part de faux ; le titre, « Lire sur bento-pop.com » et la barre d'onglets, que le lot 3 remplace par l'article |
 
 ## 11. Livraison
 
@@ -377,3 +380,80 @@ landing, 90 tests.
 
 Les deux routes partiront en production au redéploiement de la landing qui
 suit la fusion du chantier, sans rien changer d'autre sur le site.
+
+### 11.2 Lot 2 · Le fil
+
+Fait le 2 décembre 2026, sur `feat/ux-36-articles-la-table`.
+
+**Le code.**
+
+- `src/lib/articles.ts` : la liste de `/api/blog`, validée champ par champ
+  comme les épisodes (un article invalide écarté seul, une couverture qui
+  n'est pas en https oubliée, au moins une minute de lecture), les options
+  de requête des épisodes (5 s, 5 min de fraîcheur, aucun réessai), les
+  libellés de la carte. `parseUrl` de `episodes.ts` est exporté pour
+  l'occasion.
+- `src/lib/feed-merge.ts` : `interleaveFeed` reçoit les contenus du site,
+  épisodes et articles, en une seule liste datée ; à date égale,
+  l'émission, le podcast, puis l'article. La règle du 19 ne change pas :
+  un contenu plus ancien que le dernier bento chargé attend la page
+  suivante.
+- `app/(tabs)/table.tsx` : la requête des articles à côté de celle des
+  épisodes, la seconde de grâce qui attend les deux, « Abonnements » qui
+  n'en montre aucun (D3), le tirer pour rafraîchir qui relit aussi les
+  articles. Une landing en panne laisse le fil sans article, sans message.
+- `ArticlePost` (`src/components/feed/`), sur le dessin de la carte d'un
+  épisode : l'en-tête signé « Bento Pop - Le blog » (D21), la carte en
+  `ramune-300` (l'épisode est en `wasabi-300`), la couverture en 16:9 ou
+  l'aplat jaune avec Popy (D12), la catégorie en `Sticker` riz au coin, le
+  titre en trois lignes, le chapô en deux, « Lire l'article · 4 min » et
+  une flèche vers la droite, quand celle d'un épisode, qui quitte l'app,
+  monte. Un seul élément pour le lecteur d'écran, rôle lien.
+- `app/article/[slug].tsx`, l'écran minimal de D22.
+- La page « Contenus du site » du catalogue de développement : trois
+  cartes, avec couverture, sans couverture, au titre long sans catégorie.
+
+**Les tests.** 21 de plus dans l'app : `articles.test.ts` (lecture de la
+réponse, adresse de la route, panne, délai, libellés) et `feed-merge.test.ts`
+(articles seuls, mêlés aux épisodes à date égale, attente de la page
+suivante, ordre total).
+
+**La recette**, au simulateur iPhone 17 Pro et à l'émulateur Pixel 8,
+contre la pile mobile du 40 (`bento-pop-c40`) et la landing du banc du
+lot 1. Les trois bentos de la pile, vides donc écartés du fil, ont été
+remplis et datés entre les articles (le 1er décembre, le 30 novembre et le
+25 novembre) : le fil mêle un bento, l'article de test, un bento, les trois
+autres articles, un bento, le podcast et l'émission. Les quatre articles à
+leur date, aux deux appareils ; le tap ouvre l'écran minimal.
+
+**La carte**, à valider par Clément sur capture (D2) : la planche montre,
+aux deux appareils, l'article avec couverture, le résultat du Thermomètre
+sans couverture et la carte d'un épisode, pour comparer.
+
+**Rien d'autre ne bouge dans le fil**, mesuré au pixel. Une série : l'app
+relancée à froid, La table par lien profond, des glissés lents sans élan
+et une capture après chacun ; les captures recousues en une seule image du
+fil, au décalage où leurs lignes sont identiques. La base est le commit du
+lot 1, copié hors du dépôt et servi par Metro à son tour ; les deux côtés
+sur la même build. Preuve du code servi : au Pixel, la tête compte 4
+modules de plus que la base (2 454 contre 2 450), ses quatre fichiers
+nouveaux.
+
+| Comparaison | iPhone 17 Pro | Pixel 8 |
+|---|---|---|
+| Bruit : deux séries de la tête, deux de la base | aucun pixel | aucun pixel franc à une ligne près (une couture d'une ligne) |
+| Le blog vidé : la tête contre la base | 15 pixels faibles, aucun franc | 12 pixels faibles, aucun franc |
+| Le blog en ligne : la tête, ses quatre articles retirés, contre la base | même fil à une ligne près ; restent les icônes et les avatars | même fil ; restent les icônes et les avatars |
+
+Avec les articles, chaque bloc retiré va de l'en-tête de l'article au post
+suivant. Une carte ne fait pas un nombre entier de pixels (deux articles de même
+hauteur y prennent 1 285 et 1 286 lignes, selon leur place) : tout ce qui la suit est tramé à une autre phase,
+sous le pixel. Le texte n'en bouge pas ; les contours et les images si :
+le cœur, la bulle, la pastille certifiée et les avatars (842 pixels francs
+à l'iPhone, 1 462 au Pixel, en admettant un décalage d'une ligne),
+identiques à l'œil sur les recadrages côte à côte. Aucun bento, aucun
+épisode n'est déplacé ni redessiné.
+
+**La CI locale**, sous Node 20 : lint, typage, tests et builds, 22 tâches
+vertes (app 1 252 tests, back-office 411, landing 364). L'e2e de la
+landing n'est pas rejoué : le lot ne touche pas au site.
