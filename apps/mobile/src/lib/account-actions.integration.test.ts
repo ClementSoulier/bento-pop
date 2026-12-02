@@ -3,15 +3,18 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 import { makeSession, memoryStorage, startGotrueStub, type GotrueStub } from '../test/gotrue-stub';
 import type { Database } from '@/supabase/types';
-import { accountError } from './account';
+import { ENSURE_ACCOUNT_TIMEOUT, accountError } from './account';
 import {
   confirmKeepCode,
   confirmSignInCode,
   deleteOwnAccountNow,
   requestKeepCode,
   requestSignInCode,
+  sendKeepCode,
   type AccountClient,
+  type EnsureAccount,
 } from './account-actions';
+import { CaptchaError } from './captcha';
 
 /**
  * Les appels de garder son compte et de se reconnecter, chantier 28, avec le
@@ -92,6 +95,90 @@ describe('garder son compte', () => {
       () => confirmKeepCode(phone, 'popy@recette.test', '000000'),
       (e) => accountError(e) === 'wrong-code',
     );
+  });
+});
+
+/**
+ * Un téléphone sans compte : le lancement n'a pas pu le créer (captcha,
+ * réseau), et aucun pseudo ne l'a encore fait naître. Relevé le 2 décembre
+ * 2026 sur la build 17 : « Garde ton compte » échouait sans rien envoyer.
+ */
+describe('garder son compte sans compte sur le téléphone', () => {
+  /** Un client neuf, sans session, à côté de celui du téléphone. */
+  const freshPhone = () =>
+    createClient<Database>(stub.url, 'cle-anon-de-test', {
+      ...OPTIONS,
+      auth: { storage: memoryStorage(), persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+
+  it('sans session, l’envoi du code échoue sur le téléphone même', async () => {
+    await assert.rejects(
+      () => requestKeepCode(freshPhone(), 'popy@recette.test'),
+      (e) => (e as { name?: string }).name === 'AuthSessionMissingError',
+    );
+    assert.equal(stub.requests.length, 0, 'rien n’est parti');
+  });
+
+  it('crée le compte manquant, puis demande le code avec sa session', async () => {
+    const fresh = freshPhone();
+    const ensureAccount: EnsureAccount = async () => {
+      const { data, error } = await fresh.auth.signInAnonymously();
+      if (error) throw error;
+      if (!data.user) throw new Error('Compte anonyme sans utilisateur');
+      return { userId: data.user.id };
+    };
+    const signupsBefore = stub.signups.length;
+
+    const email = await sendKeepCode(fresh, ' Popy@Recette.test', ensureAccount);
+
+    assert.equal(email, 'popy@recette.test');
+    assert.equal(stub.signups.length, signupsBefore + 1, 'un compte anonyme créé');
+    const paths = stub.requests.map((r) => `${r.method} ${r.path}`);
+    assert.deepEqual(paths, ['POST /auth/v1/signup', 'PUT /auth/v1/user'], 'le compte, puis le code');
+    assert.equal(body('/auth/v1/user')?.email, 'popy@recette.test');
+  });
+
+  it('ne recrée rien quand le compte est là', async () => {
+    let asked = 0;
+    const email = await sendKeepCode(phone, 'popy@recette.test', async () => {
+      asked += 1;
+      return { userId: ME.id };
+    });
+    assert.equal(email, 'popy@recette.test');
+    assert.equal(asked, 1);
+    assert.deepEqual(
+      stub.requests.map((r) => r.path),
+      ['/auth/v1/user'],
+    );
+  });
+
+  it('s’arrête sans rien dire quand la feuille du captcha est fermée', async () => {
+    const email = await sendKeepCode(freshPhone(), 'popy@recette.test', async () => ({
+      userId: null,
+      error: null,
+    }));
+    assert.equal(email, null);
+    assert.equal(stub.requests.length, 0);
+  });
+
+  it('laisse remonter ce qui a empêché le compte, sans demander de code', async () => {
+    await assert.rejects(
+      () =>
+        sendKeepCode(freshPhone(), 'popy@recette.test', async () => ({
+          userId: null,
+          error: new CaptchaError('failed', '110200'),
+        })),
+      (e) => accountError(e) === 'captcha',
+    );
+    await assert.rejects(
+      () =>
+        sendKeepCode(freshPhone(), 'popy@recette.test', async () => ({
+          userId: null,
+          error: new Error(ENSURE_ACCOUNT_TIMEOUT),
+        })),
+      (e) => accountError(e) === 'network',
+    );
+    assert.equal(stub.requests.length, 0);
   });
 });
 

@@ -14,7 +14,7 @@ import { hydrateFromDraft } from '@/state/draft-hydrate';
 import { refreshDraftStatuses } from '@/state/draft-refresh';
 import { caseSetFor } from '@/lib/editions';
 import { OWN_BENTO_COLUMNS, type OwnBentoRow, toOwnBento } from '@/lib/own-bento';
-import { keptEmail } from '@/lib/account';
+import { ENSURE_ACCOUNT_TIMEOUT, keptEmail } from '@/lib/account';
 import { deleteOwnAccountNow } from '@/lib/account-actions';
 import {
   DEVICE_ACCOUNT_KEY,
@@ -236,7 +236,7 @@ export const useSession = create<SessionState>((set, get) => {
         if (outcome.kind === 'offline') {
           if (captchaCancelled(outcome.error)) return { userId: null, error: null };
           // Sans erreur connue, le délai a passé : le réseau.
-          return { userId: null, error: outcome.error ?? new Error('timeout') };
+          return { userId: null, error: outcome.error ?? new Error(ENSURE_ACCOUNT_TIMEOUT) };
         }
         return { userId: null, error: new Error('Compte pas encore rendu') };
       } finally {

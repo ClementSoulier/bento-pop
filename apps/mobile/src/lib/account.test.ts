@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   CODE_LENGTH,
+  ENSURE_ACCOUNT_TIMEOUT,
   accountError,
   accountErrorMessage,
   cleanCode,
@@ -90,6 +91,10 @@ describe('accountError', () => {
     [new TypeError('Network request failed'), 'network'],
     [{ status: 500, code: 'unexpected_failure', message: 'boom' }, 'unknown'],
     [null, 'unknown'],
+    // Le compte que `ensureAccount` n'a pas pu créer à temps : le réseau.
+    [new Error(ENSURE_ACCOUNT_TIMEOUT), 'network'],
+    // Un appel parti sans session : rien de plus à en dire.
+    [{ name: 'AuthSessionMissingError', status: 400, message: 'Auth session missing!' }, 'unknown'],
     // Le captcha : le refus de GoTrue, puis les échecs de Turnstile dans l'app.
     [{ status: 400, code: 'captcha_failed', message: 'captcha protection: request disallowed' }, 'captcha'],
     [new CaptchaError('failed', '110200'), 'captcha'],
