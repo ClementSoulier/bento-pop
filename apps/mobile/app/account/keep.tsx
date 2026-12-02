@@ -17,7 +17,7 @@ import {
   maskEmail,
   normalizeEmail,
 } from '@/lib/account';
-import { confirmKeepCode, requestKeepCode } from '@/lib/account-actions';
+import { confirmKeepCode, sendKeepCode } from '@/lib/account-actions';
 import { releaseEditorialOffer } from '@/lib/keep-offer';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
 import { useSession } from '@/state/session';
@@ -37,9 +37,14 @@ import { supabase } from '@/supabase/client';
  * Depuis le chantier 34 (`a01` à `a03`, lot 2), au dessin du design : Popy
  * « intello », le champ et son aide, le code en six cases, les tertiaires sous
  * le bouton ; la logique ne bouge pas (D5).
+ *
+ * Un téléphone peut arriver ici sans compte : le lancement n'a pas pu le
+ * créer (captcha, réseau) et aucun pseudo ne l'a encore fait naître. Il naît
+ * alors à l'envoi du code, la case du captcha permise, cf. `sendKeepCode`.
  */
 export default function KeepAccountScreen() {
   const showToast = useToast((s) => s.show);
+  const ensureAccount = useSession((s) => s.ensureAccount);
   // Déjà gardé, par un lien profond : une autre adresse serait un changement
   // d'adresse, hors du chantier (D15 du 28). L'écran le dit, sans rien envoyer.
   const alreadyKept = useSession((s) => keptEmail(s.user));
@@ -66,8 +71,10 @@ export default function KeepAccountScreen() {
     setBusy(true);
     setError(null);
     try {
-      await requestKeepCode(supabase, normalized);
-      setSentTo(normalized);
+      const sent = await sendKeepCode(supabase, normalized, ensureAccount);
+      // Feuille du captcha fermée, ou « Reconnecte-toi » : rien à dire ici.
+      if (sent === null) return;
+      setSentTo(sent);
       setSentAt(Date.now());
       setCode('');
     } catch (e) {

@@ -84,6 +84,12 @@ export type AccountError =
 
 type ErrorLike = { name?: string; code?: string; status?: number; message?: string };
 
+/**
+ * Le message de l'erreur que lève `ensureAccount` quand la création du compte
+ * a dépassé son délai sans autre erreur connue.
+ */
+export const ENSURE_ACCOUNT_TIMEOUT = 'timeout';
+
 /** « For security purposes, you can only request this after 42 seconds. » */
 const WAIT_SECONDS = /after (\d+) seconds?/i;
 
@@ -116,6 +122,9 @@ export function accountError(error: unknown): AccountError {
   if (/network request failed|network connection was lost|fetch failed|failed to fetch/i.test(e.message ?? '')) {
     return 'network';
   }
+  // Le compte que `ensureAccount` n'a pas pu créer à temps, sans autre erreur
+  // connue : GoTrue n'a pas répondu, c'est le réseau (`state/session.ts`).
+  if (e.message === ENSURE_ACCOUNT_TIMEOUT) return 'network';
   return 'unknown';
 }
 

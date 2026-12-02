@@ -27,6 +27,38 @@ export async function requestKeepCode(client: AccountClient, rawEmail: string): 
   return email;
 }
 
+/**
+ * Ce que rend `ensureAccount` (`state/session.ts`) : le compte du téléphone,
+ * créé s'il manquait, ou ce qui l'en a empêché ; `error: null` quand il n'y a
+ * rien à dire (feuille du captcha fermée, « Reconnecte-toi » qui prend la main).
+ */
+export type EnsureAccount = () => Promise<{ userId: string } | { userId: null; error: unknown }>;
+
+/**
+ * Garder son compte, étape 1 depuis l'écran : le compte d'abord, s'il manque.
+ *
+ * Le lancement n'en crée pas toujours un : sans jeton du captcha en
+ * 6 secondes (case à cocher, réseau lent), l'app s'ouvre sans compte, et il
+ * ne naît d'habitude qu'au pseudo, à la première publication. « Garder mon
+ * compte » reste proposé entre-temps ; sans session, `updateUser` échouait
+ * sur le téléphone même (`AuthSessionMissingError`), sans rien envoyer, sous
+ * le message générique. Relevé le 2 décembre 2026 sur la build 17.
+ *
+ * Rend l'adresse, ou `null` quand on s'arrête sans rien à dire.
+ */
+export async function sendKeepCode(
+  client: AccountClient,
+  rawEmail: string,
+  ensureAccount: EnsureAccount,
+): Promise<string | null> {
+  const account = await ensureAccount();
+  if (account.userId === null) {
+    if (account.error === null) return null;
+    throw account.error;
+  }
+  return requestKeepCode(client, rawEmail);
+}
+
 /** Garder son compte, étape 2 : le code. L'identifiant ne change pas. */
 export async function confirmKeepCode(client: AccountClient, email: string, code: string): Promise<User> {
   const { data, error } = await client.auth.verifyOtp({ email, token: code, type: 'email_change' });
