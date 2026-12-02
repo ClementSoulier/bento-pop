@@ -10,6 +10,7 @@ import {
   notificationListKey,
 } from '@/lib/notification-actions';
 import { notificationCursor, type NotificationCursor } from '@/lib/notifications';
+import { onSocialPushReceived } from '@/lib/push-runtime';
 import { useAppStatus } from '@/state/app-status';
 import { supabase } from '@/supabase/client';
 
@@ -53,6 +54,15 @@ export function useNotificationBadge(): number {
       if (next === 'active') void client.invalidateQueries({ queryKey: [NOTIFICATIONS_ROOT] });
     });
     return () => subscription.remove();
+  }, [ready, client]);
+
+  // Chantier 40 (§5.6) : un push social reçu app ouverte porte un geste que la
+  // zone montre aussi ; la pastille et la liste se relisent.
+  useEffect(() => {
+    if (!ready) return;
+    return onSocialPushReceived(() => {
+      void client.invalidateQueries({ queryKey: [NOTIFICATIONS_ROOT] });
+    });
   }, [ready, client]);
 
   return ready ? (query.data ?? 0) : 0;

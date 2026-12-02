@@ -3,10 +3,15 @@ import { describe, it } from 'node:test';
 import {
   PUSH_CHANNEL,
   PUSH_TITLE_MAX,
+  SOCIAL_CHANNEL,
+  type SocialTextInput,
   buildMessage,
+  buildSocialMessage,
   editionReleasedText,
   itemModeratedText,
   shorten,
+  socialData,
+  socialText,
 } from './content';
 
 describe('ce que dit la notification d’un item modéré', () => {
@@ -199,5 +204,141 @@ describe('le message Expo d’un appareil', () => {
   it('les deux canaux sont ceux que l’app crée', () => {
     // `apps/mobile/src/lib/push-runtime.ts`, `ensureAndroidChannels`.
     assert.deepEqual(PUSH_CHANNEL, { item_moderated: 'items', edition_released: 'editions' });
+  });
+});
+
+describe('ce que disent les push sociaux (chantier 40, §5.1)', () => {
+  const geste = (over: Partial<SocialTextInput>): SocialTextInput => ({
+    kind: 'follow',
+    actor_pseudo: 'lea',
+    edition_title: null,
+    cases: null,
+    comment_body: null,
+    likes: null,
+    ...over,
+  });
+
+  it('un abonné, une demande', () => {
+    assert.deepEqual(socialText(geste({ kind: 'follow' })), { title: 'Nouvel abonné', body: '@lea te suit.' });
+    assert.deepEqual(socialText(geste({ kind: 'follow_request' })), {
+      title: "Demande d'abonnement",
+      body: '@lea demande à te suivre.',
+    });
+  });
+
+  it('un j’aime ne nomme personne (D2), même si la base donnait un pseudo', () => {
+    assert.deepEqual(socialText(geste({ kind: 'like', likes: 1 })), {
+      title: "Un j'aime",
+      body: "Quelqu'un a aimé ton bento.",
+    });
+  });
+
+  it('des j’aime groupés se comptent', () => {
+    assert.deepEqual(socialText(geste({ kind: 'like', actor_pseudo: null, likes: 3 })), {
+      title: "3 nouveaux j'aime",
+      body: '3 personnes ont aimé ton bento.',
+    });
+    assert.equal(socialText(geste({ kind: 'like', likes: 2 })).title, "2 nouveaux j'aime");
+  });
+
+  it('un commentaire : son auteur en titre, son texte coupé à 80 caractères (D20)', () => {
+    const long = 'Trop bien, Dune en premier ! '.repeat(5);
+    const text = socialText(geste({ kind: 'comment', comment_body: long }));
+    assert.equal(text.title, '@lea a commenté ton bento');
+    assert.ok(text.body.startsWith('« Trop bien, Dune en premier !'), text.body);
+    assert.ok(text.body.endsWith('… »'), text.body);
+    // Les guillemets et leurs espaces en plus des 80 caractères.
+    assert.ok(Array.from(text.body).length <= 80 + 4, text.body);
+    assert.equal(
+      socialText(geste({ kind: 'comment', comment_body: 'Trop bien, Dune en premier !' })).body,
+      '« Trop bien, Dune en premier ! »',
+    );
+  });
+
+  it('une publication compte ses cases en lettres', () => {
+    assert.deepEqual(socialText(geste({ kind: 'followed_bento', cases: 6 })), {
+      title: '@lea a publié son bento',
+      body: 'Découvre ses six cases.',
+    });
+    assert.equal(socialText(geste({ kind: 'followed_bento', cases: 3 })).body, 'Découvre ses trois cases.');
+    assert.equal(socialText(geste({ kind: 'followed_bento', cases: 1 })).body, 'Découvre sa case.');
+    assert.equal(socialText(geste({ kind: 'followed_bento', cases: 14 })).body, 'Découvre ses 14 cases.');
+    assert.equal(socialText(geste({ kind: 'followed_bento', cases: null })).body, 'Découvre-le.');
+  });
+
+  it('un bento d’édition se nomme par son titre, coupé à 60 caractères', () => {
+    const edition = { edition_title: 'Les films de l’été' };
+    assert.equal(
+      socialText(geste({ kind: 'like', likes: 1, ...edition })).body,
+      "Quelqu'un a aimé ton bento « Les films de l’été ».",
+    );
+    assert.equal(
+      socialText(geste({ kind: 'comment', comment_body: 'Oui', ...edition })).title,
+      '@lea a commenté ton bento « Les films de l’été »',
+    );
+    assert.equal(
+      socialText(geste({ kind: 'followed_bento', cases: 6, ...edition })).title,
+      '@lea a publié son bento « Les films de l’été »',
+    );
+    const long = socialText(geste({ kind: 'like', likes: 1, edition_title: 'x'.repeat(80) })).body;
+    assert.ok(long.includes(`« ${'x'.repeat(PUSH_TITLE_MAX - 1)}… »`), long);
+  });
+
+  it('sans pseudo, une phrase qui tient debout', () => {
+    for (const kind of ['follow', 'follow_request', 'comment', 'followed_bento'] as const) {
+      const text = socialText(geste({ kind, actor_pseudo: null, comment_body: 'Oui', cases: 2 }));
+      assert.ok(!text.title.includes('@') && !text.body.includes('@'), JSON.stringify(text));
+      assert.ok(!text.title.includes('null') && !text.body.includes('null'), JSON.stringify(text));
+    }
+  });
+});
+
+describe('ce que porte un push social pour son tap (D15)', () => {
+  const base = {
+    recipient_id: 'moi',
+    bento_id: 'bento-1',
+    bento_slug: 'mon-bento',
+    bento_owner_pseudo: 'lea',
+    comment_id: 'com-1',
+  };
+
+  it('abonné et demande : la liste de ses abonnés', () => {
+    assert.deepEqual(socialData({ ...base, kind: 'follow' }), { userId: 'moi' });
+    assert.deepEqual(socialData({ ...base, kind: 'follow_request' }), { userId: 'moi' });
+  });
+
+  it('j’aime et publication : la page du bento', () => {
+    const page = { bentoId: 'bento-1', pseudo: 'lea', slug: 'mon-bento' };
+    assert.deepEqual(socialData({ ...base, kind: 'like' }), page);
+    assert.deepEqual(socialData({ ...base, kind: 'followed_bento' }), page);
+  });
+
+  it('commentaire : les commentaires du bento', () => {
+    assert.deepEqual(socialData({ ...base, kind: 'comment' }), { bentoId: 'bento-1', commentId: 'com-1' });
+  });
+
+  it('jamais de champ vide', () => {
+    assert.deepEqual(socialData({ ...base, kind: 'like', bento_slug: null, bento_owner_pseudo: '' }), {
+      bentoId: 'bento-1',
+    });
+  });
+
+  it('le message : la sorte en type, le canal de son réglage (D6)', () => {
+    assert.deepEqual(buildSocialMessage('t', 'comment', { title: 'T', body: 'B' }, { bentoId: 'b' }), {
+      to: 't',
+      title: 'T',
+      body: 'B',
+      data: { type: 'comment', bentoId: 'b' },
+      channelId: 'comments',
+      sound: 'default',
+      priority: 'default',
+    });
+    assert.deepEqual(SOCIAL_CHANNEL, {
+      follow: 'followers',
+      follow_request: 'followers',
+      like: 'likes',
+      comment: 'comments',
+      followed_bento: 'following',
+    });
   });
 });

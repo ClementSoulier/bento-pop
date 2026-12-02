@@ -22,7 +22,9 @@ const BATCH = 100;
 /** De quoi relire 3 000 accusés par battement, 864 000 par jour. */
 const MAX_TICKETS_PER_TICK = 3 * PAGE;
 
-const TOKEN_COLUMNS = 'id, user_id, token, transactional, editorial, last_seen_at, revoked_at';
+// D'un seul tenant : supabase-js lit les colonnes dans le type de la chaîne.
+const TOKEN_COLUMNS =
+  'id, user_id, token, transactional, editorial, social_followers, social_likes, social_comments, social_following, last_seen_at, revoked_at';
 
 function fail(what: string, error: { message: string } | null): void {
   if (error) throw new Error(`${what} : ${error.message}`);
@@ -110,6 +112,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
             kind: t.kind,
             item_id: t.itemId ?? null,
             edition_id: t.editionId ?? null,
+            social_event_id: t.socialEventId ?? null,
           })),
         );
         fail('rangement des tickets', error);
@@ -228,6 +231,62 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
         .update({ last_error_at: at.toISOString(), last_error: message.slice(0, 500) })
         .eq('id', true);
       fail('contrôle de santé, erreur', error);
+    },
+
+    // ── Chantier 40 ─────────────────────────────────────────────────────
+
+    async takeSocial(eventIds) {
+      if (eventIds.length === 0) return [];
+      const { data, error } = await db.rpc('push_social_take', { p_ids: eventIds });
+      fail('prise des gestes sociaux', error);
+      return data ?? [];
+    },
+
+    async dueSocial() {
+      const { data, error } = await db.rpc('push_social_due', {});
+      fail('gestes sociaux du battement', error);
+      return data ?? [];
+    },
+
+    async tokensOfUsers(userIds, seenSince) {
+      const rows: PushTokenRow[] = [];
+      for (const part of batches([...new Set(userIds)])) {
+        for (let from = 0; ; from += PAGE) {
+          const { data, error } = await db
+            .from('push_tokens')
+            .select(TOKEN_COLUMNS)
+            .in('user_id', part)
+            .is('revoked_at', null)
+            .gte('last_seen_at', seenSince.toISOString())
+            .order('id')
+            .range(from, from + PAGE - 1);
+          fail('lecture des appareils des destinataires', error);
+          rows.push(...((data ?? []) as PushTokenRow[]));
+          if (!data || data.length < PAGE) break;
+        }
+      }
+      return rows;
+    },
+
+    async skipSocial(eventIds, reason) {
+      for (const part of batches([...new Set(eventIds)])) {
+        const { error } = await db
+          .from('push_social_events')
+          .update({ skipped: reason, sent_at: null })
+          .in('id', part);
+        fail('gestes sociaux sans appareil', error);
+      }
+    },
+
+    async releaseSocial(eventIds) {
+      for (const part of batches([...new Set(eventIds)])) {
+        const { error } = await db
+          .from('push_social_events')
+          .update({ sent_at: null })
+          .in('id', part)
+          .is('skipped', null);
+        fail('gestes sociaux rendus', error);
+      }
     },
   };
 }

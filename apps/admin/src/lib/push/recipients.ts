@@ -1,5 +1,8 @@
+import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
+
 /**
- * Qui reçoit une notification. Chantier 17, §6.5 et D6 à D8.
+ * Qui reçoit une notification. Chantier 17, §6.5 et D6 à D8 ; chantier 40,
+ * §5.3 et D26 pour les push sociaux.
  *
  * La requête qui lit les appareils filtre déjà de la même façon : cette
  * fonction est la règle, écrite une fois et testée, et elle garde l'envoi
@@ -16,8 +19,24 @@ export type PushTokenRow = {
   token: string;
   transactional: boolean;
   editorial: boolean;
+  social_followers: boolean;
+  social_likes: boolean;
+  social_comments: boolean;
+  social_following: boolean;
   last_seen_at: string;
   revoked_at: string | null;
+};
+
+/** L'interrupteur de chaque sorte sociale (D3 du 40). */
+export const SOCIAL_SETTING: Record<
+  PushSocialSort,
+  'social_followers' | 'social_likes' | 'social_comments' | 'social_following'
+> = {
+  follow: 'social_followers',
+  follow_request: 'social_followers',
+  like: 'social_likes',
+  comment: 'social_comments',
+  followed_bento: 'social_following',
 };
 
 export function staleCutoff(now: Date): Date {
@@ -28,7 +47,13 @@ export type PushAudience =
   /** Les appareils de l'auteur, s'il y en a un. */
   | { kind: 'item_moderated'; authorId: string | null }
   /** Tous ceux qui ont accepté les éditions (D6). */
-  | { kind: 'edition_released' };
+  | { kind: 'edition_released' }
+  /**
+   * Les appareils du destinataire d'un geste, où la sorte est allumée.
+   * Son interrupteur seul : « Mes items » ne coupe pas les push sociaux
+   * (D26 du 40, rendue par Clément).
+   */
+  | { kind: 'social'; sort: PushSocialSort; recipientId: string };
 
 export function selectRecipients(
   audience: PushAudience,
@@ -45,6 +70,8 @@ export function selectRecipients(
     if (Number.isNaN(lastSeen) || lastSeen < cutoff) return false;
     if (audience.kind === 'item_moderated') {
       if (t.user_id !== audience.authorId || !t.transactional) return false;
+    } else if (audience.kind === 'social') {
+      if (t.user_id !== audience.recipientId || !t[SOCIAL_SETTING[audience.sort]]) return false;
     } else if (!t.editorial) {
       return false;
     }

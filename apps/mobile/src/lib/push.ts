@@ -1,4 +1,6 @@
 import { bentoRoute } from './bento-address';
+import { PSEUDO_REGEX } from './pseudo-match';
+import { SLUG_REGEX } from './public-bento';
 
 /**
  * Notifications push, la logique sans module natif. Chantier 17, lot 2.
@@ -216,7 +218,27 @@ export type PushTarget =
    * l'identifiant du bento, ou `draft` pour le brouillon d'un compte sans
    * profil. Le tap ouvre le composer sur ce bento, le bouton en évidence.
    */
-  | { kind: 'ready-bento'; bento: string };
+  | { kind: 'ready-bento'; bento: string }
+  /**
+   * Chantier 40 (D15) : un abonné ou une demande. Le tap ouvre ses abonnés,
+   * où les demandes s'affichent en tête. `userId` est le destinataire.
+   */
+  | { kind: 'followers'; userId: string }
+  /**
+   * Chantier 40 (D15) : un j'aime sur son bento, ou la publication d'un compte
+   * suivi. Le tap ouvre la page de ce bento ; sans slug, celle du compte.
+   */
+  | { kind: 'bento'; pseudo: string; slug: string | null }
+  /** Chantier 40 (D15) : un commentaire. Le tap ouvre les commentaires du bento. */
+  | { kind: 'comments'; bentoId: string };
+
+/** Ce que le composer suit lui-même (chantier 17) ; le reste, la racine l'ouvre (D15 du 40). */
+export type ComposerPushTarget = Extract<PushTarget, { kind: 'item' | 'edition' | 'ready-bento' }>;
+export type SocialPushTarget = Exclude<PushTarget, ComposerPushTarget>;
+
+export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
+  return target.kind === 'followers' || target.kind === 'bento' || target.kind === 'comments';
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MODERATION_STATUSES = ['validated', 'merged', 'rejected'] as const;
@@ -258,7 +280,57 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
     return d.bento === 'draft' || isUuid(d.bento) ? { kind: 'ready-bento', bento: d.bento } : null;
   }
 
+  // Chantier 40 (§7) : le back-office y met de quoi ouvrir la cible. Le pseudo
+  // et le slug deviennent une adresse de l'app : ils passent les mêmes règles
+  // qu'en base, sinon le tap ne mène nulle part.
+  if (d.type === 'follow' || d.type === 'follow_request') {
+    return isUuid(d.userId) ? { kind: 'followers', userId: d.userId } : null;
+  }
+
+  if (d.type === 'like' || d.type === 'followed_bento') {
+    if (typeof d.pseudo !== 'string' || !PSEUDO_REGEX.test(d.pseudo)) return null;
+    if (d.slug === undefined || d.slug === null) return { kind: 'bento', pseudo: d.pseudo, slug: null };
+    return typeof d.slug === 'string' && SLUG_REGEX.test(d.slug)
+      ? { kind: 'bento', pseudo: d.pseudo, slug: d.slug }
+      : null;
+  }
+
+  if (d.type === 'comment') {
+    return isUuid(d.bentoId) ? { kind: 'comments', bentoId: d.bentoId } : null;
+  }
+
   return null;
+}
+
+/** Où mène le tap d'une sorte sociale, tel que `router.push` l'attend. */
+export type SocialPushRoute =
+  | { pathname: '/follows/[userId]'; params: { userId: string; pseudo: string; tab: 'followers' } }
+  | { pathname: '/comments/[bentoId]'; params: { bentoId: string } }
+  | `/u/${string}`;
+
+/**
+ * La page qu'ouvre le tap d'une sorte sociale (D15), les mêmes que les lignes
+ * de Notifs. Ses abonnés, seulement s'ils sont ceux du compte de ce
+ * téléphone : un push resté d'un autre compte n'ouvre rien (D16). Le bento par
+ * son slug, principal compris : la page d'un compte rend le bento que son
+ * adresse nomme, la bande de ses bentos autour.
+ */
+export function socialPushRoute(
+  target: SocialPushTarget,
+  viewer: { id: string; pseudo: string | null } | null,
+): SocialPushRoute | null {
+  switch (target.kind) {
+    case 'followers':
+      if (!viewer?.pseudo || viewer.id !== target.userId) return null;
+      return {
+        pathname: '/follows/[userId]',
+        params: { userId: target.userId, pseudo: viewer.pseudo, tab: 'followers' },
+      };
+    case 'bento':
+      return bentoRoute(target.pseudo, target.slug, false);
+    case 'comments':
+      return { pathname: '/comments/[bentoId]', params: { bentoId: target.bentoId } };
+  }
 }
 
 /**
@@ -343,11 +415,73 @@ export function planItemTarget(
 
 // ─── Lot 4 : la section Notifications du profil ──────────────────────────
 
-/** Les deux réglages de cet appareil, tels que la base les garde (D8). */
-export type DeviceSettings = { transactional: boolean; editorial: boolean };
+/**
+ * Les réglages de cet appareil, tels que la base les garde (D8) : « Mes
+ * items » et « Les éditions » depuis le 17, les quatre sortes sociales depuis
+ * le 40 (D3).
+ */
+export type DeviceSettings = {
+  transactional: boolean;
+  editorial: boolean;
+  social_followers: boolean;
+  social_likes: boolean;
+  social_comments: boolean;
+  social_following: boolean;
+};
+
+/**
+ * Une ligne de la section, nommée comme son canal Android (§1.4 du 17, D6 du
+ * 40) : chaque sorte se coupe aussi dans les réglages d'Android.
+ */
+export type NotificationLine = 'items' | 'editions' | 'followers' | 'likes' | 'comments' | 'following';
+
+/** Dans l'ordre de la section : les deux du 17, puis les quatre du 40 (§5.4). */
+export const NOTIFICATION_LINES: readonly NotificationLine[] = [
+  'items',
+  'editions',
+  'followers',
+  'likes',
+  'comments',
+  'following',
+];
+
+/** La colonne de `push_tokens` que règle chaque ligne. */
+export const LINE_SETTING: Record<NotificationLine, keyof DeviceSettings> = {
+  items: 'transactional',
+  editions: 'editorial',
+  followers: 'social_followers',
+  likes: 'social_likes',
+  comments: 'social_comments',
+  following: 'social_following',
+};
+
+/**
+ * Le nom et l'aide de chaque ligne, sous son interrupteur et dans les
+ * réglages d'Android, qui en font le nom et la description du canal.
+ */
+export const LINE_TEXT: Record<NotificationLine, { title: string; help: string }> = {
+  items: { title: 'Mes items', help: 'Quand l’équipe valide ou refuse ce que tu proposes.' },
+  // « 18 h » d'un bloc : au-delà de 200 % au SE, « h. » passait seul à la ligne.
+  editions: { title: 'Les éditions', help: 'Quand une nouvelle édition sort, le jeudi à 18 h.' },
+  followers: { title: 'Abonnés', help: 'Quand quelqu’un te suit ou demande à te suivre.' },
+  likes: { title: 'J’aime', help: 'Quand ton bento est aimé, au plus une fois par heure.' },
+  comments: { title: 'Commentaires', help: 'Quand quelqu’un commente ton bento.' },
+  following: { title: 'Comptes suivis', help: 'Quand un compte que tu suis publie un bento.' },
+};
 
 /** Android laisse couper un canal depuis ses propres réglages (§1.4). */
-export type ChannelBlocks = { items: boolean; editions: boolean };
+export type ChannelBlocks = Record<NotificationLine, boolean>;
+
+export const NO_CHANNEL_BLOCKS: ChannelBlocks = {
+  items: false,
+  editions: false,
+  followers: false,
+  likes: false,
+  comments: false,
+  following: false,
+};
+
+export type NotificationToggle = { on: boolean; blockedBySystem: boolean };
 
 export type NotificationSection =
   /** Jamais demandée : « Activer les notifications ». */
@@ -356,11 +490,7 @@ export type NotificationSection =
   | { state: 'blocked' }
   /** Accordée, mais l'appareil n'a pas pu s'enregistrer. */
   | { state: 'unavailable' }
-  | {
-      state: 'ready';
-      items: { on: boolean; blockedBySystem: boolean };
-      editions: { on: boolean; blockedBySystem: boolean };
-    };
+  | ({ state: 'ready' } & Record<NotificationLine, NotificationToggle>);
 
 /**
  * Ce que montre la section (§5.4). Couper un type dans l'app ne retire pas
@@ -375,12 +505,61 @@ export function notificationSection(input: {
   if (!input.permission.granted) {
     return { state: input.permission.canAskAgain ? 'ask' : 'blocked' };
   }
-  if (!input.device) return { state: 'unavailable' };
+  const { device, channels } = input;
+  if (!device) return { state: 'unavailable' };
+  const toggle = (line: NotificationLine): NotificationToggle => ({
+    on: device[LINE_SETTING[line]],
+    blockedBySystem: channels[line],
+  });
   return {
     state: 'ready',
-    items: { on: input.device.transactional, blockedBySystem: input.channels.items },
-    editions: { on: input.device.editorial, blockedBySystem: input.channels.editions },
+    items: toggle('items'),
+    editions: toggle('editions'),
+    followers: toggle('followers'),
+    likes: toggle('likes'),
+    comments: toggle('comments'),
+    following: toggle('following'),
   };
+}
+
+// ─── Chantier 40 : la carte « Sois prévenu tout de suite » (D14) ─────────
+
+export const PUSH_OFFER = {
+  title: 'Sois prévenu tout de suite',
+  message: 'Quand quelqu’un te suit, aime ou commente ton bento.',
+  action: 'Activer',
+  busy: 'Un instant…',
+} as const;
+
+/** Rangée d'une croix ou d'un refus, la carte revient 30 jours plus tard (D14). */
+export const PUSH_OFFER_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** La date de la croix ou du refus, sur ce téléphone : l'autorisation est celle du téléphone. */
+export const PUSH_OFFER_SNOOZE_KEY = 'bp_push_offer_dismissed';
+
+/** La date rangée sous `PUSH_OFFER_SNOOZE_KEY`, ou `null` si elle ne se lit pas. */
+export function parsePushOfferSnooze(raw: string | null): number | null {
+  if (!raw) return null;
+  const at = Number(raw);
+  return Number.isFinite(at) && at > 0 ? at : null;
+}
+
+/**
+ * Montrer la carte en tête de Notifs (D14) ? Pour un compte qui a un profil,
+ * puisque rien ne peut arriver sans lui ; si le système peut encore demander,
+ * sinon « Activer » n'ouvrirait rien ; et pas dans les 30 jours d'une croix ou
+ * d'un refus. Une date à venir, l'horloge reculée, ne retient rien.
+ */
+export function shouldOfferPushCard(input: {
+  permission: PushPermission;
+  hasProfile: boolean;
+  dismissedAt: number | null;
+  now: number;
+}): boolean {
+  if (!input.hasProfile || !shouldOfferPushAsk(input.permission)) return false;
+  if (input.dismissedAt === null) return true;
+  const elapsed = input.now - input.dismissedAt;
+  return !(elapsed >= 0 && elapsed < PUSH_OFFER_SNOOZE_MS);
 }
 
 // ─── Lot 4 : l'accord éditorial ──────────────────────────────────────────

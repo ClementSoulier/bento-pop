@@ -1,8 +1,16 @@
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { List, ListRow } from '@/design';
-import { type DeviceSettings, type NotificationSection, notificationSection } from '@/lib/push';
+import { List, ListRow, type IconName } from '@/design';
+import {
+  LINE_SETTING,
+  LINE_TEXT,
+  NOTIFICATION_LINES,
+  NO_CHANNEL_BLOCKS,
+  type NotificationLine,
+  type NotificationSection,
+  notificationSection,
+} from '@/lib/push';
 import {
   enablePushFromProfile,
   openNotificationSettings,
@@ -16,15 +24,27 @@ import { useToast } from '@/state/toast';
 /** Ce qu'Android dit d'un type coupé dans ses réglages, sous son interrupteur. */
 const CUT_BY_ANDROID = 'Coupé dans les réglages d’Android.';
 
+/** L'icône de chaque ligne, celles du 34 pour les deux premières. */
+const LINE_ICON: Record<NotificationLine, IconName> = {
+  items: 'check-circle',
+  editions: 'sparkle',
+  followers: 'user-plus',
+  likes: 'heart',
+  comments: 'chat-circle',
+  following: 'users-three',
+};
+
 /**
  * La section « Notifications » des réglages. Chantier 17, lot 4, §5.4.
  *
- * Deux interrupteurs, « Mes items » et « Les éditions », réglés sur ce
- * téléphone (D8). Couper un type dans l'app ne retire pas l'autorisation du
- * système, et l'inverse non plus : la section dit lequel des deux bloque,
- * plutôt que de montrer deux interrupteurs qui ne serviraient à rien.
+ * Un interrupteur par sorte, réglé sur ce téléphone (D8) : « Mes items » et
+ * « Les éditions » depuis le 17, « Abonnés », « J’aime », « Commentaires » et
+ * « Comptes suivis » depuis le 40 (D3), chacun ne coupant que la sienne (D26
+ * du 40). Couper un type dans l'app ne retire pas l'autorisation du système, et
+ * l'inverse non plus : la section dit lequel des deux bloque, plutôt que de
+ * montrer des interrupteurs qui ne serviraient à rien.
  *
- * Depuis le chantier 34 (`g01`, lot 3), une `List` du design : les deux
+ * Depuis le chantier 34 (`g01`, lot 3), une `List` du design : les
  * interrupteurs en `ListRow`, « Réglé sur ce téléphone. » en pied. Les états que
  * la maquette ne dessine pas (D8) gardent leurs textes : « Activer les
  * notifications », « Ouvrir les réglages », qui sort de l'app, la phrase d'un
@@ -40,7 +60,7 @@ export function NotificationSettings() {
       const permission = await readPermission();
       const [device, channels] = await Promise.all([
         permission.granted ? readDeviceSettings().catch(() => null) : Promise.resolve(null),
-        readChannelBlocks().catch(() => ({ items: false, editions: false })),
+        readChannelBlocks().catch(() => NO_CHANNEL_BLOCKS),
       ]);
       setSection(notificationSection({ permission, device, channels }));
     } catch (e) {
@@ -61,18 +81,14 @@ export function NotificationSettings() {
     }, [load]),
   );
 
-  const toggle = async (setting: keyof DeviceSettings, on: boolean) => {
+  const toggle = async (line: NotificationLine, on: boolean) => {
     if (section?.state !== 'ready' || busy) return;
     const avant = section;
     // Tout de suite à l'écran, rendu si l'écriture échoue.
-    setSection(
-      setting === 'transactional'
-        ? { ...section, items: { ...section.items, on } }
-        : { ...section, editions: { ...section.editions, on } },
-    );
+    setSection({ ...section, [line]: { ...section[line], on } });
     setBusy(true);
     try {
-      await writeDeviceSetting(setting, on);
+      await writeDeviceSetting(LINE_SETTING[line], on);
     } catch (e) {
       console.warn('[profil] réglage des notifications', e);
       setSection(avant);
@@ -97,30 +113,22 @@ export function NotificationSettings() {
   if (section === null) return null;
 
   if (section.state === 'ready') {
-    const cut = section.items.blockedBySystem || section.editions.blockedBySystem;
+    const cut = NOTIFICATION_LINES.some((line) => section[line].blockedBySystem);
     return (
       <List header="Notifications" footer="Réglé sur ce téléphone.">
-        <ListRow
-          icon="check-circle"
-          title="Mes items"
-          subtitle="Quand l’équipe valide ou refuse ce que tu proposes."
-          note={section.items.blockedBySystem ? CUT_BY_ANDROID : undefined}
-          trailing="switch"
-          checked={section.items.on}
-          onValueChange={(on) => void toggle('transactional', on)}
-          disabled={busy}
-        />
-        <ListRow
-          icon="sparkle"
-          title="Les éditions"
-          // « 18 h » d'un bloc : au-delà de 200 % au SE, « h. » passait seul à la ligne.
-          subtitle={'Quand une nouvelle édition sort, le jeudi à 18 h.'}
-          note={section.editions.blockedBySystem ? CUT_BY_ANDROID : undefined}
-          trailing="switch"
-          checked={section.editions.on}
-          onValueChange={(on) => void toggle('editorial', on)}
-          disabled={busy}
-        />
+        {NOTIFICATION_LINES.map((line) => (
+          <ListRow
+            key={line}
+            icon={LINE_ICON[line]}
+            title={LINE_TEXT[line].title}
+            subtitle={LINE_TEXT[line].help}
+            note={section[line].blockedBySystem ? CUT_BY_ANDROID : undefined}
+            trailing="switch"
+            checked={section[line].on}
+            onValueChange={(on) => void toggle(line, on)}
+            disabled={busy}
+          />
+        ))}
         {cut ? (
           <ListRow
             icon="gear-six"

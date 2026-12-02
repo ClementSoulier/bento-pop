@@ -11,23 +11,43 @@
  * et 79 % des refus l'auraient perdu. Le corps, lui, se lit sur deux lignes.
  */
 
-export type PushKind = 'item_moderated' | 'edition_released';
+import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
+
+/** Ce que retiennent les tickets et le contrôle de santé. */
+export type PushKind = 'item_moderated' | 'edition_released' | 'social';
+/** Les deux sortes du chantier 17, une par canal. */
+export type PlainPushKind = Exclude<PushKind, 'social'>;
 export type ModerationStatus = 'validated' | 'merged' | 'rejected';
+export type { PushSocialSort };
 
 /**
  * Les canaux Android que l'app crée avant toute demande (lot 2,
  * `apps/mobile/src/lib/push-runtime.ts`). D'après Expo, un canal absent de
  * l'appareil et la notification ne s'affiche pas : ces noms ne bougent pas.
  */
-export const PUSH_CHANNEL: Record<PushKind, string> = {
+export const PUSH_CHANNEL: Record<PlainPushKind, string> = {
   item_moderated: 'items',
   edition_released: 'editions',
+};
+
+/**
+ * Un canal par réglage, chantier 40 (D6) : abonnés et demandes partagent le
+ * leur. L'app les crée au lot 3 ; ces noms ne bougent pas non plus.
+ */
+export const SOCIAL_CHANNEL: Record<PushSocialSort, string> = {
+  follow: 'followers',
+  follow_request: 'followers',
+  like: 'likes',
+  comment: 'comments',
+  followed_bento: 'following',
 };
 
 /** Au-delà, un nom se coupe : le corps n'en montre pas plus sur deux lignes. */
 export const PUSH_TITLE_MAX = 60;
 /** Une raison de refus s'écrit au back-office, sans limite. */
 export const PUSH_REASON_MAX = 200;
+/** Le texte d'un commentaire, coupé comme dans Notifs (D20 du 40). */
+export const PUSH_COMMENT_MAX = 80;
 
 export type PushText = { title: string; body: string };
 
@@ -103,6 +123,126 @@ export function editionReleasedText(title: string): PushText {
   };
 }
 
+// ─── Les push sociaux, chantier 40, §5.1 ─────────────────────────────────
+
+/** Ce qu'il faut d'un push social pour l'écrire : ce que rend la base. */
+export type SocialTextInput = {
+  kind: PushSocialSort;
+  actor_pseudo: string | null;
+  edition_title: string | null;
+  cases: number | null;
+  comment_body: string | null;
+  likes: number | null;
+};
+
+const NUMBERS = [
+  'zéro',
+  'une',
+  'deux',
+  'trois',
+  'quatre',
+  'cinq',
+  'six',
+  'sept',
+  'huit',
+  'neuf',
+  'dix',
+  'onze',
+  'douze',
+];
+
+/** « @lea », ou `null` sans pseudo. */
+function handle(pseudo: string | null): string | null {
+  const clean = pseudo?.trim();
+  return clean ? `@${clean}` : null;
+}
+
+/** « bento », ou « bento « Titre » » pour un bento d'édition. */
+function bentoName(editionTitle: string | null): string {
+  const title = quoted(editionTitle);
+  return title ? `bento ${title}` : 'bento';
+}
+
+/** « Découvre ses six cases. », en lettres jusqu'à douze. */
+function discoverCases(cases: number | null): string {
+  if (!cases || cases < 1) return 'Découvre-le.';
+  if (cases === 1) return 'Découvre sa case.';
+  return `Découvre ses ${NUMBERS[cases] ?? String(cases)} cases.`;
+}
+
+/**
+ * Les textes du §5.1. Un j'aime ne nomme personne (D2) ; groupés, ils se
+ * comptent. Un bento d'édition se nomme par son titre.
+ */
+export function socialText(input: SocialTextInput): PushText {
+  const who = handle(input.actor_pseudo);
+  const bento = bentoName(input.edition_title);
+
+  switch (input.kind) {
+    case 'follow':
+      return { title: 'Nouvel abonné', body: who ? `${who} te suit.` : "Quelqu'un te suit." };
+    case 'follow_request':
+      return {
+        title: "Demande d'abonnement",
+        body: who ? `${who} demande à te suivre.` : "Quelqu'un demande à te suivre.",
+      };
+    case 'like': {
+      const n = input.likes ?? 1;
+      if (n <= 1) return { title: "Un j'aime", body: `Quelqu'un a aimé ton ${bento}.` };
+      return { title: `${n} nouveaux j'aime`, body: `${n} personnes ont aimé ton ${bento}.` };
+    }
+    case 'comment': {
+      const said = shorten(input.comment_body ?? '', PUSH_COMMENT_MAX);
+      return {
+        title: who ? `${who} a commenté ton ${bento}` : `Nouveau commentaire sur ton ${bento}`,
+        body: said ? `« ${said} »` : 'Va voir ce qui a été dit.',
+      };
+    }
+    case 'followed_bento':
+      return {
+        title: who ? `${who} a publié son ${bento}` : `Un compte que tu suis a publié son ${bento}`,
+        body: discoverCases(input.cases),
+      };
+  }
+}
+
+/**
+ * Ce que porte un push social pour son tap (D15), des identifiants
+ * seulement : l'app ouvre ses abonnés, la page d'un bento ou ses
+ * commentaires.
+ */
+export function socialData(input: {
+  kind: PushSocialSort;
+  recipient_id: string;
+  bento_id: string | null;
+  bento_slug: string | null;
+  bento_owner_pseudo: string | null;
+  comment_id: string | null;
+}): Record<string, string> {
+  const pick = (entries: [string, string | null][]) =>
+    Object.fromEntries(
+      entries.filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== ''),
+    );
+
+  switch (input.kind) {
+    case 'follow':
+    case 'follow_request':
+      return pick([['userId', input.recipient_id]]);
+    case 'comment':
+      return pick([
+        ['bentoId', input.bento_id],
+        ['commentId', input.comment_id],
+      ]);
+    case 'like':
+    case 'followed_bento':
+      return pick([
+        ['bentoId', input.bento_id],
+        ['pseudo', input.bento_owner_pseudo],
+        ['slug', input.bento_slug],
+      ]);
+  }
+}
+
 /**
  * Le message Expo d'un appareil. `data` ne porte que le type et des
  * identifiants, jamais d'adresse : l'app du lot 4 ouvre un écran qu'elle
@@ -122,7 +262,7 @@ export type PushMessage = {
 
 export function buildMessage(
   token: string,
-  kind: PushKind,
+  kind: PlainPushKind,
   text: PushText,
   data: Record<string, string | number>,
   ttl?: number,
@@ -136,5 +276,23 @@ export function buildMessage(
     sound: 'default',
     priority: 'default',
     ...(ttl === undefined ? {} : { ttl }),
+  };
+}
+
+/** Le message d'un push social : sa sorte en `type`, son canal (D6). */
+export function buildSocialMessage(
+  token: string,
+  sort: PushSocialSort,
+  text: PushText,
+  data: Record<string, string | number>,
+): PushMessage {
+  return {
+    to: token,
+    title: text.title,
+    body: text.body,
+    data: { type: sort, ...data },
+    channelId: SOCIAL_CHANNEL[sort],
+    sound: 'default',
+    priority: 'default',
   };
 }

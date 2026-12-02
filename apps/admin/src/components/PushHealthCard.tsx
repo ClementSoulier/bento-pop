@@ -23,6 +23,7 @@ const STATE: Record<TickState, { label: string; badge: string }> = {
 const KIND_LABEL = {
   item_moderated: 'item modéré',
   edition_released: 'édition annoncée',
+  social: 'push social',
 } as const;
 
 export async function PushHealthCard() {

@@ -22,6 +22,8 @@ import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
+import { isSocialTarget, socialPushRoute } from '@/lib/push';
+import { useInAppNotice } from '@/state/in-app-notice';
 import { AccountResponder } from '@/components/account/AccountResponder';
 import { CaptchaFrame, CaptchaSheet } from '@/components/captcha/Captcha';
 import { THEMES, ThemeProvider } from '@/design';
@@ -225,12 +227,20 @@ function RootScreens() {
  * composer ouvrait la recherche, puis la racine empilait un second composer
  * dans la feuille de la recherche. Désormais la racine ne fait rien quand le
  * composer est déjà là, et ferme d'abord toute modale.
+ *
+ * **Les sortes sociales (chantier 40, D15)** ne passent pas par le composer :
+ * la racine ouvre elle-même ses abonnés, la page d'un bento ou ses
+ * commentaires, par-dessus l'écran où l'on est, comme une ligne de Notifs.
+ * Une route en modale devant, la recherche d'une case ou des commentaires,
+ * part d'abord. Au démarrage par la notification, elle attend que l'entrée de
+ * l'app ait mené au composer, pour s'empiler dessus.
  */
 function PushResponder() {
   const navigationReady = Boolean(useRootNavigationState()?.key);
   const pathname = usePathname();
   const target = usePushTarget((s) => s.target);
   const profile = useSession((s) => s.profile);
+  const viewerId = useSession((s) => s.user?.id ?? null);
   const draftHydrated = useDraft((s) => s.hydrated);
   const termsAcceptedAt = useDraft((s) => s.termsAcceptedAt);
 
@@ -244,12 +254,24 @@ function PushResponder() {
       usePushTarget.getState().take();
       return;
     }
+    if (isSocialTarget(target)) {
+      if (pathname === '/') return;
+      usePushTarget.getState().take();
+      const route = socialPushRoute(
+        target,
+        viewerId ? { id: viewerId, pseudo: profile?.pseudo ?? null } : null,
+      );
+      if (!route) return;
+      if (useInAppNotice.getState().routeCovered && router.canDismiss()) router.dismiss();
+      router.push(route);
+      return;
+    }
     // Déjà sur le composer, ou l'entrée de l'app qui y redirige encore : il
     // suivra la cible lui-même.
     if (pathname === '/compose' || pathname === '/') return;
     if (router.canDismiss()) router.dismissAll();
     router.navigate('/(tabs)/compose');
-  }, [target, navigationReady, pathname, profile, draftHydrated, termsAcceptedAt]);
+  }, [target, navigationReady, pathname, profile, draftHydrated, termsAcceptedAt, viewerId]);
 
   return null;
 }

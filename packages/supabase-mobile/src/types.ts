@@ -216,6 +216,47 @@ export type BentoCommentRow = {
   can_delete: boolean;
 };
 
+/** Les cinq sortes de push sociaux, chantier 40 (§5.1). */
+export type PushSocialSort = 'follow' | 'follow_request' | 'like' | 'comment' | 'followed_bento';
+
+/** Pourquoi un geste social n'est pas parti (`push_social_events.skipped`). */
+export type PushSocialSkip =
+  | 'missing'
+  | 'disabled'
+  | 'blocked'
+  | 'undone'
+  | 'hidden'
+  | 'unpublished'
+  | 'setting'
+  | 'expired'
+  | 'no_device';
+
+/**
+ * Un push social à écrire, tel que `push_social_take` et `push_social_due`
+ * le rendent, chantier 40 (D21) : la base a relu le geste et marqué ses
+ * lignes envoyées ; il reste à choisir les appareils et à écrire le texte.
+ */
+export type PushSocialMessage = {
+  kind: PushSocialSort;
+  /** Les lignes du journal portées par ce push : plusieurs pour des j'aime groupés. */
+  event_ids: string[];
+  recipient_id: string;
+  actor_id: string;
+  /** `null` pour un j'aime, qui ne nomme personne (D2). */
+  actor_pseudo: string | null;
+  bento_id: string | null;
+  bento_slug: string | null;
+  bento_owner_pseudo: string | null;
+  /** Le titre de l'édition, pour un bento d'édition. */
+  edition_title: string | null;
+  /** Le nombre de cases du bento. */
+  cases: number | null;
+  comment_id: string | null;
+  comment_body: string | null;
+  /** Les auteurs distincts d'un push de j'aime, 1 pour un j'aime seul. */
+  likes: number | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -1007,6 +1048,14 @@ export type Database = {
           transactional: boolean;
           /** Sorties d'édition. Éteint tant que la personne n'a pas accepté. */
           editorial: boolean;
+          /** Chantier 40 (D3) : abonnés et demandes. Allumé par défaut. */
+          social_followers: boolean;
+          /** Chantier 40 (D3) : les j'aime, au plus un push par bento et par heure. */
+          social_likes: boolean;
+          /** Chantier 40 (D3) : les commentaires sur ses bentos. */
+          social_comments: boolean;
+          /** Chantier 40 (D3) : les publications des comptes suivis. */
+          social_following: boolean;
           created_at: string;
           last_seen_at: string;
           revoked_at: string | null;
@@ -1018,10 +1067,14 @@ export type Database = {
           platform: 'ios' | 'android';
           transactional?: boolean;
           editorial?: boolean;
+          social_followers?: boolean;
+          social_likes?: boolean;
+          social_comments?: boolean;
+          social_following?: boolean;
           last_seen_at?: string;
           revoked_at?: string | null;
         };
-        /** Le client ne peut modifier que `transactional` et `editorial`. */
+        /** Le client ne peut modifier que ses six interrupteurs. */
         Update: Partial<Database['public']['Tables']['push_tokens']['Insert']>;
         Relationships: [];
       };
@@ -1034,11 +1087,13 @@ export type Database = {
           id: string;
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released';
+          kind: 'item_moderated' | 'edition_released' | 'social';
           /** L'item proposé dont la modération a été notifiée. */
           item_id: string | null;
           /** L'édition annoncée. */
           edition_id: number | null;
+          /** Chantier 40 : le geste social notifié, le premier d'un push groupé. */
+          social_event_id: string | null;
           created_at: string;
           checked_at: string | null;
           /** `ok`, un code d'erreur d'Expo, ou `expired` sans accusé. */
@@ -1047,9 +1102,10 @@ export type Database = {
         Insert: {
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released';
+          kind: 'item_moderated' | 'edition_released' | 'social';
           item_id?: string | null;
           edition_id?: number | null;
+          social_event_id?: string | null;
           checked_at?: string | null;
           receipt_status?: string | null;
         };
@@ -1067,7 +1123,7 @@ export type Database = {
           last_tick_at: string | null;
           /** Le dernier envoi accepté par Expo, et ce qu'il portait. */
           last_sent_at: string | null;
-          last_sent_kind: 'item_moderated' | 'edition_released' | null;
+          last_sent_kind: 'item_moderated' | 'edition_released' | 'social' | null;
           last_error_at: string | null;
           last_error: string | null;
         };
@@ -1075,11 +1131,42 @@ export type Database = {
           id?: boolean;
           last_tick_at?: string | null;
           last_sent_at?: string | null;
-          last_sent_kind?: 'item_moderated' | 'edition_released' | null;
+          last_sent_kind?: 'item_moderated' | 'edition_released' | 'social' | null;
           last_error_at?: string | null;
           last_error?: string | null;
         };
         Update: Partial<Database['public']['Tables']['push_health']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 40 (D7) : une ligne par geste social et par destinataire,
+       * écrite par les déclencheurs, prise par `push_social_take` et
+       * `push_social_due`. Le back-office n'y écrit que `no_device`, ou rend
+       * une ligne au battement quand Expo était injoignable. Aucun accès client.
+       */
+      push_social_events: {
+        Row: {
+          id: string;
+          kind: PushSocialSort;
+          recipient_id: string;
+          /** Sans clé (D22) : un compte sans profil, ou un profil invité. */
+          actor_id: string;
+          bento_id: string | null;
+          comment_id: string | null;
+          created_at: string;
+          sent_at: string | null;
+          skipped: PushSocialSkip | null;
+        };
+        Insert: {
+          kind: PushSocialSort;
+          recipient_id: string;
+          actor_id: string;
+          bento_id?: string | null;
+          comment_id?: string | null;
+          sent_at?: string | null;
+          skipped?: PushSocialSkip | null;
+        };
+        Update: Partial<Database['public']['Tables']['push_social_events']['Insert']>;
         Relationships: [];
       };
       /**
@@ -1590,6 +1677,29 @@ export type Database = {
           loser_ids: string[];
         };
         Returns: void;
+      };
+      /**
+       * Chantier 40 (D21), rôle de service seul : relit les gestes que le
+       * déclencheur vient d'annoncer, applique les règles d'envoi et celle de
+       * l'heure des j'aime, marque ce qui part et le rend.
+       */
+      push_social_take: {
+        Args: { p_ids: string[] };
+        Returns: PushSocialMessage[];
+      };
+      /**
+       * Chantier 40 (D2, D8, D17), rôle de service seul, au battement : range
+       * ce qui a plus de 24 heures, groupe les j'aime de l'heure, reprend les
+       * gestes que le déclencheur n'a pas passés.
+       */
+      push_social_due: {
+        Args: Record<string, never>;
+        Returns: PushSocialMessage[];
+      };
+      /** Chantier 40 : `null` si le geste peut partir, sinon la raison. */
+      push_social_verdict: {
+        Args: { p_event: string };
+        Returns: PushSocialSkip | null;
       };
     };
     Enums: { [_: string]: never };

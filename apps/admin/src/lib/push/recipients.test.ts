@@ -11,6 +11,10 @@ const appareil = (id: string, over: Partial<PushTokenRow> = {}): PushTokenRow =>
   token: `ExponentPushToken[${id}]`,
   transactional: true,
   editorial: false,
+  social_followers: true,
+  social_likes: true,
+  social_comments: true,
+  social_following: true,
   last_seen_at: hier,
   revoked_at: null,
   ...over,
@@ -84,5 +88,50 @@ describe('qui reçoit l’annonce d’une édition', () => {
       appareil('perime', { editorial: true, last_seen_at: '2026-06-01T00:00:00Z' }),
     ];
     assert.deepEqual(selectRecipients(audience, rows, maintenant), []);
+  });
+});
+
+describe('qui reçoit un push social (chantier 40, §5.3)', () => {
+  const pour = (sort: 'follow' | 'follow_request' | 'like' | 'comment' | 'followed_bento') =>
+    ({ kind: 'social', sort, recipientId: 'auteur' }) as const;
+
+  it('les appareils du destinataire, et seulement les siens', () => {
+    const rows = [appareil('iphone'), appareil('autre', { user_id: 'quelqu-un' })];
+    assert.deepEqual(ids(selectRecipients(pour('like'), rows, maintenant)), ['iphone']);
+  });
+
+  it('chaque sorte suit son interrupteur, et le sien seul', () => {
+    const cases = [
+      ['follow', 'social_followers'],
+      ['follow_request', 'social_followers'],
+      ['like', 'social_likes'],
+      ['comment', 'social_comments'],
+      ['followed_bento', 'social_following'],
+    ] as const;
+    for (const [sort, column] of cases) {
+      const rows = [appareil('coupe', { [column]: false }), appareil('allume')];
+      assert.deepEqual(ids(selectRecipients(pour(sort), rows, maintenant)), ['allume'], sort);
+      // Les trois autres réglages éteints ne coupent pas celui-ci.
+      const autres = {
+        social_followers: column === 'social_followers',
+        social_likes: column === 'social_likes',
+        social_comments: column === 'social_comments',
+        social_following: column === 'social_following',
+      };
+      assert.deepEqual(ids(selectRecipients(pour(sort), [appareil('seul', autres)], maintenant)), ['seul'], sort);
+    }
+  });
+
+  it('« Mes items » coupé ne coupe pas les push sociaux (D26)', () => {
+    const rows = [appareil('sans-items', { transactional: false })];
+    assert.deepEqual(ids(selectRecipients(pour('comment'), rows, maintenant)), ['sans-items']);
+  });
+
+  it('ni révoqué, ni périmé', () => {
+    const rows = [
+      appareil('revoque', { revoked_at: hier }),
+      appareil('perime', { last_seen_at: '2026-06-01T00:00:00Z' }),
+    ];
+    assert.deepEqual(selectRecipients(pour('follow'), rows, maintenant), []);
   });
 });

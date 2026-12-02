@@ -5,8 +5,8 @@ import { useBento } from '@/state/bento';
 import { usePushTarget } from '@/state/push-target';
 import { useSession } from '@/state/session';
 import {
+  type ComposerPushTarget,
   type ItemPlacement,
-  type PushTarget,
   type ShownSlot,
   planItemTarget,
   publishedBentoPage,
@@ -17,7 +17,7 @@ import {
  * Chantier 17, lot 4 : D21 et D22. La décision est dans `planItemTarget`,
  * testée ; ici, les lectures et la navigation.
  */
-export async function followPushTarget(target: PushTarget): Promise<void> {
+export async function followPushTarget(target: ComposerPushTarget): Promise<void> {
   const bento = useBento.getState();
 
   // Chantier 8 : le rappel d'un bento prêt. Le composer sur ce bento, s'il est

@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  LINE_SETTING,
+  LINE_TEXT,
+  NOTIFICATION_LINES,
+  NO_CHANNEL_BLOCKS,
+  PUSH_OFFER_SNOOZE_MS,
   PUSH_REFRESH_INTERVAL_MS,
   apnsSandboxOverride,
   coalescePushRefresh,
+  isSocialTarget,
   notificationSection,
+  parsePushOfferSnooze,
+  shouldOfferPushCard,
+  socialPushRoute,
   planItemTarget,
   publishedBentoPage,
   pushAskTitle,
@@ -335,6 +344,104 @@ describe('pushTargetFromData', () => {
   });
 });
 
+/** Chantier 40 (D15, §7) : les données des sortes sociales, telles que le back-office les écrit. */
+describe('pushTargetFromData, les sortes sociales (chantier 40)', () => {
+  it('un abonné et une demande mènent aux abonnés du destinataire', () => {
+    for (const type of ['follow', 'follow_request']) {
+      assert.deepEqual(pushTargetFromData({ type, userId: ITEM }), { kind: 'followers', userId: ITEM }, type);
+    }
+  });
+
+  it('un j’aime et une publication mènent au bento, par son slug', () => {
+    for (const type of ['like', 'followed_bento']) {
+      assert.deepEqual(
+        pushTargetFromData({ type, bentoId: ITEM, pseudo: 'lea.b_2', slug: 'mon-bento' }),
+        { kind: 'bento', pseudo: 'lea.b_2', slug: 'mon-bento' },
+        type,
+      );
+    }
+  });
+
+  it('sans slug, le bento mène à la page du compte', () => {
+    assert.deepEqual(pushTargetFromData({ type: 'like', bentoId: ITEM, pseudo: 'lea' }), {
+      kind: 'bento',
+      pseudo: 'lea',
+      slug: null,
+    });
+  });
+
+  it('un commentaire mène aux commentaires du bento', () => {
+    assert.deepEqual(pushTargetFromData({ type: 'comment', bentoId: ITEM, commentId: KEPT }), {
+      kind: 'comments',
+      bentoId: ITEM,
+    });
+  });
+
+  it('un pseudo ou un slug qui ne passeraient pas en base ne mènent nulle part', () => {
+    const refus: unknown[] = [
+      { type: 'follow' },
+      { type: 'follow', userId: 'moi' },
+      { type: 'follow_request', userId: 42 },
+      { type: 'like', bentoId: ITEM },
+      { type: 'like', pseudo: 'le' },
+      { type: 'like', pseudo: 'un-pseudo-bien-trop-long' },
+      { type: 'like', pseudo: '../settings' },
+      { type: 'like', pseudo: 'lea/../../x' },
+      { type: 'followed_bento', pseudo: 'lea', slug: 'Mon Bento' },
+      { type: 'followed_bento', pseudo: 'lea', slug: '../x' },
+      { type: 'followed_bento', pseudo: 'lea', slug: 7 },
+      { type: 'comment', bentoId: 'pas-un-uuid' },
+      { type: 'comment', commentId: ITEM },
+      { type: 'social', userId: ITEM },
+    ];
+    for (const data of refus) assert.equal(pushTargetFromData(data), null, JSON.stringify(data));
+  });
+
+  it('seules les trois cibles sociales sont laissées à la racine, le reste au composer', () => {
+    const social: PushTarget[] = [
+      { kind: 'followers', userId: ITEM },
+      { kind: 'bento', pseudo: 'lea', slug: null },
+      { kind: 'comments', bentoId: ITEM },
+    ];
+    const composer: PushTarget[] = [
+      { kind: 'item', status: 'validated', itemId: ITEM, keptItemId: null, publishedBentoId: null },
+      { kind: 'edition', editionId: 3 },
+      { kind: 'ready-bento', bento: 'draft' },
+    ];
+    for (const target of social) assert.equal(isSocialTarget(target), true, target.kind);
+    for (const target of composer) assert.equal(isSocialTarget(target), false, target.kind);
+  });
+});
+
+describe('socialPushRoute (chantier 40, D15)', () => {
+  const moi = { id: ITEM, pseudo: 'lea' };
+
+  it('ses abonnés, l’onglet des abonnés, avec son pseudo', () => {
+    assert.deepEqual(socialPushRoute({ kind: 'followers', userId: ITEM }, moi), {
+      pathname: '/follows/[userId]',
+      params: { userId: ITEM, pseudo: 'lea', tab: 'followers' },
+    });
+  });
+
+  it('les abonnés d’un autre compte que celui du téléphone : rien (D16)', () => {
+    assert.equal(socialPushRoute({ kind: 'followers', userId: KEPT }, moi), null);
+    assert.equal(socialPushRoute({ kind: 'followers', userId: ITEM }, { id: ITEM, pseudo: null }), null);
+    assert.equal(socialPushRoute({ kind: 'followers', userId: ITEM }, null), null);
+  });
+
+  it('le bento par son slug, principal compris ; sans slug, le compte', () => {
+    assert.equal(socialPushRoute({ kind: 'bento', pseudo: 'tom', slug: 'mon-bento' }, moi), '/u/tom/mon-bento');
+    assert.equal(socialPushRoute({ kind: 'bento', pseudo: 'tom', slug: null }, null), '/u/tom');
+  });
+
+  it('les commentaires du bento', () => {
+    assert.deepEqual(socialPushRoute({ kind: 'comments', bentoId: KEPT }, moi), {
+      pathname: '/comments/[bentoId]',
+      params: { bentoId: KEPT },
+    });
+  });
+});
+
 describe('le bento publié par la validation (chantier 18)', () => {
   const BENTO = '0f1e2d3c-4b5a-4968-8778-a1b2c3d4e5f6';
 
@@ -470,8 +577,15 @@ describe('planItemTarget', () => {
 });
 
 describe('notificationSection', () => {
-  const sans = { items: false, editions: false };
-  const reglages = { transactional: true, editorial: false };
+  const sans = NO_CHANNEL_BLOCKS;
+  const reglages = {
+    transactional: true,
+    editorial: false,
+    social_followers: true,
+    social_likes: false,
+    social_comments: true,
+    social_following: true,
+  };
 
   it('jamais demandée : on propose d’activer', () => {
     assert.deepEqual(
@@ -494,19 +608,129 @@ describe('notificationSection', () => {
     );
   });
 
-  it('accordée : les deux interrupteurs, et le canal qu’Android a coupé', () => {
+  it('accordée : les six interrupteurs, et le canal qu’Android a coupé', () => {
     assert.deepEqual(
       notificationSection({
         permission: { granted: true, canAskAgain: false },
         device: reglages,
-        channels: { items: false, editions: true },
+        channels: { ...sans, editions: true, comments: true },
       }),
       {
         state: 'ready',
         items: { on: true, blockedBySystem: false },
         editions: { on: false, blockedBySystem: true },
+        followers: { on: true, blockedBySystem: false },
+        likes: { on: false, blockedBySystem: false },
+        comments: { on: true, blockedBySystem: true },
+        following: { on: true, blockedBySystem: false },
       },
     );
+  });
+
+  it('chaque ligne lit sa propre colonne, aucune celle d’une autre (D26 du 40)', () => {
+    for (const line of NOTIFICATION_LINES) {
+      const seule = Object.fromEntries(
+        Object.values(LINE_SETTING).map((column) => [column, column === LINE_SETTING[line]]),
+      ) as typeof reglages;
+      const section = notificationSection({
+        permission: { granted: true, canAskAgain: true },
+        device: seule,
+        channels: sans,
+      });
+      assert.equal(section.state, 'ready');
+      if (section.state !== 'ready') continue;
+      for (const other of NOTIFICATION_LINES) {
+        assert.equal(section[other].on, other === line, `${line} → ${other}`);
+      }
+    }
+  });
+});
+
+/** Chantier 40 (D3, D6) : les quatre lignes, et leurs canaux Android. */
+describe('les lignes des réglages (chantier 40)', () => {
+  it('les deux du 17, puis les quatre du 40, dans l’ordre de la spécification', () => {
+    assert.deepEqual(NOTIFICATION_LINES, ['items', 'editions', 'followers', 'likes', 'comments', 'following']);
+    assert.deepEqual(
+      NOTIFICATION_LINES.map((line) => LINE_TEXT[line].title),
+      ['Mes items', 'Les éditions', 'Abonnés', 'J’aime', 'Commentaires', 'Comptes suivis'],
+    );
+  });
+
+  it('les canaux sont ceux où le back-office envoie (SOCIAL_CHANNEL de son content.ts)', () => {
+    // follow et follow_request → followers ; like → likes ; comment → comments ;
+    // followed_bento → following. Un canal que l'app ne crée pas tomberait
+    // dans le canal par défaut d'Android, qu'on ne peut pas couper seul.
+    for (const channel of ['followers', 'likes', 'comments', 'following']) {
+      assert.ok((NOTIFICATION_LINES as readonly string[]).includes(channel), channel);
+    }
+  });
+
+  it('chaque ligne règle sa colonne de push_tokens', () => {
+    assert.deepEqual(LINE_SETTING, {
+      items: 'transactional',
+      editions: 'editorial',
+      followers: 'social_followers',
+      likes: 'social_likes',
+      comments: 'social_comments',
+      following: 'social_following',
+    });
+  });
+
+  it('les aides du §5.4, et une insécable avant « h »', () => {
+    assert.equal(LINE_TEXT.followers.help, 'Quand quelqu’un te suit ou demande à te suivre.');
+    assert.equal(LINE_TEXT.likes.help, 'Quand ton bento est aimé, au plus une fois par heure.');
+    assert.equal(LINE_TEXT.comments.help, 'Quand quelqu’un commente ton bento.');
+    assert.equal(LINE_TEXT.following.help, 'Quand un compte que tu suis publie un bento.');
+    assert.ok(LINE_TEXT.editions.help.includes('18\u00a0h'));
+  });
+});
+
+describe('shouldOfferPushCard (chantier 40, D14)', () => {
+  const jamais = { granted: false, canAskAgain: true };
+  const now = Date.UTC(2026, 11, 2, 12);
+  const jour = 24 * 60 * 60 * 1000;
+
+  it('un compte avec un profil, jamais sollicité, sans croix : la carte', () => {
+    assert.equal(shouldOfferPushCard({ permission: jamais, hasProfile: true, dismissedAt: null, now }), true);
+  });
+
+  it('pas sans profil : rien ne peut lui arriver', () => {
+    assert.equal(shouldOfferPushCard({ permission: jamais, hasProfile: false, dismissedAt: null, now }), false);
+  });
+
+  it('pas quand c’est accordé, ni quand le système ne peut plus demander', () => {
+    for (const permission of [
+      { granted: true, canAskAgain: true },
+      { granted: true, canAskAgain: false },
+      { granted: false, canAskAgain: false },
+    ]) {
+      assert.equal(
+        shouldOfferPushCard({ permission, hasProfile: true, dismissedAt: null, now }),
+        false,
+        JSON.stringify(permission),
+      );
+    }
+  });
+
+  it('rangée 30 jours par la croix ou un refus, puis elle revient', () => {
+    const at = (days: number) => shouldOfferPushCard({ permission: jamais, hasProfile: true, dismissedAt: now - days * jour, now });
+    assert.equal(at(0), false);
+    assert.equal(at(29), false);
+    assert.equal(PUSH_OFFER_SNOOZE_MS, 30 * jour);
+    assert.equal(at(30), true);
+  });
+
+  it('une croix datée dans le futur, l’horloge reculée, ne retient rien', () => {
+    assert.equal(shouldOfferPushCard({ permission: jamais, hasProfile: true, dismissedAt: now + jour, now }), true);
+  });
+
+  it('la date rangée se relit, ou ne retient rien', () => {
+    assert.equal(parsePushOfferSnooze(String(now)), now);
+    for (const raw of [null, '', 'hier', '-5', '0', 'NaN']) assert.equal(parsePushOfferSnooze(raw), null, String(raw));
+  });
+
+  it('aucun canal coupé par défaut', () => {
+    assert.ok(NOTIFICATION_LINES.every((line) => NO_CHANNEL_BLOCKS[line] === false));
   });
 });
 
