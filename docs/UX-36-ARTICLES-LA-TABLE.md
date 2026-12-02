@@ -22,8 +22,10 @@
 > (§11.3), l'écran validé par Clément le même jour. **Lot 4, la recette
 > d'ensemble, fait aussi** (§11.4) : les trois vrais articles aux trois
 > appareils et aux trois tailles, cinq défauts trouvés et corrigés. **PR
-> #158 ouverte le même jour.** Restent après la fusion le redéploiement de
-> la landing et la lecture des deux routes en production (§9, points 1 et 6).
+> #158 ouverte le même jour, fusionnée le même soir** (`ae084af`) : la
+> landing redéployée, les deux routes lues en production (§11.5). Le point 1
+> du §9, les vrais articles dans La table, se voit sur les builds de test
+> iOS 19 et Android 18, qui visent la production.
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 36 ;
 > [le blog](./BLOG.md) pour le format des articles ;
@@ -671,3 +673,24 @@ relus à l'arbre au lot 4, jamais entendus.
 après le dernier correctif, le numéro collé d'une option ; les deux
 avertissements du lint de l'app sont antérieurs au chantier
 (`social-actions.ts`). L'e2e de la landing rejoué à part, 90 sur 90.
+
+### 11.5 Fusion et mise en service
+
+Le 2 décembre 2026 au soir, sur la demande de Clément, absent (« Merge
+tout ») : PR #158 fusionnée (`ae084af`), CI de GitHub verte sur sa tête. La
+landing s'est redéployée seule (Coolify) ; `/api/blog` a répondu 200 un peu
+plus de trois minutes après la fusion.
+
+**Les deux routes en production** (§9, point 6), lues sans aucune écriture :
+`/api/blog` rend les trois articles en ligne (« Control Resonant », les deux
+résultats du Thermomètre du 27 et du 30 novembre), au format du §6 ;
+`/api/blog/<slug>` rend un article, 200 ; un article absent, 404. Le
+simulateur joint la production (`/api/episodes` ouverte dans son Safari).
+
+**Les vrais articles dans La table** (§9, point 1) : pas vus au banc. Le dev
+client, relancé sur la landing de production, n'y a montré aucun contenu du
+site, épisodes compris, alors que les routes répondaient ; la cause n'a pas
+été élucidée, le débogueur ne répondant pas. Les builds de test iOS 19 et
+Android 18, construites depuis `main` (`17f8d3d`), envoyées dans la nuit
+du 2 au 3 décembre, et qui visent la production,
+font la preuve : le point se coche à leur recette.
