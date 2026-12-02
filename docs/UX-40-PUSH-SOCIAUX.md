@@ -14,7 +14,9 @@
 > allumés d'office (D3). D4 à D20 sont pris par la spécification, D21 à D25
 > en écrivant la base (lot 1, §11.1), D26 et D27 en écrivant le back-office
 > (lot 2, §11.2), dont D26 rendue par Clément en QCM, D28 à D31 en écrivant
-> l'app (lot 3, §11.3). Recette d'ensemble au lot 4 (§11.4).
+> l'app (lot 3, §11.3). Recette d'ensemble et mise en service au lot 4, le
+> même jour (§11.4) : la migration jouée en production, la PR #156
+> fusionnée, le back-office redéployé, DoD 8 sur 8.
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 40 ;
 > [le chantier 17](./UX-17-NOTIFICATIONS-PUSH.md) pour l'envoi ;
@@ -753,3 +755,33 @@ contre un bouchon local, la machine chargée à 33.
 la sorte `social`, `push_tokens` à neuf colonnes ; les deux secrets du
 coffre présents, le battement actif toutes les 5 minutes et sans erreur ;
 trois appareils enregistrés.
+
+**La mise en service**, le 2 décembre, Clément ayant choisi en QCM de la
+faire tout de suite (l'option recommandée) :
+
+- **La fusion de la PR #156** à 14 h 02 min 30 s (`7dadcf2`), dès le feu
+  vert, une minute avant la migration plutôt qu'après. Sans conséquence :
+  Coolify a mis trois minutes et demie à construire le back-office, servi à
+  14 h 05 min 56 s (identifiant de build `8dN2QvWP8zhenURJ6Ff-l` remplacé
+  par `nt2s1_yb3vjd0pCTa3w7a`). L'ordre du §6.5 a tenu là où il compte : la
+  base prête avant le premier appel du nouveau back-office.
+- **La migration**, jouée par l'agent à 14 h 03 min 24 s : le fichier du
+  dépôt tel quel, d'un bloc entre `begin` et `commit`, sans ligne dans
+  `schema_migrations`, comme au chantier 35.
+- **Les contrôles** : les douze fonctions et les deux contraintes touchées
+  identiques en production à celles de la migration (empreintes md5,
+  relevées contre la même migration jouée sur la pile locale, dans une
+  transaction annulée) ; les huit verdicts de
+  `apps/mobile/scripts/check-push-social.sql` à `true`.
+- **Entre les deux**, de 14 h 03 à 14 h 05, l'ancien back-office aurait
+  répondu 400 à un geste social : aucun geste dans cette fenêtre, le
+  journal des envois sociaux vide, le battement de 14 h 05 à 202.
+- **Le premier battement du nouveau back-office**, à 14 h 10 : 202
+  (`{"accepted":true}`), `push_social_due` appelée une fois (relevé de
+  `pg_stat_statements`), `push_health` à jour et sans erreur.
+
+Les lectures des versions publiées ne changent pas : la 1.1 et la 0.1.0
+n'enregistrent aucun jeton (§6.5), et les colonnes ajoutées ont leurs
+défauts. Les trois téléphones enregistrés, des builds de test de la 2.0.0,
+peuvent recevoir les push sociaux dès maintenant ; leur tap ne mène nulle
+part avant la build qui embarque le chantier. **DoD 8 sur 8.**
