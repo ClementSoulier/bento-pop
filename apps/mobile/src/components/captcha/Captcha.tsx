@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Keyboard, Linking, Platform, StyleSheet, View } from 'react-native';
+import { useSegments } from 'expo-router';
 import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import { Sheet, Text } from '@/design';
@@ -87,8 +88,24 @@ export function CaptchaFrame() {
   );
 }
 
-export function CaptchaSheet() {
+/**
+ * Les routes en modale native qui montent leur propre feuille. Sur iOS, une
+ * modale native se pose au-dessus de toute la racine : la feuille de la racine
+ * s'y ouvrait cachée, et la demande attendait une case que personne ne voyait,
+ * le bouton tournant sans fin (« Ajouter » sans compte, recette du 2 décembre
+ * 2026). Comme les toasts, cf. `ToastHost`.
+ */
+const OWN_SHEET = new Set(['search-modal']);
+
+/**
+ * Montée une fois à la racine, et dans chaque route d'`OWN_SHEET`
+ * (`scope="modal"`) ; la racine s'efface tant qu'une de ces routes est devant.
+ */
+export function CaptchaSheet({ scope = 'root' }: { scope?: 'root' | 'modal' }) {
   const open = useSyncExternalStore(captcha.subscribe, captcha.sheetOpen);
+  const segments = useSegments();
+  const ownSheetInFront = OWN_SHEET.has(segments[0] ?? '');
+  const mine = scope === 'root' ? !ownSheetInFront : ownSheetInFront;
   const html = useMemo(
     () => (captcha.siteKey ? turnstilePage(captcha.siteKey, 'visible') : null),
     [],
@@ -106,7 +123,7 @@ export function CaptchaSheet() {
     if (open) Keyboard.dismiss();
   }, [open]);
 
-  if (!html || Platform.OS === 'web') return null;
+  if (!html || Platform.OS === 'web' || !mine) return null;
   return (
     <Sheet visible={open} onClose={() => captcha.cancel()} title="Une petite vérification">
       <Text variant="body" color="text-secondary">

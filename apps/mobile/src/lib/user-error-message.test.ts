@@ -68,6 +68,19 @@ describe('userErrorMessage', () => {
     );
   });
 
+  /**
+   * Proposer un item sans compte le crée d'abord (`ensureAccount`) : son
+   * échec est le captcha ou le réseau, et le toast le dit (build 17).
+   */
+  it('dit pourquoi une proposition n’est pas partie', () => {
+    assert.equal(userErrorMessage('propose', new Error('x')), "La proposition n'a pas pu être envoyée. Réessaie.");
+    assert.equal(
+      userErrorMessage('propose', new CaptchaError('failed', '600010')),
+      "La vérification anti-robot n'a pas abouti. Réessaie.",
+    );
+    assert.equal(userErrorMessage('propose', new Error('timeout')), 'Pas de connexion. Réessaie quand tu es en ligne.');
+  });
+
   it('lit une erreur qui n’en est pas une', () => {
     assert.equal(userErrorMessage('export', null), "L'export n'a pas abouti. Réessaie dans un instant.");
     assert.equal(userErrorMessage('export', 'oups'), "L'export n'a pas abouti. Réessaie dans un instant.");
