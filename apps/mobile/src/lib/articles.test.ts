@@ -61,7 +61,7 @@ describe('parseArticle', () => {
       kind: 'article',
       id: 'post-1',
       slug: 'control-resonant-univers-lore',
-      title: "Control Resonant : l'univers de Control sort de sa boîte",
+      title: "Control Resonant\u00a0: l'univers de Control sort de sa boîte",
       excerpt: 'Le chapô.',
       coverUrl: 'https://supabase.bento-pop.com/storage/v1/object/public/blog-media/covers/a.webp',
       coverAlt: 'Jesse Faden face au Bureau',
@@ -200,7 +200,7 @@ describe('libellés', () => {
   it('dit la sorte, le titre, la catégorie, la date et la durée de lecture (§5.1)', () => {
     assert.equal(
       articleAccessibilityLabel(article, NOW),
-      "Article du blog : Control Resonant : l'univers de Control sort de sa boîte, Jeux vidéo, il y a 2 jours, 4 minutes de lecture",
+      "Article du blog : Control Resonant\u00a0: l'univers de Control sort de sa boîte, Jeux vidéo, il y a 2 jours, 4 minutes de lecture",
     );
   });
 
@@ -208,12 +208,12 @@ describe('libellés', () => {
     const short = parseArticle(raw({ category: null, readingMinutes: 1 }))!;
     assert.equal(
       articleAccessibilityLabel(short, NOW),
-      "Article du blog : Control Resonant : l'univers de Control sort de sa boîte, il y a 2 jours, 1 minute de lecture",
+      "Article du blog : Control Resonant\u00a0: l'univers de Control sort de sa boîte, il y a 2 jours, 1 minute de lecture",
     );
   });
 
   it('écrit le pied de la carte, signe l’en-tête comme un épisode et dit où mène le tap', () => {
-    assert.equal(articleActionLabel(article), 'Lire l’article · 4 min');
+    assert.equal(articleActionLabel(article), 'Lire l’article · 4\u00a0min');
     assert.equal(ARTICLE_AUTHOR, 'Bento Pop - Le blog');
     assert.equal(ARTICLE_OPEN_HINT, 'S’ouvre dans l’app.');
   });
@@ -285,7 +285,7 @@ describe('loadArticle', () => {
     const { fn, calls } = fakeFetch(200, full());
     const article = await loadArticle(fn, LANDING, 'control-resonant-univers-lore');
     assert.equal(calls[0]?.url, `${LANDING}/api/blog/control-resonant-univers-lore`);
-    assert.equal(article?.title, "Control Resonant : l'univers de Control sort de sa boîte");
+    assert.equal(article?.title, "Control Resonant\u00a0: l'univers de Control sort de sa boîte");
   });
 
   it('rend null pour un article retiré (404), sans appel pour une adresse impossible', async () => {
@@ -340,7 +340,10 @@ describe('la ligne des auteurs', () => {
       publishedAt: '2026-11-27T12:00:00.000Z',
       readingMinutes: 4,
     };
-    assert.equal(articleMetaLine(article), 'Par Léa et Thomas · 27\u00a0nov.\u00a02026 · 4 min');
+    assert.equal(
+      articleMetaLine(article),
+      'Par Léa et Thomas · 27\u00a0nov.\u00a02026 · 4\u00a0min',
+    );
     assert.equal(
       articleMetaAccessibilityLabel(article),
       'Par Léa et Thomas, le 27\u00a0novembre\u00a02026, 4 minutes de lecture',

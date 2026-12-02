@@ -1,5 +1,5 @@
 import { withAbortTimeout } from './abort-timeout';
-import { parseArticleDoc, type ArticleBlock } from './article-doc';
+import { frenchSpacing, parseArticleDoc, type ArticleBlock } from './article-doc';
 import {
   EPISODES_STALE_MS,
   EPISODES_TIMEOUT_MS,
@@ -95,8 +95,8 @@ export function parseArticle(raw: unknown): FeedArticle | null {
     kind: 'article',
     id: r.id,
     slug: r.slug,
-    title: r.title.trim(),
-    excerpt: typeof r.excerpt === 'string' ? r.excerpt.trim() : '',
+    title: frenchSpacing(r.title.trim()),
+    excerpt: typeof r.excerpt === 'string' ? frenchSpacing(r.excerpt.trim()) : '',
     coverUrl: httpsImageUrl(r.coverUrl),
     coverAlt: typeof r.coverAlt === 'string' ? r.coverAlt.trim() : '',
     category: parseCategory(r.category),
@@ -157,9 +157,13 @@ export function articlesQueryOptions(
   };
 }
 
-/** « 4 min », la durée de lecture de la carte et de l'écran. */
+/**
+ * « 4 min », la durée de lecture de la carte et de l'écran, le nombre collé à
+ * son unité par une insécable (D28) : sans elle, « 1 » restait seul en bout de
+ * ligne au Pixel à 200 % (lot 4 du 36).
+ */
 export function readingTimeLabel(minutes: number): string {
-  return `${minutes} min`;
+  return `${minutes}\u00a0min`;
 }
 
 /** « Lire l'article · 4 min », le pied de la carte. */

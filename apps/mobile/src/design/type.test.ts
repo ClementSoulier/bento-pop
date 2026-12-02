@@ -5,8 +5,10 @@ import { describe, it } from 'node:test';
 import { type } from './tokens';
 import {
   DISPLAY_CAP_MATCH,
+  breakableWords,
   categoryOf,
   displayFit,
+  fittedTextStyle,
   reachesWrapScale,
   resizedTextStyle,
   textStyle,
@@ -129,6 +131,30 @@ describe('styles de texte du design system v2', () => {
     assert.ok(fit < 1);
     assert.ok(305 * fit <= 294);
     assert.ok(305 * (fit + 0.002) > 294);
+  });
+});
+
+describe('un titre qui ne coupe pas un mot (lot 4 du 36)', () => {
+  it('compte les mots aux espaces, les insécables gardant le deux-points collé', () => {
+    assert.deepEqual(breakableWords('Résultats du Thermomètre\u00a0: En convention', null), [
+      'Résultats',
+      'du',
+      'Thermomètre\u00a0:',
+      'En',
+      'convention',
+    ]);
+    assert.deepEqual(breakableWords('  a\nb\tc ', undefined, ''), ['a', 'b', 'c']);
+  });
+
+  it('rapetisse la taille, la ligne et l’approche du même facteur, ou rien', () => {
+    assert.equal(fittedTextStyle('title-1', 2, 1), null);
+    const base = textStyle('title-1', 2);
+    const fitted = fittedTextStyle('title-1', 2, 0.9)!;
+    assert.equal(fitted.fontSize, base.fontSize * 0.9);
+    assert.equal(fitted.lineHeight, base.lineHeight * 0.9);
+    const eyebrow = textStyle('eyebrow', 1);
+    assert.ok(eyebrow.letterSpacing, 'eyebrow a une approche');
+    assert.equal(fittedTextStyle('eyebrow', 1, 0.5)!.letterSpacing, eyebrow.letterSpacing! * 0.5);
   });
 });
 

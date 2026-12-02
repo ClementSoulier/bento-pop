@@ -132,6 +132,26 @@ function readMarks(raw: unknown): { marks: ArticleMarks; href: string | null } {
   return { marks, href };
 }
 
+/**
+ * Les espaces de la typographie française, posées par l'app (D28) : une espace
+ * ordinaire devant « : ; ! ? » et le guillemet fermant, ou après l'ouvrant,
+ * devient insécable. La ponctuation ne part plus seule en début de ligne,
+ * « : En » sous « Thermomètre » au lot 4. Rien ne change à la lecture, ni pour
+ * le lecteur d'écran : seulement l'endroit où la ligne se coupe.
+ */
+export function frenchSpacing(text: string): string {
+  return text.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+}
+
+/**
+ * Le numéro qui finit une option du sondage, collé au mot qui le précède
+ * (D28) : « Forza Horizon 6 », « GTA VI ». À 200 % au Pixel, « 6 » partait
+ * seul à la ligne dans sa case (lot 4).
+ */
+export function glueFinalNumber(label: string): string {
+  return label.replace(/ (\d+|[IVX]+)$/, '\u00a0$1');
+}
+
 /** Le texte et les retours à la ligne ; `lost` si un nœud inconnu s'y trouvait. */
 function parseInline(nodes: unknown[]): { content: ArticleInline[]; lost: boolean } {
   const content: ArticleInline[] = [];
@@ -140,7 +160,7 @@ function parseInline(nodes: unknown[]): { content: ArticleInline[]; lost: boolea
     if (isObject(node) && node.type === 'hardBreak') content.push(BREAK);
     else if (isObject(node) && node.type === 'text' && typeof node.text === 'string') {
       if (node.text !== '')
-        content.push({ type: 'text', text: node.text, ...readMarks(node.marks) });
+        content.push({ type: 'text', text: frenchSpacing(node.text), ...readMarks(node.marks) });
     } else lost = true;
   }
   return { content, lost };
@@ -255,13 +275,13 @@ export function readPoll(attrs: unknown): ArticlePoll | null {
     const votes = isObject(option) ? option.votes : undefined;
     if (typeof label !== 'string' || label.trim() === '') return null;
     if (typeof votes !== 'number' || !Number.isInteger(votes) || votes < 0) return null;
-    clean.push({ label: label.trim(), votes });
+    clean.push({ label: glueFinalNumber(frenchSpacing(label.trim())), votes });
   }
   const total = clean.reduce((sum, o) => sum + o.votes, 0);
   const percents = pollPercentages(clean.map((o) => o.votes));
   const best = Math.max(...clean.map((o) => o.votes));
   return {
-    question: question.trim(),
+    question: frenchSpacing(question.trim()),
     weekTag: typeof weekTag === 'string' && weekTag.trim() !== '' ? weekTag.trim() : null,
     options: clean.map((o, i) => ({
       ...o,
@@ -403,13 +423,29 @@ export function pollOptionAccessibilityLabel(option: ArticlePollOption, index: n
   return `${pollLetter(index)}, ${option.label} : ${percentLabel(option.percent)}, ${votes}${option.leading ? ', en tête' : ''}`;
 }
 
-/** « Le Thermomètre · Semaine 48 ». */
+/**
+ * « Le Thermomètre · Semaine 48 », le numéro collé à son mot par une
+ * insécable : « 19 » partait seul à la ligne au SE à 130 % (lot 4 du 36).
+ */
 export function pollEyebrow(poll: Pick<ArticlePoll, 'weekTag'>): string {
-  return `Le Thermomètre${poll.weekTag ? ` · ${poll.weekTag}` : ''}`;
+  const week = poll.weekTag?.replace(/ (\d)/g, '\u00a0$1');
+  return `Le Thermomètre${week ? ` · ${week}` : ''}`;
 }
 
 /** « 112 votes · résultats arrêtés le 30 nov. 2026 », la date déjà écrite par l'appelant. */
 export function pollFooter(poll: Pick<ArticlePoll, 'total'>, closedLabel: string): string {
   const votes = `${groupDigits(poll.total)} vote${poll.total > 1 ? 's' : ''}`;
   return closedLabel ? `${votes} · résultats arrêtés le ${closedLabel}` : votes;
+}
+
+/**
+ * Le pied lu à la voix : la date en toutes lettres (« 30 novembre 2026 »),
+ * une virgule plutôt que le point médian, que le lecteur d'écran prononce.
+ */
+export function pollFooterAccessibilityLabel(
+  poll: Pick<ArticlePoll, 'total'>,
+  closedLongLabel: string,
+): string {
+  const votes = `${groupDigits(poll.total)} vote${poll.total > 1 ? 's' : ''}`;
+  return closedLongLabel ? `${votes}, résultats arrêtés le ${closedLongLabel}` : votes;
 }

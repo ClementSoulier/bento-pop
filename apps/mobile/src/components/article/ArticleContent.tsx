@@ -9,11 +9,21 @@ import {
   type TextStyle,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Icon, Text, textStyle, useFontScale, useTheme, type TextVariant } from '@/design';
 import {
+  Icon,
+  Text,
+  textStyle,
+  useFontScale,
+  useTheme,
+  useWordFit,
+  type TextVariant,
+} from '@/design';
+import {
+  inlineText,
   percentLabel,
   pollEyebrow,
   pollFooter,
+  pollFooterAccessibilityLabel,
   pollLetter,
   pollOptionAccessibilityLabel,
   type ArticleBlock,
@@ -43,7 +53,20 @@ const TALLEST_RATIO = 3 / 4;
 
 const BODY: TextVariant = 'body-l';
 
-type Context = Omit<ArticleContentProps, 'blocks' | 'onHeadingLayout'>;
+type Context = Omit<ArticleContentProps, 'blocks' | 'onHeadingLayout'> & {
+  /** La taille des intertitres de chaque niveau, rapetissée si un mot ne tient pas. */
+  headingFit: Record<2 | 3, TextStyle | null>;
+};
+
+/** Le texte des intertitres d'un niveau, imbriqués compris. */
+function headingTexts(blocks: readonly ArticleBlock[], level: 2 | 3): string[] {
+  return blocks.flatMap((block) => {
+    if (block.type === 'heading') return block.level === level ? [inlineText(block.content)] : [];
+    if (block.type === 'quote') return headingTexts(block.content, level);
+    if (block.type === 'list') return block.items.flatMap((item) => headingTexts(item, level));
+    return [];
+  });
+}
 
 /**
  * Le corps d'un article du blog, dessiné par l'app (chantier 36, §5.3, D1) :
@@ -58,9 +81,17 @@ type Context = Omit<ArticleContentProps, 'blocks' | 'onHeadingLayout'>;
  *   qui ouvre YouTube (D8) ; le sondage en résultats figés (D13).
  * - Ce que l'app ne sait pas dessiner renvoie au site (D6).
  */
-export function ArticleContent({ blocks, onHeadingLayout, ...context }: ArticleContentProps) {
+export function ArticleContent({ blocks, onHeadingLayout, ...props }: ArticleContentProps) {
+  const [width, setWidth] = useState(0);
+  // Un intertitre ne coupe pas un mot (D24 du 30) : chaque niveau rapetisse
+  // d'un bloc, si l'un de ses mots ne tient pas, pour garder une seule taille.
+  const h2 = useWordFit(headingTexts(blocks, 2), 'title-2', width);
+  const h3 = useWordFit(headingTexts(blocks, 3), 'title-3', width);
+  const context: Context = { ...props, headingFit: { 2: h2.style, 3: h3.style } };
   return (
-    <View style={{ gap: BLOCK_GAP }}>
+    <View style={{ gap: BLOCK_GAP }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {h2.probe}
+      {h3.probe}
       {blocks.map((block, i) => (
         <Block
           key={i}
@@ -125,6 +156,7 @@ function Block({
             content={block.content}
             variant={block.level === 2 ? 'title-2' : 'title-3'}
             header
+            fit={context.headingFit[block.level]}
             onLink={context.onLink}
           />
         </View>
@@ -200,12 +232,15 @@ function Inlines({
   variant,
   header = false,
   italic,
+  fit,
   onLink,
 }: {
   content: ArticleInline[];
   variant: TextVariant;
   header?: boolean;
   italic?: boolean;
+  /** La taille rapetissée d'un intertitre dont un mot ne tiendrait pas. */
+  fit?: TextStyle | null;
   onLink: (href: string) => void;
 }) {
   const { colors } = useTheme();
@@ -239,7 +274,7 @@ function Inlines({
     <Text
       variant={variant}
       accessibilityRole={header ? 'header' : undefined}
-      style={italic ? { fontStyle: 'italic' } : undefined}
+      style={[italic ? { fontStyle: 'italic' } : null, fit]}
     >
       {children}
     </Text>
@@ -401,7 +436,14 @@ function YouTubeCard({ block }: { block: Extract<ArticleBlock, { type: 'youtube'
  */
 function Poll({ poll }: { poll: ArticlePoll }) {
   const { colors } = useTheme();
+  const fontScale = useFontScale();
+  const [width, setWidth] = useState(0);
+  const question = useWordFit([poll.question], 'title-3', width);
+  // La pastille grandit avec sa lettre : à 26 de côté, la lettre à 200 % en débordait.
+  const letterSize = Math.max(26, Math.ceil(textStyle('label-s', fontScale).lineHeight + 10));
   const closed = poll.closedAt ? articleDateLabel(poll.closedAt) : '';
+  // Le lecteur d'écran a le mois en entier : « nov. » se lit mal à la voix.
+  const closedLong = poll.closedAt ? articleDateLabel(poll.closedAt, true) : '';
   return (
     <View
       style={{
@@ -413,11 +455,14 @@ function Poll({ poll }: { poll: ArticlePoll }) {
         backgroundColor: colors['bg-surface'],
       }}
     >
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: 4 }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+        {question.probe}
         <Text variant="eyebrow" color="text-secondary">
           {pollEyebrow(poll)}
         </Text>
-        <Text variant="title-3">{poll.question}</Text>
+        <Text variant="title-3" style={question.style}>
+          {poll.question}
+        </Text>
       </View>
       <View style={{ gap: 8 }}>
         {poll.options.map((option, i) => (
@@ -454,9 +499,9 @@ function Poll({ poll }: { poll: ArticlePoll }) {
             >
               <View
                 style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 13,
+                  width: letterSize,
+                  height: letterSize,
+                  borderRadius: letterSize / 2,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: colors.ink,
@@ -476,7 +521,11 @@ function Poll({ poll }: { poll: ArticlePoll }) {
           </View>
         ))}
       </View>
-      <Text variant="footnote" color="text-secondary">
+      <Text
+        variant="footnote"
+        color="text-secondary"
+        accessibilityLabel={pollFooterAccessibilityLabel(poll, closedLong)}
+      >
         {pollFooter(poll, closed)}
       </Text>
     </View>

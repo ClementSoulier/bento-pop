@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  frenchSpacing,
+  glueFinalNumber,
   groupDigits,
   headingAnchor,
   inlineText,
   parseArticleDoc,
+  pollEyebrow,
   pollFooter,
+  pollFooterAccessibilityLabel,
   pollOptionAccessibilityLabel,
   pollPercentages,
   readPoll,
@@ -337,7 +341,7 @@ describe('le sondage', () => {
   it('recalcule le total, les pourcentages au plus fort reste et l’option en tête', () => {
     const poll = readPoll(attrs);
     assert.equal(poll?.total, 112);
-    assert.equal(poll?.question, 'En convention, tu fonces d’abord vers… ?');
+    assert.equal(poll?.question, 'En convention, tu fonces d’abord vers…\u00a0?');
     assert.deepEqual(
       poll?.options.map((o) => [o.percent, o.leading]),
       [
@@ -405,6 +409,80 @@ describe('le sondage', () => {
     );
     assert.equal(pollFooter(poll, '30 nov. 2026'), '112 votes · résultats arrêtés le 30 nov. 2026');
     assert.equal(pollFooter({ total: 1 }, ''), '1 vote');
+    assert.equal(
+      pollFooterAccessibilityLabel(poll, '30 novembre 2026'),
+      '112 votes, résultats arrêtés le 30 novembre 2026',
+    );
+    assert.equal(pollFooterAccessibilityLabel({ total: 1 }, ''), '1 vote');
+    assert.equal(
+      pollEyebrow({ weekTag: 'Vote · Semaine 19' }),
+      'Le Thermomètre · Vote · Semaine\u00a019',
+    );
+    assert.equal(pollEyebrow({ weekTag: null }), 'Le Thermomètre');
     assert.equal(groupDigits(1234567), '1 234 567');
+  });
+});
+
+describe('frenchSpacing, les insécables de la typographie française (D28)', () => {
+  it('colle la ponctuation haute et les guillemets à leur mot', () => {
+    assert.equal(
+      frenchSpacing('Résultats du Thermomètre : En convention, tu fonces d’abord vers… ?'),
+      'Résultats du Thermomètre\u00a0: En convention, tu fonces d’abord vers…\u00a0?',
+    );
+    assert.equal(
+      frenchSpacing('« Le cosplay » ; enfin !'),
+      '«\u00a0Le cosplay\u00a0»\u00a0; enfin\u00a0!',
+    );
+  });
+
+  it('laisse le reste tel quel, les insécables déjà posées comprises', () => {
+    for (const text of [
+      'Pas de ponctuation',
+      'déjà\u00a0: posée',
+      'https://exemple.test/a?b=1',
+      '',
+    ]) {
+      assert.equal(frenchSpacing(text), text, text);
+    }
+  });
+
+  it('colle le numéro final d’une option à son mot', () => {
+    assert.equal(glueFinalNumber('Forza Horizon 6'), 'Forza Horizon\u00a06');
+    assert.equal(glueFinalNumber('GTA VI'), 'GTA\u00a0VI');
+    assert.equal(glueFinalNumber('Les 3 jeux du moment'), 'Les 3 jeux du moment');
+    assert.equal(glueFinalNumber('Star Citizen'), 'Star Citizen');
+    const poll = readPoll({
+      question: 'Quel jeu ?',
+      weekTag: null,
+      options: [
+        { label: 'Forza Horizon 6', votes: 1 },
+        { label: 'GTA VI', votes: 2 },
+      ],
+      total: 3,
+      closedAt: null,
+    })!;
+    assert.deepEqual(
+      poll.options.map((o) => o.label),
+      ['Forza Horizon\u00a06', 'GTA\u00a0VI'],
+    );
+  });
+
+  it('passe dans le texte du corps, pas dans l’ancre des intertitres', () => {
+    const blocks = parseArticleDoc({
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Zelda : le retour' }],
+        },
+      ],
+    });
+    assert.deepEqual(blocks[0], {
+      type: 'heading',
+      level: 2,
+      anchor: 'zelda-le-retour',
+      content: [{ type: 'text', text: 'Zelda\u00a0: le retour', marks: NO_MARKS, href: null }],
+    });
   });
 });

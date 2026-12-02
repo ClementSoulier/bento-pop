@@ -87,6 +87,32 @@ export function displayFit(width: number, widest: number): number {
 }
 
 /**
+ * Les mots d'un texte tels qu'une ligne peut les couper : aux espaces, pas aux
+ * insécables, qui collent « Thermomètre » à son deux-points.
+ */
+export function breakableWords(...texts: (string | null | undefined)[]): string[] {
+  return texts.flatMap((text) => (text ?? '').split(/[ \t\n\r]+/)).filter(Boolean);
+}
+
+/**
+ * La taille d'un style rapetissé de `fit` (`displayFit`), sa hauteur de ligne
+ * et son approche avec elle ; `null` quand il garde sa taille.
+ */
+export function fittedTextStyle(
+  variant: TextVariant,
+  fontScale: number,
+  fit: number,
+): { fontSize: number; lineHeight: number; letterSpacing?: number } | null {
+  if (fit >= 1) return null;
+  const base = textStyle(variant, fontScale);
+  return {
+    fontSize: base.fontSize * fit,
+    lineHeight: base.lineHeight * fit,
+    ...(base.letterSpacing ? { letterSpacing: base.letterSpacing * fit } : {}),
+  };
+}
+
+/**
  * La police de chaque rôle, une famille par graisse : Android ne choisit pas
  * une graisse dans une famille chargée à la main (D7). `undefined` : la police
  * du système, qui prend sa graisse.

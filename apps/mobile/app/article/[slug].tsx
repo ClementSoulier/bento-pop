@@ -16,6 +16,7 @@ import {
   Text,
   TopBar,
   useTheme,
+  useWordFit,
   type TopBarAction,
 } from '@/design';
 import { articleLinkTarget } from '@/lib/article-links';
@@ -194,7 +195,9 @@ export default function ArticleScreen() {
               ) : null}
               <View style={{ paddingHorizontal: 16, paddingTop: 40 }}>
                 <Button
-                  label="Lire sur bento-pop.com"
+                  // Le liant après le tiret garde l'adresse entière : iOS la coupait en « bento- » et « pop.com ».
+                  label={'Lire sur bento-\u2060pop.com'}
+                  accessibilityLabel="Lire sur bento-pop.com"
                   variant="secondary"
                   iconRight="arrow-up-right"
                   accessibilityHint="S’ouvre dans le navigateur."
@@ -229,6 +232,9 @@ function Centered({ children }: { children: ReactNode }) {
  */
 function Head({ article, full }: { article: FeedArticle; full: FullArticle | null }) {
   const { colors } = useTheme();
+  const [titleWidth, setTitleWidth] = useState(0);
+  // Le titre ne coupe pas un mot (D24 du 30) : « Thermomètre » se coupait à 200 %.
+  const title = useWordFit([article.title], 'title-1', titleWidth);
   return (
     <View>
       {article.coverUrl ? (
@@ -261,7 +267,13 @@ function Head({ article, full }: { article: FeedArticle; full: FullArticle | nul
             <Sticker label={article.category.name} tone="yolk" />
           </View>
         ) : null}
-        <Text variant="title-1" accessibilityRole="header">
+        {title.probe}
+        <Text
+          variant="title-1"
+          accessibilityRole="header"
+          style={title.style}
+          onLayout={(event) => setTitleWidth(event.nativeEvent.layout.width)}
+        >
           {article.title}
         </Text>
         {/* Sa ligne réservée dès l'ouverture : le chapô ne saute pas à l'arrivée des auteurs. */}

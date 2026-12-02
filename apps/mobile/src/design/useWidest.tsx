@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { View, type TextStyle } from 'react-native';
-import { Text } from './Text';
-import type { TextVariant } from './type';
+import { Text, useFontScale } from './Text';
+import { breakableWords, displayFit, fittedTextStyle, type TextVariant } from './type';
 
 /**
  * La largeur du plus long des textes donnés, mesurée à l'écran par une copie
@@ -39,4 +39,22 @@ export function useWidest(
 /** Les mots d'un texte, pour en mesurer le plus long. */
 export function wordsOf(...texts: (string | null | undefined)[]): string[] {
   return texts.flatMap((text) => (text ?? '').split(/\s+/)).filter(Boolean);
+}
+
+/**
+ * Un titre qui ne coupe jamais un mot au milieu, comme `Display` (D24 du 30) :
+ * si le plus long de ses mots, mesuré à la taille du style, dépasse `width`,
+ * le titre rapetisse juste assez pour qu'il tienne. Posé au lot 4 du 36 sur le
+ * titre d'un article et ses intertitres : à 200 %, « Thermomètre » se coupait
+ * en « Thermomètr » et « e ». `style`, à poser par-dessus le style, est nul
+ * quand tout tient ou avant la première mesure.
+ */
+export function useWordFit(
+  texts: readonly string[],
+  variant: TextVariant,
+  width: number,
+): { probe: ReactElement; style: TextStyle | null } {
+  const fontScale = useFontScale();
+  const { probe, widest } = useWidest(breakableWords(...texts), variant);
+  return { probe, style: fittedTextStyle(variant, fontScale, displayFit(width, widest)) };
 }

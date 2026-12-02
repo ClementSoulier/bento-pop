@@ -12,13 +12,18 @@
 > design system v2 et validés par Clément sur capture au lot qui les fait
 > (D2). D3 à D18 sont pris par la spécification, D19 et D20 en écrivant
 > les routes (lot 1, §11.1), D21 et D22 en écrivant le fil (lot 2, §11.2),
-> D23 à D27 en écrivant l'article (lot 3, §11.3).
+> D23 à D27 en écrivant l'article (lot 3, §11.3), D28 à D30 en recettant
+> (lot 4, §11.4).
 >
 > **Planifié le 2 décembre 2026** sur `feat/ux-36-articles-la-table`, depuis
 > `main` (`7dadcf2`, le chantier 40 fusionné). **Lot 1, la landing, fait le
 > même jour** (§11.1). **Lot 2, le fil, fait aussi** (§11.2), la carte
 > validée par Clément le même jour. **Lot 3, l'article, fait aussi**
-> (§11.3), l'écran en attente de la validation de Clément sur captures.
+> (§11.3), l'écran validé par Clément le même jour. **Lot 4, la recette
+> d'ensemble, fait aussi** (§11.4) : les trois vrais articles aux trois
+> appareils et aux trois tailles, cinq défauts trouvés et corrigés. Restent
+> après la fusion le redéploiement de la landing et la lecture des deux
+> routes en production (§9, points 1 et 6).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 36 ;
 > [le blog](./BLOG.md) pour le format des articles ;
@@ -326,6 +331,9 @@ Le contenu n'est pas retouché : l'app le valide à son tour (D5).
 | **D25** | Un lien en encre sur le surligneur jaune, souligné | Prise en écrivant le corps : le jaune de la couleur d'accent ne se lit pas en texte sur le fond crème (1,5:1) ; en fond, il garde le lien lisible (12,5:1) et visible, aux deux plateformes, quand Android ne colore pas un soulignement |
 | **D26** | Une ancre `#…` fait défiler l'article jusqu'à son intertitre ; une image en `http` renvoie au site ; ce que le site ne montre pas, l'app ne le montre pas | Prise en écrivant le corps : l'ancre est calculée comme sur le site, un lien mène au même endroit ici et là-bas ; l'app ne charge que du `https` (D18) ; une image sans adresse, une vidéo ou un sondage illisibles ne rendent rien sur le site non plus |
 | **D27** | 10 s avant l'erreur pour un article, sans réessai de lui-même | Prise en écrivant l'écran : un article pèse plus qu'une liste, le double du délai du fil ; « Réessayer » est sous le doigt |
+| **D28** | L'app pose les insécables de la typographie française : avant « : ; ! ? », à l'intérieur des guillemets, entre un nombre et son mot | Prise en recettant : à 200 %, « : En convention » commençait une ligne, « 1 » et « 19 » partaient seuls ; le back-office laisse le rédacteur taper une espace simple, et le site ne les pose pas davantage |
+| **D29** | Le titre, les intertitres et la question du sondage ne coupent jamais un mot : ils mesurent le plus long et se réduisent juste assez | Prise en recettant : « Thermomètr / e » à 200 % au 17 Pro et au SE ; la règle des titres du design (D24 du 30), par la même sonde invisible ; rien ne bouge tant que le mot tient |
+| **D30** | « bento-pop.com » ne se coupe pas au trait d'union | Prise en recettant : iOS coupait le bouton du bas en « bento- / pop.com » ; un gluon (U+2060) après le trait d'union, que le lecteur d'écran ne lit pas, l'adresse lui étant donnée sans |
 
 ## 11. Livraison
 
@@ -543,7 +551,7 @@ l'article une fois la landing revenue. À 200 % au Pixel, les liens et les
 marques gardent la taille du texte qui les porte, aucun mot n'est coupé ;
 la recette complète des tailles et des lecteurs d'écran est au lot 4.
 
-**L'écran**, à valider par Clément sur captures (D2) : la première planche
+**L'écran**, validé par Clément sur captures le même jour (D2) : la première planche
 montre l'article de test aux deux appareils, du haut au pied ; la seconde,
 l'article sans couverture, le texte à 200 %, l'article retiré et la panne.
 
@@ -555,3 +563,111 @@ leur appui par un style en fonction de `pressed`, que le moteur JSX de
 NativeWind peut ne pas appliquer ; ils le font par un état, à l'écran
 identique. L'e2e de la landing n'est pas rejoué : le lot ne touche pas au
 site.
+
+### 11.4 Lot 4 · La recette d'ensemble
+
+Fait le 2 décembre 2026, sur `feat/ux-36-articles-la-table`.
+
+**Les vrais articles.** Relus au lot 4, trois articles en ligne : « Control
+Resonant : l'univers de Control sort de sa boîte » (Dark Hifus, 27 novembre,
+13 min) et deux résultats du Thermomètre, du 27 et du 30 novembre, celui du
+27 remis en ligne depuis la planification (§1.2). Aucune clé de la
+production : le site rend chaque article côté serveur, nœud par nœud
+(`BlogContent`), et sa page publique se remonte en document Tiptap. Les trois
+documents passent la validation du back-office (`validateBlogDoc`) et sont
+versés, couvertures comprises, dans la base locale du site du banc.
+« Control Resonant » porte 21 intertitres, 76 paragraphes, 5 listes à puces,
+2 citations, 3 images, une vidéo, du gras, de l'italique et un lien ; chaque
+Thermomètre, deux paragraphes, un lien et le sondage. Dans La table, les
+trois à leur date, entre les bentos et les épisodes, au 17 Pro et au Pixel.
+
+**Les tailles.** Chaque article lu de haut en bas, une capture par glissé,
+l'app relancée à froid à la taille demandée :
+
+| Appareil | 100 % | 130 % | 200 % |
+|---|---|---|---|
+| iPhone 17 Pro | Thermomètre du 30 | le haut de « Control Resonant », Thermomètre du 30 | Thermomètre du 30, trois fois (avant, pendant et après les correctifs) |
+| iPhone SE | | Thermomètre du 27 | « Control Resonant » (137 captures), Thermomètre du 30 deux fois |
+| Pixel 8 | « Control Resonant » (36 captures) | Thermomètre du 27 | « Control Resonant » (117 captures), Thermomètre du 30 deux fois |
+
+**Ce que la recette a trouvé, corrigé dans le lot.** Le corps de
+« Control Resonant » ne coupait aucun mot, à 200 % au SE comme au Pixel ; ce
+sont les titres, le sondage et quelques espaces qui ont cédé.
+
+- **Un mot coupé au milieu.** À 200 % au 17 Pro et au SE, le titre
+  « Résultats du Thermomètre » cassait « Thermomètr / e » : en `title-1`
+  à 200 %, le mot est plus large que l'écran. Le titre, les intertitres et la
+  question du sondage mesurent désormais leur mot le plus long, par la sonde
+  invisible du design, et se réduisent juste assez pour qu'il tienne
+  (`useWordFit`, D29) ; à 100 % comme à 130 %, rien ne bouge.
+- **La lettre hors de son rond.** À 200 %, la lettre d'une option du
+  sondage débordait de son rond de 26 points : le rond grandit avec la
+  lettre.
+- **« bento- / pop.com ».** iOS coupait l'adresse du bouton du bas au trait
+  d'union. Un gluon (U+2060) la garde entière (D30) ; le lecteur d'écran lit
+  l'adresse sans lui.
+- **Un deux-points en tête de ligne.** « Thermomètre » renvoyé à la ligne,
+  « : En convention » commençait la suivante. L'app pose les insécables de
+  la typographie française, avant « : ; ! ? » et à l'intérieur des
+  guillemets, dans le titre, le chapô, le texte et le sondage (D28) : le
+  back-office les laisse au rédacteur, qui tape une espace simple. La même
+  insécable colle un nombre à son mot, « 1 min » sous le titre, que le Pixel
+  laissait seul en bout de ligne, « Semaine 19 » au-dessus du sondage, dont
+  le SE renvoyait « 19 » à la ligne à 130 %, et le numéro qui finit une
+  option, « Forza Horizon 6 », dont le Pixel isolait « 6 » à 200 %.
+- **Le pied du sondage** se lisait « 2 votes · résultats arrêtés le 30 nov.
+  2026 » ; il se lit « 2 votes, résultats arrêtés le 30 novembre 2026 ».
+
+Après les correctifs, le Thermomètre du 30 à 200 % aux trois appareils : le
+titre entier, le deux-points collé à « Thermomètre », chaque lettre dans son
+rond, l'adresse d'un seul tenant, aucun mot coupé. 6 tests de plus dans
+l'app (`type.test.ts`, `article-doc.test.ts`), et les attendus des tests existants mis aux insécables.
+
+**Les lecteurs d'écran.** VoiceOver relu à l'arbre au 17 Pro (`idb`), sur
+La table et les deux sortes d'articles : la carte en un seul arrêt, en lien ;
+l'article dans l'ordre de l'écran, « Retour » et « Partager », la couverture
+par son texte alternatif, la catégorie, le titre en titre, « Par Bento Pop,
+le 30 novembre 2026, 1 minute de lecture », le chapô, le corps, chaque
+intertitre en titre, chaque option du sondage d'une traite, « B, Le
+cosplay : 50 %, 1 vote, en tête », le pied du sondage, un lien du texte
+atteint à part, « Lire sur bento-pop.com » en bouton, puis les onglets.
+TalkBack allumé au Pixel, ses annonces lues au journal, l'émulateur étant en
+anglais : « Control Resonant : l'univers de Control sort de sa
+boîte. Heading », chaque image par son texte alternatif suivi de « Image »,
+chaque option du sondage d'une traite, « Lire sur bento-pop.com. Button.
+S'ouvre dans le navigateur. ». Son parcours élément par élément ne se pilote
+pas depuis l'ordinateur : la flèche du clavier suit l'écran dans l'espace et
+saute des textes, les raccourcis de TalkBack n'arrivent pas par `adb`. L'ordre
+est donc relu à l'arbre d'Android (`uiautomator`), le même que celui de
+l'écran, une image en un seul nœud, chaque option du sondage en un seul arrêt
+qui tait ses morceaux. L'écoute, écouteurs mis, reste au 29 (11-a).
+
+**Hors connexion et article retiré**, au 17 Pro. Un article retiré du site
+donne « Article introuvable », et quitte le fil au rechargement. La landing
+coupée, un article déjà lu dans la session s'affiche encore, gardé en
+mémoire par l'app (D17 tient : rien n'est écrit sur le téléphone) ; un
+article jamais lu donne « Connexion perdue », et « Réessayer » le charge une
+fois la landing revenue.
+
+**Les liens vers les autres apps**, au Pixel, qui a Gmail et YouTube : le
+lien `mailto:` de l'article de test ouvre Gmail, arrêté sur son accueil faute
+de compte sur l'émulateur ; la carte de la vidéo ouvre l'app YouTube, arrêtée
+sur son écran de consentement, laissé tel quel. Le retour ramène à l'article.
+L'adresse remplie dans un mail et l'aperçu d'un lien partagé restent au 29
+(36-a), sur de vrais téléphones.
+
+**Un redémarrage de l'émulateur**, une fois, en lisant l'arbre juste après
+Gmail : le système d'Android est reparti de zéro, emportant le journal qui
+en disait la cause ; l'app s'est rouverte sans rien perdre. Ni l'app ni le
+lot n'y sont pour rien de connu ; noté pour le cas où il reviendrait.
+
+**La part du 29**, versée : le point 36-a en passe E (le partage et les
+liens sur de vrais téléphones, l'aperçu d'un lien dans une messagerie
+compris) ; en 11-a, les gestes et l'attendu du 36 à VoiceOver et TalkBack,
+relus à l'arbre au lot 4, jamais entendus.
+
+**La CI locale**, sous Node 20, sans cache : lint, typage, tests et builds,
+22 tâches vertes (app 1 305 tests, back-office 411, landing 364), rejouée
+après le dernier correctif, le numéro collé d'une option ; les deux
+avertissements du lint de l'app sont antérieurs au chantier
+(`social-actions.ts`). L'e2e de la landing rejoué à part, 90 sur 90.
