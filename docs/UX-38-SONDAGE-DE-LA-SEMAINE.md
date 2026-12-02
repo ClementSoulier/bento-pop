@@ -13,7 +13,15 @@
 > on vote depuis l'app avec un compte gardé, comme pour commenter (D1, choix
 > de Clément, plutôt que tout compte, l'option recommandée) ; les écrans sont
 > composés avec le design system v2 et validés sur capture (D2). D3 à D19 sont
-> pris par la spécification.
+> pris par la spécification, D20 à la planification.
+>
+> **Planifié le 2 décembre 2026** (§12) sur `feat/ux-38-sondage-semaine`,
+> depuis `feat/ux-36-articles-la-table` (`ef4fce7`, PR #158 à fusionner
+> d'abord) : le chantier reprend du 36 La table, les liens d'un article et le
+> calcul des pourcentages. **Arbitré le même jour en QCM**, l'option
+> recommandée chaque fois : à la suppression d'un compte, son vote reste
+> compté sans personne derrière (D20) ; l'icône du thermomètre téléchargée
+> du dépôt officiel de Phosphor (D19).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 38 ;
 > [le blog](./BLOG.md), D15 à D19, pour l'article de résultats publié à la
@@ -295,3 +303,78 @@ pas demandé. Proposé en suivi.
 | **D17** | La politique de confidentialité du site est mise à jour | Le vote de l'app est une donnée rattachée au compte, rangée par le site |
 | **D18** | Le vote du site reste tel quel | Non demandé ; proposé en suivi (§9) |
 | **D19** | L'icône du thermomètre est prise au même jeu, Phosphor, en bold et fill, versée dans `docs/design-v2/design-system/icones/` et générée par `pnpm design:icons` | Les 72 icônes du dossier sont des Phosphor (licence MIT) et aucune ne dit le sondage ; pas de dessin nouveau à commander |
+| **D20** | À la suppression d'un compte de l'app, son vote reste compté, sans personne derrière | Rendue par Clément en QCM à la planification, l'option recommandée : la suppression ne touche que la base de l'app ; la base du site ne garde que l'identifiant du compte, qui ne désigne plus personne une fois le compte supprimé ; la politique de confidentialité le dit (D17). Comme la newsletter, le vote n'entre pas dans l'export des données de l'app |
+
+## 12. Planification
+
+Faite le 2 décembre 2026, sur `feat/ux-38-sondage-semaine`.
+
+**La base de la branche.** Partie de `feat/ux-36-articles-la-table`
+(`ef4fce7`), pas de `main` : le bandeau prend place dans
+`app/(tabs)/table.tsx` que le 36 a remanié, le lien `/#thermometre` d'un
+article passe par `src/lib/article-links.ts` du 36, et la feuille reprend
+`pollPercentages`, le plus fort reste de `src/lib/article-doc.ts` (D14). La
+PR du 38 attend donc la fusion de la #158.
+
+**Relu à la planification**, sur le code de `main` (`b3a6762`) et de la
+branche du 36 :
+
+- Les tables et la vue du §4.1 sont celles de la migration initiale ; seule
+  `20261201170000_contenus_et_medias.sql` les a touchées depuis, pour borner
+  la longueur de `option_id`. `ends_at` est obligatoire : D12 vaut pour tout
+  sondage.
+- Tout ce qui compte les votes lit la vue `landing_vote_results` : l'accueil
+  du site, `castVote`, le tableau de bord, la page des sondages, l'article de
+  résultats (`poll-results.ts`). Un vote de l'app y comptera sans autre
+  changement (D8). Les types générés (`packages/supabase/src/database.types.ts`)
+  suivront la migration.
+- La route de la newsletter de l'app est le modèle annoncé (§6.2) :
+  `createMobileAnonClient`, `auth.getUser(jeton)`, `verifiedAppEmail` pour
+  le compte gardé, 403 `not_kept`, le limiteur en mémoire de
+  `newsletter/rate-limit.ts`, `no-store` et `noindex`.
+- `castVote` et `voteRefusal` (`votes/guard.ts`) refusent déjà un sondage qui
+  n'est plus en cours ou dont la date de fin est passée ; la route de l'app
+  les reprendra telles quelles.
+- Dans l'app, la feuille des commentaires (`app/comments/[bentoId].tsx`) est
+  le précédent de « Garde ton compte » : `router.push('/account/keep')`
+  depuis une feuille, qui se relit au retour ; quatre routes de `app/_layout.tsx`
+  sont déjà en `transparentModal`. Le rangement par compte suit
+  `newsletterSnoozeKey`. Aucun module natif : rien à recompiler, la build de
+  développement du banc suffit.
+- La suppression d'un compte (`deleteOwnAccount`, fonction de la base
+  mobile) ne touche pas la base du site : D20.
+- L'icône `thermometer-simple` existe au dépôt officiel de Phosphor
+  (`phosphor-icons/core`), en regular, bold et fill (351, 354 et 211
+  octets) ; le générateur ne lit que bold et fill, au format d'un seul tracé
+  sur 256 : les fichiers seront ramenés à ce format.
+
+**En production**, lu sur la page publique : un sondage ouvert, « Vote ·
+Semaine 49 », « Quel jeu mérite le titre de GOTY 2026 ? », six réponses, un
+vote, « clôture jeudi 18h ». La feuille doit tenir six réponses et plus, le
+site en permettant huit.
+
+**Le banc**, dans `~/.cache/bento-recette/c38` : la pile locale du site du 36
+(`bento-pop-c36`, API 55621), sa migration en plus, des sondages de recette
+(ouvert, fermé, date de fin passée, huit réponses) ; la pile mobile du 40
+(`bento-pop-c40`, API 54361) pour les sessions de l'app, un compte anonyme
+et un compte gardé ; la landing du worktree sur 3236 avec
+`NEXT_PUBLIC_MOBILE_SUPABASE_URL` et `MOBILE_SUPABASE_ANON_KEY` pointées sur
+cette pile mobile, que la landing du 36 laissait vides ; Metro 8081 et les
+builds de développement déjà installées (17 Pro, SE, Pixel 8).
+
+**Les lots**, ceux du §8, chacun validé par Clément avant le suivant :
+
+1. **Le site** : la migration, `/api/thermometre/app` en `GET` et `POST`,
+   leurs tests ; recette contre la pile locale avec de vrais jetons de
+   l'app, anonyme et gardé, chaque refus du §6.2 provoqué ; l'e2e de la
+   landing, l'accueil inchangé.
+2. **Le bandeau** : `src/lib/poll.ts`, l'icône, le bandeau aux deux onglets,
+   la croix rangée par sondage et par compte ; captures à valider ; rien
+   d'autre ne bouge dans La table, mesuré au pixel.
+3. **La feuille** : voter, voir, changer, compte anonyme puis gardé, clos
+   pendant la lecture, `/#thermometre` depuis un article ; captures à
+   valider.
+4. **La recette d'ensemble et la mise en service** : comme au §8 ; la
+   migration jouée par Clément dans le Studio de `supabase.bento-pop.com`,
+   le SQL fourni en bloc et en fichier, puis la landing redéployée et la
+   route lue en production.
