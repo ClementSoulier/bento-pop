@@ -23,7 +23,7 @@ import {
 
 /**
  * Le catalogue du design system v2 (chantier 30, D12), page des fondations,
- * `bentopop://dev/catalogue/fondations` : les 72 icônes dans leurs deux
+ * `bentopop://dev/catalogue/fondations` : les 73 icônes dans leurs deux
  * graisses, les trois ombres, le mouvement et l'haptique (lot 2).
  */
 export default function Fondations() {

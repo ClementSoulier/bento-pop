@@ -13,9 +13,10 @@ import { useToast } from '@/state/toast';
  * pose au-dessus de toute la racine, et le toast de la racine y restait caché
  * (recette du lot 2 du 31). La recherche d'une case lève un toast quand une
  * écriture échoue ; les commentaires, le merci d'un signalement, que la feuille
- * « Signaler » lève en partant (chantier 33, lot 5).
+ * « Signaler » lève en partant (chantier 33, lot 5) ; le vote du sondage de la
+ * semaine (chantier 38).
  */
-const OWN_HOST = new Set(['search-modal', 'comments']);
+const OWN_HOST = new Set(['search-modal', 'comments', 'poll']);
 
 /**
  * L'hôte des toasts de l'app (chantier 31, D7) : le `Toast` du design, en bas,

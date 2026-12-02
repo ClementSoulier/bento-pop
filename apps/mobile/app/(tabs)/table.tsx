@@ -9,7 +9,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { router } from 'expo-router';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArticlePost,
   EpisodePost,
@@ -18,6 +18,7 @@ import {
   tableSideInset,
 } from '@/components/feed';
 import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
+import { PollBanner } from '@/components/poll/PollBanner';
 import { EmptyState, Screen, Skeleton, Spinner, Tabs, Text, TopBar, useTheme } from '@/design';
 import { articlesQueryOptions, type FeedArticle } from '@/lib/articles';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
@@ -164,11 +165,14 @@ export default function TableTab() {
 
   const refetchEpisodes = episodesQuery.refetch;
   const refetchArticles = articlesQuery.refetch;
+  const queryClient = useQueryClient();
   const refresh = useCallback(() => {
     void refetch();
     void refetchEpisodes();
     void refetchArticles();
-  }, [refetch, refetchEpisodes, refetchArticles]);
+    // Le sondage de la semaine se relit aussi au tirer pour rafraîchir (chantier 38).
+    void queryClient.invalidateQueries({ queryKey: ['poll'] });
+  }, [refetch, refetchEpisodes, refetchArticles, queryClient]);
 
   const onEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
@@ -199,6 +203,9 @@ export default function TableTab() {
           />
         ) : null}
       </TopBar>
+      {/* Chantier 38 (D4) : le sondage de la semaine, sous les onglets, aux deux
+          onglets, hors de la liste comme eux. */}
+      <PollBanner sideInset={sideInset} />
       <FlatList
         data={items}
         keyExtractor={(item) => item.key}

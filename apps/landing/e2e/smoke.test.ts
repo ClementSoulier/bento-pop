@@ -1018,6 +1018,41 @@ describe('articles pour l’app', () => {
   });
 });
 
+describe('/api/thermometre/app (chantier 38)', () => {
+  const URL_ = `${APP_URL}/api/thermometre/app`;
+  const vote = JSON.stringify({
+    weekId: '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b',
+    optionId: 'a',
+  });
+
+  it('refuse un vote sans jeton ou à jeton illisible, sans cache ni indexation', async () => {
+    const variants: Record<string, string>[] = [{}, { authorization: 'Basic x' }];
+    for (const headers of variants) {
+      const res = await fetch(URL_, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: vote,
+      });
+      assert.equal(res.status, 401);
+      assert.deepEqual(await res.json(), { error: 'unauthorized' });
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+    }
+  });
+
+  it('refuse une lecture à jeton illisible', async () => {
+    const res = await fetch(URL_, { headers: { authorization: 'Basic x' } });
+    assert.equal(res.status, 401);
+  });
+
+  it('répond 503 sans cache quand la clé de service manque', async () => {
+    const res = await get('/api/thermometre/app');
+    assert.equal(res.status, 503);
+    assert.deepEqual(await res.json(), { error: 'unavailable' });
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  });
+});
+
 describe('images fixes de la newsletter', () => {
   it('sert chaque image sous /newsletter/, en PNG, à sa taille', async () => {
     for (const image of NEWSLETTER_PUBLIC_IMAGES) {

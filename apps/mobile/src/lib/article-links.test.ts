@@ -68,12 +68,19 @@ describe('articleLinkTarget, une ligne du §5.4 par cas', () => {
     });
   });
 
-  it('/podcasts/<slug> et /#thermometre restent au site jusqu’aux chantiers 37 et 38', () => {
+  it('/podcasts/<slug> reste au site jusqu’au chantier 37', () => {
     assert.deepEqual(target('/podcasts/ep-12'), { kind: 'open', url: `${LANDING}/podcasts/ep-12` });
-    assert.deepEqual(target('/#thermometre'), { kind: 'open', url: `${LANDING}/#thermometre` });
-    assert.deepEqual(target('https://bento-pop.com/#thermometre'), {
+  });
+
+  it('/#thermometre ouvre la feuille du sondage de la semaine (chantier 38)', () => {
+    assert.deepEqual(target('/#thermometre'), { kind: 'poll' });
+    assert.deepEqual(target('https://bento-pop.com/#thermometre'), { kind: 'poll' });
+    assert.deepEqual(target('https://www.bento-pop.com/?utm=x#thermometre'), { kind: 'poll' });
+    // Une autre ancre de l'accueil, ou le Thermomètre sous un autre chemin : le site.
+    assert.deepEqual(target('/#episodes'), { kind: 'open', url: `${LANDING}/#episodes` });
+    assert.deepEqual(target('/blog#thermometre'), {
       kind: 'open',
-      url: `${LANDING}/#thermometre`,
+      url: `${LANDING}/blog#thermometre`,
     });
   });
 

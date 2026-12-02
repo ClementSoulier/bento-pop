@@ -20,8 +20,13 @@ type LandingVoteResponseFields = {
   id: string;
   week_id: string;
   option_id: string;
-  anon_id: string;
+  /** Le cookie `bp_anon_id` du site ; vide pour un vote de l'app (chantier 38). */
+  anon_id: string | null;
+  /** Le compte de l'app Mon Bento Pop ; vide pour un vote du site (chantier 38). */
+  app_user_id: string | null;
   voted_at: string;
+  /** Le dernier vote d'un compte de l'app ; vide pour un vote du site. */
+  updated_at: string | null;
 };
 
 /** Un inscrit, ou une demande en attente de confirmation (docs/NEWSLETTER.md, D9). */
@@ -642,8 +647,16 @@ export type Database = {
       };
       landing_vote_responses: {
         Row: LandingVoteResponseFields;
-        Insert: Omit<LandingVoteResponseFields, 'id' | 'voted_at'> &
-          Partial<Pick<LandingVoteResponseFields, 'id' | 'voted_at'>>;
+        Insert: Omit<
+          LandingVoteResponseFields,
+          'id' | 'voted_at' | 'anon_id' | 'app_user_id' | 'updated_at'
+        > &
+          Partial<
+            Pick<
+              LandingVoteResponseFields,
+              'id' | 'voted_at' | 'anon_id' | 'app_user_id' | 'updated_at'
+            >
+          >;
         Update: Partial<LandingVoteResponseFields>;
         Relationships: [];
       };
