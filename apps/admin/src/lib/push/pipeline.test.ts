@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { PushSocialMessage } from '@bento-pop/supabase-mobile/types';
 import type { AnnounceableEdition } from './announce';
 import type { PushMessage } from './content';
 import {
@@ -11,6 +12,7 @@ import {
   type PushStore,
   checkReceipts,
   notifyItemModerated,
+  notifySocial,
   runTick,
 } from './pipeline';
 import type { PushTokenRow } from './recipients';
@@ -34,6 +36,10 @@ function fausseBase(seed: {
   tokens?: PushTokenRow[];
   editions?: AnnounceableEdition[];
   tickets?: Ticket[];
+  /** Ce que la base rendrait au geste : ce qui partage un identifiant avec l'appel. */
+  social?: PushSocialMessage[];
+  /** Ce que la base rendrait au battement, une seule fois. */
+  due?: PushSocialMessage[];
 }) {
   const state = {
     items: seed.items ?? [],
@@ -41,6 +47,11 @@ function fausseBase(seed: {
     tokens: seed.tokens ?? [],
     editions: seed.editions ?? [],
     tickets: seed.tickets ?? [],
+    social: seed.social ?? [],
+    due: seed.due ?? [],
+    taken: [] as string[][],
+    skipped: [] as { ids: string[]; reason: string }[],
+    released: [] as string[][],
     sent: [] as { kind: string; at: string }[],
     errors: [] as string[],
   };
@@ -103,6 +114,21 @@ function fausseBase(seed: {
     noteError: async (message) => {
       state.errors.push(message);
     },
+    takeSocial: async (ids) => {
+      state.taken.push(ids);
+      const out = state.social.filter((m) => m.event_ids.some((id) => ids.includes(id)));
+      // Prises une fois : la base les marque envoyées.
+      state.social = state.social.filter((m) => !out.includes(m));
+      return out;
+    },
+    dueSocial: async () => state.due.splice(0),
+    tokensOfUsers: async (userIds) => state.tokens.filter((t) => userIds.includes(t.user_id)),
+    skipSocial: async (ids, reason) => {
+      state.skipped.push({ ids, reason });
+    },
+    releaseSocial: async (ids) => {
+      state.released.push(ids);
+    },
   };
   return { state, store };
 }
@@ -134,6 +160,10 @@ const appareil = (id: string, over: Partial<PushTokenRow> = {}): PushTokenRow =>
   token: `ExponentPushToken[${id}]`,
   transactional: true,
   editorial: false,
+  social_followers: true,
+  social_likes: true,
+  social_comments: true,
+  social_following: true,
   last_seen_at: hier,
   revoked_at: null,
   ...over,
@@ -495,5 +525,243 @@ describe('le battement relit les accusés de réception', () => {
     assert.deepEqual(outcome.announce, { error: 'TickFailed : connexion perdue' });
     assert.equal('checked' in outcome.receipts && outcome.receipts.checked, 1);
     assert.equal(state.tickets[0]?.status, 'ok');
+  });
+});
+
+describe('les push sociaux (chantier 40)', () => {
+  const geste = (over: Partial<PushSocialMessage> = {}): PushSocialMessage => ({
+    kind: 'follow',
+    event_ids: ['ev-1'],
+    recipient_id: 'auteur',
+    actor_id: 'lea-id',
+    actor_pseudo: 'lea',
+    bento_id: null,
+    bento_slug: null,
+    bento_owner_pseudo: null,
+    edition_title: null,
+    cases: null,
+    comment_id: null,
+    comment_body: null,
+    likes: null,
+    ...over,
+  });
+
+  it('un abonné : les appareils du destinataire où « Abonnés » est allumé, ticket relié au geste', async () => {
+    const { state, store } = fausseBase({
+      social: [geste()],
+      tokens: [
+        appareil('iphone', { transactional: false }),
+        appareil('ipad', { social_followers: false }),
+        appareil('perdu', { revoked_at: hier }),
+        appareil('ailleurs', { user_id: 'quelqu-un' }),
+      ],
+    });
+    const { calls, sender } = fauxExpo();
+    const outcome = await notifySocial({ ids: ['ev-1'] }, deps(store, sender));
+
+    assert.deepEqual(state.taken, [['ev-1']]);
+    assert.deepEqual(outcome, {
+      pushes: 1,
+      noDevice: 0,
+      devices: 1,
+      accepted: 1,
+      revoked: 0,
+      released: false,
+      errors: [],
+    });
+    assert.deepEqual(calls.sent, [
+      [
+        {
+          to: 'ExponentPushToken[iphone]',
+          title: 'Nouvel abonné',
+          body: '@lea te suit.',
+          data: { type: 'follow', userId: 'auteur' },
+          channelId: 'followers',
+          sound: 'default',
+          priority: 'default',
+        },
+      ],
+    ]);
+    assert.deepEqual(
+      state.tickets.map((t) => [t.tokenId, t.kind, t.socialEventId]),
+      [['iphone', 'social', 'ev-1']],
+    );
+    assert.deepEqual(state.sent, [{ kind: 'social', at: maintenant.toISOString() }]);
+  });
+
+  it('une publication : un message par abonné, chacun relié à sa ligne', async () => {
+    const publie = (recipient: string, id: string) =>
+      geste({
+        kind: 'followed_bento',
+        event_ids: [id],
+        recipient_id: recipient,
+        bento_id: 'bento-1',
+        bento_slug: 'mon-bento',
+        bento_owner_pseudo: 'lea',
+        cases: 6,
+      });
+    const { state, store } = fausseBase({
+      social: [publie('a', 'ev-a'), publie('b', 'ev-b')],
+      tokens: [appareil('tel-a', { user_id: 'a' }), appareil('tel-b', { user_id: 'b' })],
+    });
+    const { calls, sender } = fauxExpo();
+    await notifySocial({ ids: ['ev-a', 'ev-b'] }, deps(store, sender));
+    assert.equal(calls.sent.length, 1, 'un seul envoi pour tout le geste');
+    assert.deepEqual(calls.sent[0]?.map((m) => [m.to, m.title, m.body, m.channelId]), [
+      ['ExponentPushToken[tel-a]', '@lea a publié son bento', 'Découvre ses six cases.', 'following'],
+      ['ExponentPushToken[tel-b]', '@lea a publié son bento', 'Découvre ses six cases.', 'following'],
+    ]);
+    assert.deepEqual(calls.sent[0]?.[0]?.data, {
+      type: 'followed_bento',
+      bentoId: 'bento-1',
+      pseudo: 'lea',
+      slug: 'mon-bento',
+    });
+    assert.deepEqual(
+      state.tickets.map((t) => [t.tokenId, t.socialEventId]),
+      [
+        ['tel-a', 'ev-a'],
+        ['tel-b', 'ev-b'],
+      ],
+    );
+  });
+
+  it('aucun appareil où la sorte est allumée : la ligne se range en « no_device »', async () => {
+    const { state, store } = fausseBase({
+      social: [geste({ kind: 'like', likes: 1, bento_id: 'bento-1' })],
+      tokens: [appareil('iphone', { social_likes: false })],
+    });
+    const { calls, sender } = fauxExpo();
+    const outcome = await notifySocial({ ids: ['ev-1'] }, deps(store, sender));
+    assert.equal(outcome.noDevice, 1);
+    assert.equal(calls.sent.length, 0);
+    assert.deepEqual(state.skipped, [{ ids: ['ev-1'], reason: 'no_device' }]);
+    assert.deepEqual(state.tickets, []);
+    assert.deepEqual(state.sent, []);
+  });
+
+  it('rien de pris par la base : rien ne part', async () => {
+    const { state, store } = fausseBase({ tokens: [appareil('iphone')] });
+    const { calls, sender } = fauxExpo();
+    const outcome = await notifySocial({ ids: ['ev-defait'] }, deps(store, sender));
+    assert.equal(outcome.pushes, 0);
+    assert.equal(calls.sent.length, 0);
+    assert.deepEqual(state.skipped, []);
+  });
+
+  it('deux gestes vers le même appareil partent tous les deux', async () => {
+    const { store } = fausseBase({
+      social: [geste(), geste({ kind: 'comment', event_ids: ['ev-2'], comment_body: 'Oui', bento_id: 'b' })],
+      tokens: [appareil('iphone')],
+    });
+    const { calls, sender } = fauxExpo();
+    await notifySocial({ ids: ['ev-1', 'ev-2'] }, deps(store, sender));
+    assert.deepEqual(calls.sent[0]?.map((m) => m.data.type), ['follow', 'comment']);
+  });
+
+  it('le battement envoie les j’aime groupés : « 3 nouveaux j’aime », ticket relié au premier', async () => {
+    const { state, store } = fausseBase({
+      due: [
+        geste({
+          kind: 'like',
+          event_ids: ['ev-1', 'ev-2', 'ev-3'],
+          actor_pseudo: null,
+          bento_id: 'bento-1',
+          bento_slug: 'mon-bento',
+          bento_owner_pseudo: 'auteur-pseudo',
+          likes: 3,
+        }),
+      ],
+      tokens: [appareil('iphone')],
+    });
+    const { calls, sender } = fauxExpo();
+    const outcome = await runTick(deps(store, sender));
+    assert.equal('accepted' in outcome.social && outcome.social.accepted, 1);
+    assert.deepEqual(calls.sent[0]?.[0], {
+      to: 'ExponentPushToken[iphone]',
+      title: "3 nouveaux j'aime",
+      body: '3 personnes ont aimé ton bento.',
+      data: { type: 'like', bentoId: 'bento-1', pseudo: 'auteur-pseudo', slug: 'mon-bento' },
+      channelId: 'likes',
+      sound: 'default',
+      priority: 'default',
+    });
+    assert.deepEqual(state.tickets.map((t) => t.socialEventId), ['ev-1']);
+
+    await runTick(deps(store, sender));
+    assert.equal(calls.sent.length, 1, 'le battement suivant ne renvoie rien');
+  });
+
+  it('Expo injoignable : les gestes sont rendus au journal, le battement les reprendra (D17)', async () => {
+    const { state, store } = fausseBase({
+      social: [geste({ kind: 'like', event_ids: ['ev-1', 'ev-2'], likes: 2, bento_id: 'b' })],
+      tokens: [appareil('iphone'), appareil('ipad')],
+    });
+    const sender: PushSender = {
+      send: async (messages) =>
+        messages.map(() => ({ status: 'error' as const, message: 'fetch failed', details: { error: 'RequestFailed' } })),
+      receipts: async () => ({}),
+    };
+    const outcome = await notifySocial({ ids: ['ev-1'] }, deps(store, sender));
+    assert.equal(outcome.released, true);
+    assert.deepEqual(state.released, [['ev-1', 'ev-2']]);
+    assert.deepEqual(state.tickets, []);
+    assert.deepEqual(state.errors, ['RequestFailed : fetch failed']);
+  });
+
+  it('un appareil seul injoignable sur deux : rien n’est rendu', async () => {
+    const { state, store } = fausseBase({
+      social: [geste()],
+      tokens: [appareil('iphone'), appareil('ipad')],
+    });
+    const { sender } = fauxExpo({
+      ticket: (m) =>
+        m.to.includes('ipad')
+          ? { status: 'error', message: 'fetch failed', details: { error: 'RequestFailed' } }
+          : { status: 'ok', id: 'ticket-iphone' },
+    });
+    const outcome = await notifySocial({ ids: ['ev-1'] }, deps(store, sender));
+    assert.equal(outcome.released, false);
+    assert.deepEqual(state.released, []);
+    assert.deepEqual(state.tickets.map((t) => t.tokenId), ['iphone']);
+  });
+
+  it('les appareils illisibles : les gestes pris sont rendus, l’erreur remonte', async () => {
+    const { state, store } = fausseBase({ social: [geste()] });
+    const cassee: PushStore = {
+      ...store,
+      tokensOfUsers: async () => {
+        throw new Error('connexion perdue');
+      },
+    };
+    const { sender } = fauxExpo();
+    await assert.rejects(notifySocial({ ids: ['ev-1'] }, deps(cassee, sender)), /connexion perdue/);
+    assert.deepEqual(state.released, [['ev-1']]);
+  });
+
+  it('un DeviceNotRegistered révoque l’appareil', async () => {
+    const { state, store } = fausseBase({ social: [geste()], tokens: [appareil('vieux')] });
+    const { sender } = fauxExpo({
+      ticket: () => ({ status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } }),
+    });
+    const outcome = await notifySocial({ ids: ['ev-1'] }, deps(store, sender));
+    assert.equal(outcome.revoked, 1);
+    assert.equal(state.tokens[0]?.revoked_at, maintenant.toISOString());
+    assert.deepEqual(state.released, []);
+  });
+
+  it('un battement social en panne n’empêche ni l’annonce ni la relecture', async () => {
+    const { store } = fausseBase({});
+    const cassee: PushStore = {
+      ...store,
+      dueSocial: async () => {
+        throw new Error('fonction absente');
+      },
+    };
+    const { sender } = fauxExpo();
+    const outcome = await runTick(deps(cassee, sender));
+    assert.deepEqual(outcome.social, { error: 'TickFailed : fonction absente' });
+    assert.ok(!('error' in outcome.announce));
+    assert.ok(!('error' in outcome.receipts));
   });
 });

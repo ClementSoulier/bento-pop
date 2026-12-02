@@ -12,7 +12,8 @@
 > ceux que tu suis (D1) ; les j'aime regroupés, au plus un push par bento et
 > par heure, sans nommer personne (D2) ; quatre interrupteurs par téléphone,
 > allumés d'office (D3). D4 à D20 sont pris par la spécification, D21 à D25
-> en écrivant la base (lot 1, §11.1).
+> en écrivant la base (lot 1, §11.1), D26 et D27 en écrivant le back-office
+> (lot 2, §11.2), dont D26 rendue par Clément en QCM.
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 40 ;
 > [le chantier 17](./UX-17-NOTIFICATIONS-PUSH.md) pour l'envoi ;
@@ -185,6 +186,8 @@ dans Notifs. Le nombre de cases suit le bento (« ses trois cases »).
 
 Tous partent en régime transactionnel au sens du 17 : ce sont des réponses à
 son propre contenu ou à ses propres abonnements, pas de la promotion (D5).
+L'interrupteur « Mes items », qui porte ce régime pour les items, ne les
+coupe pas pour autant : chaque sorte n'obéit qu'au sien (D26).
 
 ### 5.2 Le rythme (D2, D8 à D11)
 
@@ -210,8 +213,8 @@ demande), chaque abonné accepté du compte qui publie (publication), sur
 chacun de ses appareils où :
 
 - le jeton n'est pas révoqué et a été vu depuis moins de 60 jours ;
-- l'interrupteur de la sorte est allumé (§5.4) ;
-- le régime transactionnel est allumé.
+- l'interrupteur de la sorte est allumé (§5.4), et lui seul : « Mes items »
+  éteint ne coupe aucun push social (D26).
 
 Et seulement si :
 
@@ -333,13 +336,30 @@ d'aujourd'hui répond 400 à `{type: 'social'}`, sans dommage, mais le journal
 se remplirait, et le premier battement du nouveau reprendrait les gestes des
 24 heures d'avant (D17), contre la D11.
 
+**Et pas après non plus.** Le back-office du lot 2 lit les quatre réglages
+de chaque appareil pour tous ses envois, items et éditions compris : déployé
+avant la migration, il ne trouverait pas ces colonnes (PostgREST répond 400,
+`42703`, mesuré sur la pile locale) et plus aucun push ne partirait. D'où, au
+lot 4 : la migration, puis aussitôt le back-office ; et entre la fusion et la
+migration, pas de redéploiement du back-office depuis `main`.
+
 ## 7. Le back-office
 
 - `POST /api/push` accepte `{type: 'social', ids}` et appelle
   `push_social_take(ids)` : la base relit chaque ligne, applique le §5.3,
   pose `skipped` ou `sent_at`, et rend de quoi écrire chaque push (D21). Le
-  back-office choisit les appareils (réglage de la sorte, régime, 60 jours)
-  comme au 17, et pose `no_device` s'il n'y en a aucun.
+  back-office choisit les appareils (réglage de la sorte seul, D26 ; 60
+  jours) comme au 17, et pose `no_device` s'il n'y en a aucun.
+- Le push porte, en plus de `type` (la sorte), de quoi ouvrir sa cible
+  (D15), lu par l'app au lot 3 : `userId` (le destinataire, pour ses
+  abonnés) pour `follow` et `follow_request` ; `bentoId`, `pseudo` (le
+  propriétaire du bento) et `slug` pour `like` et `followed_bento` ;
+  `bentoId` et `commentId` pour `comment`. Une valeur absente n'est pas
+  envoyée. Le canal Android est celui de la sorte (D6), sans durée de vie :
+  un geste reste vrai le lendemain.
+- Expo injoignable, ou les appareils illisibles : les lignes prises sont
+  rendues (`sent_at` remis à nul), et le battement suivant les reprend
+  (D27).
 - Les j'aime : s'il est parti un push de j'aime pour ce bento depuis moins
   d'une heure, `push_social_take` laisse la ligne attendre (`sent_at` nul,
   sans `skipped`).
@@ -416,6 +436,8 @@ se remplirait, et le premier battement du nouveau reprendrait les gestes des
 | **D23** | Un appel au back-office par geste, `{type: 'social', ids}`, au lieu d'un par ligne | Une publication écrit une ligne par abonné : un seul appel, quel que soit leur nombre ; lot 1 |
 | **D24** | Seul un geste de moins d'une minute écrit le journal | La fusion d'un profil invité (chantier 35) réinsère ses abonnements à leur date d'origine : ils ne doivent pas sonner ; un geste de l'app a toujours l'heure de la base ; lot 1 |
 | **D25** | Pas de contrainte « pas vers soi » sur le journal ; `push_social_record` n'en écrit jamais, et le verdict range un geste devenu vers soi en `undone` | Trouvé par la batterie existante : sans profil, la réclamation d'un profil invité lui donne l'identifiant du compte, et un j'aime que ce compte lui avait laissé devient, par la cascade, un geste vers soi ; la contrainte faisait échouer la réclamation ; lot 1 |
+| **D26** | Chaque push social n'obéit qu'à l'interrupteur de sa sorte ; « Mes items » éteint ne les coupe pas | Rendue par Clément en QCM le 2 décembre 2026, l'option recommandée : chaque ligne des réglages fait ce qu'elle dit ; lot 2 |
+| **D27** | Expo injoignable ou appareils illisibles : les lignes prises sont rendues, le battement les reprend | `push_social_take` pose `sent_at` avant l'envoi ; sans cela, un geste serait noté parti alors que rien n'est arrivé. Comme la D17, dans les 24 heures ; un j'aime rendu repart au battement suivant, aucun push de j'aime n'étant parti dans l'heure ; lot 2 |
 
 ## 11. Livraison
 
@@ -494,3 +516,68 @@ l'authentification.
 
 **Pas encore en production.** La migration se joue avec le back-office du
 lot 2, pas avant (§6.5), puis `check-push-social.sql`.
+
+### 11.2 Lot 2 · Le back-office
+
+Fait le 2 décembre 2026, sur la même pile locale.
+
+- **`/api/push`** accepte `{type: 'social', ids}` en plus des items, une
+  liste de 1 à 10 000 identifiants, dédoublonnés ; il répond 202 aussitôt
+  et envoie ensuite, comme pour un item. Sans jeton, 401 ; une liste vide ou
+  un identifiant illisible, 400.
+- **`pipeline.ts`** : `notifySocial` au geste, `sendDueSocial` au battement,
+  qui passe après l'annonce des éditions et avant les accusés d'Expo, chaque
+  étape gardée seule. Un envoi par lot, un ticket par message accepté,
+  relié à son geste (`social_event_id`) ; `no_device` posé quand aucun
+  appareil ne reste ; les lignes rendues si Expo ne répond pas (D27).
+- **`recipients.ts`** : l'audience sociale, le destinataire seul, sur ses
+  appareils dont le réglage de la sorte est allumé (D26).
+- **`content.ts`** : les textes du §5.1, le nombre de cases en lettres
+  jusqu'à douze, les titres d'édition coupés à 60 caractères, le
+  commentaire à 80 ; des replis quand le pseudo manque (« Quelqu'un »,
+  « Un compte que tu suis ») ; les données du tap et les canaux (§7).
+- **`store.ts`** : les trois fonctions de la base, la lecture des appareils
+  par lots de 100 comptes, les quatre réglages lus avec chaque appareil.
+- **`PushHealthCard`** : « push social » comme dernier envoi, vu à l'écran
+  sur le tableau de bord, avec une session simulée contre la pile locale.
+- **`packages/supabase-mobile`** : les types du journal, des trois fonctions
+  et des colonnes nouvelles.
+
+**411 tests du back-office, tous verts**, dont 27 nouveaux : 12 sur les
+textes, les données et les canaux, 4 sur l'audience, 11 sur l'envoi.
+**Treize défauts introduits exprès** dans le code, un par un : un réglage
+social ignoré ; « Mes items » exigé (contre D26) ; un j'aime qui nomme son
+auteur (contre D2) ; un commentaire coupé à 200 caractères ; les demandes
+sur un canal que l'app ne crée pas ; un bento d'édition sans son titre ; le
+tap d'un j'aime sans le bento ; une ligne sans appareil pas rangée ; des
+gestes pas rendus quand Expo ne répond pas ; tous les tickets reliés au
+même geste ; le battement sans les push sociaux ; des gestes perdus quand
+les appareils sont illisibles ; un push social noté comme item à la santé.
+**Tous attrapés**, le code d'origine rétabli repassant tout.
+
+**De bout en bout, 29 contrôles verts**, rejoués quatre fois : le
+back-office en développement contre la pile locale, ses déclencheurs
+branchés dessus par le coffre, et un faux Expo local à la place d'Expo (le
+SDK lit `EXPO_BASE_URL`). Huit push reçus, chacun avec son texte, son canal
+et ses données : un abonné, une demande, un premier j'aime, « 2 nouveaux
+j'aime » au battement une fois le journal avancé d'une heure, un
+commentaire, une publication (« Découvre ses deux cases. »), un abonné
+prévenu avec « Mes items » éteint (D26), et un abonné repris au battement
+après une panne simulée d'Expo (D27). Rien ne part pour son propre
+commentaire, ni vers un téléphone où « Commentaires » est éteint (la ligne
+se range en `no_device`), ni vers qui ne suit pas le compte qui publie ; un
+j'aime retiré puis remis ne réécrit rien (D9). Le ménage de fin retire tout,
+secrets du coffre compris.
+
+**Mesuré : du geste au message chez Expo, 32 à 57 ms**, sauf quand le
+travailleur de `pg_net` attend son tour suivant : le premier j'aime, qui
+suit de près la demande d'abonnement, a mis 950 à 963 ms à chaque passage.
+Les horodatages le situent dans `pg_net` seul : geste écrit à 11:17:11.322,
+réponse du back-office rangée à 11:17:12.237, message chez Expo à
+11:17:12.281. Et `pg_net` seul, sans le back-office, a rendu ses réponses
+en 0 à 880 ms sur treize appels. Les
+push d'items du 17 passent par le même chemin ; la DoD demande moins de
+10 secondes.
+
+**Pas encore en production**, comme le lot 1 : migration et back-office
+partent ensemble au lot 4, dans cet ordre (§6.5).

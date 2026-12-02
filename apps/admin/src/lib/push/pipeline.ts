@@ -1,11 +1,15 @@
+import type { PushSocialMessage } from '@bento-pop/supabase-mobile/types';
 import { type AnnounceableEdition, announcementTtlSeconds, planAnnouncements } from './announce';
 import {
   type ModerationStatus,
   type PushKind,
   type PushMessage,
   buildMessage,
+  buildSocialMessage,
   editionReleasedText,
   itemModeratedText,
+  socialData,
+  socialText,
 } from './content';
 import { type PushTokenRow, selectRecipients, staleCutoff } from './recipients';
 import {
@@ -19,9 +23,10 @@ import {
 } from './tickets';
 
 /**
- * Les deux parcours de l'envoi, sans réseau ni base : ceux-ci passent par
+ * Les parcours de l'envoi, sans réseau ni base : ceux-ci passent par
  * `PushStore` et `PushSender`, que `store.ts` et `sender.ts` branchent sur
- * Supabase et Expo, et que les tests simulent. Chantier 17, §6.1.
+ * Supabase et Expo, et que les tests simulent. Chantier 17, §6.1 ; les push
+ * sociaux, chantier 40, §7.
  */
 
 /** Expo conseille de relire un accusé 15 minutes après l'envoi… */
@@ -47,12 +52,13 @@ export type BentoForPush = {
   publishedAt: string | null;
 };
 
-export type NewTicket = {
+/** Ce qu'un ticket notifie : un item, une édition ou un geste social. */
+type TicketSubject = { itemId?: string; editionId?: number; socialEventId?: string };
+
+export type NewTicket = TicketSubject & {
   ticketId: string;
   tokenId: string;
   kind: PushKind;
-  itemId?: string;
-  editionId?: number;
 };
 
 export type PushStore = {
@@ -75,6 +81,19 @@ export type PushStore = {
   saveReceipts(checked: { ticketId: string; status: string }[], at: Date): Promise<void>;
   noteSent(kind: PushKind, at: Date): Promise<void>;
   noteError(message: string, at: Date): Promise<void>;
+  /**
+   * Chantier 40 (D21) : la base relit les gestes, applique les règles, marque
+   * ce qui part et le rend. `push_social_take`, au geste.
+   */
+  takeSocial(eventIds: string[]): Promise<PushSocialMessage[]>;
+  /** `push_social_due`, au battement : j'aime groupés, gestes repris (D17). */
+  dueSocial(): Promise<PushSocialMessage[]>;
+  /** Les appareils de plusieurs comptes, mêmes filtres que `tokensOfUser`. */
+  tokensOfUsers(userIds: string[], seenSince: Date): Promise<PushTokenRow[]>;
+  /** Aucun appareil à prévenir : la ligne se range, sans envoi. */
+  skipSocial(eventIds: string[], reason: 'no_device'): Promise<void>;
+  /** Expo injoignable : les lignes attendent de nouveau, le battement les reprend. */
+  releaseSocial(eventIds: string[]): Promise<void>;
 };
 
 export type PushSender = {
@@ -96,7 +115,8 @@ function summarize(errors: string[]): string {
 
 /**
  * Envoie, range les tickets acceptés, révoque, et tient le contrôle de santé.
- * Commun aux deux notifications.
+ * Commun à toutes les notifications. `subject` dit ce que notifie chaque
+ * message : le même pour tous, ou un par message, dans l'ordre.
  */
 async function deliver(
   deps: PushDeps,
@@ -104,7 +124,7 @@ async function deliver(
   kind: PushKind,
   recipients: PushTokenRow[],
   messages: PushMessage[],
-  subject: { itemId: string } | { editionId: number },
+  subject: TicketSubject | TicketSubject[],
 ): Promise<TicketsReading> {
   let tickets: PushTicket[];
   try {
@@ -125,9 +145,17 @@ async function deliver(
   );
 
   if (reading.accepted.length > 0) {
-    await deps.store.saveTickets(
-      reading.accepted.map((a) => ({ ticketId: a.ticketId, tokenId: a.tokenId, kind, ...subject })),
-    );
+    // `readTickets` accepte les tickets « ok », dans l'ordre des messages :
+    // on les relit par position pour retrouver le sujet de chacun.
+    const subjectAt = (index: number): TicketSubject =>
+      (Array.isArray(subject) ? subject[index] : subject) ?? {};
+    const accepted = recipients.flatMap((recipient, index) => {
+      const ticket = tickets[index];
+      return ticket?.status === 'ok'
+        ? [{ ticketId: ticket.id, tokenId: recipient.id, kind, ...subjectAt(index) }]
+        : [];
+    });
+    await deps.store.saveTickets(accepted);
     await deps.store.noteSent(kind, now);
   }
   if (reading.revoke.length > 0) await deps.store.revokeTokens(reading.revoke, now);
@@ -202,6 +230,107 @@ export async function notifyItemModerated(
     revoked: reading.revoke.length,
     errors: reading.errors,
   };
+}
+
+// ─── Les push sociaux, chantier 40 ──────────────────────────────────────
+
+export type SocialOutcome = {
+  /** Les push que la base a rendus. */
+  pushes: number;
+  /** Parmi eux, ceux dont le destinataire n'a aucun appareil à prévenir. */
+  noDevice: number;
+  /** Les messages envoyés, un par appareil. */
+  devices: number;
+  accepted: number;
+  revoked: number;
+  /** Vrai quand Expo était injoignable : les gestes attendent le battement. */
+  released: boolean;
+  errors: string[];
+};
+
+/**
+ * Envoie ce que la base a décidé : les appareils du destinataire où la sorte
+ * est allumée (§5.3, D26), le texte du §5.1, un ticket relié à son geste.
+ */
+async function deliverSocial(deps: PushDeps, now: Date, pushes: PushSocialMessage[]): Promise<SocialOutcome> {
+  const outcome: SocialOutcome = {
+    pushes: pushes.length,
+    noDevice: 0,
+    devices: 0,
+    accepted: 0,
+    revoked: 0,
+    released: false,
+    errors: [],
+  };
+  if (pushes.length === 0) return outcome;
+
+  const users = [...new Set(pushes.map((p) => p.recipient_id))];
+  let tokens: PushTokenRow[];
+  try {
+    tokens = await deps.store.tokensOfUsers(users, staleCutoff(now));
+  } catch (error) {
+    // Pris mais pas envoyés : rendus, le battement les reprend (D17).
+    await deps.store.releaseSocial(pushes.flatMap((p) => p.event_ids)).catch(() => undefined);
+    throw error;
+  }
+
+  const sent: { token: PushTokenRow; push: PushSocialMessage }[] = [];
+  const withoutDevice: string[] = [];
+  for (const push of pushes) {
+    const recipients = selectRecipients(
+      { kind: 'social', sort: push.kind, recipientId: push.recipient_id },
+      tokens,
+      now,
+    );
+    if (recipients.length === 0) {
+      outcome.noDevice += 1;
+      withoutDevice.push(...push.event_ids);
+      continue;
+    }
+    for (const token of recipients) sent.push({ token, push });
+  }
+  if (withoutDevice.length > 0) await deps.store.skipSocial(withoutDevice, 'no_device');
+  if (sent.length === 0) return outcome;
+
+  const messages = sent.map(({ token, push }) =>
+    buildSocialMessage(token.token, push.kind, socialText(push), socialData(push)),
+  );
+  const reading = await deliver(
+    deps,
+    now,
+    'social',
+    sent.map((s) => s.token),
+    messages,
+    sent.map(({ push }) => (push.event_ids[0] ? { socialEventId: push.event_ids[0] } : {})),
+  );
+
+  if (reading.unreachable) {
+    // Rien n'est parti : les gestes attendent de nouveau, et le battement
+    // les reprend dans leurs 24 heures (D17).
+    await deps.store.releaseSocial([...new Set(sent.flatMap((s) => s.push.event_ids))]);
+    outcome.released = true;
+  }
+  outcome.devices = sent.length;
+  outcome.accepted = reading.accepted.length;
+  outcome.revoked = reading.revoke.length;
+  outcome.errors = reading.errors;
+  return outcome;
+}
+
+/**
+ * Un geste vient d'avoir lieu : le déclencheur a posté les lignes du journal
+ * qu'il a écrites (D23). La base décide de ce qui part tout de suite.
+ */
+export async function notifySocial(event: { ids: string[] }, deps: PushDeps): Promise<SocialOutcome> {
+  const now = deps.now();
+  const pushes = await deps.store.takeSocial(event.ids);
+  return deliverSocial(deps, now, pushes);
+}
+
+/** Au battement : les j'aime de l'heure, groupés, et les gestes ratés (D2, D17). */
+export async function sendDueSocial(deps: PushDeps, now: Date): Promise<SocialOutcome> {
+  const pushes = await deps.store.dueSocial();
+  return deliverSocial(deps, now, pushes);
 }
 
 // ─── Le battement : annoncer, puis relire ───────────────────────────────
@@ -285,12 +414,14 @@ export async function checkReceipts(deps: PushDeps, now: Date): Promise<Receipts
 
 export type TickOutcome = {
   announce: AnnounceOutcome | { error: string };
+  social: SocialOutcome | { error: string };
   receipts: ReceiptsOutcome | { error: string };
 };
 
 /**
- * Ce que fait chaque battement, après que la route l'a noté. Une panne de
- * l'annonce n'empêche pas la relecture des accusés, et inversement.
+ * Ce que fait chaque battement, après que la route l'a noté : l'annonce des
+ * éditions, les push sociaux qui attendent (chantier 40), puis la relecture
+ * des accusés. Une panne de l'un n'empêche pas les autres.
  */
 export async function runTick(deps: PushDeps): Promise<TickOutcome> {
   const now = deps.now();
@@ -307,6 +438,7 @@ export async function runTick(deps: PushDeps): Promise<TickOutcome> {
 
   return {
     announce: await guard(() => announceEdition(deps, now)),
+    social: await guard(() => sendDueSocial(deps, now)),
     receipts: await guard(() => checkReceipts(deps, now)),
   };
 }

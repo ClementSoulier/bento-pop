@@ -1,13 +1,15 @@
 import { after, NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { isAuthorizedPushCall } from '@/lib/push/auth';
-import { notifyItemModerated } from '@/lib/push/pipeline';
+import { notifyItemModerated, notifySocial } from '@/lib/push/pipeline';
 import { createPushRuntime } from '@/lib/push/runtime';
 
 /**
- * Un item proposé vient d'être validé, fusionné ou refusé. Appelée par le
- * déclencheur `items_notify_moderation` du projet mobile, via `pg_net`.
- * Chantier 17, §6.1.
+ * Un item proposé vient d'être validé, fusionné ou refusé, appelée par le
+ * déclencheur `items_notify_moderation` du projet mobile, via `pg_net`
+ * (chantier 17, §6.1). Ou un geste social vient d'avoir lieu, appelée par les
+ * déclencheurs du chantier 40 avec les lignes du journal qu'ils ont écrites
+ * (§6.2, D23).
  *
  * Répond 202 dès l'événement reconnu, puis envoie après la réponse : `pg_net`
  * abandonne au bout de 3 secondes, et un envoi lent ne doit pas se lire comme
@@ -17,13 +19,26 @@ import { createPushRuntime } from '@/lib/push/runtime';
 
 export const dynamic = 'force-dynamic';
 
-const eventSchema = z.object({
+const itemSchema = z.object({
   type: z.literal('item_moderated'),
   item_id: z.string().uuid(),
   status: z.enum(['validated', 'merged', 'rejected']),
   /** Le bento que la validation vient de publier, s'il y en a un. Chantier 18. */
   published_bento_id: z.string().uuid().optional(),
 });
+
+/**
+ * Une publication écrit une ligne par abonné accepté : la borne laisse de la
+ * marge. Au-delà, l'appel est refusé et le battement reprend les lignes (D17).
+ */
+const SOCIAL_IDS_MAX = 10_000;
+
+const socialSchema = z.object({
+  type: z.literal('social'),
+  ids: z.array(z.string().uuid()).min(1).max(SOCIAL_IDS_MAX),
+});
+
+const eventSchema = z.discriminatedUnion('type', [itemSchema, socialSchema]);
 
 export async function POST(req: NextRequest) {
   const expected = process.env.PUSH_WEBHOOK_TOKEN;
@@ -49,6 +64,24 @@ export async function POST(req: NextRequest) {
   const runtime = createPushRuntime();
   if (!runtime) {
     return NextResponse.json({ error: 'Mobile Supabase not configured' }, { status: 503 });
+  }
+
+  if (parsed.data.type === 'social') {
+    const ids = [...new Set(parsed.data.ids)];
+    after(async () => {
+      try {
+        const outcome = await notifySocial({ ids }, runtime);
+        console.info('[push] social', ids.length, JSON.stringify(outcome));
+      } catch (error) {
+        // Une ligne non prise, ou prise sans être envoyée, attend au journal :
+        // le battement la reprend dans ses 24 heures (D17).
+        console.error('[push] social', ids.length, 'échec', error);
+        await runtime.store
+          .noteError(`SocialFailed : ${error instanceof Error ? error.message : String(error)}`, runtime.now())
+          .catch(() => undefined);
+      }
+    });
+    return NextResponse.json({ accepted: true }, { status: 202 });
   }
 
   const event = {
