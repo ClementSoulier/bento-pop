@@ -32,6 +32,12 @@
 > de la roadmap : une étape de plus au §3, entre le 5b et la répétition. Le
 > dossier du design est dans [`docs/design-v2/`](./design-v2/LISEZMOI.md).
 >
+> **Le 2 décembre, la sortie attend aussi les chantiers 36 à 40** (D26),
+> cinq évolutions demandées par Clément pour la 2.0.0 : les articles du
+> blog, les podcasts écoutés dans l'app, le sondage de la semaine, « Mêmes
+> goûts » et les push sociaux. Une étape de plus au §3, avant la build de
+> production, et la répétition à refaire après eux.
+>
 > **Le 1er décembre, la répétition refaite**, après le 5b et toute la
 > refonte (§8.2), sur `chore/ux-29-repetition-release` : la release, iOS et
 > Android, démarre, se branche, publie et lit sans défaut bloquant. Elle a
@@ -97,6 +103,7 @@ la mise à jour à distance active au lancement, cf.
 | 2 | Le lot 5b du 17 : la clé APNs et le compte FCM dans EAS, `google-services.json` dans l'app, la recette de bout en bout en local | Clément pour les clés et le fichier, l'agent pour le reste | une notification reçue et tapée au simulateur et à l'émulateur : ✅ le 28 octobre, PR #108 |
 | 3 | La refonte visuelle, chantiers 30 à 34 de la roadmap (D25) | l'agent ; Clément pour les arbitrages de chaque chantier et ses fusions | chaque écran identique à sa maquette de `docs/design-v2/`, au simulateur et à l'émulateur : ✅ le 1er décembre, le 34 fusionné (PR #124) |
 | 4 | La répétition de la build de release (§8), refaite après le 5b et la refonte | l'agent | elle démarre, se branche, publie et lit sans défaut bloquant : ✅ le 1er décembre (§8.2), et de nouveau sur l'ensemble des PR #127 à #131 (§8.3) |
+| 4 bis | Les évolutions du 2 décembre, chantiers 36 à 40 de la roadmap (D26), puis la répétition refaite sur l'ensemble | l'agent ; Clément pour leurs fusions et leurs mises en service | les cinq faits, recettés au simulateur et à l'émulateur, fusionnés ; leurs parts versées au §4 ; la répétition sans défaut bloquant |
 | 5 | La build de production 2.0.0 : `pnpm release` depuis `apps/mobile`, avec la clé de site du captcha, `EXPO_PUBLIC_TURNSTILE_SITE_KEY`, posée le 1er décembre dans les environnements `production` et `preview` d'EAS (DEP §2.3 ; sans elle, la build s'arrête) ; les builds 2.0.0 d'avant la PR #142 n'ont pas le captcha, il en faut une après sa fusion | Clément | elle arrive sur TestFlight et sur le canal interne de Play |
 | 6 | La recette de sortie : la liste du §4 et les parcours du §5, sur un iPhone et un Android | Clément, l'agent lisant la base et les journaux sans rien écrire | la liste est vide |
 | 7 | Les fiches des stores du §6, les notes de version du §7 | Clément, dans les deux consoles | chaque fiche enregistrée |
@@ -1157,6 +1164,7 @@ bento-pop.com le 27 octobre à 20:00 UTC.
 | 13 | L'âge minimum fixé (D23) | ✅ le 27 octobre, 15 ans |
 | 14 | Les textes légaux justes, l'âge minimum compris (D14) | ✅ le 27 octobre, en ligne depuis la fusion, le soir même |
 | 15 | La refonte visuelle faite et recettée, chantiers 30 à 34 (D25) | ✅ ajoutée le 28 octobre ; le 30 fait et recetté le 30 octobre, le 31 le 5 novembre, le 32 le 28 novembre, le 33 le 30 novembre, le 34 le 1er décembre, leurs parts versées au §4 |
+| 16 | Les évolutions du 2 décembre faites et recettées, chantiers 36 à 40 (D26) | ⬜ ajoutées le 2 décembre, spécifiées et arbitrées le même jour |
 
 ---
 
@@ -1189,3 +1197,4 @@ bento-pop.com le 27 octobre à 20:00 UTC.
 | **D23** | L'âge minimum de l'app est de **15 ans**, écrit dans les règles, la politique et les mentions légales, sans contrôle d'âge | Rendue par Clément en QCM le 27 octobre, l'option recommandée. Aucun texte n'en fixait ; Apple et Play classeront l'app 13+ ; la politique fonde le pseudo et le bento sur le consentement, et la loi Informatique et Libertés fixe à 15 ans l'âge d'un consentement seul. Ce n'est pas un avis juridique |
 | **D24** | La phrase d'autorisation Face ID est retirée de l'Info.plist | Posée en anglais par le plugin d'`expo-secure-store`, que l'app n'importe plus, sans aucun usage ; `faceIDPermission: false` la supprime, vérifié sur l'Info.plist régénéré |
 | **D25** | La sortie attend aussi la refonte visuelle, chantiers 30 à 34 de la roadmap | Rendue par Clément en QCM le 28 octobre, l'option recommandée (D1 de la refonte) : les écrans refaits ne passent qu'une fois par la recette sur deux vrais téléphones, et les captures des stores se prennent dans l'app refaite, avec sa nouvelle icône. La répétition se refait après elle ; le thème sombre attend après la sortie (D3 de la refonte) |
+| **D26** | La sortie attend aussi les chantiers 36 à 40 : articles du blog, podcasts écoutés dans l'app, sondage de la semaine, « Mêmes goûts », push sociaux | Demandé par Clément le 2 décembre 2026, « à intégrer directement à la V2 ». Le 37 ajoute un module natif, qui ne peut partir que dans une build ; la build de production part de `main` après eux, et embarque le 35, fusionné le même jour. La Play Console gagne la déclaration du service de premier plan de la lecture (D21 du 37), à l'étape 7 |
