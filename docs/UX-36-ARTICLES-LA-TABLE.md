@@ -11,12 +11,14 @@
 > elle-même, sans vue web (D1) ; les écrans nouveaux sont composés avec le
 > design system v2 et validés par Clément sur capture au lot qui les fait
 > (D2). D3 à D18 sont pris par la spécification, D19 et D20 en écrivant
-> les routes (lot 1, §11.1), D21 et D22 en écrivant le fil (lot 2, §11.2).
+> les routes (lot 1, §11.1), D21 et D22 en écrivant le fil (lot 2, §11.2),
+> D23 à D27 en écrivant l'article (lot 3, §11.3).
 >
 > **Planifié le 2 décembre 2026** sur `feat/ux-36-articles-la-table`, depuis
 > `main` (`7dadcf2`, le chantier 40 fusionné). **Lot 1, la landing, fait le
-> même jour** (§11.1). **Lot 2, le fil, fait aussi** (§11.2), la carte en
-> attente de la validation de Clément sur capture.
+> même jour** (§11.1). **Lot 2, le fil, fait aussi** (§11.2), la carte
+> validée par Clément le même jour. **Lot 3, l'article, fait aussi**
+> (§11.3), l'écran en attente de la validation de Clément sur captures.
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 36 ;
 > [le blog](./BLOG.md) pour le format des articles ;
@@ -319,6 +321,11 @@ Le contenu n'est pas retouché : l'app le valide à son tour (D5).
 | **D20** | 404 et 503 sans cache, l'article entier sous `article` | Prise en écrivant les routes : un article remis en ligne se relit aussitôt ; l'enveloppe laisse la place d'un champ de plus sans casser l'app |
 | **D21** | L'en-tête signé « Bento Pop - Le blog », avec un tiret | Prise en écrivant la carte : comme « Bento Pop - Podcast » (D3 du 33), le point médian sépare déjà l'auteur de la date sous lui |
 | **D22** | La route de l'article existe dès le lot 2, en écran minimal | Prise en écrivant la carte : les routes typées d'expo-router refusent un lien vers un écran absent, et un tap ne doit mener nulle part de faux ; le titre, « Lire sur bento-pop.com » et la barre d'onglets, que le lot 3 remplace par l'article |
+| **D23** | Le titre de l'écran en `title-1`, pas en `Display` | Prise en écrivant l'écran : `Display` est réservé à quatre mots au plus et ne grandit pas au-delà de 130 % ; un titre d'article en compte souvent dix et doit grandir jusqu'à 200 % (§2, 5) |
+| **D24** | Sans couverture, l'écran commence à la catégorie | Prise en écrivant l'écran : l'aplat jaune avec Popy (D12) tient la place de la couverture dans la carte du fil ; en tête d'article, il ne serait qu'un grand vide |
+| **D25** | Un lien en encre sur le surligneur jaune, souligné | Prise en écrivant le corps : le jaune de la couleur d'accent ne se lit pas en texte sur le fond crème (1,5:1) ; en fond, il garde le lien lisible (12,5:1) et visible, aux deux plateformes, quand Android ne colore pas un soulignement |
+| **D26** | Une ancre `#…` fait défiler l'article jusqu'à son intertitre ; une image en `http` renvoie au site ; ce que le site ne montre pas, l'app ne le montre pas | Prise en écrivant le corps : l'ancre est calculée comme sur le site, un lien mène au même endroit ici et là-bas ; l'app ne charge que du `https` (D18) ; une image sans adresse, une vidéo ou un sondage illisibles ne rendent rien sur le site non plus |
+| **D27** | 10 s avant l'erreur pour un article, sans réessai de lui-même | Prise en écrivant l'écran : un article pèse plus qu'une liste, le double du délai du fil ; « Réessayer » est sous le doigt |
 
 ## 11. Livraison
 
@@ -426,9 +433,9 @@ remplis et datés entre les articles (le 1er décembre, le 30 novembre et le
 autres articles, un bento, le podcast et l'émission. Les quatre articles à
 leur date, aux deux appareils ; le tap ouvre l'écran minimal.
 
-**La carte**, à valider par Clément sur capture (D2) : la planche montre,
-aux deux appareils, l'article avec couverture, le résultat du Thermomètre
-sans couverture et la carte d'un épisode, pour comparer.
+**La carte**, validée par Clément sur capture le même jour (D2) : la planche
+montre, aux deux appareils, l'article avec couverture, le résultat du
+Thermomètre sans couverture et la carte d'un épisode, pour comparer.
 
 **Rien d'autre ne bouge dans le fil**, mesuré au pixel. Une série : l'app
 relancée à froid, La table par lien profond, des glissés lents sans élan
@@ -457,3 +464,94 @@ identiques à l'œil sur les recadrages côte à côte. Aucun bento, aucun
 **La CI locale**, sous Node 20 : lint, typage, tests et builds, 22 tâches
 vertes (app 1 252 tests, back-office 411, landing 364). L'e2e de la
 landing n'est pas rejoué : le lot ne touche pas au site.
+
+### 11.3 Lot 3 · L'article
+
+Fait le 2 décembre 2026, sur `feat/ux-36-articles-la-table`.
+
+**Le code.**
+
+- `src/lib/article-doc.ts` : le document revalidé (D5), bloc par bloc,
+  avant d'être dessiné. Les douze nœuds et les cinq marques du §4.2 ; un
+  paragraphe vide oublié ; l'ancre de chaque intertitre, calculée comme sur
+  le site (D26) ; les listes imbriquées et leur numéro de départ ; l'image à
+  son ratio, sa légende, son texte alternatif ; la vidéo par son identifiant
+  YouTube, lu sans `URL` ; le sondage relu comme sur le site, pourcentages au
+  plus fort reste, option en tête. Ce que l'app ne sait pas dessiner devient
+  une ligne « Ce passage se lit sur le site » (D6), une seule pour plusieurs
+  à la suite ; une marque inconnue est oubliée, son texte reste ; au-delà de
+  douze niveaux, le site.
+- `src/lib/article-links.ts` : `articleLinkTarget`, chaque ligne du §5.4,
+  l'ancre en plus. Une émission s'ouvre sur YouTube quand l'app connaît sa
+  vidéo (épisodes liés, épisodes du fil) ; les pages du site sur la landing
+  de la build.
+- `src/lib/articles.ts` : `/api/blog/<slug>` lu et vérifié comme la liste
+  (un auteur sans nom ou un épisode invalide écarté seul), `null` pour un
+  article retiré (404) ou une adresse impossible, sans appel ; la ligne
+  « Par Léa et Thomas · 27 nov. 2026 · 4 min » et sa version lue, sans
+  `Intl` ; le partage (D14), titre et adresse à part sur iOS, ensemble dans
+  le message sur Android.
+- `ArticleContent` (`src/components/article/`) : le texte en `body-l`, les
+  intertitres en `title-2` et `title-3`, rôle `header` ; les marques sur des
+  fragments imbriqués, qui refusent la taille du système que le paragraphe
+  applique déjà ; un lien en encre sur le surligneur jaune, souligné, rôle
+  lien, lu dans sa phrase (D25) ; la puce muette, le numéro lu ; la citation
+  au filet jaune, en italique ; les images bordées d'encre, une image plus
+  haute que 3:4 entière dans sa case (D16) ; la vidéo en vignette, bouton
+  lecture jaune, « Regarder sur YouTube » (D8) ; le sondage en barres
+  jaunes, l'option en tête en rouge, rien à voter (D13).
+- `app/article/[slug].tsx` remplace l'écran minimal de D22 : la couverture
+  pleine largeur, ou rien (D24) ; la catégorie en `Sticker` jaune ; le titre
+  en `title-1` (D23) ; la ligne des auteurs, réservée dès l'ouverture ; le
+  chapô ; le corps ; « À écouter, à regarder » et les cartes d'épisode ;
+  « Lire sur bento-pop.com ». La couverture, la catégorie et le titre de la
+  carte du fil s'affichent tout de suite, le reste à l'arrivée de la route.
+  « Partager » dans la barre du haut ; un article retiré donne « Article
+  introuvable », une panne « Connexion perdue » et « Réessayer » (D27).
+- La page « Contenus du site » du catalogue de développement montre le
+  corps d'un article, chaque nœud et chaque marque.
+
+**Les tests.** 47 de plus dans l'app : `article-doc.test.ts` (chaque nœud,
+chaque marque, l'inconnu, la profondeur, les liens refusés, YouTube, les
+ancres, le sondage), `article-links.test.ts` (une ligne du §5.4 par cas) et
+`articles.test.ts` (l'article entier, 404, panne, délai, la ligne des
+auteurs, le partage).
+
+**La recette**, au simulateur iPhone 17 Pro et à l'émulateur Pixel 8, sur le
+banc du lot 2. L'article de test, ouvert depuis La table et par lien
+profond, rend chaque nœud et chaque marque aux deux appareils, l'image en
+`http` et le nœud inconnu en deux lignes « sur le site ». Les liens, tapés
+un à un à l'iPhone :
+
+| Lien | Ouvert |
+|---|---|
+| `/u/keremasan` | la page du compte dans l'app (« Bento introuvable », le compte n'existant pas sur la pile locale) |
+| `/blog/thermometre-test-36`, et le même en absolu | le résultat du Thermomètre dans l'app, sans couverture ; le retour revient à l'article, à sa place |
+| `/blog/categorie/jeux-video-36` | la page de la catégorie dans Safari |
+| `/podcasts/podcast-a-remplacer-36` | la page du podcast dans Safari |
+| `/emissions/emission-publiee-36` | la vidéo sur YouTube, connue par les épisodes liés |
+| `/#thermometre` | la section du Thermomètre de l'accueil, dans Safari |
+| `https://www.remedygames.com/` | le site dans Safari |
+| `mailto:` | rien au simulateur, qui n'a pas d'app Mail ; à éprouver sur appareil au lot 4 |
+
+« Partager » ouvre la feuille avec l'adresse de bento-pop.com à l'iPhone, et
+au Pixel le titre et `https://bento-pop.com/blog/article-de-test-36` ;
+« Lire sur bento-pop.com » ouvre le navigateur. Un article retiré donne
+« Article introuvable » ; la landing coupée de l'émulateur (`adb reverse
+--remove tcp:3236`), « Connexion perdue », puis « Réessayer » charge
+l'article une fois la landing revenue. À 200 % au Pixel, les liens et les
+marques gardent la taille du texte qui les porte, aucun mot n'est coupé ;
+la recette complète des tailles et des lecteurs d'écran est au lot 4.
+
+**L'écran**, à valider par Clément sur captures (D2) : la première planche
+montre l'article de test aux deux appareils, du haut au pied ; la seconde,
+l'article sans couverture, le texte à 200 %, l'article retiré et la panne.
+
+**La CI locale**, sous Node 20 : lint, typage, tests et builds, 22 tâches
+vertes (app 1 299 tests, back-office 411, landing 364). Un premier passage
+a été arrêté par le garde-fou des tapables (`accessibilite.test.ts`) : les
+deux tapables du corps, la vidéo et la ligne « sur le site », marquaient
+leur appui par un style en fonction de `pressed`, que le moteur JSX de
+NativeWind peut ne pas appliquer ; ils le font par un état, à l'écran
+identique. L'e2e de la landing n'est pas rejoué : le lot ne touche pas au
+site.

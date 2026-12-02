@@ -1,7 +1,9 @@
 import { Image, View } from 'react-native';
+import { ArticleContent } from '@/components/article/ArticleContent';
 import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
 import { ArticlePost } from '@/components/feed';
 import { popyImage } from '@/design';
+import { parseArticleDoc } from '@/lib/article-doc';
 import type { FeedArticle } from '@/lib/articles';
 
 /** La couverture en Popy le temps du catalogue, comme la vignette d'un épisode. */
@@ -10,6 +12,84 @@ const COVER = Image.resolveAssetSource(popyImage('surpris')).uri;
 const NOW = Date.parse('2026-12-02T12:00:00Z');
 
 const noop = () => {};
+
+const text = (value: string, ...marks: string[]) => ({
+  type: 'text',
+  text: value,
+  marks: marks.map((type) =>
+    type.startsWith('/') ? { type: 'link', attrs: { href: type } } : { type },
+  ),
+});
+const paragraph = (...content: unknown[]) => ({ type: 'paragraph', content });
+const item = (...content: unknown[]) => ({ type: 'listItem', content: [paragraph(...content)] });
+
+/** Un corps qui porte chaque nœud et chaque marque du §4.2, et un nœud inconnu. */
+const BODY = parseArticleDoc({
+  type: 'doc',
+  content: [
+    paragraph(
+      text('Du texte en '),
+      text('gras', 'bold'),
+      text(', en '),
+      text('italique', 'italic'),
+      text(', '),
+      text('souligné', 'underline'),
+      text(', '),
+      text('barré', 'strike'),
+      text(', et '),
+      text('un lien vers un compte', '/u/lea'),
+      text('.'),
+    ),
+    { type: 'heading', attrs: { level: 2 }, content: [text('Un intertitre de niveau 2')] },
+    {
+      type: 'bulletList',
+      content: [
+        item(text('Une puce')),
+        {
+          type: 'listItem',
+          content: [
+            paragraph(text('Une puce, et dedans')),
+            {
+              type: 'orderedList',
+              attrs: { start: 9 },
+              content: [item(text('neuf')), item(text('dix'))],
+            },
+          ],
+        },
+      ],
+    },
+    { type: 'heading', attrs: { level: 3 }, content: [text('Un intertitre de niveau 3')] },
+    { type: 'blockquote', content: [paragraph(text('Une citation, en italique.'))] },
+    { type: 'horizontalRule' },
+    {
+      type: 'image',
+      // En https : l'app ne charge pas une image d'article en http (Metro sert les siennes ainsi).
+      attrs: {
+        src: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+        alt: 'Une vignette YouTube',
+        title: 'Une légende',
+        width: 480,
+        height: 360,
+      },
+    },
+    { type: 'youtube', attrs: { src: 'https://youtu.be/dQw4w9WgXcQ' } },
+    {
+      type: 'poll',
+      attrs: {
+        question: 'En convention, tu fonces d’abord vers… ?',
+        weekTag: 'Semaine 48',
+        closedAt: '2026-11-30T19:00:00.000Z',
+        options: [
+          { label: 'Le stand de goodies', votes: 46 },
+          { label: 'Les dédicaces', votes: 33 },
+          { label: 'Le food court', votes: 33 },
+        ],
+        total: 112,
+      },
+    },
+    { type: 'carousel' },
+  ],
+});
 
 /** Un article de l'équipe, avec sa couverture et sa catégorie. */
 const ARTICLE: FeedArticle = {
@@ -31,7 +111,8 @@ const ARTICLE: FeedArticle = {
 /**
  * Le catalogue, page des contenus du site (chantier 36) : la carte d'un
  * article du blog dans La table, avec et sans couverture (D12), sans
- * catégorie, et un titre qui dépasse ses trois lignes.
+ * catégorie, et un titre qui dépasse ses trois lignes ; puis le corps d'un
+ * article, chaque nœud et chaque marque (lot 3).
  */
 export default function Contenus() {
   return (
@@ -67,6 +148,9 @@ export default function Contenus() {
             onPress={noop}
           />
         </View>
+      </Specimen>
+      <Specimen name="ArticleContent">
+        <ArticleContent blocks={BODY} onLink={noop} onElsewhere={noop} />
       </Specimen>
     </CataloguePage>
   );

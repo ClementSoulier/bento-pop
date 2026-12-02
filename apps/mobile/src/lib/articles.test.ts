@@ -12,6 +12,19 @@ import {
   parseArticle,
   parseArticles,
 } from './articles';
+import {
+  ARTICLE_SITE,
+  articleDateLabel,
+  articleMetaAccessibilityLabel,
+  articleMetaLine,
+  articlePublicUrl,
+  articleQueryKey,
+  articleQueryOptions,
+  articleShareContent,
+  authorNames,
+  loadArticle,
+  parseFullArticle,
+} from './articles';
 
 const LANDING = 'https://bento-pop.com';
 const NOW = Date.parse('2026-12-02T12:00:00.000Z');
@@ -203,5 +216,161 @@ describe('libellés', () => {
     assert.equal(articleActionLabel(article), 'Lire l’article · 4 min');
     assert.equal(ARTICLE_AUTHOR, 'Bento Pop - Le blog');
     assert.equal(ARTICLE_OPEN_HINT, 'S’ouvre dans l’app.');
+  });
+});
+
+const episode = (over: Record<string, unknown> = {}) => ({
+  kind: 'show',
+  id: 'show-1',
+  slug: 's2-e4',
+  title: 'S2 · E4',
+  publishedAt: '2026-11-20T18:00:00.000Z',
+  season: 2,
+  episodeNumber: 4,
+  durationSeconds: 3600,
+  thumbnailUrl: 'https://i.ytimg.com/vi/x/hqdefault.jpg',
+  platform: 'youtube',
+  openUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  ...over,
+});
+
+const full = (over: Record<string, unknown> = {}) => ({
+  article: {
+    ...raw(),
+    authors: [
+      { name: 'Dark Hifus', nick: 'Le Captain' },
+      { name: '  ', nick: 'sans nom' },
+      { name: 'Elda', nick: null },
+    ],
+    content: {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Corps.' }] }],
+    },
+    episodes: [episode(), episode(), episode({ id: 'mauvais', openUrl: 'https://evil.test/x' })],
+    ...over,
+  },
+});
+
+describe('parseFullArticle', () => {
+  it('garde la carte, les auteurs nommés, le corps revalidé et les épisodes valides, sans doublon', () => {
+    const article = parseFullArticle(full(), LANDING);
+    assert.equal(article?.key, 'article:post-1');
+    assert.deepEqual(article?.authors, [
+      { name: 'Dark Hifus', nick: 'Le Captain' },
+      { name: 'Elda', nick: '' },
+    ]);
+    assert.equal(article?.body[0]?.type, 'paragraph');
+    assert.deepEqual(
+      article?.episodes.map((e) => e.key),
+      ['episode:show:show-1'],
+    );
+  });
+
+  it('se passe d’auteurs, d’épisodes et de corps absents', () => {
+    const article = parseFullArticle({ article: raw() }, LANDING);
+    assert.deepEqual(article?.authors, []);
+    assert.deepEqual(article?.episodes, []);
+    assert.deepEqual(article?.body, [{ type: 'elsewhere' }]);
+  });
+
+  it('rend null pour une réponse sans article ou un article invalide', () => {
+    assert.equal(parseFullArticle({}, LANDING), null);
+    assert.equal(parseFullArticle({ article: raw({ slug: 'Pas Un Slug' }) }, LANDING), null);
+    assert.equal(parseFullArticle(null, LANDING), null);
+  });
+});
+
+describe('loadArticle', () => {
+  it('demande l’article à la landing et le lit', async () => {
+    const { fn, calls } = fakeFetch(200, full());
+    const article = await loadArticle(fn, LANDING, 'control-resonant-univers-lore');
+    assert.equal(calls[0]?.url, `${LANDING}/api/blog/control-resonant-univers-lore`);
+    assert.equal(article?.title, "Control Resonant : l'univers de Control sort de sa boîte");
+  });
+
+  it('rend null pour un article retiré (404), sans appel pour une adresse impossible', async () => {
+    const gone = fakeFetch(404, { error: 'not_found' });
+    assert.equal(await loadArticle(gone.fn, LANDING, 'retire'), null);
+    const never = fakeFetch(200, full());
+    assert.equal(await loadArticle(never.fn, LANDING, '../admin'), null);
+    assert.equal(never.calls.length, 0);
+  });
+
+  it('lève sur une panne, que l’écran propose de réessayer', async () => {
+    const { fn } = fakeFetch(503, { error: 'unavailable' });
+    await assert.rejects(loadArticle(fn, LANDING, 'control-resonant'), /503/);
+  });
+
+  it('a sa clé de requête et son délai', async () => {
+    const options = articleQueryOptions(fakeFetch(200, full()).fn, LANDING, 'a-b');
+    assert.deepEqual(options.queryKey, articleQueryKey('a-b'));
+    assert.deepEqual(options.queryKey, ['article', 'a-b']);
+    assert.equal(options.retry, false);
+    const slow = (async (_url: string | URL | Request, init?: RequestInit) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      })) as typeof fetch;
+    const timed = articleQueryOptions(slow, LANDING, 'a-b', 20);
+    await assert.rejects(timed.queryFn({ signal: new AbortController().signal }));
+  });
+});
+
+describe('la ligne des auteurs', () => {
+  it('nomme les auteurs, ou Bento Pop', () => {
+    const a = (name: string) => ({ name, nick: '' });
+    assert.equal(authorNames([]), 'Bento Pop');
+    assert.equal(authorNames([a('Léa')]), 'Léa');
+    assert.equal(authorNames([a('Léa'), a('Thomas')]), 'Léa et Thomas');
+    assert.equal(authorNames([a('Léa'), a('Thomas'), a('Elda')]), 'Léa, Thomas et Elda');
+  });
+
+  it('date au jour, en court pour l’écran et en long pour le lecteur d’écran', () => {
+    // À midi UTC : le même jour dans tous les fuseaux d'Europe et d'Amérique.
+    assert.equal(articleDateLabel('2026-11-27T12:00:00.000Z'), '27\u00a0nov.\u00a02026');
+    assert.equal(articleDateLabel('2026-02-03T12:00:00.000Z', true), '3\u00a0février\u00a02026');
+    assert.equal(articleDateLabel('pas une date'), '');
+  });
+
+  it('écrit « Par … · date · durée » et sa version lue', () => {
+    const article = {
+      authors: [
+        { name: 'Léa', nick: '' },
+        { name: 'Thomas', nick: '' },
+      ],
+      publishedAt: '2026-11-27T12:00:00.000Z',
+      readingMinutes: 4,
+    };
+    assert.equal(articleMetaLine(article), 'Par Léa et Thomas · 27\u00a0nov.\u00a02026 · 4 min');
+    assert.equal(
+      articleMetaAccessibilityLabel(article),
+      'Par Léa et Thomas, le 27\u00a0novembre\u00a02026, 4 minutes de lecture',
+    );
+    assert.equal(
+      articleMetaAccessibilityLabel({ ...article, authors: [], readingMinutes: 1 }),
+      'Par Bento Pop, le 27\u00a0novembre\u00a02026, 1 minute de lecture',
+    );
+  });
+});
+
+describe('le partage', () => {
+  it('donne l’adresse publique du site, même depuis une landing de recette (D14)', () => {
+    assert.equal(ARTICLE_SITE, 'https://bento-pop.com');
+    assert.equal(
+      articlePublicUrl('control-resonant'),
+      'https://bento-pop.com/blog/control-resonant',
+    );
+  });
+
+  it('sépare titre et adresse sur iOS, les joint dans le message sur Android', () => {
+    const article = { title: 'Control Resonant', slug: 'control-resonant' };
+    assert.deepEqual(articleShareContent(article, 'ios'), {
+      content: { message: 'Control Resonant', url: 'https://bento-pop.com/blog/control-resonant' },
+    });
+    assert.deepEqual(articleShareContent(article, 'android'), {
+      content: {
+        title: 'Control Resonant',
+        message: 'Control Resonant\nhttps://bento-pop.com/blog/control-resonant',
+      },
+    });
   });
 });

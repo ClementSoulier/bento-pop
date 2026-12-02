@@ -1,5 +1,13 @@
 import { withAbortTimeout } from './abort-timeout';
-import { EPISODES_STALE_MS, EPISODES_TIMEOUT_MS, parseUrl, timeOf } from './episodes';
+import { parseArticleDoc, type ArticleBlock } from './article-doc';
+import {
+  EPISODES_STALE_MS,
+  EPISODES_TIMEOUT_MS,
+  parseEpisode,
+  parseUrl,
+  timeOf,
+  type FeedEpisode,
+} from './episodes';
 import { relativeDate } from './relative-date';
 
 /**
@@ -183,3 +191,203 @@ export function articleAccessibilityLabel(article: FeedArticle, now?: number): s
 
 /** L'indication d'accessibilité : l'article reste dans l'app. */
 export const ARTICLE_OPEN_HINT = 'S’ouvre dans l’app.';
+
+/* ------------------------------------------------------------------------ */
+/* L'article entier (lot 3)                                                  */
+/* ------------------------------------------------------------------------ */
+
+/** Le pseudo (`name`, « Dark Hifus ») et le rôle (`nick`, « Le Captain »). */
+export type ArticleAuthor = { name: string; nick: string };
+
+/** L'article de `/api/blog/<slug>` : la carte, ses auteurs, son corps, ses épisodes. */
+export type FullArticle = FeedArticle & {
+  /** Dans l'ordre du back-office ; vide, l'article est signé « Bento Pop ». */
+  authors: ArticleAuthor[];
+  /** Le corps revalidé (D5), bloc par bloc. */
+  body: ArticleBlock[];
+  /** Les épisodes liés, dans l'ordre du back-office, chacun vérifié comme ceux du fil. */
+  episodes: FeedEpisode[];
+};
+
+export const articleQueryKey = (slug: string) => ['article', slug] as const;
+
+/**
+ * Un article pèse plus qu'une liste : 10 s avant l'erreur et « Réessayer »,
+ * le double du fil, qui ne fait qu'attendre ses épisodes.
+ */
+export const ARTICLE_TIMEOUT_MS = 10_000;
+
+/**
+ * La réponse de la route, `{ article }`, vérifiée comme la liste ; un auteur
+ * sans nom ou un épisode invalide écarté seul. `null` si l'article lui-même
+ * est illisible : l'écran le traite comme un article retiré.
+ */
+export function parseFullArticle(body: unknown, landingUrl: string): FullArticle | null {
+  const raw =
+    body && typeof body === 'object' ? (body as { article?: unknown }).article : undefined;
+  const summary = parseArticle(raw);
+  if (!summary) return null;
+  const r = raw as Record<string, unknown>;
+
+  const authors = (Array.isArray(r.authors) ? r.authors : []).flatMap((a): ArticleAuthor[] => {
+    const author = a && typeof a === 'object' ? (a as Record<string, unknown>) : {};
+    return nonEmpty(author.name)
+      ? [
+          {
+            name: author.name.trim(),
+            nick: typeof author.nick === 'string' ? author.nick.trim() : '',
+          },
+        ]
+      : [];
+  });
+  const seen = new Set<string>();
+  const episodes = (Array.isArray(r.episodes) ? r.episodes : []).flatMap((e): FeedEpisode[] => {
+    const episode = parseEpisode(e, landingUrl);
+    if (!episode || seen.has(episode.key)) return [];
+    seen.add(episode.key);
+    return [episode];
+  });
+
+  return { ...summary, authors, body: parseArticleDoc(r.content), episodes };
+}
+
+/**
+ * Charge un article. `null` s'il n'est pas (ou plus) en ligne : la route
+ * répond 404, ou l'adresse ne peut pas être celle d'un article, sans appel.
+ * Lève sur toute autre erreur, que l'écran propose de réessayer.
+ */
+export async function loadArticle(
+  fetchFn: typeof fetch,
+  landingUrl: string,
+  slug: string,
+  signal?: AbortSignal,
+): Promise<FullArticle | null> {
+  if (!isArticleSlug(slug)) return null;
+  const res = await fetchFn(`${landingUrl}/api/blog/${slug}`, {
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Article load failed: ${res.status}`);
+  return parseFullArticle(await res.json(), landingUrl);
+}
+
+/** Options de `useQuery` pour l'écran de l'article : aucun réessai, l'écran a son bouton. */
+export function articleQueryOptions(
+  fetchFn: typeof fetch,
+  landingUrl: string,
+  slug: string,
+  timeoutMs: number = ARTICLE_TIMEOUT_MS,
+) {
+  return {
+    queryKey: articleQueryKey(slug),
+    queryFn: ({ signal }: { signal: AbortSignal }): Promise<FullArticle | null> =>
+      withAbortTimeout(
+        (attempt) => loadArticle(fetchFn, landingUrl, slug, attempt),
+        timeoutMs,
+        signal,
+      ),
+    staleTime: ARTICLES_STALE_MS,
+    retry: false,
+  };
+}
+
+/** « Bento Pop », « Léa », « Léa et Thomas », « Léa, Thomas et Elda ». */
+export function authorNames(authors: readonly ArticleAuthor[]): string {
+  const names = authors.map((a) => a.name);
+  if (names.length === 0) return 'Bento Pop';
+  if (names.length === 1) return names[0]!;
+  return `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`;
+}
+
+const MONTHS_SHORT = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+const MONTHS_LONG = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+/**
+ * « 27 nov. 2026 », au jour de l'appareil ; « 27 novembre 2026 » en long,
+ * pour le lecteur d'écran. Sans `Intl` : son support dépend de l'ICU de
+ * Hermes, comme le dit `relative-date.ts`. Vide sur une date illisible.
+ */
+export function articleDateLabel(iso: string, long = false): string {
+  const time = timeOf(iso);
+  if (Number.isNaN(time)) return '';
+  const date = new Date(time);
+  const month = (long ? MONTHS_LONG : MONTHS_SHORT)[date.getMonth()]!;
+  return `${date.getDate()} ${month} ${date.getFullYear()}`;
+}
+
+/** « Par Léa et Thomas · 27 nov. 2026 · 4 min », sous le titre de l'article. */
+export function articleMetaLine(
+  article: Pick<FullArticle, 'authors' | 'publishedAt' | 'readingMinutes'>,
+): string {
+  return [
+    `Par ${authorNames(article.authors)}`,
+    articleDateLabel(article.publishedAt),
+    readingTimeLabel(article.readingMinutes),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** La même ligne pour le lecteur d'écran : « Par Léa et Thomas, le 27 novembre 2026, 4 minutes de lecture ». */
+export function articleMetaAccessibilityLabel(
+  article: Pick<FullArticle, 'authors' | 'publishedAt' | 'readingMinutes'>,
+): string {
+  const date = articleDateLabel(article.publishedAt, true);
+  const minutes = article.readingMinutes;
+  return [
+    `Par ${authorNames(article.authors)}`,
+    date ? `le ${date}` : '',
+    `${minutes} minute${minutes > 1 ? 's' : ''} de lecture`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** L'adresse publique d'un article, celle que l'on partage (D14). */
+export const ARTICLE_SITE = 'https://bento-pop.com';
+
+export function articlePublicUrl(slug: string): string {
+  return `${ARTICLE_SITE}/blog/${slug}`;
+}
+
+/**
+ * Ce que reçoit `Share.share` : sur iOS, le titre et l'adresse à part, dont la
+ * feuille tire l'aperçu du lien ; Android ne lit que `message`, le titre et
+ * l'adresse y vont ensemble.
+ */
+export function articleShareContent(
+  article: Pick<FeedArticle, 'title' | 'slug'>,
+  os: string,
+): { content: { title?: string; message: string; url?: string } } {
+  const url = articlePublicUrl(article.slug);
+  return os === 'ios'
+    ? { content: { message: article.title, url } }
+    : { content: { title: article.title, message: `${article.title}\n${url}` } };
+}
