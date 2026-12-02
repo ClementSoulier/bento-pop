@@ -24,12 +24,23 @@ import {
 } from '@/design';
 import { EpisodePost } from '@/components/feed';
 import type { FeedEpisode } from '@/lib/episodes';
+import { matchReasonLabel, type BentoMatch } from '@/lib/matches';
 import { actionBarModel, type BentoSocial } from '@/lib/social';
 
 /** Une image du bundle, le temps du catalogue : la Popy « content » en guise de photo. */
 const IMAGE = Image.resolveAssetSource(popyImage('content')).uri;
 
 const TMDB = 'Affiche : The Movie Database (TMDb)';
+
+/** Trois items en commun, le plus rare d'abord, comme les rend `bento_matches` (chantier 39). */
+const SHARED_THREE: Pick<BentoMatch, 'items' | 'shared'> = {
+  shared: 3,
+  items: [
+    { id: 'amixem', title: 'Amixem', categoryId: 5 },
+    { id: 'dune', title: 'Dune', categoryId: 1 },
+    { id: 'arcane', title: 'Arcane', categoryId: 2 },
+  ],
+};
 
 /** Le bento de Léa, celui des aperçus du dossier (`Post`, `t03`). */
 const LEA: BentoTileItem[] = [
@@ -105,7 +116,13 @@ const STICKERS = [
 ] as const;
 
 /** Les cinq médaillons de l'aperçu, dans son ordre (chantier 34). */
-const MEDALLIONS: readonly MedallionKind[] = ['like', 'validated', 'refused', 'edition', 'achievement'];
+const MEDALLIONS: readonly MedallionKind[] = [
+  'like',
+  'validated',
+  'refused',
+  'edition',
+  'achievement',
+];
 
 /** Les six Popy de `g09`, sous leurs noms de la maquette (chantier 34). */
 const SIX: readonly PopyPicksOption[] = [
@@ -456,6 +473,16 @@ export default function SocialCatalogue() {
             detailCategory="track"
             mood="bisou"
             color="sakura"
+            onPress={noop}
+          />
+          {/* Les mêmes goûts à plusieurs items : le plus rare nommé, les autres comptés (chantier 39). */}
+          <AccountRow
+            handle="@lea.mtn"
+            name="Léa"
+            detail={matchReasonLabel(SHARED_THREE)}
+            detailCategory="creator"
+            mood="content"
+            color="ramune"
             onPress={noop}
           />
           <AccountRow
