@@ -5,6 +5,8 @@ import { Logo } from '../brand/Logo';
 import { Icon } from '../Icon';
 import type { IconName } from '../icons';
 import { Text } from '../Text';
+import { GuestStamp, type GuestMark } from '../brand/GuestStamp';
+import { STAMP_GAP } from '../brand/guest-stamp-rules';
 import { useTheme } from '../theme';
 import { reachesWrapScale, textStyle } from '../type';
 
@@ -24,8 +26,16 @@ export type TopBarProps = {
   /** `inline` pour un écran poussé, `large` pour une racine ou un parcours, `brand` pour La table. */
   variant?: 'inline' | 'large' | 'brand';
   title?: string;
+  /**
+   * Le tampon d'invité après le titre, quand le titre est un pseudo (chantier
+   * 35, D22) : la page d'un bento. Muet pour le lecteur d'écran, l'en-tête du
+   * profil le dit.
+   */
+  titleGuest?: GuestMark | null;
   /** Au-dessus du grand titre : le pseudo, par exemple. */
   eyebrow?: string;
+  /** Le tampon d'invité après le sur-titre, quand c'est son pseudo (chantier 35). */
+  eyebrowGuest?: boolean;
   /** Sous le grand titre. */
   subtitle?: string;
   /** Montre le bouton retour. */
@@ -58,7 +68,9 @@ export type TopBarProps = {
 export function TopBar({
   variant = 'inline',
   title,
+  titleGuest,
   eyebrow,
+  eyebrowGuest = false,
   subtitle,
   onBack,
   backLabel = 'Retour',
@@ -129,17 +141,23 @@ export function TopBar({
         >
           <View style={stacked ? { alignSelf: 'stretch', gap: 2 } : { flex: 1, gap: 2 }}>
             {eyebrow ? (
-              <Text
-                variant="label-s"
-                color="text-secondary"
-                style={{ lineHeight: eyebrowLineHeight(fontScale) }}
-              >
-                {eyebrow}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: STAMP_GAP }}>
+                <Text
+                  variant="label-s"
+                  color="text-secondary"
+                  style={{ lineHeight: eyebrowLineHeight(fontScale), flexShrink: 1 }}
+                >
+                  {eyebrow}
+                </Text>
+                {eyebrowGuest ? <GuestStamp variant="label-s" /> : null}
+              </View>
             ) : null}
-            <Text variant="title-1" accessibilityRole="header">
-              {title}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: STAMP_GAP }}>
+              <Text variant="title-1" accessibilityRole="header" style={{ flexShrink: 1 }}>
+                {title}
+              </Text>
+              {titleGuest ? <GuestStamp variant="title-1" onPress={titleGuest.onPress} /> : null}
+            </View>
             {subtitle ? (
               <Text variant="subhead" color="text-secondary" style={{ marginTop: 2 }}>
                 {subtitle}
@@ -190,14 +208,25 @@ export function TopBar({
         {/* Sans titre, la place reste, mais aucun en-tête vide pour le lecteur
             d'écran : le retour seul, au-dessus d'un parcours (`u01`, chantier 32). */}
         {title ? (
-          <Text
-            variant="label-l"
-            numberOfLines={reachesWrapScale(fontScale) ? undefined : 1}
-            accessibilityRole="header"
-            style={{ flex: 1, textAlign: 'center' }}
+          <View
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: STAMP_GAP,
+            }}
           >
-            {title}
-          </Text>
+            <Text
+              variant="label-l"
+              numberOfLines={reachesWrapScale(fontScale) ? undefined : 1}
+              accessibilityRole="header"
+              style={{ flexShrink: 1, textAlign: 'center' }}
+            >
+              {title}
+            </Text>
+            {titleGuest ? <GuestStamp variant="label-l" onPress={titleGuest.onPress} /> : null}
+          </View>
         ) : (
           <View style={{ flex: 1 }} />
         )}

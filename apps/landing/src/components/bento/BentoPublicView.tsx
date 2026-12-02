@@ -38,10 +38,13 @@ export function BentoUnpublishedView({
   pseudo,
   displayName,
   avatar,
+  guestBadge = false,
 }: {
   pseudo: string;
   displayName: string | null;
   avatar: string | null;
+  /** Le tampon d'invité, chantier 35 : il suit le pseudo, publié ou non. */
+  guestBadge?: boolean;
 }) {
   return (
     <BentoPageShell pseudo={pseudo}>
@@ -51,6 +54,7 @@ export function BentoUnpublishedView({
             pseudo={pseudo}
             avatar={avatar}
             displayName={displayName}
+            guestBadge={guestBadge}
             subtitle="bento en cours de préparation"
           />
           <div className="mt-6">
@@ -245,6 +249,7 @@ export function BentoPublishedView({
               : {})}
             isFeatured={bento.isFeatured}
             isGuest={bento.isGuest}
+            guestBadge={bento.guestBadge}
             visits={visits}
             follows={follows}
             links={links}

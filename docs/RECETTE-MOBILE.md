@@ -143,8 +143,16 @@ npx tsx scripts/check-privileges.ts
 npx tsx scripts/check-types.ts
 docker exec -i supabase_db_bento-pop-mobile psql -U postgres -d postgres -q < scripts/check-editions.sql
 docker exec -i supabase_db_bento-pop-mobile psql -U postgres -d postgres -q < scripts/check-push.sql
+TARGET=http://127.0.0.1:54321 ANON_KEY=… SERVICE_KEY=… DB_CONTAINER=supabase_db_bento-pop-mobile \
+  node scripts/check-guest-claims.mjs
 cd ../admin && npx tsx scripts/check-catalogue-types.ts
 ```
+
+`check-guest-claims.mjs` garde la réclamation d'un profil invité et le tampon
+(chantier 35) : 85 contrôles au 1er décembre 2026, chacun éprouvé par un
+défaut introduit exprès. Les clés viennent de `supabase status -o env` ; sans
+`DB_CONTAINER`, le contrôle de la revalidation des pages web est sauté, et le
+dit. Son pendant en production, `check-guest-claims.sql`, ne fait que lire.
 
 Les trois scripts refusent toute cible qui n'est pas `127.0.0.1`.
 `check-catalogue-types.ts` rejoue la couche de données du catalogue par type
@@ -2295,3 +2303,54 @@ pas les certificats sur ce Mac : `curl` ou Node.
 toucher sur le premier élément dont le libellé commence par « Allow » touche
 le titre, et rien ne se passe. Viser le libellé exact, et le dernier qui le
 porte, le bouton passant après le titre dans l'arbre d'`uiautomator`.
+
+### Une build de debug Android sans dev client cherche Metro sur `10.0.2.2:8081`
+
+Au lot 6 du chantier 35, aucun APK de développement récent n'existait : les
+APK du banc du captcha sont des release, bundle embarqué, et l'APK de debug
+du 26 novembre n'a pas le module de la page de vérification. Une build de
+debug se construit depuis le worktree, en une dizaine de minutes :
+
+```bash
+cd apps/mobile   # EXPO_PUBLIC_SUPABASE_URL et _ANON_KEY de la pile locale exportées
+./node_modules/.bin/expo prebuild --platform android --no-install
+cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+  ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :app:assembleDebug
+```
+
+Elle n'a pas de dev client : au lancement, React Native cherche Metro sur
+`10.0.2.2:8081` et non sur `localhost`, donc sans passer par `adb reverse`.
+Écrire l'adresse du Metro de la recette dans les préférences de l'app, comme
+le dit « Recetter à côté d'une autre session », puis `adb reverse` pour ce
+port et celui de la pile. `pm clear` efface ces préférences avec le reste :
+les réécrire après chaque remise à zéro, avant de relancer l'app.
+
+### `uiautomator dump` : « could not get idle state »
+
+Tant qu'une animation tourne, Popy qui se dandine à l'accueil, un `Spinner`,
+le relevé échoue et ne rend rien. Couper les animations du système le temps
+de la recette, Popy cessant alors de bouger :
+
+```bash
+for k in animator_duration_scale transition_animation_scale window_animation_scale; do
+  adb shell settings put global $k 0; done
+```
+
+Et les remettre à `1` après.
+
+### Ce que voit TalkBack : `uiautomator dump --compressed`
+
+Le relevé ordinaire liste toutes les vues, y compris celles qu'on a retirées
+de l'accessibilité : au chantier 35, le tampon d'un post apparaissait en
+bouton cliquable « Invité de Bento Pop », alors que TalkBack ne s'y arrête
+jamais (`importantForAccessibility="no-hide-descendants"`). `--compressed` ne
+garde que les vues importantes pour l'accessibilité, celles que lit TalkBack :
+c'est lui qui prouve qu'un élément se tait.
+
+### TalkBack au clavier ne passe que par les éléments focalisables
+
+`KEYCODE_TAB` mène d'un bouton ou d'un lien à l'autre, et saute les titres et
+les textes, que le balayage lirait. Pour revenir en arrière :
+`adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB`, puis
+`KEYCODE_ENTER` pour activer l'élément annoncé. Le texte d'une feuille se lit
+alors dans `uiautomator dump --compressed`, pas dans les annonces.

@@ -7,6 +7,7 @@ import { requireAdmin } from '@/lib/auth';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { deleteMobileAccount } from '@/lib/mobile-users';
 import { composeReason, type DeletionReasonId } from '@/lib/deletion-reasons';
+import { explainCodeFailure, guestCodeMessage } from '@/lib/guest-claim';
 import {
   DISPLAY_NAME_MAX,
   checkPseudoShape,
@@ -248,4 +249,111 @@ export async function purgeDeletionRegistry(): Promise<number> {
     });
   }
   return purged;
+}
+
+const userIdSchema = z.object({ userId: z.string().uuid() });
+
+const MOBILE_MISSING =
+  'Supabase mobile non configuré (MOBILE_SUPABASE_URL / MOBILE_SUPABASE_SERVICE_ROLE_KEY).';
+
+export type IssuedCode =
+  | { ok: true; code: string; expiresAt: string; createdBy: string; message: string }
+  | { ok: false; error: string };
+
+/**
+ * Tire un code de récupération pour un profil invité. Chantier 35, D9.
+ *
+ * La base fait tout : elle refuse un profil qui n'est pas invité, révoque le
+ * code précédent, et ne garde que l'empreinte du nouveau. Le code en clair ne
+ * passe qu'une fois, ici, vers l'écran : il n'entre ni au journal ni dans les
+ * journaux du serveur.
+ */
+export async function issueGuestCode(input: { userId: string }): Promise<IssuedCode> {
+  const admin = await requireAdmin();
+  const parsed = userIdSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Profil invalide.' };
+
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: MOBILE_MISSING };
+
+  const { data: code, error } = await mobile.rpc('admin_issue_guest_code', {
+    p_user: parsed.data.userId,
+    p_admin: admin.email,
+  });
+  if (error || !code) return { ok: false, error: explainCodeFailure(error?.message) };
+
+  // L'échéance, relue plutôt que recalculée : c'est la base qui la fixe.
+  const { data: live } = await mobile
+    .from('guest_claim_codes')
+    .select('expires_at, pseudo')
+    .eq('user_id', parsed.data.userId)
+    .is('used_at', null)
+    .is('revoked_at', null)
+    .maybeSingle();
+  const expiresAt = live?.expires_at ?? new Date(Date.now() + 30 * 86_400_000).toISOString();
+
+  revalidatePath('/utilisateurs');
+  await logAdminAction(admin, {
+    action: 'invite.code_tire',
+    target: live?.pseudo ?? parsed.data.userId,
+    details: { user_id: parsed.data.userId, expire: expiresAt },
+  });
+  return { ok: true, code, expiresAt, createdBy: admin.email, message: guestCodeMessage(code, expiresAt) };
+}
+
+/** Annule le code vivant d'un profil invité, s'il y en a un. Chantier 35. */
+export async function revokeGuestCode(input: { userId: string }): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsed = userIdSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Profil invalide.' };
+
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: MOBILE_MISSING };
+
+  const { data: revoked, error } = await mobile.rpc('admin_revoke_guest_code', {
+    p_user: parsed.data.userId,
+  });
+  if (error) return { ok: false, error: explainCodeFailure(error.message) };
+
+  revalidatePath('/utilisateurs');
+  await logAdminAction(admin, {
+    action: 'invite.code_annule',
+    target: parsed.data.userId,
+    details: { annules: revoked ?? 0 },
+  });
+  return { ok: true };
+}
+
+const badgeSchema = z.object({ userId: z.string().uuid(), on: z.boolean() });
+
+/**
+ * Pose ou retire le tampon d'invité, sur n'importe quel compte. Chantier 35,
+ * D7 : un invité qui avait déjà son compte doit pouvoir l'avoir, une erreur
+ * doit pouvoir se retirer. Seul le rôle de service écrit cette colonne.
+ */
+export async function setGuestBadge(input: { userId: string; on: boolean }): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsed = badgeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Champs invalides.' };
+
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: MOBILE_MISSING };
+
+  const { data, error } = await mobile
+    .from('users')
+    .update({ guest_badge_at: parsed.data.on ? new Date().toISOString() : null })
+    .eq('id', parsed.data.userId)
+    .select('pseudo')
+    .maybeSingle();
+  if (error) return { ok: false, error: explainWriteFailure(error) };
+  if (!data) return { ok: false, error: 'Profil introuvable : il a peut-être été supprimé. Recharge la liste.' };
+
+  revalidatePath('/utilisateurs');
+  revalidatePath('/bentos');
+  await logAdminAction(admin, {
+    action: 'compte.tampon',
+    target: data.pseudo,
+    details: { user_id: parsed.data.userId, pose: parsed.data.on },
+  });
+  return { ok: true };
 }

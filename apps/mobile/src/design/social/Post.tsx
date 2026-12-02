@@ -2,6 +2,8 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { ActionPill } from '@/lib/social';
 import { Bento, type BentoSlot } from '../bento/Bento';
 import { Avatar, type PantryColor } from '../brand/Avatar';
+import { GuestStamp, type GuestMark } from '../brand/GuestStamp';
+import { STAMP_GAP } from '../brand/guest-stamp-rules';
 import type { Mood } from '../brand/popy-images';
 import { Sticker, type StickerProps } from '../brand/Sticker';
 import { Text, useFontScale } from '../Text';
@@ -17,6 +19,8 @@ export type PostAuthor = {
   time?: string | null;
   mood: Mood;
   color: PantryColor;
+  /** Le tampon d'invité, collé au pseudo (chantier 35, D22). */
+  guest?: GuestMark | null;
 };
 
 /**
@@ -24,20 +28,23 @@ export type PostAuthor = {
  * en 600 16/20, « Léa · il y a 4 semaines » en 400 13/18, hauteur minimale 44,
  * comme `.mbp-post__head`. Sans libellé à lui : le post le dit en entier.
  */
-export function PostHeader({ handle, name, time, mood, color }: PostAuthor) {
+export function PostHeader({ handle, name, time, mood, color, guest }: PostAuthor) {
   const fontScale = useFontScale();
   const meta = metaLine(name, time);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
       <Avatar mood={mood} color={color} size="md" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text
-          variant="body-strong"
-          numberOfLines={1}
-          style={resizedTextStyle('body-strong', fontScale, 16, 20)}
-        >
-          {handle}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: STAMP_GAP }}>
+          <Text
+            variant="body-strong"
+            numberOfLines={1}
+            style={[resizedTextStyle('body-strong', fontScale, 16, 20), { flexShrink: 1 }]}
+          >
+            {handle}
+          </Text>
+          {guest ? <GuestStamp variant="body-strong" onPress={guest.onPress} /> : null}
+        </View>
         {meta ? (
           <Text variant="footnote" color="text-secondary" numberOfLines={1}>
             {meta}

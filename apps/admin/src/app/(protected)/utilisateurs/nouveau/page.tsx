@@ -9,9 +9,11 @@ export const dynamic = 'force-dynamic';
 /**
  * Composition d'un bento éditorial, pour un créateur rencontré hors de l'app.
  *
- * Le profil créé ici n'a **pas de compte d'authentification** : personne ne
- * peut s'y connecter, et il ne compte pas comme utilisateur. Cf.
- * `docs/UX-14-BACK-OFFICE-UTILISATEURS.md` §5.4.
+ * Le profil créé ici n'a **pas de compte d'authentification** au départ, et ne
+ * compte pas comme utilisateur. Cf. `docs/UX-14-BACK-OFFICE-UTILISATEURS.md`
+ * §5.4. Depuis le chantier 35, l'invité peut le réclamer avec un code, et la
+ * base lui pose le tampon d'invité à la création.
+ * Cf. `docs/UX-35-RECLAMER-UN-PROFIL-INVITE.md`.
  */
 export default async function NouveauBentoPage() {
   // Chaque page vérifie l'accès elle-même, sans compter sur le layout.

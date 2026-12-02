@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useHasGuestBadge } from '@/components/guest/use-guest-badges';
 import { AppState, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { TilePulse } from '@/components/bento/TilePulse';
@@ -77,6 +78,8 @@ export default function ComposeTab() {
   const pendingWrites = useBento((s) => s.pendingWrites);
   const profile = useSession((s) => s.profile);
   const pseudo = profile?.pseudo;
+  // Son propre tampon d'invité, après son pseudo en sur-titre (chantier 35).
+  const ownGuest = useHasGuestBadge({ id: profile?.id, pseudo });
   const userId = useSession((s) => s.user?.id);
   const refreshProfile = useSession((s) => s.refreshProfile);
   const cases = useBento((s) => s.cases);
@@ -468,7 +471,12 @@ export default function ComposeTab() {
         {/* Le nom du bento courant : « Mon bento » pour le principal, le titre de
             son édition pour une édition, cf. `bentoName`. Sans pseudo, pas de
             sur-titre : une adresse en pointillés promettrait ce qui n'existe pas. */}
-        <TopBar variant="large" eyebrow={pseudo ? `@${pseudo}` : undefined} title={nomDuBento} />
+        <TopBar
+          variant="large"
+          eyebrow={pseudo ? `@${pseudo}` : undefined}
+          eyebrowGuest={ownGuest}
+          title={nomDuBento}
+        />
         <View style={{ paddingHorizontal: size['screen-margin'], paddingBottom: 12, gap: 14 }}>
           {/* Tant que la première lecture n'a pas répondu, la ligne garde sa place
               mais ne dit rien : « 0 / 6 » affirmerait un bento vide au moment précis

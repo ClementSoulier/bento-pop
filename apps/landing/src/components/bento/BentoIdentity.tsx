@@ -7,11 +7,13 @@ import {
 } from '@bento-pop/supabase-mobile/bento';
 import { popyFor } from '@/lib/bento/popy';
 import { formatVisits } from '@/lib/bento/visits';
+import { GuestStampBubble, GuestStampButton } from './GuestStamp';
 
 /**
  * En-tête d'identité : avatar Popy, pseudo, nom affiché, date de
  * publication, compteur de visites, nombres d'abonnés (chantier 23, D16),
- * réseaux (chantier 25, D15), et le cas échéant la distinction « à la une ».
+ * réseaux (chantier 25, D15), et le cas échéant la distinction « à la une »
+ * et le tampon d'invité (chantier 35, D24).
  *
  * Le pseudo porte le `<h1>` de la page. Un seul par document, et il dit
  * exactement ce que le visiteur est venu voir.
@@ -23,6 +25,7 @@ export function BentoIdentity({
   publishedAt,
   isFeatured = false,
   isGuest = false,
+  guestBadge = false,
   subtitle,
   visits = null,
   follows = null,
@@ -36,6 +39,12 @@ export function BentoIdentity({
   isFeatured?: boolean;
   /** Bento composé par l'équipe pour un créateur invité. */
   isGuest?: boolean;
+  /**
+   * Le tampon d'invité, collé au pseudo, chantier 35 (D5, D24) : le compte
+   * est passé dans l'émission. Il reste après la réclamation, quand la
+   * pastille « Invité » s'efface.
+   */
+  guestBadge?: boolean;
   /** Remplace la ligne de date, pour l'état « pas encore terminé ». */
   subtitle?: string;
   /**
@@ -64,7 +73,7 @@ export function BentoIdentity({
   });
 
   return (
-    <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+    <div className="flex flex-col items-center text-center [container-type:inline-size] lg:items-start lg:text-left">
       <div className="relative">
         {/* Le Popy est inséré dans le cercle plutôt que collé au bord :
             les visuels remplissent tout leur cadre, et sans cette marge le
@@ -91,9 +100,14 @@ export function BentoIdentity({
         ) : null}
       </div>
 
-      <h1 className="font-display mt-4 text-[clamp(30px,7vw,44px)] text-bento-ink">
+      <h1
+        className="font-display mt-4 text-[clamp(30px,7vw,44px)] text-bento-ink"
+        style={guestBadge ? { fontSize: stampedTitleSize(pseudo) } : undefined}
+      >
         @{pseudo}
+        {guestBadge ? <GuestStampButton /> : null}
       </h1>
+      {guestBadge ? <GuestStampBubble pseudo={pseudo} composedByTeam={isGuest} /> : null}
 
       <p className="mt-1 text-[14px] leading-[1.5] text-bento-ink/70">
         {displayName ? <span className="font-semibold">{displayName}</span> : null}
@@ -141,6 +155,22 @@ export function BentoIdentity({
       ) : null}
     </div>
   );
+}
+
+/**
+ * La taille du titre d'un compte qui porte le tampon (chantier 35, D21) : celle
+ * de toujours, sauf si le pseudo et son tampon ne tiennent pas sur une ligne,
+ * auquel cas le titre rétrécit juste assez. Sans ça, un pseudo long remplit
+ * déjà la colonne, et le tampon passerait seul à la ligne.
+ *
+ * `cqi` : la largeur de la colonne d'identité, déclarée conteneur. Le compte
+ * de caractères compte « @ », le pseudo, puis le tampon et son écart pour un
+ * peu plus d'un caractère ; 0,7 em est la largeur moyenne mesurée de Gasoek One
+ * en capitales (0,66), avec une marge.
+ */
+export function stampedTitleSize(pseudo: string): string {
+  const chars = pseudo.length + 2.2;
+  return `min(clamp(30px, 7vw, 44px), calc(100cqi / ${(chars * 0.7).toFixed(2)}))`;
 }
 
 /**

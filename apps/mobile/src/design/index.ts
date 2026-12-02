@@ -48,6 +48,7 @@ export { Popy, type PopyProps } from './brand/Popy';
 export { popyImage, type Mood } from './brand/popy-images';
 export { POPY_TINTS, popyTint } from './brand/popy-tint';
 export { Sticker, type StickerProps } from './brand/Sticker';
+export { GuestStamp, type GuestMark, type GuestStampProps } from './brand/GuestStamp';
 export { Icon, type IconProps, type IconWeight } from './Icon';
 export type { IconName } from './icons';
 export { Checkbox, type CheckboxProps } from './inputs/Checkbox';

@@ -1,0 +1,309 @@
+import { useCallback, useState } from 'react';
+import { Linking, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Avatar, Button, Checkbox, GuestStamp, Popy, Text, TextField, popyTint } from '@/design';
+import {
+  AccountPrimary,
+  AccountScreen,
+  AccountSecondary,
+} from '@/components/account/AccountScreen';
+import { GUEST_BADGES_KEY } from '@/components/guest/use-guest-badges';
+import { accountErrorMessage, keptEmail } from '@/lib/account';
+import {
+  GUEST_BADGE_LABEL,
+  claimGuestProfile,
+  formatGuestCode,
+  guestClaimErrorMessage,
+  isCompleteGuestCode,
+  previewGuestClaim,
+  type GuestPreview,
+} from '@/lib/guest-claim';
+import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
+import { useDraft } from '@/state/draft';
+import { useSession } from '@/state/session';
+import { useToast } from '@/state/toast';
+import { supabase } from '@/supabase/client';
+
+const TERMS_URL = 'https://bento-pop.com/mentions-legales';
+const PRIVACY_URL = 'https://bento-pop.com/confidentialite';
+
+type Step = 'code' | 'preview' | 'keep' | 'terms';
+type Found = Extract<GuestPreview, { ok: true }>;
+
+/**
+ * Réclamer un profil invité, chantier 35 (§5.2) : le code reçu de l'équipe,
+ * l'aperçu du profil, le compte gardé par une adresse (D3, D11), les CGU sans
+ * profil, puis la réclamation. Ouvert depuis l'accueil et depuis les réglages
+ * (D1, D20).
+ *
+ * Le code n'est consommé qu'à la réclamation : quitter avant ne perd rien, il
+ * se ressaisit depuis les réglages. « Garder mon compte » est l'écran du
+ * chantier 28, poussé tel quel (D18) ; au retour, cet écran relit la session
+ * et reprend où il en était.
+ */
+export default function GuestCodeScreen() {
+  const showToast = useToast((s) => s.show);
+  const queryClient = useQueryClient();
+  const kept = useSession((s) => keptEmail(s.user));
+  const ensureAccount = useSession((s) => s.ensureAccount);
+  const refreshProfile = useSession((s) => s.refreshProfile);
+  const deviceTerms = useDraft((s) => s.termsAcceptedAt);
+  const draftSlots = useDraft((s) => s.slots);
+  const resetDraft = useDraft((s) => s.reset);
+
+  const [step, setStep] = useState<Step>('code');
+  const [code, setCode] = useState('');
+  const [found, setFound] = useState<Found | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const hasDraft = Object.values(draftSlots ?? {}).some(Boolean);
+
+  const fail = (e: unknown) => {
+    console.warn('[invité] réclamation', e);
+    setError(accountErrorMessage(e));
+  };
+
+  const verify = async () => {
+    if (!isCompleteGuestCode(code)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      // Le compte anonyme naît ici s'il n'existe pas, captcha compris.
+      const account = await ensureAccount();
+      if (account.userId === null) throw account.error;
+      const preview = await previewGuestClaim(supabase, code);
+      if (!preview.ok) {
+        setError(guestClaimErrorMessage(preview.error) ?? accountErrorMessage(null));
+        return;
+      }
+      setFound(preview);
+      setStep('preview');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const claim = useCallback(
+    async (terms: string | null) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const outcome = await claimGuestProfile(supabase, code, terms);
+        if (!outcome.ok) {
+          setError(guestClaimErrorMessage(outcome.error) ?? accountErrorMessage(null));
+          // Un code devenu invalide entre l'aperçu et la réclamation : on le
+          // redemande.
+          if (outcome.error === 'guest_code_invalid') setStep('code');
+          return;
+        }
+        // Le bento réclamé remplace le brouillon de l'appareil (D19).
+        resetDraft();
+        await refreshProfile();
+        void queryClient.invalidateQueries({ queryKey: GUEST_BADGES_KEY });
+        showToast('Profil récupéré', { variant: 'success' });
+        router.replace('/(tabs)/profile');
+      } catch (e) {
+        fail(e);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [code, queryClient, refreshProfile, resetDraft, showToast],
+  );
+
+  /** Après l'aperçu, ou au retour de « Garder mon compte » : l'étape suivante. */
+  const advance = useCallback(
+    (preview: Found) => {
+      if (!kept) {
+        setStep('keep');
+        return;
+      }
+      if (preview.hasProfile) {
+        void claim(null);
+        return;
+      }
+      if (deviceTerms) {
+        void claim(deviceTerms);
+        return;
+      }
+      setStep('terms');
+    },
+    [claim, deviceTerms, kept],
+  );
+
+  // Au retour de « Garder mon compte », gardé : on reprend.
+  useFocusEffect(
+    useCallback(() => {
+      if (step === 'keep' && kept && found) advance(found);
+    }, [advance, found, kept, step]),
+  );
+
+  if (step === 'code') {
+    return (
+      <AccountScreen key="code">
+        <Popy mood="content" size={88} tilt={-4} />
+        <Text variant="title-1" accessibilityRole="header">
+          Code d’invité
+        </Text>
+        <Text variant="body-l">
+          L’équipe de l’émission t’a composé un bento ? Entre le code de son message pour le
+          récupérer.
+        </Text>
+        <TextField
+          label="Ton code d’invité"
+          placeholder="XXXX-XXXX"
+          value={code}
+          onChangeText={(value) => {
+            setCode(formatGuestCode(value));
+            setError(null);
+          }}
+          onSubmitEditing={() => void verify()}
+          editable={!busy}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="off"
+          maxLength={9}
+          returnKeyType="go"
+          error={error ?? undefined}
+          helper="Il est dans le message de l’équipe."
+        />
+        <AccountPrimary
+          label={busy ? 'Vérification…' : 'Vérifier'}
+          loading={busy}
+          disabled={busy || !isCompleteGuestCode(code)}
+          onPress={() => void verify()}
+        />
+      </AccountScreen>
+    );
+  }
+
+  if (!found) return null;
+  const mood = popyKeyFor(found.pseudo, found.avatar);
+
+  if (step === 'keep') {
+    return (
+      <AccountScreen key="garder">
+        <Popy mood="intello" size={88} tilt={-4} />
+        <Text variant="title-1" accessibilityRole="header">
+          Garde ton compte
+        </Text>
+        <Text variant="body-l">
+          Pour récupérer ce profil, garde ton compte avec ton adresse. Tu le retrouveras même en
+          changeant de téléphone.
+        </Text>
+        <AccountPrimary label="Continuer" onPress={() => router.push('/account/keep')} />
+      </AccountScreen>
+    );
+  }
+
+  if (step === 'terms') {
+    return (
+      <AccountScreen key="cgu">
+        <Text variant="title-1" accessibilityRole="header">
+          Les règles du jeu
+        </Text>
+        <Text variant="body-l">
+          {`Le profil @${found.pseudo} devient le tien, public comme aujourd’hui. Comme tout le monde, tu suis les règles de la communauté.`}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+          <Button
+            variant="tertiary"
+            size="md"
+            label="Conditions d’utilisation"
+            onPress={() => void Linking.openURL(TERMS_URL)}
+          />
+          <Button
+            variant="tertiary"
+            size="md"
+            label="Confidentialité"
+            onPress={() => void Linking.openURL(PRIVACY_URL)}
+          />
+        </View>
+        <Checkbox
+          checked={accepted}
+          onValueChange={setAccepted}
+          label="J’ai lu et j’accepte les règles de la communauté, les CGU et la politique de confidentialité."
+        />
+        {error ? (
+          <Text variant="subhead" color="text-danger">
+            {error}
+          </Text>
+        ) : null}
+        <AccountPrimary
+          label={busy ? 'Récupération…' : 'J’accepte et je récupère'}
+          loading={busy}
+          disabled={busy || !accepted}
+          onPress={() => void claim(new Date().toISOString())}
+        />
+      </AccountScreen>
+    );
+  }
+
+  return (
+    <AccountScreen key="apercu">
+      <View style={{ alignItems: 'center', gap: 10 }}>
+        <Avatar mood={mood} color={popyTint(mood)} size="xl" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {/* D23 : le tampon n'est pas un élément à part ; le titre le dit. */}
+          <Text
+            variant="title-2"
+            accessibilityRole="header"
+            accessibilityLabel={
+              found.guestBadge ? `@${found.pseudo}, ${GUEST_BADGE_LABEL}` : undefined
+            }
+          >
+            {`@${found.pseudo}`}
+          </Text>
+          {found.guestBadge ? <GuestStamp variant="title-2" /> : null}
+        </View>
+        {found.displayName ? (
+          <Text variant="subhead" color="text-secondary">
+            {found.displayName}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="title-1">C’est bien toi ?</Text>
+      <Text variant="body-l">
+        {found.hasProfile
+          ? `Ses bentos rejoignent ton profil. @${found.pseudo} mènera vers toi, et tu pourras reprendre ce pseudo dans Modifier le profil.`
+          : 'Ce profil, son bento et ses abonnés deviennent les tiens.'}
+      </Text>
+      {!found.hasProfile && hasDraft ? (
+        <Text variant="subhead" color="text-secondary">
+          Ton brouillon sera remplacé par ce bento.
+        </Text>
+      ) : null}
+      {error ? (
+        <Text variant="subhead" color="text-danger">
+          {error}
+        </Text>
+      ) : null}
+      <AccountPrimary
+        label={busy ? 'Récupération…' : 'Oui, je le récupère'}
+        loading={busy}
+        disabled={busy}
+        onPress={() => advance(found)}
+      />
+      <AccountSecondary>
+        <Button
+          variant="tertiary"
+          size="md"
+          label="Ce n’est pas moi"
+          disabled={busy}
+          onPress={() => {
+            setFound(null);
+            setCode('');
+            setError(null);
+            setStep('code');
+          }}
+        />
+      </AccountSecondary>
+    </AccountScreen>
+  );
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import {
   AccessibilityInfo,
   Linking,
@@ -14,6 +15,7 @@ import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { ShareCard } from '@/design/bento/ShareCard';
 import { SkeletonBar, useSkeletonPulse } from '@/design/overlays/Skeleton';
 import {
+  GuestStamp,
   ActionBar,
   ActionSheet,
   Avatar,
@@ -245,6 +247,8 @@ export function AccountScreen({
   }, []);
 
   const [optionsOpen, setOptionsOpen] = useState(false);
+  // Le tampon d'invité, après le pseudo de la barre du haut (chantier 35).
+  const guestMarks = useGuestMarks();
   const optionsFor =
     state.kind === 'found' && !state.isOwn
       ? { pseudo: state.bento.pseudo, bentoId: state.bento.id, userId: state.bento.userId }
@@ -352,6 +356,14 @@ export function AccountScreen({
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
           <TopBar
             title={titled ? `@${shownPseudo}` : undefined}
+            titleGuest={
+              titled
+                ? guestMarks({
+                    id: state.kind === 'found' ? state.bento.userId : null,
+                    pseudo: shownPseudo,
+                  })
+                : null
+            }
             border={titled}
             transparent={!under}
             onBack={
@@ -399,16 +411,22 @@ export function NotPublished({
   // L'avatar choisi au profil, suivi s'il change ; sans pseudo, Popy content.
   const avatar = useSession((s) => s.profile?.avatar);
   const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
+  // Le tampon d'invité, ici aussi : un profil réclamé dont le bento n'est pas en
+  // ligne reste un invité de l'émission (chantier 35, D22).
+  const guest = useGuestMarks()({ pseudo });
   return (
     <View style={{ alignItems: 'center', gap: 14, paddingTop: 40, paddingHorizontal: 24 }}>
       <Avatar mood={popy} color={popyTint(popy)} size="xl" />
-      <Text
-        variant="title-2"
-        accessibilityRole="header"
-        style={{ marginTop: 6, textAlign: 'center' }}
-      >
-        {pseudo ? `@${pseudo}` : '@…'}
-      </Text>
+      <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
+        <Text
+          variant="title-2"
+          accessibilityRole="header"
+          style={{ textAlign: 'center', flexShrink: 1 }}
+        >
+          {pseudo ? `@${pseudo}` : '@…'}
+        </Text>
+        {guest ? <GuestStamp variant="title-2" onPress={guest.onPress} accessibleButton /> : null}
+      </View>
       <StatusPill label={label} tone="pending" />
       <View style={{ alignSelf: 'stretch', marginTop: 10 }}>
         <Button
@@ -492,6 +510,7 @@ function FoundPage({
     [bento.cases, bento.slots],
   );
   const { heart, bubble, onLike, onComment } = useBentoActions(bento.id, bento.userId);
+  const guest = useGuestMarks()({ id: bento.userId, pseudo: bento.pseudo });
   const onScroll = useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
       onScrollY(nativeEvent.contentOffset.y),
@@ -652,6 +671,7 @@ function FoundPage({
       >
         <ProfileHeader
           handle={`@${bento.pseudo}`}
+          guest={guest}
           name={bento.displayName}
           meta={meta}
           metaAccessibilityLabel={spokenMeta}
@@ -718,6 +738,7 @@ function FoundPage({
           slots={shareSlots}
           editionTitle={bento.editionTitle}
           address={publicBentoLabel(bento.pseudo, bento.slug, bento.isPrimary)}
+          guest={guest !== null}
         />
       </View>
     </View>

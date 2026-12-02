@@ -53,6 +53,40 @@ export type BentoWhyRow = {
 export type FollowStatus = 'accepted' | 'pending';
 
 /**
+ * Chantier 35 : les refus attendus de l'aperçu et de la réclamation d'un
+ * profil invité. **Rendus, pas levés** : lever annulerait l'enregistrement de
+ * l'essai raté, et le plafond ne compterait rien (§6.4 de la spécification).
+ */
+export type GuestClaimError =
+  | 'guest_code_invalid'
+  | 'guest_claim_rate_limited'
+  | 'guest_claims_disabled'
+  | 'guest_claim_needs_kept_account'
+  | 'guest_claim_needs_terms'
+  | 'guest_claim_edition_conflict';
+
+/** Chantier 35 : ce que `preview_guest_claim` rend, sans rien consommer. */
+export type GuestClaimPreview =
+  | { error: GuestClaimError }
+  | {
+      error?: undefined;
+      pseudo: string;
+      display_name: string | null;
+      avatar: string | null;
+      guest_badge: boolean;
+      /** Le bento principal du profil invité, à défaut le plus récent. */
+      bento_id: string | null;
+      bento_slug: string | null;
+      /** Le compte qui regarde a déjà un profil : ce sera une fusion. */
+      has_profile: boolean;
+    };
+
+/** Chantier 35 : ce que `claim_guest_profile` rend. */
+export type GuestClaimResult =
+  | { error: GuestClaimError }
+  | { error?: undefined; pseudo: string; merged: boolean };
+
+/**
  * Les nombres d'un compte tels que `follow_summary` les rend, chantier 23.
  * `requests` n'est rendu qu'à son titulaire (D9) ; `my_status` est le lien de
  * qui lit vers ce compte, `null` s'il ne le suit pas.
@@ -342,6 +376,15 @@ export type Database = {
           follow_approval: boolean;
           /** Chantier 25 (D3, D8) : « Afficher mes réseaux », allumé par défaut. */
           social_visible: boolean;
+          /**
+           * Le tampon d'invité, posé depuis cette date ; `null`, pas de tampon.
+           * Posé par la base à la naissance d'un profil invité, gardé à la
+           * réclamation, posé ou retiré par le back-office sur tout compte.
+           * Écrit par le rôle de service seul. Chantier 35, D15.
+           */
+          guest_badge_at: string | null;
+          /** La date à laquelle un invité a réclamé ce profil. Chantier 35, D16. */
+          claimed_at: string | null;
         };
         Insert: {
           /** Pour un membre, doit valoir `auth.uid()`. Généré pour un éditorial. */
@@ -366,6 +409,8 @@ export type Database = {
           /** Même règle, chantier 23 (D3). */
           follow_approval?: boolean;
           social_visible?: boolean;
+          /** Chantier 35 : au rôle de service seul, aucun droit des clients. */
+          guest_badge_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['users']['Insert']>;
         Relationships: [];
@@ -700,6 +745,11 @@ export type Database = {
            * plus aucun ; ils continuent de se poser. Chantier 27, D18.
            */
           achievements_enabled: boolean;
+          /**
+           * Éteint, l'aperçu et la réclamation d'un profil invité sont refusés
+           * et l'app retire ses deux entrées ; le tampon reste. Chantier 35, D27.
+           */
+          guest_claims_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -717,6 +767,7 @@ export type Database = {
           notifications_enabled?: boolean;
           social_links_enabled?: boolean;
           achievements_enabled?: boolean;
+          guest_claims_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -869,6 +920,30 @@ export type Database = {
         Row: { user_id: string; seen_at: string };
         Insert: { user_id: string; seen_at: string };
         Update: Partial<Database['public']['Tables']['notification_reads']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 35 (D9) : les codes de récupération des profils invités.
+       * Seule l'empreinte est rangée. Sans accès client : le back-office lit
+       * en service-role, et écrit par les fonctions.
+       */
+      guest_claim_codes: {
+        Row: {
+          id: number;
+          user_id: string;
+          /** Le pseudo au moment du tirage, pour l'historique. */
+          pseudo: string;
+          code_hash: string;
+          created_at: string;
+          /** Email de l'administrateur qui l'a tiré. */
+          created_by: string;
+          expires_at: string;
+          revoked_at: string | null;
+          used_at: string | null;
+          used_by: string | null;
+        };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       user_deletions: {
@@ -1483,6 +1558,31 @@ export type Database = {
         Args: Record<string, never>;
         /** Nombre de lignes retirées du registre. */
         Returns: number;
+      };
+      /**
+       * Chantier 35 (D9) : tire un code pour un profil invité, révoque le
+       * précédent, et le rend en clair une seule fois (`XXXX-XXXX`). Rôle de
+       * service seul. Lève `guest_profile_not_found` ou
+       * `guest_profile_not_editorial`.
+       */
+      admin_issue_guest_code: {
+        Args: { p_user: string; p_admin: string };
+        Returns: string;
+      };
+      /** Chantier 35 : révoque le code vivant d'un profil. Rend le nombre révoqué. */
+      admin_revoke_guest_code: {
+        Args: { p_user: string };
+        Returns: number;
+      };
+      /** Chantier 35 (D12) : l'aperçu du profil qu'un code ouvre. */
+      preview_guest_claim: {
+        Args: { p_code: string };
+        Returns: GuestClaimPreview;
+      };
+      /** Chantier 35 : réclame le profil invité, fusion comprise. */
+      claim_guest_profile: {
+        Args: { p_code: string; p_terms_accepted_at?: string | null };
+        Returns: GuestClaimResult;
       };
       admin_merge_items: {
         Args: {

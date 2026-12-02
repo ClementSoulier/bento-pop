@@ -6,6 +6,8 @@ import { Avatar, type PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
 import { fieldFont } from '../inputs/TextField';
 import { Text, useFontScale } from '../Text';
+import { GuestStamp, type GuestMark } from '../brand/GuestStamp';
+import { STAMP_GAP } from '../brand/guest-stamp-rules';
 import { useTheme } from '../theme';
 import { resizedTextStyle } from '../type';
 import { useWidest, wordsOf } from '../useWidest';
@@ -13,6 +15,8 @@ import { BUTTON_MD_FRAME, commentLabel, composerStacks } from './social-rules';
 
 export type CommentProps = {
   handle: string;
+  /** Le tampon d'invité, collé au pseudo (chantier 35, D22). */
+  guest?: GuestMark | null;
   /** « il y a 2 semaines ». */
   time?: string | null;
   text: string;
@@ -34,6 +38,7 @@ export type CommentProps = {
  */
 export function Comment({
   handle,
+  guest,
   time,
   text,
   mood,
@@ -63,11 +68,14 @@ export function Comment({
       )}
       <View
         accessible
-        accessibilityLabel={[commentLabel(handle, time, text), notice].filter(Boolean).join('. ')}
+        accessibilityLabel={[commentLabel(handle, time, text, Boolean(guest)), notice].filter(Boolean).join('. ')}
         style={{ flex: 1, minWidth: 0, marginTop: -10, paddingTop: 10 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <Text variant="subhead-strong">{handle}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: STAMP_GAP, alignSelf: 'center' }}>
+            <Text variant="subhead-strong">{handle}</Text>
+            {guest ? <GuestStamp variant="subhead-strong" onPress={guest.onPress} /> : null}
+          </View>
           {time ? (
             <Text variant="footnote" color="text-tertiary">
               {time}

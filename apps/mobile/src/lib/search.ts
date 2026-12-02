@@ -200,8 +200,10 @@ export function isEmpty(results: SearchResults): boolean {
  * puis « Voir le bento de @keremasan », sans que rien ne dise ce qu'ils ont
  * en commun, alors que c'est toute l'information que l'écran apporte.
  */
-export function matchAccessibilityLabel(match: SearchMatch): string {
-  const who = match.displayName ? `@${match.pseudo}, ${match.displayName}` : `@${match.pseudo}`;
+export function matchAccessibilityLabel(match: SearchMatch, guestBadge = false): string {
+  // Le tampon d'invité, juste après le pseudo (chantier 35, D23).
+  const handle = guestBadge ? `@${match.pseudo}, invité de Bento Pop` : `@${match.pseudo}`;
+  const who = match.displayName ? `${handle}, ${match.displayName}` : handle;
   if (!match.item) return `Voir le bento de ${who}`;
   // Une case d'édition n'est pas dans `CATEGORY_META` : on tombe alors sur
   // sa clé, faute de mieux, plutôt que sur « undefined ».

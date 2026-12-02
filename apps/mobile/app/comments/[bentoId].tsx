@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { FlatList, Keyboard, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
@@ -442,9 +443,11 @@ function CommentRow({
 }) {
   const popy = popyKeyFor(comment.author_pseudo, comment.author_avatar);
   const hidden = comment.status === 'hidden';
+  const guest = useGuestMarks()({ id: comment.author_id, pseudo: comment.author_pseudo });
   return (
     <Comment
       handle={`@${comment.author_pseudo}`}
+      guest={guest}
       time={relativeDate(comment.created_at)}
       text={comment.body}
       mood={popy}

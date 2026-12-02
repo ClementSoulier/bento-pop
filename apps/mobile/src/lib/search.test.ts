@@ -322,6 +322,13 @@ describe('matchAccessibilityLabel', () => {
     assert.equal(matchAccessibilityLabel(base), 'Voir le bento de @ralgan');
   });
 
+  it('dit le tampon d’invité juste après le pseudo (chantier 35, D23)', () => {
+    assert.equal(
+      matchAccessibilityLabel({ ...base, displayName: 'Ralgan' }, true),
+      'Voir le bento de @ralgan, invité de Bento Pop, Ralgan',
+    );
+  });
+
   it('annonce la raison d\'une correspondance par item', () => {
     assert.equal(
       matchAccessibilityLabel({

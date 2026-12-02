@@ -6,6 +6,8 @@ import { Avatar, type PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
 import type { IconName } from '../icons';
 import { Text, useFontScale } from '../Text';
+import { GuestStamp, type GuestMark } from '../brand/GuestStamp';
+import { STAMP_GAP } from '../brand/guest-stamp-rules';
 import { useTheme } from '../theme';
 import { resizedTextStyle } from '../type';
 import { useWidest } from '../useWidest';
@@ -43,6 +45,11 @@ export type ProfileAction = {
 
 export type ProfileHeaderProps = {
   handle: string;
+  /**
+   * Le tampon d'invité, collé au pseudo (chantier 35, D22) : ici, un bouton
+   * pour le lecteur d'écran, « Invité de Bento Pop » (D23).
+   */
+  guest?: GuestMark | null;
   name?: string | null;
   /** « publié le 28 sept. 2026 ». */
   meta?: string | null;
@@ -68,6 +75,7 @@ export type ProfileHeaderProps = {
  */
 export function ProfileHeader({
   handle,
+  guest,
   name,
   meta,
   metaAccessibilityLabel,
@@ -97,13 +105,25 @@ export function ProfileHeader({
   return (
     <View style={{ alignItems: 'center', gap: 10 }}>
       <Avatar mood={mood} color={color} size="xl" />
-      <Text
-        variant="title-2"
-        accessibilityRole="header"
-        style={{ marginTop: 4, textAlign: 'center' }}
+      <View
+        style={{
+          marginTop: 4,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: STAMP_GAP,
+          maxWidth: '100%',
+        }}
       >
-        {handle}
-      </Text>
+        <Text
+          variant="title-2"
+          accessibilityRole="header"
+          style={{ textAlign: 'center', flexShrink: 1 }}
+        >
+          {handle}
+        </Text>
+        {guest ? <GuestStamp variant="title-2" onPress={guest.onPress} accessibleButton /> : null}
+      </View>
       {line || socials.length ? (
         <View
           style={{

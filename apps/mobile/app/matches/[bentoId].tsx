@@ -1,4 +1,5 @@
 import { ScrollView, View } from 'react-native';
+import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { CATEGORY_BY_ID, popyKeyFor } from '@bento-pop/supabase-mobile/bento';
@@ -112,12 +113,14 @@ function Centered({ children }: { children: React.ReactNode }) {
 function MatchRow({ match }: { match: BentoMatch }) {
   const account = useOpenAccount();
   const popy = popyKeyFor(match.pseudo, match.avatar);
+  const guest = useGuestMarks()({ pseudo: match.pseudo });
   const first = match.items[0];
   // Une case d'édition n'a pas de puce, comme dans Trouver.
   const category = first?.categoryId != null ? (CATEGORY_BY_ID[first.categoryId] ?? null) : null;
   return (
     <AccountRow
       handle={`@${match.pseudo}`}
+      guest={guest}
       name={match.editionTitle ? `« ${match.editionTitle} »` : match.displayName}
       detail={matchReasonLabel(match)}
       detailCategory={category}

@@ -363,6 +363,8 @@ type StubUser = {
   searchable?: boolean;
   /** Le Popy choisi, chantier 21. Absent : celui du pseudo. */
   avatar?: string | null;
+  /** Le tampon d'invité, chantier 35. Absent : pas de tampon. */
+  guest_badge_at?: string | null;
   /**
    * Objet tant que `bentos_user_id_key` existe, TABLEAU dès qu'elle est
    * levée : PostgREST choisit la forme d'après les contraintes, et le change
@@ -456,6 +458,8 @@ export const USERS: StubUser[] = [
     pseudo: 'invite',
     display_name: 'Créateur Invité',
     kind: 'editorial',
+    // Chantier 35 : la base pose le tampon à la naissance d'un profil invité.
+    guest_badge_at: YEAR,
     bentos: { id: bentoId(6), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: true, bento_items: fullItems },
   },
   {
@@ -609,6 +613,25 @@ export const USERS: StubUser[] = [
     display_name: null,
     bentos: { id: bentoId(22), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: false, bento_items: fullItems },
   },
+  {
+    // Chantier 35 : un invité qui a réclamé son profil. Membre désormais, sans
+    // l'étiquette « Invité », mais il garde le tampon. Mis en avant, pour
+    // vérifier que « À la une » revient avec la réclamation.
+    pseudo: 'reclame',
+    display_name: 'Créatrice Réclamée',
+    guest_badge_at: YEAR,
+    bentos: { id: bentoId(23), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: true, bento_items: fullItems },
+  },
+  {
+    // Réservé au test du repli d'avant la migration du chantier 35 : la base
+    // ne connaît pas `guest_badge_at`, la page doit se rendre comme avant,
+    // sans tampon. En fin de liste et à lui seul, pour la raison de
+    // `avant.vingtcinq`.
+    pseudo: 'avant.trentecinq',
+    display_name: null,
+    guest_badge_at: YEAR,
+    bentos: { id: bentoId(24), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: false, bento_items: fullItems },
+  },
 ];
 
 /**
@@ -643,6 +666,7 @@ export function startStub(port: number): Promise<Server> {
   let before23 = false;
   let before25 = false;
   let before27 = false;
+  let before35 = false;
   const visitCalls: VisitCall[] = [];
   const episodeQueries: EpisodeQuery[] = [];
 
@@ -667,6 +691,7 @@ export function startStub(port: number): Promise<Server> {
       before23 = false;
       before25 = false;
       before27 = false;
+      before35 = false;
       visitCalls.length = 0;
       episodeQueries.length = 0;
       return json(res, 200, { ok: true });
@@ -697,6 +722,10 @@ export function startStub(port: number): Promise<Server> {
     }
     if (url.pathname === '/__avant-27') {
       before27 = true;
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/__avant-35') {
+      before35 = true;
       return json(res, 200, { ok: true });
     }
 
@@ -750,6 +779,10 @@ export function startStub(port: number): Promise<Server> {
     if (before21 && /\bavatar\b/.test(url.searchParams.get('select') ?? '')) {
       return json(res, 400, { code: '42703', message: 'column users.avatar does not exist' });
     }
+    // Avant celle du chantier 35, de même pour le tampon.
+    if (before35 && /\bguest_badge_at\b/.test(url.searchParams.get('select') ?? '')) {
+      return json(res, 400, { code: '42703', message: 'column users.guest_badge_at does not exist' });
+    }
     if (before21 && url.pathname === '/rest/v1/rpc/resolve_pseudo') {
       return json(res, 404, { code: 'PGRST202', message: 'Could not find the function public.resolve_pseudo' });
     }
@@ -766,6 +799,7 @@ export function startStub(port: number): Promise<Server> {
         const copy: Partial<StubUser> & { id: string } = { id: userId(USERS.indexOf(row) + 1), ...row };
         if (!/\bsearchable\b/.test(select)) delete copy.searchable;
         if (!/\bavatar\b/.test(select)) delete copy.avatar;
+        if (!/\bguest_badge_at\b/.test(select)) delete copy.guest_badge_at;
         // `edition_id` revient toujours, nul pour un bento libre, comme chez
         // PostgREST : absent, la landing lisait chaque bento du bouchon comme
         // une édition sans cases, et dessinait une boîte vide depuis le

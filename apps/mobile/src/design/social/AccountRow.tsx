@@ -6,6 +6,8 @@ import { Tag } from '../bento/Tag';
 import { Avatar, type PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
 import { Icon } from '../Icon';
+import { GuestStamp, type GuestMark } from '../brand/GuestStamp';
+import { STAMP_GAP } from '../brand/guest-stamp-rules';
 import { Text, useFontScale } from '../Text';
 import { resizedTextStyle } from '../type';
 import { accountRowLabel } from './social-rules';
@@ -44,6 +46,8 @@ export type AccountRowProps = {
   accessibilityLabel?: string;
   /** Où mène la ligne, pour le lecteur d'écran : « Ouvre son profil ». */
   accessibilityHint?: string;
+  /** Le tampon d'invité, collé au pseudo (chantier 35, D22). */
+  guest?: GuestMark | null;
 };
 
 /**
@@ -64,6 +68,7 @@ export function AccountRow({
   trailing = 'chevron',
   accessibilityLabel,
   accessibilityHint,
+  guest,
 }: AccountRowProps) {
   const fontScale = useFontScale();
   const small = resizedTextStyle('subhead', fontScale, 14, 19);
@@ -74,15 +79,19 @@ export function AccountRow({
       name,
       detail,
       detailLabel: detailCategory ? CATEGORY_META[detailCategory].label : null,
+      guest: Boolean(guest),
     });
   const chevron = actions.length === 0 && trailing === 'chevron';
   const main = (
     <>
       <Avatar mood={mood} color={color} size={48} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="body-strong" numberOfLines={1}>
-          {handle}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: STAMP_GAP }}>
+          <Text variant="body-strong" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {handle}
+          </Text>
+          {guest ? <GuestStamp variant="body-strong" onPress={guest.onPress} /> : null}
+        </View>
         {name?.trim() ? (
           <Text variant="subhead" color="text-secondary" numberOfLines={1} style={small}>
             {name}

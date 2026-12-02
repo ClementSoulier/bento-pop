@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useGuestBadges } from '@/components/guest/use-guest-badges';
+import type { NotificationRowPart } from '@/design';
+import { GUEST_BADGE_LABEL, hasGuestBadge } from '@/lib/guest-claim';
 import { RefreshControl, SectionList, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -323,16 +326,28 @@ function Line({
 }) {
   const { target } = item;
   const medallion = medallionOf(item.avatar);
+  // Le tampon d'invité après un pseudo en gras (chantier 35, D22), et dans le
+  // libellé, juste après lui (D23).
+  const badges = useGuestBadges();
+  const parts: NotificationRowPart[] = item.parts.map((part) =>
+    part.strong && part.text.startsWith('@') && hasGuestBadge(badges, { pseudo: part.text })
+      ? { ...part, guest: true }
+      : part,
+  );
+  const label = parts.reduce(
+    (said, part) => (part.guest ? said.replace(part.text, `${part.text}, ${GUEST_BADGE_LABEL},`) : said),
+    notificationAccessibilityLabel(item),
+  );
   return (
     <NotificationRow
       kind={medallion.kind}
       mood={medallion.mood}
       color={medallion.color}
-      parts={item.parts}
+      parts={parts}
       time={relativeDate(item.at) || null}
       fresh={item.isNew}
       onPress={target ? () => openTarget(target, onAchievement) : undefined}
-      accessibilityLabel={notificationAccessibilityLabel(item)}
+      accessibilityLabel={label}
       accessibilityHint={hintOf(target)}
     />
   );

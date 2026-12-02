@@ -1,4 +1,5 @@
 import { forwardRef, useState } from 'react';
+import { GuestStamp } from '../brand/GuestStamp';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 import { AppIcon } from '../brand/AppIcon';
@@ -14,7 +15,9 @@ import {
   SHARE_PLATE_WIDTH,
   SHARE_URL_WIDTH,
   shareHandle,
+  SHARE_STAMP_GAP,
   shareHandleType,
+  shareStampSize,
   shareHeightScale,
   shareStickerText,
   shareStickerType,
@@ -28,6 +31,8 @@ export type ShareCardProps = {
   editionTitle?: string | null;
   /** L'adresse du bento partagé, sans protocole, cf. `publicBentoLabel`. */
   address: string;
+  /** Le tampon d'invité après le pseudo (chantier 35, D22). */
+  guest?: boolean;
 };
 
 const { width, height, inset, gap, head, sticker, handle, foot, dots } = SHARE_CARD;
@@ -46,12 +51,12 @@ const { width, height, inset, gap, head, sticker, handle, foot, dots } = SHARE_C
  * qu'elle contient, cases comprises, s'écrit sous `FixedFontScale`.
  */
 export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
-  { pseudo, slots, editionTitle, address },
+  { pseudo, slots, editionTitle, address, guest = false },
   ref,
 ) {
   const { palette } = useTheme();
   const at = shareHandle(pseudo);
-  const handleType = shareHandleType(at);
+  const handleType = shareHandleType(at, guest);
   const label = shareStickerText(editionTitle);
   const labelType = shareStickerType(label);
   return (
@@ -123,20 +128,30 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
               {label}
             </Text>
           </View>
-          <Text
-            variant="display-xl"
-            fixed
-            numberOfLines={1}
+          <View
             style={{
               marginTop: handle.marginTop,
-              fontSize: handleType.fontSize,
-              lineHeight: handleType.lineHeight,
-              letterSpacing: handleType.letterSpacing,
-              color: palette['nori-900'],
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: SHARE_STAMP_GAP,
             }}
           >
-            {at}
-          </Text>
+            <Text
+              variant="display-xl"
+              fixed
+              numberOfLines={1}
+              style={{
+                flexShrink: 1,
+                fontSize: handleType.fontSize,
+                lineHeight: handleType.lineHeight,
+                letterSpacing: handleType.letterSpacing,
+                color: palette['nori-900'],
+              }}
+            >
+              {at}
+            </Text>
+            {guest ? <GuestStamp size={shareStampSize(handleType.fontSize)} /> : null}
+          </View>
           <Bento
             slots={slots}
             density="share"
