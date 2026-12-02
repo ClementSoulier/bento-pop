@@ -21,9 +21,9 @@
 > validée par Clément le même jour. **Lot 3, l'article, fait aussi**
 > (§11.3), l'écran validé par Clément le même jour. **Lot 4, la recette
 > d'ensemble, fait aussi** (§11.4) : les trois vrais articles aux trois
-> appareils et aux trois tailles, cinq défauts trouvés et corrigés. Restent
-> après la fusion le redéploiement de la landing et la lecture des deux
-> routes en production (§9, points 1 et 6).
+> appareils et aux trois tailles, cinq défauts trouvés et corrigés. **PR
+> #158 ouverte le même jour.** Restent après la fusion le redéploiement de
+> la landing et la lecture des deux routes en production (§9, points 1 et 6).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 36 ;
 > [le blog](./BLOG.md) pour le format des articles ;
