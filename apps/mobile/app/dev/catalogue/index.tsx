@@ -43,6 +43,11 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
     title: 'Contenus du site',
     detail: 'ArticlePost (chantier 36)',
   },
+  {
+    href: '/dev/catalogue/lecteur',
+    title: 'Banc audio',
+    detail: 'Le moteur des podcasts, sans son écran (chantier 37)',
+  },
 ];
 
 /**

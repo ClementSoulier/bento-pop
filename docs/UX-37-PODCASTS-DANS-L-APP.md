@@ -21,6 +21,11 @@
 > planification, corrigent ou précisent la spécification sur ce qui a été
 > mesuré.
 >
+> **Le lot 1 est fait le 3 décembre 2026** (§14). **Le dessin du lecteur est
+> choisi par Clément le même jour** entre quatre propositions : « le plateau
+> jaune » (D38), avec la miniature en 16:9 (D39) ; il remplace le dessin des
+> §5.2 et 5.3 d'origine.
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 37 ;
 > [le chantier 19](./UX-19-EPISODES-LA-TABLE.md) pour les épisodes dans le
 > fil, dont la D11 (« pas de lien audio ») est levée ici ;
@@ -154,8 +159,7 @@ et 4.
 Inchangée pour une émission. Pour un podcast :
 
 - miniature 16:9 si elle existe ;
-- sinon la pochette carrée, toute la hauteur du cadre 16:9, centrée sur un
-  aplat `wasabi`, contour encre, comme une pochette posée sur la carte ;
+- sinon la pochette carrée recadrée en 16:9, par son centre (D39) ;
 - au pied, le bouton « Écouter » avec l'icône de lecture, à la place de
   « Écouter sur Spotify ↗ » ; il ouvre l'écran et lance la lecture, le reste de
   la carte ouvre l'écran en pause (D26) ;
@@ -168,28 +172,45 @@ saison 2 épisode 4, 48 minutes. Ouvre l'épisode », puis « Écouter l'épisod
 
 ### 5.2 L'écran du podcast
 
-Route `app/podcast/[slug].tsx`, poussée, avec la barre d'onglets (D22 du 33) :
+« Le plateau jaune », la proposition B choisie par Clément le 3 décembre 2026
+(D38) ; planches dans `.context/screenshots/37-lecteur/`, sources du banc dans
+`~/.cache/bento-recette/c37/design`.
 
-- `TopBar` : retour, « Partager » (l'adresse `/podcasts/<slug>` du site) ;
-- la pochette carrée, grande, contour encre, ombre franche ;
-- le titre, « S2 · E4 » en `Sticker`, la date et la durée ;
-- la barre de progression, temps écoulé et temps restant ;
-- les commandes : recul de 15 s, lecture ou pause (gros bouton rond, `yolk`,
-  ombre franche), avance de 30 s ; la vitesse en pastille (« 1× ») qui
-  tourne entre 1, 1,25, 1,5, 2 et 0,75, comme le lecteur du site (D28) ;
-- les chapitres, s'il y en a : une ligne par chapitre, son heure, le courant
-  marqué, le tap y saute ;
-- la description, repliée à quatre lignes, « Lire la suite » ;
-- au pied, « Écouter sur Spotify ↗ » (ou Deezer, Apple), pour qui préfère.
+Route `app/podcast/[slug].tsx`, **plein écran, sans barre d'onglets**, montée
+par le bas et refermée par le chevron ou le geste de retour (D40) :
+
+- la scène : le fond de marque jaune à pois (`BrandGround`), la miniature 16:9
+  (D39) dans un plateau `bg-plate` au contour encre et à l'ombre franche,
+  penché de 1,5° vers la gauche, un Popy posé sur son bord, « S2 · E4 » en
+  `Sticker` à cheval sur le bas ;
+- le tiroir, `bg-app`, coins hauts arrondis et filet encre, qui défile :
+  - le titre ; l'invité (ce qui suit « | » dans le titre publié) et la date ;
+  - la jauge : rail au contour encre, partie écoutée `yolk`, un cran par
+    chapitre, **un Popy pour curseur**, que l'on glisse ; temps écoulé et temps
+    restant ;
+  - le chapitre en cours, en ligne qui mène à la liste ;
+  - les commandes sur une rangée : vitesse en pastille (« 1× », qui tourne entre
+    1, 1,25, 1,5, 2 et 0,75, D28), recul de 15 s, lecture ou pause (gros bouton
+    rond, `yolk`, ombre franche), avance de 30 s, « Partager » (l'adresse
+    `/podcasts/<slug>` du site) ;
+  - en défilant : les chapitres (une ligne par chapitre, son heure, le courant
+    marqué, le tap y saute), la description repliée à quatre lignes et « Lire la
+    suite », puis « Écouter sur Spotify ↗ » (ou Deezer, Apple).
+
+Au SE, la scène se réduit : titre, jauge et commandes tiennent sans défiler
+(vérifié sur la planche, 375 × 667).
 
 ### 5.3 Le mini-lecteur
 
-Au-dessus de la barre d'onglets, sur les onglets comme sur les pages
-poussées qui portent la barre, tant qu'un épisode est chargé :
+Celui de la proposition B : un bandeau jaune (`bg-brand`) sur toute la largeur,
+au-dessus de la barre d'onglets, sur les onglets comme sur les pages poussées
+qui portent la barre, tant qu'un épisode est chargé :
 
-- la pochette en vignette, le titre sur une ligne, un filet de progression ;
-- lecture ou pause à droite, et une croix qui arrête et ferme ;
-- le tap ailleurs rouvre l'écran du podcast.
+- la progression en filet, sur son bord haut ;
+- la miniature 16:9 en vignette, le titre sur une ligne, « 12:30 sur 39:48 » ;
+- lecture ou pause à droite (bouton rond crème, ombre franche), et une croix
+  qui arrête et ferme ;
+- le tap ailleurs rouvre le lecteur.
 
 Il pousse l'écran comme le bandeau hors connexion (rien ne passe dessous),
 et les toasts se posent au-dessus de lui. Il disparaît sur l'écran de
@@ -357,6 +378,13 @@ lecture écran éteint sur Android, reprise après avoir tué l'app.
 | **D35** | Vingt secondes d'attente sans avancer, et la lecture se met en pause avec le toast d'erreur | iOS n'annonce aucune erreur quand le réseau tombe : le lecteur attend sans fin |
 | **D36** | Le canal de notification Android s'appelle « Lecture des podcasts », ses boutons sont dits en français | Le paquet nomme le canal `expo_audio_channel`, visible dans les réglages du téléphone, et ses boutons « Seek Backward », que TalkBack lit |
 
+| **D37** | `expo.autolinking.buildFromSource: ["expo-audio"]` dans `apps/mobile/package.json` | Les modules Expo précompilés servent par défaut : sans lui, la build Android prendrait l'AAR du paquet et le correctif n'y serait pas (§13.3) |
+| **D38** | Le lecteur est « le plateau jaune » (proposition B), mini-lecteur compris | Rendue par Clément en QCM le 3 décembre 2026, l'option recommandée, sur quatre propositions dessinées à sa demande (« ça doit être un player avec miniature, jauge, etc. ») |
+| **D39** | La miniature est partout en 16:9 ; sans miniature, la pochette carrée est recadrée par son centre, sans aplat | Remplace D9 pour l'image : **42 des 46 pochettes du flux sont une image 16:9 entre deux bandes blanches** (15 à 24 % en haut comme en bas), mesuré ; les quatre pleines gardent leur titre au centre. L'aide du back-office reste à corriger |
+| **D40** | Le lecteur est en plein écran, sans barre d'onglets, et se ferme vers le bas | Découle de D38 ; les trois autres routes poussées gardent leur barre. Ses toasts par un `ToastHost` de modale, comme le sondage (38) |
+| **D41** | En plus des quatre défauts de D25, le correctif garde le focus audio d'Android pendant un saut ou une attente, et l'arrêt de la musique d'une autre app est durable (`doNotMixPersistent`) | Relevé à la relecture : le paquet rendait le focus à chaque mise en tampon, et la musique d'une autre app repartait à chaque pause |
+| **D42** | Le correctif relaie aussi à la session d'Android tous les événements du lecteur | Relevé en recette : saut, vitesse et fin d'épisode n'arrivaient au volet et à l'écran verrouillé que par une relève toutes les 3 s, jamais en pause. `Player.Listener by listener` (`MetadataInjectingPlayer.kt`) ne délègue aucune méthode Java par défaut, et elles le sont toutes ; la 58 a le même défaut |
+
 ## 13. Planification
 
 Faite le 3 décembre 2026, sur `feat/ux-37-podcasts`, partie de `main`
@@ -414,10 +442,13 @@ l'écran.
   une ligne qui copie `patches/`, l'installation échoue et **aucun des deux ne
   se redéploie**. La ligne ajoutée aux deux, et l'étape d'installation
   construite en local pour les deux avant toute fusion.
-- **Prouver que le correctif est compilé.** Les modules Expo précompilés ne
-  servent que sous `EXPO_USE_PRECOMPILED_MODULES=1`, absent d'`eas.json` ;
-  à relire dans les journaux des builds, et le saut de 30 s éprouvé aux deux
-  plateformes.
+- **Prouver que le correctif est compilé.** Corrigé au lot 1 : les modules
+  Expo précompilés servent **par défaut** aux deux plateformes. Sur Android,
+  le paquet embarque son AAR (`local-maven-repo`), et le correctif Kotlin n'y
+  serait pas ; sur iOS, le `Podfile` pose `EXPO_USE_PRECOMPILED_MODULES=1`, et
+  seul le fait que la 57.0.5 n'embarque pas de `prebuilds/` la fait compiler.
+  D'où `expo.autolinking.buildFromSource: ["expo-audio"]` dans
+  `apps/mobile/package.json`, qui vaut aux deux (D37).
 - **Les builds en circulation** (15 à 19, runtime 2.0.0, sans le module) :
   D32, et rien par mise à jour à distance avant la sortie.
 - **Les icônes de `docs/design-v2`** sont relues par `icons.test.ts` : les
@@ -473,3 +504,58 @@ Ceux du §8, chacun validé par Clément avant le suivant :
    fusionnée, la landing et le back-office redéployés seuls par Coolify, la
    route lue en production ; puis de nouvelles builds de test, sur demande de
    Clément.
+
+## 14. Livraison
+
+### 14.1 Lot 1, le module (3 décembre 2026)
+
+**Posé** : `expo-audio` ~57.0.5 et son plugin sans micro (`app.json`) ; le
+correctif `patches/expo-audio@57.0.5.patch` (les quatre défauts de D25, D36,
+D41 et D42, les types du paquet compris) ; `COPY patches ./patches` dans les deux
+Dockerfiles ; D37. Dans l'app : `lib/player-rules.ts` (reprise, sauts bornés,
+vitesses, chapitre courant, attente trop longue), `state/player.ts` (le
+magasin, sans import natif), `lib/player-runtime.ts` (le seul endroit qui
+touche `expo-audio`, chargé seulement s'il est là, D32) ; `startPlayer()` au
+lancement, qui n'ouvre rien avant le premier « Écouter ». 36 tests. La page
+« Banc audio » du catalogue de développement est le **banc du moteur**, pas le
+lecteur : l'app livrée ne la montre pas.
+
+**Éprouvé** sur l'iPhone 17 Pro, le SE et le Pixel 8 (builds de développement
+compilées depuis la source corrigée, vraies adresses d'épisodes lues par un
+relais local en lecture seule) :
+
+| Point | iPhone 17 Pro | iPhone SE | Pixel 8 (émulateur) |
+|---|---|---|---|
+| Lecture, +30, −15, cinq vitesses, pause | ✅ | ✅ | ✅ |
+| Arrière-plan, écran verrouillé | 7 min 40, position juste à la seconde | 5 min 28, idem | 6 min 45, idem |
+| Commandes du système | 15 et 30 s annoncés, joués | 15 et 30 s joués | volet et écran verrouillé, icônes « 15 » et « 30 », pochette |
+| Croix, puis autre épisode | un seul récepteur par commande, aucun doublon | | session et service retirés, une seule session ensuite |
+| Saut en pause hors de l'app, relu au retour | ✅ | | ✅ |
+| Réseau figé, puis coupé (D35) | pause et toast à 20 s, reprise au même endroit | | idem |
+| Fichier absent | toast immédiat | | toast |
+| Fin d'épisode, puis « Lire » | repart du début, reprise effacée | | idem, et par la commande du système ; session à zéro |
+| App tuée puis relancée | reprise à 10:10 et 10:29 | | reprise à 3:12 |
+| Focus audio (Android) | | | gardé pendant un saut, rendu en pause et à la croix |
+
+Info.plist relu : `UIBackgroundModes: audio`, aucune phrase de micro. Manifeste
+fusionné relu : `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, service non exporté, **pas
+de `RECORD_AUDIO`**. `:expo-audio:compileDebugKotlin` joué : la source corrigée
+est bien celle compilée. Images Docker : l'étape d'installation passe pour les
+deux avec `patches/`, et échoue sans (contre-épreuve).
+
+CI rejouée en local : installation au verrou, lint, typage, tests, builds, puis
+les 93 tests e2e de la landing.
+
+**À savoir.**
+
+- Le simulateur iOS 26 ne dessine pas les commandes de l'écran verrouillé : les
+  ordres y ont été envoyés par MediaRemote (`~/.cache/bento-recette/c37/mr`),
+  comme le ferait le système ; leur aspect se regarde sur un vrai iPhone.
+- Sur Android, la jauge du volet ne suivait ni un saut en pause, ni la vitesse,
+  ni le retour à zéro en fin d'épisode : cause trouvée et corrigée (D42), app
+  recompilée, puis relu par `dumpsys media_session` : les cinq vitesses, +30 et
+  −15 en pause, la fin d'épisode (0, en pause, focus rendu) et la croix (plus de
+  session ni de service) y sont tout de suite. La 58 ayant le même défaut, cette
+  partie du correctif se garde à la montée de version.
+- Non éprouvables ici, pour la même passe : le casque débranché, un appel
+  entrant, le Bluetooth.

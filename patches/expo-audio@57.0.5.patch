@@ -1,0 +1,1037 @@
+diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
+index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..db519b9ebd27dca36019d85b1ece397e0a7382a7 100644
+--- a/android/src/main/java/expo/modules/audio/AudioModule.kt
++++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
+@@ -133,26 +133,48 @@ class AudioModule : Module() {
+   }
+ 
+   private fun shouldReleaseFocus(): Boolean {
+-    return allPlayables.none { it.isPlaying }
++    // Buffering (a seek, a slow network) is not a pause: abandoning the focus then lets another app
++    // start over the episode.
++    return allPlayables.none { it.isPlaying || it.hasActivePlaybackIntent() }
++  }
++
++  private fun Playable.hasActivePlaybackIntent(): Boolean {
++    return player.playWhenReady &&
++      player.playerError == null &&
++      (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
++  }
++
++  private fun playWithAudioFocus(playable: Playable) {
++    if (!audioEnabled) {
++      Log.e(TAG, "Audio has been disabled. Re-enable to start playing")
++      return
++    }
++    if (!shouldPlayInSilentMode()) {
++      return
++    }
++    if (!focusAcquired) {
++      requestAudioFocus()
++    }
++    playable.play()
+   }
+ 
+   private fun shouldPlayInSilentMode(): Boolean {
+     return playsInSilentMode || audioManager.ringerMode == AudioManager.RINGER_MODE_NORMAL
+   }
+ 
++  private fun audioFocusGain(): Int = when (interruptionMode) {
++    InterruptionMode.DO_NOT_MIX_PERSISTENT -> AudioManager.AUDIOFOCUS_GAIN
++    InterruptionMode.DUCK_OTHERS -> AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
++    else -> AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
++  }
++
+   private fun requestAudioFocus() {
+     if (focusAcquired || !audioEnabled || interruptionMode == InterruptionMode.MIX_WITH_OTHERS) {
+       return
+     }
+ 
+     val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+-      val requestType = interruptionMode?.let {
+-        if (it == InterruptionMode.DO_NOT_MIX) {
+-          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+-        } else {
+-          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+-        }
+-      } ?: AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
++      val requestType = audioFocusGain()
+       audioFocusRequest = AudioFocusRequest.Builder(requestType).run {
+         setAudioAttributes(
+           AudioAttributes.Builder()
+@@ -168,11 +190,7 @@ class AudioModule : Module() {
+       }
+     } else {
+       @Suppress("DEPRECATION")
+-      val requestType = if (interruptionMode == InterruptionMode.DO_NOT_MIX) {
+-        AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+-      } else {
+-        AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+-      }
++      val requestType = audioFocusGain()
+       audioManager.requestAudioFocus(audioFocusChangeListener, AudioManager.STREAM_MUSIC, requestType)
+     }
+ 
+@@ -367,6 +385,7 @@ class AudioModule : Module() {
+               releaseAudioFocus()
+             }
+           }
++          player.onPlayRequest = { playWithAudioFocus(player) }
+           players[player.id] = player
+           player
+         }
+@@ -465,24 +484,18 @@ class AudioModule : Module() {
+       }
+ 
+       Function("play") { player: AudioPlayer ->
+-        if (!audioEnabled) {
+-          Log.e(TAG, "Audio has been disabled. Re-enable to start playing")
+-          return@Function
+-        }
+-        if (!shouldPlayInSilentMode()) {
+-          return@Function
+-        }
+         runOnMain {
+-          if (!focusAcquired) {
+-            requestAudioFocus()
+-          }
+-          player.ref.play()
++          playWithAudioFocus(player)
+         }
+       }
+ 
+       Function("pause") { player: AudioPlayer ->
+         runOnMain {
++          player.isPaused = false
+           player.ref.pause()
++          if (shouldReleaseFocus()) {
++            releaseAudioFocus()
++          }
+         }
+       }
+ 
+diff --git a/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+index c76a9fd2a53743a691782e0f67d0d71401df58f6..46f533ade2601626c0e495b1f17008993ddaf216 100644
+--- a/android/src/main/java/expo/modules/audio/AudioPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+@@ -37,6 +37,7 @@ class AudioPlayer(
+   player = ExoPlayer.Builder(context)
+     .setLooper(context.mainLooper)
+     .setAudioAttributes(AudioAttributes.DEFAULT, false)
++    .setHandleAudioBecomingNoisy(true)
+     .setSeekForwardIncrementMs(SEEK_JUMP_INTERVAL_MS)
+     .setSeekBackIncrementMs(SEEK_JUMP_INTERVAL_MS)
+     .apply {
+@@ -64,7 +65,7 @@ class AudioPlayer(
+   var isActiveForLockScreen = false
+   internal var metadata: Metadata? = null
+   internal var lockScreenOptions: AudioLockScreenOptions? = null
+-  internal var mediaSession: MediaSession = buildBasicMediaSession(context, ref)
++  internal var mediaSession: MediaSession = buildBasicMediaSession(context, ref) { requestPlay() }
+   val serviceConnection = AudioPlaybackServiceConnection(WeakReference(this), appContext)
+ 
+   val isLive: Boolean
+@@ -221,7 +222,7 @@ class AudioPlayer(
+ 
+   internal fun assignBasicMediaSession() {
+     mediaSession.release()
+-    mediaSession = buildBasicMediaSession(context, ref)
++    mediaSession = buildBasicMediaSession(context, ref) { requestPlay() }
+   }
+ 
+   private fun sendAudioSampleUpdate(sample: List<Float>) {
+@@ -277,10 +278,11 @@ class AudioPlayer(
+   }
+ 
+   override fun releasePlayer() {
+-    mediaSession.release()
++    // Unregistering assigns a new basic session, released here too.
+     if (isActiveForLockScreen) {
+       serviceConnection.playbackServiceBinder?.service?.unregisterPlayer()
+     }
++    mediaSession.release()
+     serviceConnection.unbind()
+     visualizer?.release()
+     super.releasePlayer()
+diff --git a/android/src/main/java/expo/modules/audio/AudioRecords.kt b/android/src/main/java/expo/modules/audio/AudioRecords.kt
+index 86880d92fd5b6413e8596e1b2b8ae28f2981addd..864537b4d1a71a4245a2e9c32500a5b4ec9cbb6d 100644
+--- a/android/src/main/java/expo/modules/audio/AudioRecords.kt
++++ b/android/src/main/java/expo/modules/audio/AudioRecords.kt
+@@ -110,11 +110,14 @@ enum class AndroidAudioEncoder(val value: String) : Enumerable {
+ class AudioLockScreenOptions(
+   @Field val showSeekForward: Boolean,
+   @Field val showSeekBackward: Boolean,
+-  @Field val isLiveStream: Boolean? = null
++  @Field val isLiveStream: Boolean? = null,
++  @Field val seekForwardIntervalSeconds: Double = 10.0,
++  @Field val seekBackwardIntervalSeconds: Double = 10.0
+ ) : Record
+ 
+ enum class InterruptionMode(val value: String) : Enumerable {
+   DO_NOT_MIX("doNotMix"),
++  DO_NOT_MIX_PERSISTENT("doNotMixPersistent"),
+   DUCK_OTHERS("duckOthers"),
+   MIX_WITH_OTHERS("mixWithOthers")
+ }
+diff --git a/android/src/main/java/expo/modules/audio/AudioUtils.kt b/android/src/main/java/expo/modules/audio/AudioUtils.kt
+index dca91c32a2787a7bc3ecba26f0f3f2ad9cc40d3d..82651f164977a1b0d72a486f349cef358fb866f0 100644
+--- a/android/src/main/java/expo/modules/audio/AudioUtils.kt
++++ b/android/src/main/java/expo/modules/audio/AudioUtils.kt
+@@ -3,6 +3,10 @@ package expo.modules.audio
+ import android.content.Context
+ import android.media.AudioDeviceInfo
+ import android.os.Bundle
++import androidx.annotation.OptIn
++import androidx.media3.common.ForwardingPlayer
++import androidx.media3.common.Player
++import androidx.media3.common.util.UnstableApi
+ import androidx.media3.exoplayer.ExoPlayer
+ import androidx.media3.session.MediaSession
+ import java.io.File
+@@ -31,8 +35,26 @@ fun getMapFromDeviceInfo(deviceInfo: AudioDeviceInfo): Bundle {
+   return map
+ }
+ 
+-fun buildBasicMediaSession(context: Context, player: ExoPlayer): MediaSession {
+-  return MediaSession.Builder(context, player)
++// Playback started from the notification, the lock screen or a media button goes through the module,
++// which requests audio focus first.
++@OptIn(UnstableApi::class)
++internal class PlayRequestingPlayer(
++  player: Player,
++  private val requestPlay: () -> Unit
++) : ForwardingPlayer(player) {
++  override fun play() = requestPlay()
++
++  override fun setPlayWhenReady(playWhenReady: Boolean) {
++    if (playWhenReady) {
++      requestPlay()
++    } else {
++      super.setPlayWhenReady(false)
++    }
++  }
++}
++
++fun buildBasicMediaSession(context: Context, player: ExoPlayer, requestPlay: () -> Unit): MediaSession {
++  return MediaSession.Builder(context, PlayRequestingPlayer(player, requestPlay))
+     .setId("ExpoAudioBasicMediaSession_${player.hashCode()}")
+     .build()
+ }
+diff --git a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
+index 149e9075c8630b14a69318aa6c37d9ff82b23f05..d5377e77fa85941583b6e003373b05a4a2218164 100644
+--- a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
+@@ -40,6 +40,7 @@ abstract class BaseAudioPlayer(
+   override var isMuted = false
+   override var previousVolume = 1f
+   override var onPlaybackStateChange: ((Boolean) -> Unit)? = null
++  var onPlayRequest: (() -> Unit)? = null
+   override val player get() = ref
+ 
+   protected var playerScope = CoroutineScope(Dispatchers.Main)
+@@ -49,6 +50,10 @@ abstract class BaseAudioPlayer(
+   private var playing = false
+   private var updateJob: Job? = null
+ 
++  internal fun requestPlay() {
++    onPlayRequest?.invoke() ?: ref.play()
++  }
++
+   protected fun startUpdating() {
+     updateJob?.cancel()
+     updateJob = flow {
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+index 196a5d57f887c2667a88543bd2f6a80044a044f2..27588e036cb465857a347abd63f1e80543f88c32 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -26,6 +26,7 @@ import androidx.media3.session.SessionCommand
+ import expo.modules.audio.AudioLockScreenOptions
+ import expo.modules.audio.AudioPlayer
+ import expo.modules.audio.Metadata
++import expo.modules.audio.PlayRequestingPlayer
+ import expo.modules.audio.getPlaybackServiceErrorMessage
+ import expo.modules.kotlin.AppContext
+ import kotlinx.coroutines.CoroutineScope
+@@ -66,9 +67,10 @@ class AudioControlsService : MediaSessionService() {
+   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+     ensureForegroundNotification()
+ 
+-    val currentPlayerRef = currentPlayer?.ref
++    val player = currentPlayer
++    val currentPlayerRef = player?.ref
+     val context = appContext
+-    if (currentPlayerRef == null || context == null) {
++    if (player == null || currentPlayerRef == null || context == null) {
+       stopForeground(STOP_FOREGROUND_REMOVE)
+       return super.onStartCommand(intent, flags, startId)
+     }
+@@ -77,7 +79,7 @@ class AudioControlsService : MediaSessionService() {
+       when (intent?.action) {
+         ACTION_PLAY -> {
+           if (shouldPlayInSilentMode()) {
+-            currentPlayerRef.play()
++            player.requestPlay()
+           }
+         }
+         ACTION_PAUSE -> currentPlayerRef.pause()
+@@ -85,11 +87,11 @@ class AudioControlsService : MediaSessionService() {
+           if (currentPlayerRef.isPlaying) {
+             currentPlayerRef.pause()
+           } else if (shouldPlayInSilentMode()) {
+-            currentPlayerRef.play()
++            player.requestPlay()
+           }
+ 
+-        ACTION_SEEK_FORWARD -> currentPlayerRef.seekTo(currentPlayerRef.currentPosition + SEEK_INTERVAL_MS)
+-        ACTION_SEEK_BACKWARD -> currentPlayerRef.seekTo(currentPlayerRef.currentPosition - SEEK_INTERVAL_MS)
++        ACTION_SEEK_FORWARD -> seekForward()
++        ACTION_SEEK_BACKWARD -> seekBackward()
+       }
+     }
+ 
+@@ -143,7 +145,7 @@ class AudioControlsService : MediaSessionService() {
+         notificationManager.createNotificationChannel(
+           NotificationChannel(
+             CHANNEL_ID,
+-            CHANNEL_ID,
++            CHANNEL_NAME,
+             NotificationManager.IMPORTANCE_LOW
+           )
+         )
+@@ -196,7 +198,7 @@ class AudioControlsService : MediaSessionService() {
+         builder.addAction(
+           NotificationCompat.Action(
+             androidx.media3.session.R.drawable.media3_icon_skip_back,
+-            "Seek Backward",
++            seekBackwardLabel(),
+             buildActionPendingIntent(ACTION_SEEK_BACKWARD)
+           )
+         )
+@@ -211,7 +213,7 @@ class AudioControlsService : MediaSessionService() {
+           } else {
+             androidx.media3.session.R.drawable.media3_icon_play
+           },
+-          if (session.player.isPlaying) "Pause" else "Play",
++          if (session.player.isPlaying) LABEL_PAUSE else LABEL_PLAY,
+           buildActionPendingIntent(if (session.player.isPlaying) ACTION_PAUSE else ACTION_PLAY)
+         )
+       )
+@@ -222,7 +224,7 @@ class AudioControlsService : MediaSessionService() {
+         builder.addAction(
+           NotificationCompat.Action(
+             androidx.media3.session.R.drawable.media3_icon_skip_forward,
+-            "Seek Forward",
++            seekForwardLabel(),
+             buildActionPendingIntent(ACTION_SEEK_FORWARD)
+           )
+         )
+@@ -236,6 +238,28 @@ class AudioControlsService : MediaSessionService() {
+     return builder.build()
+   }
+ 
++  private fun skipBackIcon(intervalMs: Long): Int = when (intervalMs) {
++    5_000L -> CommandButton.ICON_SKIP_BACK_5
++    10_000L -> CommandButton.ICON_SKIP_BACK_10
++    15_000L -> CommandButton.ICON_SKIP_BACK_15
++    30_000L -> CommandButton.ICON_SKIP_BACK_30
++    else -> CommandButton.ICON_SKIP_BACK
++  }
++
++  private fun skipForwardIcon(intervalMs: Long): Int = when (intervalMs) {
++    5_000L -> CommandButton.ICON_SKIP_FORWARD_5
++    10_000L -> CommandButton.ICON_SKIP_FORWARD_10
++    15_000L -> CommandButton.ICON_SKIP_FORWARD_15
++    30_000L -> CommandButton.ICON_SKIP_FORWARD_30
++    else -> CommandButton.ICON_SKIP_FORWARD
++  }
++
++  private fun seekBackwardLabel(): String =
++    "Reculer de ${seekIntervalMs(currentOptions?.seekBackwardIntervalSeconds) / 1000} secondes"
++
++  private fun seekForwardLabel(): String =
++    "Avancer de ${seekIntervalMs(currentOptions?.seekForwardIntervalSeconds) / 1000} secondes"
++
+   private fun updateSessionCustomLayout(isPlaying: Boolean) {
+     val session = mediaSession ?: return
+     val mediaButtons = mutableListOf<CommandButton>()
+@@ -243,8 +267,8 @@ class AudioControlsService : MediaSessionService() {
+     // Add seek backward button if enabled
+     if (currentOptions?.showSeekBackward == true) {
+       mediaButtons.add(
+-        CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
+-          .setDisplayName("Seek Backward")
++        CommandButton.Builder(skipBackIcon(seekIntervalMs(currentOptions?.seekBackwardIntervalSeconds)))
++          .setDisplayName(seekBackwardLabel())
+           .setEnabled(true)
+           .setSessionCommand(SessionCommand(ACTION_SEEK_BACKWARD, Bundle.EMPTY))
+           .setSlots(CommandButton.SLOT_BACK)
+@@ -255,7 +279,7 @@ class AudioControlsService : MediaSessionService() {
+     // Add play/pause button (always present)
+     mediaButtons.add(
+       CommandButton.Builder(if (isPlaying) CommandButton.ICON_PAUSE else CommandButton.ICON_PLAY)
+-        .setDisplayName(if (isPlaying) "Pause" else "Play")
++        .setDisplayName(if (isPlaying) LABEL_PAUSE else LABEL_PLAY)
+         .setEnabled(true)
+         .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
+         .setSlots(CommandButton.SLOT_CENTRAL)
+@@ -265,8 +289,8 @@ class AudioControlsService : MediaSessionService() {
+     // Add seek forward button if enabled
+     if (currentOptions?.showSeekForward == true) {
+       mediaButtons.add(
+-        CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
+-          .setDisplayName("Seek Forward")
++        CommandButton.Builder(skipForwardIcon(seekIntervalMs(currentOptions?.seekForwardIntervalSeconds)))
++          .setDisplayName(seekForwardLabel())
+           .setEnabled(true)
+           .setSessionCommand(SessionCommand(ACTION_SEEK_FORWARD, Bundle.EMPTY))
+           .setSlots(CommandButton.SLOT_FORWARD)
+@@ -322,15 +346,28 @@ class AudioControlsService : MediaSessionService() {
+ 
+   private fun resolveSessionPlayer(player: AudioPlayer, options: AudioLockScreenOptions?): Player {
+     val isLive = options?.isLiveStream ?: player.isLive
+-    if (!isLive) {
+-      return player.ref
+-    }
++    val forwardMs = seekIntervalMs(options?.seekForwardIntervalSeconds)
++    val backwardMs = seekIntervalMs(options?.seekBackwardIntervalSeconds)
++
++    return object : ForwardingPlayer(PlayRequestingPlayer(player.ref) { player.requestPlay() }) {
++      override fun getSeekForwardIncrement(): Long = forwardMs
++
++      override fun getSeekBackIncrement(): Long = backwardMs
++
++      override fun seekForward() {
++        seekTo(currentPosition + forwardMs)
++      }
++
++      override fun seekBack() {
++        seekTo((currentPosition - backwardMs).coerceAtLeast(0))
++      }
+ 
+-    return object : ForwardingPlayer(player.ref) {
+       override fun getAvailableCommands(): Player.Commands {
+-        return super.getAvailableCommands().buildUpon()
+-          .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+-          .build()
++        val commands = super.getAvailableCommands().buildUpon()
++        if (isLive) {
++          commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
++        }
++        return commands.build()
+       }
+     }
+   }
+@@ -340,12 +377,7 @@ class AudioControlsService : MediaSessionService() {
+     metadata: Metadata? = null,
+     options: AudioLockScreenOptions? = null
+   ) {
+-    appContext?.mainQueue?.launch {
+-      val playbackListener = playbackListener ?: return@launch
+-      currentPlayer?.ref?.removeListener(playbackListener)
+-    }
+-
+-    playbackListener = null
++    removePlayerListener()
+     currentPlayer?.isActiveForLockScreen = false
+     hideNotification()
+ 
+@@ -353,12 +385,7 @@ class AudioControlsService : MediaSessionService() {
+     currentMetadata = metadata
+     currentOptions = options
+ 
+-    metadata?.artworkUrl?.let {
+-      loadArtworkFromUrl(it) { bitmap ->
+-        currentArtwork = bitmap
+-        postOrStartForegroundNotification(startInForeground = false)
+-      }
+-    }
++    updateArtwork(metadata, postUpdate = false)
+     player?.isActiveForLockScreen = true
+ 
+     if (player != null) {
+@@ -371,7 +398,8 @@ class AudioControlsService : MediaSessionService() {
+           updateMetadata(metadata)
+         }
+         val session = MediaSession.Builder(context, sessionPlayer)
+-          .setCallback(AudioMediaSessionCallback())
++          .setId("ExpoAudioLockScreenSession_${player.ref.hashCode()}")
++          .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
+           .build()
+ 
+         // Replace the basic media session with a session connected to our playback service.
+@@ -402,23 +430,20 @@ class AudioControlsService : MediaSessionService() {
+     }
+     currentMetadata = metadata
+     sessionMetadataPlayer?.updateMetadata(metadata)
+-    currentMetadata?.artworkUrl?.let {
+-      loadArtworkFromUrl(it) { bitmap ->
+-        currentArtwork = bitmap
+-        postOrStartForegroundNotification(startInForeground = false)
+-      }
+-    } ?: postOrStartForegroundNotification(startInForeground = false)
++    updateArtwork(metadata)
+   }
+ 
+   private fun clearSessionInternal() {
+-    currentPlayer?.isActiveForLockScreen = false
++    val player = currentPlayer
++    player?.isActiveForLockScreen = false
+     removePlayerListener()
+     currentPlayer = null
+     currentMetadata = null
+     mediaSession?.release()
+     mediaSession = null
+     sessionMetadataPlayer = null
+-    currentPlayer?.assignBasicMediaSession()
++    clearArtwork()
++    player?.assignBasicMediaSession()
+     stopForeground(STOP_FOREGROUND_REMOVE)
+   }
+ 
+@@ -452,7 +477,8 @@ class AudioControlsService : MediaSessionService() {
+           updateMetadata(metadata)
+         }
+         val session = MediaSession.Builder(context, sessionPlayer)
+-          .setCallback(AudioMediaSessionCallback())
++          .setId("ExpoAudioLockScreenSession_${player.ref.hashCode()}")
++          .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
+           .build()
+ 
+         player.mediaSession.release()
+@@ -466,13 +492,7 @@ class AudioControlsService : MediaSessionService() {
+         postOrStartForegroundNotification(startInForeground = false)
+       }
+ 
+-      // Reload artwork if metadata has changed
+-      metadata?.artworkUrl?.let {
+-        loadArtworkFromUrl(it) { bitmap ->
+-          currentArtwork = bitmap
+-          postOrStartForegroundNotification(startInForeground = false)
+-        }
+-      }
++      updateArtwork(metadata, postUpdate = false)
+     } else {
+       setActivePlayerInternal(player, metadata, options)
+     }
+@@ -504,6 +524,42 @@ class AudioControlsService : MediaSessionService() {
+     }
+   }
+ 
++  private fun updateArtwork(metadata: Metadata?, postUpdate: Boolean = true) {
++    val artworkUrl = metadata?.artworkUrl
++    if (artworkUrl == null) {
++      clearArtwork()
++    } else {
++      if (artworkUrl != currentArtworkUrl) {
++        currentArtwork = null
++      }
++      loadArtworkFromUrl(artworkUrl) { bitmap ->
++        currentArtwork = bitmap
++        postOrStartForegroundNotification(startInForeground = false)
++      }
++    }
++    if (postUpdate) {
++      postOrStartForegroundNotification(startInForeground = false)
++    }
++  }
++
++  private fun clearArtwork() {
++    artworkLoadJob?.cancel()
++    artworkLoadJob = null
++    currentArtworkUrl = null
++    currentArtwork = null
++  }
++
++  fun seekForward() {
++    val player = currentPlayer?.ref ?: return
++    player.seekTo(player.currentPosition + seekIntervalMs(currentOptions?.seekForwardIntervalSeconds))
++  }
++
++  fun seekBackward() {
++    val player = currentPlayer?.ref ?: return
++    val intervalMs = seekIntervalMs(currentOptions?.seekBackwardIntervalSeconds)
++    player.seekTo((player.currentPosition - intervalMs).coerceAtLeast(0))
++  }
++
+   private fun hideNotification() {
+     val notificationManager: NotificationManager =
+       getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+@@ -513,8 +569,8 @@ class AudioControlsService : MediaSessionService() {
+   override fun onDestroy() {
+     super.onDestroy()
+ 
+-    artworkLoadJob?.cancel()
+-    artworkLoadJob = null
++    removePlayerListener()
++    clearArtwork()
+     scope.cancel()
+     mediaSession?.release()
+     mediaSession = null
+@@ -522,9 +578,6 @@ class AudioControlsService : MediaSessionService() {
+     currentPlayer = null
+     currentMetadata = null
+     currentOptions = null
+-    currentArtwork = null
+-    currentArtworkUrl = null
+-    removePlayerListener()
+   }
+ 
+   private fun addPlayerListener(player: AudioPlayer) {
+@@ -543,10 +596,13 @@ class AudioControlsService : MediaSessionService() {
+   }
+ 
+   private fun removePlayerListener() {
++    // Capture both: they can change before the coroutine runs.
++    val player = currentPlayer
++    val listener = playbackListener ?: return
++    playbackListener = null
++
+     appContext?.mainQueue?.launch {
+-      val listener = playbackListener ?: return@launch
+-      currentPlayer?.ref?.removeListener(listener)
+-      playbackListener = null
++      player?.ref?.removeListener(listener)
+     }
+   }
+ 
+@@ -559,6 +615,16 @@ class AudioControlsService : MediaSessionService() {
+     const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
+     const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
+ 
+-    const val SEEK_INTERVAL_MS = 10000L
++    private const val CHANNEL_NAME = "Lecture des podcasts"
++    private const val LABEL_PLAY = "Lire"
++    private const val LABEL_PAUSE = "Pause"
++    private const val DEFAULT_SEEK_INTERVAL_MS = 10_000L
++
++    private fun seekIntervalMs(seconds: Double?): Long {
++      if (seconds == null || !seconds.isFinite() || seconds <= 0) {
++        return DEFAULT_SEEK_INTERVAL_MS
++      }
++      return (seconds * 1000).toLong()
++    }
+   }
+ }
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+index 839aaef12d7699ea1a89037b31849775daa079f4..7442f650b447b1d4ab1cd0d42693993608e81992 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+@@ -7,10 +7,13 @@ import androidx.media3.session.SessionCommand
+ import androidx.media3.session.SessionResult
+ import androidx.annotation.OptIn
+ import androidx.media3.common.util.UnstableApi
++import com.google.common.util.concurrent.Futures
+ import com.google.common.util.concurrent.ListenableFuture
+ 
+ @OptIn(UnstableApi::class)
+-class AudioMediaSessionCallback : MediaSession.Callback {
++class AudioMediaSessionCallback(
++  private val service: AudioControlsService
++) : MediaSession.Callback {
+   override fun onConnect(
+     session: MediaSession,
+     controller: MediaSession.ControllerInfo
+@@ -49,14 +52,16 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+     command: SessionCommand,
+     args: Bundle
+   ): ListenableFuture<SessionResult> {
+-    when (command.customAction) {
++    return when (command.customAction) {
+       AudioControlsService.ACTION_SEEK_FORWARD -> {
+-        session.player.seekTo(session.player.currentPosition + AudioControlsService.SEEK_INTERVAL_MS)
++        service.seekForward()
++        Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+       }
+       AudioControlsService.ACTION_SEEK_BACKWARD -> {
+-        session.player.seekTo(session.player.currentPosition - AudioControlsService.SEEK_INTERVAL_MS)
++        service.seekBackward()
++        Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+       }
++      else -> super.onCustomCommand(session, controller, command, args)
+     }
+-    return super.onCustomCommand(session, controller, command, args)
+   }
+ }
+diff --git a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+index 18203a364d17dcf3de95d22a20175308e3363889..ae24a113c0be66aafaf5c88172aaa95bd998fe91 100644
+--- a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+@@ -3,13 +3,24 @@ package expo.modules.audio.service
+ import android.os.Handler
+ import android.os.Looper
+ import androidx.core.net.toUri
++import androidx.media3.common.AudioAttributes
++import androidx.media3.common.DeviceInfo
+ import androidx.media3.common.FlagSet
+ import androidx.media3.common.ForwardingPlayer
++import androidx.media3.common.MediaItem
+ import androidx.media3.common.MediaMetadata
++import androidx.media3.common.PlaybackException
++import androidx.media3.common.PlaybackParameters
+ import androidx.media3.common.Player
++import androidx.media3.common.Timeline
++import androidx.media3.common.TrackSelectionParameters
++import androidx.media3.common.Tracks
++import androidx.media3.common.VideoSize
++import androidx.media3.common.text.CueGroup
+ import androidx.media3.common.util.UnstableApi
+ import expo.modules.audio.Metadata
+ import java.util.IdentityHashMap
++import androidx.media3.common.Metadata as Media3Metadata
+ 
+ // MediaSession reads artwork from Player.mediaMetadata, but expo-audio lock-screen metadata can
+ // change independently of the underlying MediaItem. This wrapper lets the session observe those
+@@ -79,9 +90,12 @@ internal class MetadataInjectingPlayer(
+     }
+   }
+ 
++  // `Player.Listener by listener` would not do: Kotlin's delegation skips Java default methods, and
++  // every method of Player.Listener is one. The session then only heard the metadata, and showed a
++  // stale position, speed and state until its next periodic update (every 3 s, only while playing).
+   private inner class MetadataForwardingListener(
+     private val listener: Player.Listener
+-  ) : Player.Listener by listener {
++  ) : Player.Listener {
+     override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+       listener.onMediaMetadataChanged(this@MetadataInjectingPlayer.mediaMetadata)
+     }
+@@ -89,5 +103,107 @@ internal class MetadataInjectingPlayer(
+     override fun onEvents(player: Player, events: Player.Events) {
+       listener.onEvents(this@MetadataInjectingPlayer, events)
+     }
++
++    override fun onTimelineChanged(
++      timeline: Timeline,
++      reason: Int
++    ) = listener.onTimelineChanged(timeline, reason)
++
++    override fun onMediaItemTransition(
++      mediaItem: MediaItem?,
++      reason: Int
++    ) = listener.onMediaItemTransition(mediaItem, reason)
++
++    override fun onTracksChanged(tracks: Tracks) = listener.onTracksChanged(tracks)
++
++    override fun onPlaylistMetadataChanged(
++      mediaMetadata: MediaMetadata
++    ) = listener.onPlaylistMetadataChanged(mediaMetadata)
++
++    override fun onIsLoadingChanged(isLoading: Boolean) = listener.onIsLoadingChanged(isLoading)
++
++    override fun onAvailableCommandsChanged(
++      availableCommands: Player.Commands
++    ) = listener.onAvailableCommandsChanged(availableCommands)
++
++    override fun onTrackSelectionParametersChanged(
++      parameters: TrackSelectionParameters
++    ) = listener.onTrackSelectionParametersChanged(parameters)
++
++    override fun onPlaybackStateChanged(playbackState: Int) = listener.onPlaybackStateChanged(playbackState)
++
++    override fun onPlayWhenReadyChanged(
++      playWhenReady: Boolean,
++      reason: Int
++    ) = listener.onPlayWhenReadyChanged(playWhenReady, reason)
++
++    override fun onPlaybackSuppressionReasonChanged(
++      playbackSuppressionReason: Int
++    ) = listener.onPlaybackSuppressionReasonChanged(playbackSuppressionReason)
++
++    override fun onIsPlayingChanged(isPlaying: Boolean) = listener.onIsPlayingChanged(isPlaying)
++
++    override fun onRepeatModeChanged(repeatMode: Int) = listener.onRepeatModeChanged(repeatMode)
++
++    override fun onShuffleModeEnabledChanged(
++      shuffleModeEnabled: Boolean
++    ) = listener.onShuffleModeEnabledChanged(shuffleModeEnabled)
++
++    override fun onPlayerError(error: PlaybackException) = listener.onPlayerError(error)
++
++    override fun onPlayerErrorChanged(error: PlaybackException?) = listener.onPlayerErrorChanged(error)
++
++    override fun onPositionDiscontinuity(
++      oldPosition: Player.PositionInfo,
++      newPosition: Player.PositionInfo,
++      reason: Int
++    ) = listener.onPositionDiscontinuity(oldPosition, newPosition, reason)
++
++    override fun onPlaybackParametersChanged(
++      playbackParameters: PlaybackParameters
++    ) = listener.onPlaybackParametersChanged(playbackParameters)
++
++    override fun onSeekBackIncrementChanged(
++      seekBackIncrementMs: Long
++    ) = listener.onSeekBackIncrementChanged(seekBackIncrementMs)
++
++    override fun onSeekForwardIncrementChanged(
++      seekForwardIncrementMs: Long
++    ) = listener.onSeekForwardIncrementChanged(seekForwardIncrementMs)
++
++    override fun onMaxSeekToPreviousPositionChanged(
++      maxSeekToPreviousPositionMs: Long
++    ) = listener.onMaxSeekToPreviousPositionChanged(maxSeekToPreviousPositionMs)
++
++    override fun onAudioSessionIdChanged(
++      audioSessionId: Int
++    ) = listener.onAudioSessionIdChanged(audioSessionId)
++
++    override fun onAudioAttributesChanged(
++      audioAttributes: AudioAttributes
++    ) = listener.onAudioAttributesChanged(audioAttributes)
++
++    override fun onVolumeChanged(volume: Float) = listener.onVolumeChanged(volume)
++
++    override fun onSkipSilenceEnabledChanged(
++      skipSilenceEnabled: Boolean
++    ) = listener.onSkipSilenceEnabledChanged(skipSilenceEnabled)
++
++    override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) = listener.onDeviceInfoChanged(deviceInfo)
++
++    override fun onDeviceVolumeChanged(
++      volume: Int,
++      muted: Boolean
++    ) = listener.onDeviceVolumeChanged(volume, muted)
++
++    override fun onVideoSizeChanged(videoSize: VideoSize) = listener.onVideoSizeChanged(videoSize)
++
++    override fun onSurfaceSizeChanged(width: Int, height: Int) = listener.onSurfaceSizeChanged(width, height)
++
++    override fun onRenderedFirstFrame() = listener.onRenderedFirstFrame()
++
++    override fun onCues(cueGroup: CueGroup) = listener.onCues(cueGroup)
++
++    override fun onMetadata(metadata: Media3Metadata) = listener.onMetadata(metadata)
+   }
+ }
+diff --git a/build/Audio.types.d.ts b/build/Audio.types.d.ts
+index 25604783649fe9b64f6655172f08471a5efcbf45..e1c5a9bf7cd74f110c195c091892c3abfd7458c1 100644
+--- a/build/Audio.types.d.ts
++++ b/build/Audio.types.d.ts
+@@ -591,7 +591,7 @@ export type AudioMode = {
+  *
+  * @default 'mixWithOthers'
+  */
+-export type InterruptionMode = 'mixWithOthers' | 'doNotMix' | 'duckOthers';
++export type InterruptionMode = 'mixWithOthers' | 'doNotMix' | 'doNotMixPersistent' | 'duckOthers';
+ /**
+  * @deprecated Use `InterruptionMode` instead, which now works on both platforms.
+  */
+diff --git a/build/AudioConstants.d.ts b/build/AudioConstants.d.ts
+index cfd92ad0ff5765254c4e6db974fe44bce34aad06..64ba899ae7e11f90fe9f9d5e7a8f1932e26d7878 100644
+--- a/build/AudioConstants.d.ts
++++ b/build/AudioConstants.d.ts
+@@ -15,5 +15,17 @@ export type AudioLockScreenOptions = {
+      * and scrub bar, and disable seek controls.
+      */
+     isLiveStream?: boolean;
++    /**
++     * How far, in seconds, the lock screen seek forward button jumps. On Android, `5`, `10`, `15`
++     * and `30` render a matching numbered icon.
++     * @default 10
++     */
++    seekForwardIntervalSeconds?: number;
++    /**
++     * How far, in seconds, the lock screen seek backward button jumps back. On Android, `5`, `10`,
++     * `15` and `30` render a matching numbered icon.
++     * @default 10
++     */
++    seekBackwardIntervalSeconds?: number;
+ };
+ //# sourceMappingURL=AudioConstants.d.ts.map
+\ No newline at end of file
+diff --git a/ios/AudioPlayer.swift b/ios/AudioPlayer.swift
+index 074294321e872bb53c0b2d41044dac3c612f14f0..d474d49b5406e90bf5a3709428fbf75961e425ff 100644
+--- a/ios/AudioPlayer.swift
++++ b/ios/AudioPlayer.swift
+@@ -69,7 +69,10 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+   }
+ 
+   var currentOffsetFromLive: Double? {
+-    guard let currentDate = ref.currentItem?.currentDate() else {
++    // currentDate() blocks until the item has loaded, and a still-loading item looks live too.
++    guard let item = ref.currentItem, item.status == .readyToPlay, item.duration.isIndefinite,
++      let currentDate = item.currentDate()
++    else {
+       return nil
+     }
+     return Date().timeIntervalSince1970 - currentDate.timeIntervalSince1970
+@@ -130,12 +133,12 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+     }
+   }
+ 
+-  func currentStatus() -> [String: Any?] {
++  func currentStatus(knownCurrentTime: Double? = nil) -> [String: Any?] {
+     let currentDuration = ref.status == .readyToPlay ? duration : 0.0
+     let rate = isPlaying ? ref.rate : currentRate
+     return [
+       "id": id,
+-      "currentTime": currentTime,
++      "currentTime": knownCurrentTime ?? currentTime,
+       "playbackState": statusToString(status: ref.status),
+       "timeControlStatus": timeControlStatusString(status: ref.timeControlStatus),
+       "reasonForWaitingToPlay": reasonForWaitingToPlayString(status: ref.reasonForWaitingToPlay),
+@@ -165,7 +168,8 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+   }
+ 
+   func updateStatus(with dict: [String: Any]) {
+-    var arguments = currentStatus()
++    // Reading currentTime waits on the player's lock while a source swap pauses it.
++    var arguments = currentStatus(knownCurrentTime: dict["currentTime"] as? Double)
+     arguments.merge(dict) { _, new in
+       new
+     }
+diff --git a/ios/AudioRecords.swift b/ios/AudioRecords.swift
+index 33db27c3b8fb40fa9db6659a0787c6b2b503d1ab..745b345d1d7b6be4709140d223cda0fd56c0172b 100644
+--- a/ios/AudioRecords.swift
++++ b/ios/AudioRecords.swift
+@@ -70,6 +70,8 @@ struct LockScreenOptions: Record {
+   @Field var showSeekForward: Bool = false
+   @Field var showSeekBackward: Bool = false
+   @Field var isLiveStream: Bool? = false
++  @Field var seekForwardIntervalSeconds: Double = 10.0
++  @Field var seekBackwardIntervalSeconds: Double = 10.0
+ }
+ 
+ enum BitRateStrategy: String, Enumerable {
+diff --git a/ios/MediaController.swift b/ios/MediaController.swift
+index e977f577cd2e16b194b56537ad76b423f40d2496..0bb5e4026431a71bf2f923cac626aa6963403062 100644
+--- a/ios/MediaController.swift
++++ b/ios/MediaController.swift
+@@ -8,6 +8,7 @@ class MediaController {
+   private var activePlayer: AudioPlayer?
+   private var remoteCommandCenter = MPRemoteCommandCenter.shared()
+   private var nowPlayingInfoCenter = MPNowPlayingInfoCenter.default()
++  private var remoteCommandTargets: [(command: MPRemoteCommand, target: Any)] = []
+ 
+   private var currentArtworkUrl: URL?
+   private var cachedArtwork: MPMediaItemArtwork?
+@@ -231,8 +232,31 @@ class MediaController {
+     .resume()
+   }
+ 
++  private static func skipInterval(_ seconds: Double?) -> NSNumber {
++    guard let seconds, seconds.isFinite, seconds > 0 else {
++      return 10
++    }
++    return NSNumber(value: seconds)
++  }
++
++  private func addTarget(
++    to command: MPRemoteCommand,
++    handler: @escaping (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus
++  ) {
++    remoteCommandTargets.append((command, command.addTarget(handler: handler)))
++  }
++
++  private func removeRemoteCommandTargets() {
++    remoteCommandTargets.forEach { command, target in
++      command.removeTarget(target)
++    }
++    remoteCommandTargets.removeAll()
++  }
++
+   private func enableRemoteCommands(options: LockScreenOptions?) {
+-    remoteCommandCenter.playCommand.addTarget { [weak self] _ in
++    removeRemoteCommandTargets()
++
++    addTarget(to: remoteCommandCenter.playCommand) { [weak self] _ in
+       guard let player = self?.activePlayer else {
+         return .commandFailed
+       }
+@@ -241,7 +265,7 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.pauseCommand.addTarget { [weak self] _ in
++    addTarget(to: remoteCommandCenter.pauseCommand) { [weak self] _ in
+       guard let player = self?.activePlayer else {
+         return .commandFailed
+       }
+@@ -250,7 +274,7 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
++    addTarget(to: remoteCommandCenter.togglePlayPauseCommand) { [weak self] _ in
+       guard let player = self?.activePlayer else {
+         return .commandFailed
+       }
+@@ -263,7 +287,7 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.changePlaybackPositionCommand.addTarget { [weak self] event in
++    addTarget(to: remoteCommandCenter.changePlaybackPositionCommand) { [weak self] event in
+       guard let player = self?.activePlayer,
+       let event = event as? MPChangePlaybackPositionCommandEvent else {
+         return .commandFailed
+@@ -275,8 +299,8 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.skipForwardCommand.preferredIntervals = [10.0]
+-    remoteCommandCenter.skipForwardCommand.addTarget { [weak self] event in
++    remoteCommandCenter.skipForwardCommand.preferredIntervals = [Self.skipInterval(options?.seekForwardIntervalSeconds)]
++    addTarget(to: remoteCommandCenter.skipForwardCommand) { [weak self] event in
+       guard let player = self?.activePlayer,
+       let event = event as? MPSkipIntervalCommandEvent else {
+         return .commandFailed
+@@ -289,8 +313,8 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.skipBackwardCommand.preferredIntervals = [10.0]
+-    remoteCommandCenter.skipBackwardCommand.addTarget { [weak self] event in
++    remoteCommandCenter.skipBackwardCommand.preferredIntervals = [Self.skipInterval(options?.seekBackwardIntervalSeconds)]
++    addTarget(to: remoteCommandCenter.skipBackwardCommand) { [weak self] event in
+       guard let player = self?.activePlayer,
+       let event = event as? MPSkipIntervalCommandEvent else {
+         return .commandFailed
+@@ -319,12 +343,6 @@ class MediaController {
+     remoteCommandCenter.skipForwardCommand.isEnabled = false
+     remoteCommandCenter.skipBackwardCommand.isEnabled = false
+ 
+-    // Remove event targets
+-    remoteCommandCenter.playCommand.removeTarget(self)
+-    remoteCommandCenter.pauseCommand.removeTarget(self)
+-    remoteCommandCenter.togglePlayPauseCommand.removeTarget(self)
+-    remoteCommandCenter.changePlaybackPositionCommand.removeTarget(self)
+-    remoteCommandCenter.skipForwardCommand.removeTarget(self)
+-    remoteCommandCenter.skipBackwardCommand.removeTarget(self)
++    removeRemoteCommandTargets()
+   }
+ }
+diff --git a/src/Audio.types.ts b/src/Audio.types.ts
+index 906753fa4fcab4323c391bc71c77e7c9f39b7379..97cbe5e4a53dc0b86521bbc0cc3d2fb40e744959 100644
+--- a/src/Audio.types.ts
++++ b/src/Audio.types.ts
+@@ -625,7 +625,7 @@ export type AudioMode = {
+  *
+  * @default 'mixWithOthers'
+  */
+-export type InterruptionMode = 'mixWithOthers' | 'doNotMix' | 'duckOthers';
++export type InterruptionMode = 'mixWithOthers' | 'doNotMix' | 'doNotMixPersistent' | 'duckOthers';
+ 
+ /**
+  * @deprecated Use `InterruptionMode` instead, which now works on both platforms.
+diff --git a/src/AudioConstants.ts b/src/AudioConstants.ts
+index dcc0452f7cae66b1bfaf77ed211416b092965bd9..9d361110d78e70b7981d035b4b68065a2f6af211 100644
+--- a/src/AudioConstants.ts
++++ b/src/AudioConstants.ts
+@@ -16,4 +16,16 @@ export type AudioLockScreenOptions = {
+    * and scrub bar, and disable seek controls.
+    */
+   isLiveStream?: boolean;
++  /**
++   * How far, in seconds, the lock screen seek forward button jumps. On Android, `5`, `10`, `15`
++   * and `30` render a matching numbered icon.
++   * @default 10
++   */
++  seekForwardIntervalSeconds?: number;
++  /**
++   * How far, in seconds, the lock screen seek backward button jumps back. On Android, `5`, `10`,
++   * `15` and `30` render a matching numbered icon.
++   * @default 10
++   */
++  seekBackwardIntervalSeconds?: number;
+ };

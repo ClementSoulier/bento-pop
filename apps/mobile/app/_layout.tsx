@@ -21,6 +21,7 @@ import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
+import { startPlayer } from '@/lib/player-runtime';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
 import { isSocialTarget, socialPushRoute } from '@/lib/push';
 import { useInAppNotice } from '@/state/in-app-notice';
@@ -67,6 +68,10 @@ function RootScreens() {
 
   // Chantier 9 : le brouillon d'avant compte, dans les deux sens.
   useEffect(() => startDraft(), []);
+
+  // Chantier 37 : le lecteur de podcasts, un seul pour toute l'app. Rien de
+  // natif n'est ouvert avant le premier « Écouter ».
+  useEffect(() => startPlayer(), []);
 
   useEffect(() => {
     init()
