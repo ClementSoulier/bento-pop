@@ -16,7 +16,7 @@
 > pris par la spécification, D20 à la planification.
 >
 > **Planifié le 2 décembre 2026** (§12) sur `feat/ux-38-sondage-semaine`,
-> depuis `feat/ux-36-articles-la-table` (`ef4fce7`, PR #158 à fusionner
+> depuis `feat/ux-36-articles-la-table` (`ef4fce7`, PR #158, fusionnée
 > d'abord) : le chantier reprend du 36 La table, les liens d'un article et le
 > calcul des pourcentages. **Arbitré le même jour en QCM**, l'option
 > recommandée chaque fois : à la suppression d'un compte, son vote reste
@@ -27,8 +27,9 @@
 > demande de Clément, absent (« enchaîne tous les lots restants sans
 > interruption. Merge tout. Build les app et envoie-les en tests ») : les
 > captures (D2) restent à valider par lui après coup. D21 et D22 prises à la
-> recette. Reste la migration du site, à jouer par Clément dans le Studio de
-> `supabase.bento-pop.com` (§13.5).
+> recette. PR #159 fusionnée le même soir (`17f8d3d`), la route en
+> production (§13.6). Reste la migration du site, à jouer par Clément dans le
+> Studio de `supabase.bento-pop.com` (§13.5).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 38 ;
 > [le blog](./BLOG.md), D15 à D19, pour l'article de résultats publié à la
@@ -473,3 +474,23 @@ contrôles, qui doivent rendre `true` (fichier hors dépôt
 Sans danger : aucune donnée touchée, le site n'écrit que des `anon_id`.
 Avant elle, l'app se tait (D22).
 
+### 13.6 Fusion et mise en service
+
+Le 2 décembre 2026 au soir, sur la demande de Clément (« Merge tout ») : la
+PR #158 du 36 d'abord, puis la PR #159 (`17f8d3d`), fusionnée pendant que
+la vérification de GitHub tournait encore, la CI locale du même arbre étant
+verte ; elle a fini verte ensuite, comme la CI de `main` sur la fusion.
+
+**La route en production**, lue sans écriture, trois minutes après le
+redéploiement de la landing : `GET /api/thermometre/app` sans jeton rend le
+sondage en cours (« Quel jeu mérite le titre de GOTY 2026 ? », six
+réponses), `Cache-Control: no-store` et `X-Robots-Tag: noindex` ; un jeton
+illisible, 401. La page d'accueil affiche toujours le Thermomètre.
+
+**Avant la migration du site** (§13.5), seule la lecture d'un compte gardé
+échoue, en 503 : l'app tait alors le bandeau pour lui (D22). Un compte
+anonyme voit le bandeau et la feuille, sans vote, comme prévu (D1).
+
+**Les builds de test** iOS 19 et Android 18, construites depuis `main`
+(`17f8d3d`) et envoyées dans la nuit du 2 au 3 décembre (App Store Connect
+pour TestFlight, canal interne de Play), portent le 38 avec les 36, 39 et 40.
