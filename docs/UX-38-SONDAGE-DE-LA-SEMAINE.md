@@ -28,8 +28,8 @@
 > interruption. Merge tout. Build les app et envoie-les en tests ») : les
 > captures (D2) restent à valider par lui après coup. D21 et D22 prises à la
 > recette. PR #159 fusionnée le même soir (`17f8d3d`), la route en
-> production (§13.6). Reste la migration du site, à jouer par Clément dans le
-> Studio de `supabase.bento-pop.com` (§13.5).
+> production (§13.6). La migration du site jouée par Clément le 3 décembre
+> dans le Studio de `supabase.bento-pop.com`, vérifiée en lecture (§13.7).
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 38 ;
 > [le blog](./BLOG.md), D15 à D19, pour l'article de résultats publié à la
@@ -465,7 +465,7 @@ couvert par les tests (`shouldShowPollBanner`). À l'émulateur, le bandeau
 derrière une feuille reste dans l'arbre de TalkBack, comme sous toute
 feuille en route transparente depuis le 33 : rien de propre au 38.
 
-### 13.5 La migration du site, à jouer par Clément
+### 13.5 La migration du site
 
 Dans le Studio de `supabase.bento-pop.com` (la base du **site**, pas celle
 de l'app), un onglet SQL vide : le contenu de la migration puis quatre
@@ -494,3 +494,16 @@ anonyme voit le bandeau et la feuille, sans vote, comme prévu (D1).
 **Les builds de test** iOS 19 et Android 18, construites depuis `main`
 (`17f8d3d`) et envoyées dans la nuit du 2 au 3 décembre (App Store Connect
 pour TestFlight, canal interne de Play), portent le 38 avec les 36, 39 et 40.
+
+### 13.7 La migration du site, jouée
+
+Par Clément, le 3 décembre 2026. Vérifiée en lecture par la clé publique de
+la base du site, sans lire aucune ligne (`limit=0`) : `app_user_id` et
+`updated_at` répondent, une colonne témoin inventée est refusée (42703), et
+le schéma servi par PostgREST, relu, ne compte plus `anon_id` parmi les
+colonnes obligatoires. Les deux contraintes ne se lisent pas par cette voie :
+les contrôles du fichier les donnent dans le Studio. `GET
+/api/thermometre/app` sans jeton répond toujours 200, le sondage ouvert.
+
+D22 n'a donc plus lieu. Reste à voir sur les builds de test, avec un compte
+gardé : le bandeau, un vote, un changement de réponse (DoD 1 en production).
