@@ -32,6 +32,9 @@
 > **Le lot 3 est fait le même jour** (§14.3) : l'écran du podcast, D45 et D46
 > prises en recette.
 >
+> **Le lot 4 est fait le même jour** (§14.4) : le mini-lecteur, D47 à D49
+> prises en recette.
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 37 ;
 > [le chantier 19](./UX-19-EPISODES-LA-TABLE.md) pour les épisodes dans le
 > fil, dont la D11 (« pas de lien audio ») est levée ici ;
@@ -236,11 +239,11 @@ pause, recul de 15 s et avance de 30 s, aux deux plateformes (D25).
   sur 48 minutes ».
 - Le bouton principal dit « Lire » ou « Mettre en pause », la pastille
   « Vitesse, 1,5 fois ».
-- Le mini-lecteur est lu en deux éléments : l'épisode (« Ouvre le
-  lecteur ») et le bouton.
+- Le mini-lecteur est lu en trois éléments : l'épisode (« Ouvre le
+  lecteur »), le bouton et la croix (D48).
 - Mouvement réduit : pas d'animation d'apparition du mini-lecteur.
 - 200 % : le titre passe à la ligne sur l'écran, reste sur une ligne dans le
-  mini-lecteur (lu en entier).
+  mini-lecteur (lu en entier), dont la vignette s'efface (D47).
 
 ## 6. Le site
 
@@ -395,6 +398,9 @@ lecture écran éteint sur Android, reprise après avoir tué l'app.
 | **D44** | Pendant la lecture, le pied de la carte dit « En lecture · 46 min restantes », avec l'icône des notes, et ouvre l'écran sans rien changer ; les minutes restantes sont arrondies vers le bas, une au moins | Prise au lot 2 : le §5.1 ne disait rien de l'épisode en cours, et « Écouter » l'aurait relancé ; arrondies vers le haut, elles donnaient « 34 min restantes » sous une durée affichée de 33 min |
 | **D45** | L'écran du podcast est une page de la pile montée par le bas (`slide_from_bottom`, geste vertical), pas une modale native ; sous iOS, la tirer vers le bas depuis son haut, de 90 points, la referme aussi | Prise au lot 3, corrige D40 pour les toasts : ceux de la racine s'y posent, sans hôte à part (le toast d'erreur de lecture vu sur l'écran au 17 Pro). Le geste vertical de la pile ne part que de la barre du chevron : sur le reste de l'écran, iOS le cède au défilement (`react-native-screens`), d'où la page tirée |
 | **D46** | Sous iOS, les textes de l'écran qui passent à la ligne ont une hauteur de ligne d'un centième de point plus courte (`DEEP_TEXT_LINE_SLACK`, `useDeepLine`) | Prise au lot 3 : à 200 %, « Shigeru Mizuki, le mangaka qui a perdu un bras » perdait sa troisième ligne, collée coupée au bout de la deuxième. Yoga arrondit chaque bord d'un cadre en flottant simple : au-delà de 1 024 points du haut, le titre recevait un cadre de 119,99988 points pour une mesure de 120, et iOS n'y posait que deux lignes. La mesure, arrondie au pixel au-dessus, ne change pas ; rien ne bouge sous Android |
+| **D47** | Aux tailles d'accessibilité (plus de 150 % : 1,79 et plus sous iOS, 1,8 et 2 sous Android), la vignette du mini-lecteur s'efface ; le titre et le temps prennent sa place | Prise au lot 4 : à 200 % sur l'iPhone SE, « 0:14 sur 39:… » était coupé à côté d'elle. Sans elle, la colonne du texte passe de 159 à 249 points, assez pour « 1:02:30 sur 1:10:00 ». La dernière taille ordinaire d'iOS (1,35) la garde, la hauteur du bandeau ne change pas (`miniPlayerShowsThumb`) |
+| **D48** | Le mini-lecteur est lu en trois éléments : l'épisode (son titre entier et sa position, « Ouvre le lecteur »), le bouton, la croix (« Fermer le lecteur », « Arrête l'épisode ») | Le §5.5 en comptait deux, avant que la proposition B (D38) n'ajoute la croix |
+| **D49** | Sur l'écran de l'épisode chargé, sans mini-lecteur, le toast garde sa place en bas | Le seul toast de cet écran est « Impossible de lire l'épisode », le temps de sa lecture ; le monter au-dessus des commandes demanderait à l'écran de publier sa hauteur pour un message rare, et il couvrirait alors la jauge |
 
 ## 13. Planification
 
@@ -691,3 +697,51 @@ les tests e2e de la landing.
   table.
 - À 200 %, « Écouter sur bento-pop.com » passe sur deux lignes au trait
   d'union : c'est le `Button` du design, partout le même.
+
+### 14.4 Lot 4, le mini-lecteur (5 décembre 2026)
+
+**Posé.** `MiniPlayer` (`src/components/podcast/MiniPlayer.tsx`) dessine le
+bandeau de la proposition B (D38) : le fond de marque, la progression en filet
+sur son bord haut, la vignette 16:9 (la miniature, ou la pochette recadrée,
+D39 ; Popy sans image), le titre sur une ligne et « 12:30 sur 39:48 », le
+bouton rond crème de l'écran en petit (`PlayButton`, sorti de
+`PlayerControls`), et la croix qui arrête et ferme. Le toucher ailleurs rouvre
+l'écran de l'épisode. Il se pose au-dessus de `TabBar` dans ses deux porteurs,
+`AppTabBar` et `RouteTabBar` (page d'un compte, article, D34), et au bas de
+l'écran d'un autre épisode que celui qu'on écoute (D33), dont le tiroir rend
+alors la zone sûre au bandeau. Il pousse l'écran, sans animation (D15, §5.5),
+et passe sous les feuilles (D16). `PlayableEpisode` porte l'image du bandeau
+(`imageUrl`). `lib/mini-player.ts` (10 tests) : sa hauteur selon la taille du
+texte, que `toastBottom` ajoute aux toasts quand il est à l'écran
+(`miniPlayerShown`, d'après la route de devant), l'heure, ce qu'en lit le
+lecteur d'écran, la vignette effacée aux grandes tailles (D47). Au catalogue
+de développement, la page « Lecteur » montre deux bandeaux.
+
+**Éprouvé** sur les builds de développement du lot 1, contre la pile locale :
+
+| Point | iPhone 17 Pro | iPhone SE | Pixel 8 (émulateur) |
+|---|---|---|---|
+| Au-dessus de la barre, sur les cinq onglets | ✅ | La table ✅ | Compose ✅ |
+| Page d'un compte, article (D34) | ✅ | | |
+| Toucher : l'écran se rouvre, sans bandeau (D33) | ✅ | | |
+| Lecture, pause, croix qui arrête et ferme | ✅ | croix ✅ | pause ✅ |
+| Au bas de l'écran d'un autre épisode (D33) | ✅ | | |
+| Sous une feuille (D16) | ✅ | | |
+| Toast au-dessus, 8 points d'écart | ✅ | 200 % ✅ | |
+| Plus grande taille de texte | 200 % : 95 points mesurés, comme calculé | 200 % : le temps entier (D47), retour en direct à 100 % | 200 % ✅ |
+| Lecteur d'écran | trois éléments relus par `idb` (D48) | | trois éléments relus par `uiautomator` |
+
+CI rejouée en local : lint, typage, tests (1 402 pour l'app), builds. La
+landing n'a pas bougé : ses tests e2e n'ont pas été rejoués.
+
+**À savoir.**
+
+- Sous Android, changer la taille du texte recrée l'activité : l'arbre React
+  remonte, `startPlayer` se défait puis se refait, et la lecture s'arrête, le
+  bandeau avec ; la position est gardée. C'est le lot 1 ; seul un
+  `configChanges` natif l'éviterait.
+- `uiautomator dump` ne rend pas la main tant que le bandeau compte les
+  secondes : mettre en pause avant de relever les libellés.
+- Au premier essai, le Pixel montrait l'app d'avant le lot (aucun bandeau) :
+  une build de développement Android se recharge (R deux fois) avant la
+  recette.

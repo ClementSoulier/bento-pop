@@ -29,4 +29,10 @@ describe('les toasts', () => {
     assert.equal(toastBottom({ tabBar: false, insetBottom: 34 }), 46);
     assert.equal(toastBottom({ tabBar: true, insetBottom: 34, keyboard: 336 }), 348);
   });
+
+  it('se posent 8 au-dessus du mini-lecteur, sur la barre ou sur la zone sûre', () => {
+    assert.equal(toastBottom({ tabBar: true, insetBottom: 34, raised: 67 }), 91 + 67 + 8);
+    assert.equal(toastBottom({ tabBar: false, insetBottom: 34, raised: 67 }), 34 + 67 + 8);
+    assert.equal(toastBottom({ tabBar: true, insetBottom: 34, keyboard: 336, raised: 67 }), 348);
+  });
 });

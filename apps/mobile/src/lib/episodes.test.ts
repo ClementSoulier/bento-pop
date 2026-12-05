@@ -288,6 +288,7 @@ describe('un podcast écouté dans l’app', () => {
       title: 'Du mont Fuji à Fukushima',
       audioUrl: 'https://supabase.bento-pop.com/fuji.mp3',
       coverUrl: null,
+      imageUrl: null,
       durationSeconds: 2280,
     });
   });

@@ -3,13 +3,22 @@ import { describe, it } from 'node:test';
 import { TAB_HREFS, TAB_ROUTES, originTab, showsTabBar, tabOfRoute } from './tab-routes';
 
 describe('showsTabBar', () => {
-  it('voit la barre sous un onglet et sous la page d’un compte', () => {
+  it('voit la barre sous un onglet, la page d’un compte et un article', () => {
     assert.equal(showsTabBar('(tabs)'), true);
     assert.equal(showsTabBar('u'), true);
+    assert.equal(showsTabBar('article'), true);
   });
 
   it('ne la voit pas ailleurs', () => {
-    for (const segment of ['settings', 'follows', 'matches', 'report', 'comments', undefined]) {
+    for (const segment of [
+      'settings',
+      'follows',
+      'matches',
+      'report',
+      'comments',
+      'podcast',
+      undefined,
+    ]) {
       assert.equal(showsTabBar(segment), false, String(segment));
     }
   });

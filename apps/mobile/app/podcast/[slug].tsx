@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, View } from 'react-native';
-import { PodcastPlayer } from '@/components/podcast';
+import { MiniPlayer, PodcastPlayer } from '@/components/podcast';
 import { EmptyState, IconButton, Screen, Spinner } from '@/design';
 import {
   episodeActionLabel,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/episodes';
 import { LANDING_URL } from '@/lib/landing-url';
 import { canPlayPodcasts } from '@/lib/player-runtime';
+import { usePlayer } from '@/state/player';
 
 /**
  * L'écran d'un podcast (chantier 37, §5.2), « le plateau jaune » (D38), ouvert
@@ -18,6 +19,9 @@ import { canPlayPodcasts } from '@/lib/player-runtime';
  * Plein écran, sans barre d'onglets, monté par le bas et refermé par le
  * chevron, en glissant vers le bas depuis la barre du chevron (D40,
  * `app/_layout.tsx`), ou en tirant la page vers le bas depuis son haut (iOS).
+ *
+ * Pendant l'écoute d'un autre épisode, son mini-lecteur se tient au bas de
+ * l'écran : c'est lui qui commande ce qu'on entend (D33).
  *
  * L'épisode se lit dans la liste du fil, déjà en mémoire, et la demande s'il
  * n'y est pas (arrivée par un article). Un slug inconnu : « Épisode
@@ -30,12 +34,20 @@ export default function PodcastScreen() {
   const episode = data?.find((e) => e.kind === 'podcast' && e.slug === slug);
   const playable = episode && canPlayPodcasts() ? playableEpisode(episode) : null;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/table'));
+  // Un autre épisode est chargé : son mini-lecteur au bas de l'écran (D33).
+  const otherLoaded = usePlayer((s) => s.episode != null && s.episode.slug !== slug);
 
   if (episode && playable) {
     return (
       <Screen tone="brand">
         <CloseBar onClose={close} />
-        <PodcastPlayer episode={episode} playable={playable} onClose={close} />
+        <PodcastPlayer
+          episode={episode}
+          playable={playable}
+          onClose={close}
+          reachesBottom={!otherLoaded}
+        />
+        <MiniPlayer hideFor={slug} safeBottom />
       </Screen>
     );
   }
@@ -67,6 +79,7 @@ export default function PodcastScreen() {
           />
         )}
       </View>
+      <MiniPlayer hideFor={slug} safeBottom />
     </Screen>
   );
 }

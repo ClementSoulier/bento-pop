@@ -5,6 +5,7 @@ import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
 import {
   ChapterList,
   CurrentChapter,
+  MiniPlayerView,
   PlayerControls,
   PodcastScene,
   Scrubber,
@@ -78,8 +79,9 @@ const MISSING: PlayableEpisode = {
 
 /**
  * Le catalogue, lecteur (chantier 37) : les pièces de l'écran d'un podcast
- * (lot 3), puis le banc audio du lot 1, le moteur sur deux vrais épisodes. Le son y est coupé
- * tant qu'on ne le demande pas : la recette joue vingt minutes d'affilée.
+ * (lot 3) et le mini-lecteur (lot 4), puis le banc audio du lot 1, le moteur
+ * sur deux vrais épisodes. Le son y est coupé tant qu'on ne le demande pas :
+ * la recette joue vingt minutes d'affilée.
  * `?base=http://127.0.0.1:8137` lit les fichiers par un relais local, qui sait
  * couper le réseau.
  */
@@ -218,6 +220,30 @@ function ScreenParts() {
           onSkip={() => {}}
           onSpeed={() => {}}
           onShare={() => {}}
+        />
+      </Specimen>
+      <Specimen name="Mini-lecteur">
+        <MiniPlayerView
+          title="D'Hokusai à Dandadan : l'histoire du manga à travers les âges | Edouard Kamykowska"
+          imageUrl={EPISODES[0]!.coverUrl}
+          position={position}
+          duration={2388}
+          playing={playing}
+          waiting={false}
+          onOpen={() => {}}
+          onToggle={() => setPlaying(!playing)}
+          onClose={() => {}}
+        />
+        <MiniPlayerView
+          title="Un épisode sans image, en attente"
+          imageUrl={null}
+          position={0}
+          duration={1256}
+          playing
+          waiting
+          onOpen={() => {}}
+          onToggle={() => {}}
+          onClose={() => {}}
         />
       </Specimen>
       <Specimen name="Chapitres">

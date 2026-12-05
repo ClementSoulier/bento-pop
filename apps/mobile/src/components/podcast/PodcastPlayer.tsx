@@ -42,6 +42,11 @@ export type PodcastPlayerProps = {
   playable: PlayableEpisode;
   /** La page tirée vers le bas depuis son haut, sur iOS. */
   onClose: () => void;
+  /**
+   * Le tiroir descend jusqu'au bas de l'écran : sa tête garde la zone sûre.
+   * Faux quand le mini-lecteur d'un autre épisode est dessous (D33).
+   */
+  reachesBottom?: boolean;
 };
 
 /** Au-dessus du plateau, la place de Popy ; en dessous, celle de la pastille et de l'ombre. */
@@ -68,7 +73,12 @@ const PULL_TO_CLOSE = 90;
  * Le fond à pois est celui de l'écran, fixe ; un pan crème prolonge le tiroir
  * sous son bas, que le rebond d'iOS découvrirait.
  */
-export function PodcastPlayer({ episode, playable, onClose }: PodcastPlayerProps) {
+export function PodcastPlayer({
+  episode,
+  playable,
+  onClose,
+  reachesBottom = true,
+}: PodcastPlayerProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -175,7 +185,7 @@ export function PodcastPlayer({ episode, playable, onClose }: PodcastPlayerProps
             style={{
               paddingTop: 24,
               paddingHorizontal: DRAWER_SIDE,
-              paddingBottom: Math.max(insets.bottom, 12) + 12,
+              paddingBottom: (reachesBottom ? Math.max(insets.bottom, 12) : 12) + 12,
             }}
           >
             <Text variant="title-2" accessibilityRole="header" style={titleLine}>

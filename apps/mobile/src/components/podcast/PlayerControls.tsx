@@ -196,26 +196,39 @@ function SkipButton({
   );
 }
 
-function PlayButton({
-  playing,
-  waiting,
-  onPress,
-}: {
+export type PlayButtonProps = {
   playing: boolean;
   waiting: boolean;
   onPress: () => void;
-}) {
+  /** 84 sur l'écran, 44 dans le mini-lecteur. */
+  size?: number;
+  /** Le décalage de l'ombre franche, que le bouton rejoint quand on l'enfonce. */
+  shadow?: number;
+  iconSize?: number;
+  fill?: 'accent' | 'bg-app';
+};
+
+/**
+ * Le bouton rond de lecture ou de pause, à l'ombre franche : celui de l'écran,
+ * et en petit, crème, celui du mini-lecteur. Pendant l'attente, la roue.
+ */
+export function PlayButton({
+  playing,
+  waiting,
+  onPress,
+  size = PLAY,
+  shadow = PLAY_SHADOW,
+  iconSize = 38,
+  fill = 'accent',
+}: PlayButtonProps) {
   const { colors } = useTheme();
   const { pressed, onPressIn, onPressOut } = usePress();
   const sink = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: PLAY_SHADOW * pressed.value },
-      { translateY: PLAY_SHADOW * pressed.value },
-    ],
+    transform: [{ translateX: shadow * pressed.value }, { translateY: shadow * pressed.value }],
   }));
   const a11y = busyA11y({ busy: playing && waiting }, Platform.OS);
   return (
-    <PopShadow radius={PLAY / 2} offset={PLAY_SHADOW}>
+    <PopShadow radius={size / 2} offset={shadow}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={playing ? 'Mettre en pause' : 'Lire'}
@@ -228,12 +241,12 @@ function PlayButton({
         <Animated.View
           style={[
             {
-              width: PLAY,
-              height: PLAY,
-              borderRadius: PLAY / 2,
+              width: size,
+              height: size,
+              borderRadius: size / 2,
               borderWidth: 2.5,
               borderColor: colors.ink,
-              backgroundColor: colors.accent,
+              backgroundColor: colors[fill],
               alignItems: 'center',
               justifyContent: 'center',
             },
@@ -241,11 +254,11 @@ function PlayButton({
           ]}
         >
           {playing && waiting ? (
-            <Spinner size={30} />
+            <Spinner size={Math.round(iconSize * 0.8)} />
           ) : (
-            // Le triangle de lecture, plus lourd à gauche, se pousse de 3 vers la droite.
-            <View style={{ marginLeft: playing ? 0 : 3 }}>
-              <Icon name={playing ? 'pause' : 'play'} weight="fill" size={38} />
+            // Le triangle de lecture, plus lourd à gauche, se pousse vers la droite.
+            <View style={{ marginLeft: playing ? 0 : Math.round(iconSize / 13) }}>
+              <Icon name={playing ? 'pause' : 'play'} weight="fill" size={iconSize} />
             </View>
           )}
         </Animated.View>

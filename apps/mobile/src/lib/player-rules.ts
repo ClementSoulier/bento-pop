@@ -15,6 +15,8 @@ export type PlayableEpisode = {
   audioUrl: string;
   /** La pochette carrée, ou `null`. */
   coverUrl: string | null;
+  /** L'image du mini-lecteur : la miniature 16:9, ou la pochette recadrée (D39). */
+  imageUrl?: string | null;
   durationSeconds: number | null;
 };
 

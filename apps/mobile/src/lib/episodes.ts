@@ -276,6 +276,7 @@ export function playableEpisode(episode: FeedEpisode): PlayableEpisode | null {
     title: episode.title,
     audioUrl: episode.audioUrl,
     coverUrl: episode.coverUrl,
+    imageUrl: episodeImageUrl(episode),
     durationSeconds: episode.durationSeconds,
   };
 }
