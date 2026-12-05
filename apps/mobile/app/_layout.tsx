@@ -70,7 +70,8 @@ function RootScreens() {
   useEffect(() => startDraft(), []);
 
   // Chantier 37 : le lecteur de podcasts, un seul pour toute l'app. Rien de
-  // natif n'est ouvert avant le premier « Écouter ».
+  // natif n'est ouvert avant le premier « Écouter » ; la racine qui remonte ne
+  // l'arrête pas (D50).
   useEffect(() => startPlayer(), []);
 
   useEffect(() => {

@@ -35,6 +35,10 @@
 > **Le lot 4 est fait le même jour** (§14.4) : le mini-lecteur, D47 à D49
 > prises en recette.
 >
+> **Le lot 5 est fait le même jour** (§14.5) : la recette d'ensemble, la
+> lecture qui survit au changement de taille du texte sous Android (D50), la
+> part du 29 versée ; la mise en service suit la fusion.
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 37 ;
 > [le chantier 19](./UX-19-EPISODES-LA-TABLE.md) pour les épisodes dans le
 > fil, dont la D11 (« pas de lien audio ») est levée ici ;
@@ -401,6 +405,7 @@ lecture écran éteint sur Android, reprise après avoir tué l'app.
 | **D47** | Aux tailles d'accessibilité (plus de 150 % : 1,79 et plus sous iOS, 1,8 et 2 sous Android), la vignette du mini-lecteur s'efface ; le titre et le temps prennent sa place | Prise au lot 4 : à 200 % sur l'iPhone SE, « 0:14 sur 39:… » était coupé à côté d'elle. Sans elle, la colonne du texte passe de 159 à 249 points, assez pour « 1:02:30 sur 1:10:00 ». La dernière taille ordinaire d'iOS (1,35) la garde, la hauteur du bandeau ne change pas (`miniPlayerShowsThumb`) |
 | **D48** | Le mini-lecteur est lu en trois éléments : l'épisode (son titre entier et sa position, « Ouvre le lecteur »), le bouton, la croix (« Fermer le lecteur », « Arrête l'épisode ») | Le §5.5 en comptait deux, avant que la proposition B (D38) n'ajoute la croix |
 | **D49** | Sur l'écran de l'épisode chargé, sans mini-lecteur, le toast garde sa place en bas | Le seul toast de cet écran est « Impossible de lire l'épisode », le temps de sa lecture ; le monter au-dessus des commandes demanderait à l'écran de publier sa hauteur pour un message rare, et il couvrirait alors la jauge |
+| **D50** | Le lecteur est branché une fois pour la vie du runtime JS : la racine qui se démonte ne le ferme plus, seule la croix le ferme | Prise au lot 5, sur le relevé du lot 4 : sous Android, changer la taille du texte recrée l'activité, la racine remonte dans le même runtime et le lecteur natif joue toujours ; le nettoyage de `startPlayer` l'arrêtait, puis remettait l'état à zéro. Rien de natif à changer (`OnDestroy` d'`expo-audio` ne suit que le module) ; éprouvé au Pixel, 100 % puis 200 % puis 100 % en pleine lecture |
 
 ## 13. Planification
 
@@ -738,10 +743,76 @@ landing n'a pas bougé : ses tests e2e n'ont pas été rejoués.
 
 - Sous Android, changer la taille du texte recrée l'activité : l'arbre React
   remonte, `startPlayer` se défait puis se refait, et la lecture s'arrête, le
-  bandeau avec ; la position est gardée. C'est le lot 1 ; seul un
-  `configChanges` natif l'éviterait.
+  bandeau avec ; la position est gardée. C'est le lot 1, corrigé au lot 5
+  sans rien de natif (D50).
 - `uiautomator dump` ne rend pas la main tant que le bandeau compte les
   secondes : mettre en pause avant de relever les libellés.
 - Au premier essai, le Pixel montrait l'app d'avant le lot (aucun bandeau) :
   une build de développement Android se recharge (R deux fois) avant la
   recette.
+
+### 14.5 Lot 5, la recette d'ensemble (5 décembre 2026)
+
+**Corrigé (D50).** Sous Android, changer la taille du texte recrée l'activité :
+la racine React se démonte puis remonte dans le même runtime JS, quand le
+lecteur natif joue toujours. `startPlayer` (`src/lib/player-runtime.ts`)
+défaisait le lecteur au démontage, et l'épisode s'arrêtait. Il ne le branche
+plus qu'une fois par runtime ; au remontage, seul l'écouteur de l'état de l'app
+est rebranché. Rien de natif : la croix reste seule à fermer le lecteur, et le
+runtime part avec l'app.
+
+**Éprouvé** sur les builds de développement du lot 1, contre la pile locale :
+
+| Point | iPhone 17 Pro | iPhone SE | Pixel 8 (émulateur) |
+|---|---|---|---|
+| Les 23 podcasts ouverts et lancés | 23 sur 23 | | |
+| Un épisode de bout en bout en vitesse 2 | ✅, puis 0:00 et « Lire » (D12) | idem | idem |
+| Taille du texte changée en pleine lecture (D50) | | | 100, 200 puis 100 %, puis 130 % : la lecture continue |
+| 130 % | 135 %, la dernière taille ordinaire : l'écran, les chapitres | 135 % : l'écran défile, le mini-lecteur | l'écran, le mini-lecteur au-dessus des onglets |
+| 200 % | lot 4 | lot 4 | lot 4 |
+| Lecteur d'écran | libellés relus par `idb` aux lots 3 et 4 | | TalkBack : l'écran et le mini-lecteur parcourus, chaque annonce relue |
+| Mouvement réduit | | | animations coupées : l'écran se ferme d'un coup, le mini-lecteur est là, la lecture continue |
+| Réseau coupé en pleine lecture, mini-lecteur à l'écran (D35) | le tampon épuisé, 20 s, puis la pause et le toast au-dessus du mini-lecteur ; « Lire » reprend au retour du réseau | | le lecteur passe en erreur au bout du tampon : la pause et le toast au-dessus du mini-lecteur ; « Lire » reprend |
+
+Les 23 fichiers audio répondent par plages (206) et ont chacun leur image,
+relus en GET. TalkBack, parcouru à la tabulation, lit chaque élément en
+français avec son rôle et son indication : « Vitesse, 1 fois », « Change la
+vitesse de lecture » ; « Position dans l'épisode, 2 minutes 54 sur 39 minutes
+47 », en curseur ; « Chapitres, 23 », en titre ; chaque chapitre, « Akira
+Toriyama, le révolutionnaire du shōnen, à 12 minutes 8 », « Va à ce
+chapitre » ; le mini-lecteur en trois éléments (D48). Les rôles sont dits dans
+la langue de l'émulateur, l'anglais.
+
+Images Docker de la landing et du back-office reconstruites avec le correctif
+d'`expo-audio` : l'étape d'installation passe. CI rejouée en local : lint,
+typage, tests (1 402 pour l'app, 385 pour la landing, 411 pour le
+back-office), builds ; puis les 94 tests e2e de la landing.
+
+**Définition de terminé (§11).** Les points 1 à 5 et 8 sont tenus. Le point 6
+l'est pour les tailles ; les lecteurs d'écran lisent le lecteur, mais ne l'ont
+pas piloté : les gestes de VoiceOver et de TalkBack ne s'éprouvent que sur un
+vrai téléphone, versés au 29 (11-a et 37-a). Le point 7 attend la fusion :
+l'aide du back-office est corrigée depuis le lot 2, la route se lit en
+production une fois la landing redéployée.
+
+**Versé au 29.** Le point 37-a (passe B) : l'écran verrouillé et le centre de
+contrôle, les casques filaire et Bluetooth, l'appel entrant, une heure écran
+éteint sous Android, la reprise après l'app tuée et le vrai mode avion, en
+build de production. Au point 11-a (passe F), le lecteur et le mini-lecteur à
+la voix, la barre réglée d'un balayage.
+
+**À savoir.**
+
+- Le mode avion de l'émulateur ne coupe pas le flux (sa carte réseau reste
+  active), et le simulateur n'en a pas : la coupure passe par un relais local
+  du stockage, qui ferme ses connexions sur commande
+  (`~/.cache/bento-recette/c37/relais.mjs`, `/__mode?m=ok|gel|coupe`), et la
+  page « Lecteur » du catalogue lit à travers lui
+  (`bentopop://dev/catalogue/lecteur?base=http://127.0.0.1:8137`).
+- Les touchers d'`adb shell input` passent sous TalkBack sans être des gestes :
+  ils agissent comme un doigt sans lecteur d'écran. Ils ne disent donc rien de
+  ce que TalkBack active.
+- La recréation de l'activité, sous Android, remet aussi la navigation à sa
+  première route : le manifeste ne compte pas `fontScale` parmi les
+  `configChanges` de l'activité, et toute l'app repart ainsi, pas seulement le
+  lecteur. Lancée par un lien profond, l'app y revient.

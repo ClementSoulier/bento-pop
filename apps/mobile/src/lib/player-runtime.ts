@@ -179,13 +179,27 @@ export function setPlayerVolume(next: number): void {
   if (player) player.volume = next;
 }
 
+/** Le lecteur est branché pour la vie du runtime JS, pas pour celle de la racine. */
+let started = false;
+
 /**
  * Branche le lecteur au lancement : la reprise relue du téléphone, rangée
  * quand l'app s'en va, la position relue à son retour. Rien de natif n'est
  * ouvert avant le premier « Écouter ».
+ *
+ * Une fois par runtime (D50) : sous Android, changer la taille du texte
+ * recrée l'activité, la racine se démonte puis remonte dans le même runtime,
+ * et le lecteur natif joue toujours. Le défaire alors arrêtait l'épisode ;
+ * seule la croix le ferme, et le runtime part avec l'app.
  */
 export function startPlayer(): () => void {
   if (!canPlayPodcasts()) return () => {};
+  const listener = AppState.addEventListener('change', (next) => {
+    if (next === 'active') usePlayer.getState().refresh();
+    else usePlayer.getState().save();
+  });
+  if (started) return () => listener.remove();
+  started = true;
   configurePlayer({
     engine,
     now: Date.now,
@@ -209,12 +223,5 @@ export function startPlayer(): () => void {
       setProgress({ ...parseProgress(raw), ...progress });
     })
     .catch((e: unknown) => console.warn('[lecteur] reprise relue', e));
-  const listener = AppState.addEventListener('change', (next) => {
-    if (next === 'active') usePlayer.getState().refresh();
-    else usePlayer.getState().save();
-  });
-  return () => {
-    listener.remove();
-    usePlayer.getState().close();
-  };
+  return () => listener.remove();
 }
