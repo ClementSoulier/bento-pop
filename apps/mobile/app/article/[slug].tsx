@@ -32,6 +32,7 @@ import {
 } from '@/lib/articles';
 import { EPISODES_QUERY_KEY, type FeedEpisode } from '@/lib/episodes';
 import { LANDING_URL } from '@/lib/landing-url';
+import { canPlayPodcasts } from '@/lib/player-runtime';
 import { useOpenAccount } from '@/lib/use-open-account';
 
 /** Le haut d'un intertitre suivi par un lien `#…`, un peu sous la barre du haut. */
@@ -92,7 +93,11 @@ export default function ArticleScreen() {
 
   const onLink = useCallback(
     (href: string) => {
-      const target = articleLinkTarget(href, { landingUrl: LANDING_URL, showUrl });
+      const target = articleLinkTarget(href, {
+        landingUrl: LANDING_URL,
+        showUrl,
+        podcastsInApp: canPlayPodcasts(),
+      });
       if (!target) return;
       switch (target.kind) {
         case 'account':
@@ -117,6 +122,9 @@ export default function ArticleScreen() {
         }
         case 'poll':
           router.push('/poll');
+          return;
+        case 'podcast':
+          router.push({ pathname: '/podcast/[slug]', params: { slug: target.slug } });
           return;
         case 'open':
           Linking.openURL(target.url).catch(() => {});

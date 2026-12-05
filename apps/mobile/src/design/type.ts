@@ -87,6 +87,18 @@ export function displayFit(width: number, widest: number): number {
 }
 
 /**
+ * Ce qu'un texte de plusieurs lignes loin dans une page qui défile ôte à sa
+ * hauteur de ligne sous iOS (chantier 37). Yoga arrondit chaque bord d'un cadre
+ * au pixel en flottant simple : au-delà de 1 024 points du haut, un texte posé
+ * sur un tiers de point peut recevoir un cadre plus bas que sa mesure d'un
+ * dix-millième de point, et iOS n'y pose plus sa dernière ligne, qu'il met au
+ * bout de l'avant-dernière, coupée (titre d'un chapitre, 200 %, 17 Pro). Un
+ * centième de moins par ligne rend la marge ; la mesure, arrondie au pixel
+ * au-dessus, ne bouge pas.
+ */
+export const DEEP_TEXT_LINE_SLACK = 0.01;
+
+/**
  * Les mots d'un texte tels qu'une ligne peut les couper : aux espaces, pas aux
  * insécables, qui collent « Thermomètre » à son deux-points.
  */

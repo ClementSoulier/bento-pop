@@ -199,6 +199,14 @@ function RootScreens() {
                   contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
+              {/* Chantier 37 (D40) : le lecteur d'un podcast, plein écran, monté
+                  par le bas et refermé en glissant vers le bas. Une page de la
+                  pile, pas une modale native : les toasts de la racine s'y
+                  posent (D45). */}
+              <Stack.Screen
+                name="podcast/[slug]"
+                options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }}
+              />
               {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
                   feuille pleine sur la page. */}
               <Stack.Screen

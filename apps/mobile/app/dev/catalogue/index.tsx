@@ -45,8 +45,8 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
   },
   {
     href: '/dev/catalogue/lecteur',
-    title: 'Banc audio',
-    detail: 'Le moteur des podcasts, sans son écran (chantier 37)',
+    title: 'Lecteur',
+    detail: 'Les pièces de l’écran d’un podcast et le banc audio (chantier 37)',
   },
 ];
 

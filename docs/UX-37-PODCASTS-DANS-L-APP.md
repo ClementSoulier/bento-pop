@@ -29,6 +29,9 @@
 > **Le lot 2 est fait le 5 décembre 2026** (§14.2) : la route et la carte,
 > D43 et D44 prises en recette.
 >
+> **Le lot 3 est fait le même jour** (§14.3) : l'écran du podcast, D45 et D46
+> prises en recette.
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 37 ;
 > [le chantier 19](./UX-19-EPISODES-LA-TABLE.md) pour les épisodes dans le
 > fil, dont la D11 (« pas de lien audio ») est levée ici ;
@@ -180,7 +183,8 @@ saison 2 épisode 4, 48 minutes. Ouvre l'épisode », puis « Écouter l'épisod
 `~/.cache/bento-recette/c37/design`.
 
 Route `app/podcast/[slug].tsx`, **plein écran, sans barre d'onglets**, montée
-par le bas et refermée par le chevron ou le geste de retour (D40) :
+par le bas et refermée par le chevron, le geste de retour ou, sous iOS, en
+tirant la page vers le bas depuis son haut (D40, D45) :
 
 - la scène : le fond de marque jaune à pois (`BrandGround`), la miniature 16:9
   (D39) dans un plateau `bg-plate` au contour encre et à l'ombre franche,
@@ -389,6 +393,8 @@ lecture écran éteint sur Android, reprise après avoir tué l'app.
 | **D42** | Le correctif relaie aussi à la session d'Android tous les événements du lecteur | Relevé en recette : saut, vitesse et fin d'épisode n'arrivaient au volet et à l'écran verrouillé que par une relève toutes les 3 s, jamais en pause. `Player.Listener by listener` (`MetadataInjectingPlayer.kt`) ne délègue aucune méthode Java par défaut, et elles le sont toutes ; la 58 a le même défaut |
 | **D43** | La pochette est demandée à l'optimiseur à 1 080 px, pas 828 | Prise au lot 2 : la carte du fil fait 1 026 pixels de large sur un iPhone 17 Pro, une image de 828 y serait agrandie. Mesuré en production : 15 à 91 Ko par pochette à 1 080 px, au lieu de 431 Ko à 3,3 Mo |
 | **D44** | Pendant la lecture, le pied de la carte dit « En lecture · 46 min restantes », avec l'icône des notes, et ouvre l'écran sans rien changer ; les minutes restantes sont arrondies vers le bas, une au moins | Prise au lot 2 : le §5.1 ne disait rien de l'épisode en cours, et « Écouter » l'aurait relancé ; arrondies vers le haut, elles donnaient « 34 min restantes » sous une durée affichée de 33 min |
+| **D45** | L'écran du podcast est une page de la pile montée par le bas (`slide_from_bottom`, geste vertical), pas une modale native ; sous iOS, la tirer vers le bas depuis son haut, de 90 points, la referme aussi | Prise au lot 3, corrige D40 pour les toasts : ceux de la racine s'y posent, sans hôte à part (le toast d'erreur de lecture vu sur l'écran au 17 Pro). Le geste vertical de la pile ne part que de la barre du chevron : sur le reste de l'écran, iOS le cède au défilement (`react-native-screens`), d'où la page tirée |
+| **D46** | Sous iOS, les textes de l'écran qui passent à la ligne ont une hauteur de ligne d'un centième de point plus courte (`DEEP_TEXT_LINE_SLACK`, `useDeepLine`) | Prise au lot 3 : à 200 %, « Shigeru Mizuki, le mangaka qui a perdu un bras » perdait sa troisième ligne, collée coupée au bout de la deuxième. Yoga arrondit chaque bord d'un cadre en flottant simple : au-delà de 1 024 points du haut, le titre recevait un cadre de 119,99988 points pour une mesure de 120, et iOS n'y posait que deux lignes. La mesure, arrondie au pixel au-dessus, ne change pas ; rien ne bouge sous Android |
 
 ## 13. Planification
 
@@ -634,3 +640,54 @@ e2e de la landing.
   DevTools, qui prend la place.
 - `uiautomator dump` échoue (« could not get idle state ») à 200 % et pendant
   une transition : relire par capture.
+
+### 14.3 Lot 3, l'écran du podcast (5 décembre 2026)
+
+**Posé.** `app/podcast/[slug].tsx` dessine « le plateau jaune » (D38) à partir
+de pièces de `src/components/podcast/` : `PodcastScene` (le plateau penché, son
+Popy, « S2 · E6 » en `Sticker`, caché au lecteur d'écran), `Scrubber` (la jauge
+de D18 : rail encre, partie écoutée jaune, un cran par chapitre, Popy pour
+curseur ; glissée en travers seulement, touchée, ajustable au lecteur d'écran
+de 30 s et 15 s), `CurrentChapter` et `ChapterList`, `PlayerControls`
+(vitesse, 15, lecture ou pause avec l'attente, 30, partage), `EpisodeAbout`
+(la description repliée à quatre lignes, puis le lien de la plateforme),
+assemblées par `PodcastPlayer`. `usePodcastPlayback` montre l'épisode chargé,
+ou, s'il ne l'est pas, sa reprise : sauter, glisser ou toucher un chapitre y
+place la lecture sans la lancer (D26). La scène se réduit pour que titre,
+jauge et commandes tiennent sans défiler (§5.2) ; un retour haptique marque le
+passage d'un chapitre sous le doigt. `lib/podcast-screen.ts` (16 tests) : le
+titre sans l'invité, la ligne de l'invité et de la date et ce qu'en lit le
+lecteur d'écran (« Saison 2, épisode 6, avec …, publié le … »), les heures
+dites, la jauge, les chapitres, la taille de l'image, le partage
+(`/podcasts/<slug>`). Un lien `/podcasts/<slug>` d'un article ouvre l'écran
+quand l'app sait lire (`article-links`, un test de plus). Au catalogue de
+développement, la page « Lecteur » montre les pièces au-dessus du banc audio.
+
+**Éprouvé** sur les builds de développement du lot 1, contre la pile locale :
+
+| Point | iPhone 17 Pro | iPhone SE | Pixel 8 (émulateur) |
+|---|---|---|---|
+| L'écran, sans défiler jusqu'aux commandes | ✅ | ✅ | ✅ |
+| Lecture, pause, 15 et 30, vitesse | ✅ | | lecture, 30 et vitesse ✅, lues par la session Android |
+| Jauge glissée et touchée, chapitre touché | ✅ | | jauge touchée et chapitre ✅ |
+| La ligne du chapitre en cours mène à la liste | ✅ | | ✅ |
+| Description repliée puis dépliée, lien de la plateforme | ✅ | | |
+| Un autre épisode ouvert pendant la lecture : rien ne change | ✅ | | |
+| Fermer : chevron, glissé depuis sa barre, page tirée (D45) | ✅ | | retour Android ✅ |
+| Toast de la racine sur l'écran (D45) | ✅ | | |
+| Plus grande taille de texte | 200 % : rien de coupé (D46) | | 200 % : idem |
+| Lecteur d'écran | libellés relus par `idb` | | libellés relus par `uiautomator`, plateau et heures cachés |
+
+CI rejouée en local : lint, typage, tests (1 391 pour l'app), builds, puis
+les tests e2e de la landing.
+
+**À savoir.**
+
+- Le toast se pose en bas, au-dessus de la zone sûre, et couvre la rangée des
+  commandes le temps qu'il reste. Le lot 4 place les toasts au-dessus du
+  mini-lecteur ; c'est là que se reprend sa place sur cet écran.
+- Ouvert à froid par un lien, l'écran est seul dans la pile : le retour
+  d'Android quitte alors l'app (relevé au Pixel) ; le chevron, lui, mène à La
+  table.
+- À 200 %, « Écouter sur bento-pop.com » passe sur deux lignes au trait
+  d'union : c'est le `Button` du design, partout le même.

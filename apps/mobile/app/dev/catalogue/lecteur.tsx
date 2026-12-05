@@ -2,16 +2,32 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
-import { Button, Text } from '@/design';
+import {
+  ChapterList,
+  CurrentChapter,
+  PlayerControls,
+  PodcastScene,
+  Scrubber,
+} from '@/components/podcast';
+import { Button, Text, useTheme } from '@/design';
 import {
   SKIP_BACK_SECONDS,
   SKIP_FORWARD_SECONDS,
   formatClock,
   formatSpeed,
+  nextSpeed,
   remainingSeconds,
   resumePosition,
+  skipTarget,
   type PlayableEpisode,
 } from '@/lib/player-rules';
+import {
+  chapterLine,
+  chapterTicks,
+  currentChapterIndex,
+  remainingClock,
+  sortedChapters,
+} from '@/lib/podcast-screen';
 import { canPlayPodcasts, setPlayerVolume } from '@/lib/player-runtime';
 import { usePlayer } from '@/state/player';
 
@@ -38,6 +54,20 @@ const EPISODES: PlayableEpisode[] = [
   },
 ];
 
+/** Des chapitres de 39:48, ceux de l'épisode du manga, en partie. */
+const CHAPTERS = sortedChapters(
+  [
+    { label: 'Introduction', startSeconds: 0 },
+    { label: 'Hokusai et les estampes', startSeconds: 95 },
+    { label: 'Kabuki, cinéma, bombe atomique : les inspirations', startSeconds: 322 },
+    { label: 'Shigeru Mizuki, le mangaka qui a perdu un bras', startSeconds: 537 },
+    { label: 'Akira Toriyama, le révolutionnaire du shōnen', startSeconds: 728 },
+    { label: 'Gosho Aoyama et Détective Conan', startSeconds: 788 },
+    { label: 'Disney, Lovecraft, Kingdom : les inspirations étrangères', startSeconds: 858 },
+  ],
+  2388,
+);
+
 /** Un fichier qui n'existe pas, pour l'erreur de chargement. */
 const MISSING: PlayableEpisode = {
   ...EPISODES[0]!,
@@ -47,8 +77,8 @@ const MISSING: PlayableEpisode = {
 };
 
 /**
- * Le catalogue, banc audio (chantier 37, lot 1) : le moteur sans son écran,
- * qui n'est pas celui-ci (D38), sur deux vrais épisodes. Le son y est coupé
+ * Le catalogue, lecteur (chantier 37) : les pièces de l'écran d'un podcast
+ * (lot 3), puis le banc audio du lot 1, le moteur sur deux vrais épisodes. Le son y est coupé
  * tant qu'on ne le demande pas : la recette joue vingt minutes d'affilée.
  * `?base=http://127.0.0.1:8137` lit les fichiers par un relais local, qui sait
  * couper le réseau.
@@ -64,7 +94,8 @@ export default function Lecteur() {
 
   const left = remainingSeconds(state.position, state.duration);
   return (
-    <CataloguePage title="Banc audio">
+    <CataloguePage title="Lecteur">
+      <ScreenParts />
       <Specimen name="Épisodes">
         <Text variant="footnote" color="text-secondary">
           {canPlayPodcasts() ? 'Module natif présent.' : 'Module natif absent (D32).'}
@@ -133,5 +164,70 @@ export default function Lecteur() {
         </View>
       </Specimen>
     </CataloguePage>
+  );
+}
+
+/**
+ * Les pièces de l'écran d'un podcast (chantier 37, lot 3), sans le lecteur :
+ * une position, une vitesse et un état tenus par la page.
+ */
+function ScreenParts() {
+  const { colors } = useTheme();
+  const [position, setPosition] = useState(750);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const [playing, setPlaying] = useState(false);
+  const shown = scrub ?? position;
+  const current = currentChapterIndex(CHAPTERS, shown);
+  return (
+    <>
+      <Specimen name="Plateau, sans image">
+        <View style={{ backgroundColor: colors['bg-brand'], paddingTop: 60, paddingBottom: 36 }}>
+          <PodcastScene imageUrl={null} badge="S2 · E6" imageHeight={150} />
+        </View>
+      </Specimen>
+      <Specimen name="Jauge et chapitre en cours">
+        <Scrubber
+          position={shown}
+          duration={2388}
+          ticks={chapterTicks(CHAPTERS, 2388)}
+          onScrub={setScrub}
+          onSeek={setPosition}
+          onSkip={(seconds) => setPosition(skipTarget(position, seconds, 2388))}
+        />
+        <Text variant="label-s" color="text-secondary" style={{ fontVariant: ['tabular-nums'] }}>
+          {`${formatClock(shown)}   ${remainingClock(shown, 2388)}`}
+        </Text>
+        <CurrentChapter line={chapterLine(CHAPTERS, current)} onPress={() => {}} />
+      </Specimen>
+      <Specimen name="Commandes">
+        <PlayerControls
+          playing={playing}
+          waiting={false}
+          speed={speed}
+          onToggle={() => setPlaying(!playing)}
+          onSkip={(seconds) => setPosition(skipTarget(position, seconds, 2388))}
+          onSpeed={() => setSpeed(nextSpeed(speed))}
+          onShare={() => {}}
+        />
+        <PlayerControls
+          playing
+          waiting
+          speed={1.25}
+          onToggle={() => {}}
+          onSkip={() => {}}
+          onSpeed={() => {}}
+          onShare={() => {}}
+        />
+      </Specimen>
+      <Specimen name="Chapitres">
+        <ChapterList
+          chapters={CHAPTERS}
+          current={current}
+          playing={playing}
+          onSelect={(chapter) => setPosition(chapter.startSeconds)}
+        />
+      </Specimen>
+    </>
   );
 }
