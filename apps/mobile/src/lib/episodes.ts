@@ -1,4 +1,5 @@
 import { withAbortTimeout } from './abort-timeout';
+import type { Chapter, PlayableEpisode } from './player-rules';
 import { relativeDate } from './relative-date';
 
 /**
@@ -37,6 +38,14 @@ export type FeedEpisode = {
   thumbnailUrl: string | null;
   platform: EpisodePlatform;
   openUrl: string;
+  /** Le fichier d'un podcast, en `https` ; `null` s'il ne s'écoute pas dans l'app (chantier 37). */
+  audioUrl: string | null;
+  /** La pochette carrée d'un podcast, en `https`, ou `null`. */
+  coverUrl: string | null;
+  /** En texte brut, vide pour une émission. */
+  description: string;
+  /** Dans l'ordre, vides pour une émission. */
+  chapters: Chapter[];
 };
 
 export const EPISODES_QUERY_KEY = ['episodes'] as const;
@@ -138,6 +147,23 @@ const nonEmpty = (value: unknown): value is string =>
 const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
+/** Une adresse en `https`, la seule que l'app chargera, ou `null`. */
+const https = (value: unknown): string | null =>
+  nonEmpty(value) && parseUrl(value)?.protocol === 'https' ? value : null;
+
+/** Les chapitres lisibles, dans l'ordre ; un chapitre illisible est écarté, seul. */
+function parseChapters(raw: unknown): Chapter[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .flatMap((entry: unknown): Chapter[] => {
+      const { label, startSeconds } = (entry ?? {}) as Record<string, unknown>;
+      return nonEmpty(label) && finite(startSeconds) && startSeconds >= 0
+        ? [{ label: label.trim(), startSeconds }]
+        : [];
+    })
+    .sort((a, b) => a.startSeconds - b.startSeconds);
+}
+
 /** Un épisode de la réponse, vérifié champ par champ, ou `null`. */
 export function parseEpisode(raw: unknown, landingUrl: string): FeedEpisode | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -153,7 +179,7 @@ export function parseEpisode(raw: unknown, landingUrl: string): FeedEpisode | nu
   const publishedAtMs = timeOf(r.publishedAt);
   if (Number.isNaN(publishedAtMs) || !finite(r.season)) return null;
 
-  const thumbnail = nonEmpty(r.thumbnailUrl) ? parseUrl(r.thumbnailUrl) : null;
+  const podcast = kind === 'podcast';
   return {
     key: `episode:${kind}:${r.id}`,
     id: r.id,
@@ -165,9 +191,13 @@ export function parseEpisode(raw: unknown, landingUrl: string): FeedEpisode | nu
     season: r.season,
     episodeNumber: finite(r.episodeNumber) ? r.episodeNumber : null,
     durationSeconds: finite(r.durationSeconds) && r.durationSeconds > 0 ? r.durationSeconds : null,
-    thumbnailUrl: thumbnail?.protocol === 'https' ? (r.thumbnailUrl as string) : null,
+    thumbnailUrl: https(r.thumbnailUrl),
     platform,
     openUrl: r.openUrl,
+    audioUrl: podcast ? https(r.audioUrl) : null,
+    coverUrl: podcast ? https(r.coverUrl) : null,
+    description: podcast && nonEmpty(r.description) ? r.description.trim() : '',
+    chapters: podcast ? parseChapters(r.chapters) : [],
   };
 }
 
@@ -227,6 +257,27 @@ export function episodesQueryOptions(
       withAbortTimeout((attempt) => loadEpisodes(fetchFn, landingUrl, attempt), timeoutMs, signal),
     staleTime: EPISODES_STALE_MS,
     retry: false,
+  };
+}
+
+/** L'image de la carte : la miniature 16:9, sinon la pochette du podcast, recadrée (D39 du 37). */
+export function episodeImageUrl(
+  episode: Pick<FeedEpisode, 'thumbnailUrl' | 'coverUrl'>,
+): string | null {
+  return episode.thumbnailUrl ?? episode.coverUrl;
+}
+
+/** L'épisode pour le lecteur, ou `null` s'il n'a pas de fichier (D10 du 37) : une émission, toujours. */
+export function playableEpisode(episode: FeedEpisode): PlayableEpisode | null {
+  if (!episode.audioUrl) return null;
+  return {
+    id: episode.id,
+    slug: episode.slug,
+    title: episode.title,
+    audioUrl: episode.audioUrl,
+    coverUrl: episode.coverUrl,
+    imageUrl: episodeImageUrl(episode),
+    durationSeconds: episode.durationSeconds,
   };
 }
 
@@ -293,6 +344,9 @@ const OPEN_HINTS: Record<EpisodePlatform, string> = {
 export function episodeOpenHint(platform: EpisodePlatform): string {
   return OPEN_HINTS[platform];
 }
+
+/** Un podcast écouté dans l'app (chantier 37). */
+export const EPISODE_IN_APP_HINT = 'Ouvre l’épisode.';
 
 /** Le titre de l'étiquette posée au-dessus de la carte, comme le pseudo d'un bento. */
 export function episodeLabelTitle(kind: FeedEpisode['kind']): string {

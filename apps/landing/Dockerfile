@@ -16,6 +16,9 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY tsconfig.base.json ./
 COPY .npmrc* ./
+# Correctifs pnpm (`patchedDependencies`) : leur empreinte est lue par `--frozen-lockfile`,
+# même quand l'image n'installe pas le paquet corrigé (expo-audio, mobile seul).
+COPY patches ./patches
 
 # Manifests des apps + packages utilisés par landing
 COPY apps/landing/package.json        ./apps/landing/

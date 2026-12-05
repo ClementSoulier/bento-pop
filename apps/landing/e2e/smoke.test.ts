@@ -868,6 +868,28 @@ describe('épisodes pour l’app', () => {
     assert.equal(byId['podcast-3']?.openUrl, 'https://www.deezer.com/episode/700000001');
   });
 
+  it('donne à un podcast de quoi être écouté dans l’app, et rien de tel à une émission (chantier 37)', async () => {
+    const byId = Object.fromEntries((await episodes()).map((e) => [e.id, e]));
+    const podcast = byId['podcast-1'];
+    assert.equal(podcast?.audioUrl, 'https://cdn.bento-pop.test/fuji.mp3');
+    assert.equal(podcast?.description, 'Le manga face aux catastrophes.');
+    assert.deepEqual(podcast?.chapters, [
+      { label: 'Le mont Fuji', startSeconds: 0 },
+      { label: 'Fukushima', startSeconds: 900 },
+    ]);
+    // La pochette, par l'optimiseur du site.
+    assert.equal(
+      podcast?.coverUrl,
+      `${SITE_URL}/_next/image?url=${encodeURIComponent('https://i.ytimg.com/vi/fuji/hq.jpg')}&w=1080&q=75`,
+    );
+    // Sans la sienne, celle de l'émission.
+    assert.equal(byId['podcast-2']?.coverUrl, 'https://cdn.bento-pop.test/emission.png');
+    assert.equal(byId['podcast-2']?.audioUrl, null);
+    for (const field of ['audioUrl', 'coverUrl', 'description', 'chapters']) {
+      assert.ok(!(field in (byId['show-1'] ?? {})), field);
+    }
+  });
+
   it('demande à la base les seuls épisodes publiés, sans date ou à date passée', async () => {
     await resetStub();
     const before = Date.now();

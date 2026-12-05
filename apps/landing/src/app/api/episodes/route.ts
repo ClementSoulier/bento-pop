@@ -11,7 +11,8 @@ import { toApiEpisodes } from '@/lib/episodes-api';
  * purge du back-office (D10). D'où une minute de cache, et pas davantage.
  *
  * Publique et sans jeton : elle ne rend que ce que les pages `/emissions` et
- * `/podcasts` montrent déjà, et seulement les champs de la carte (D11).
+ * `/podcasts` montrent déjà, et seulement les champs de la carte (D11), plus
+ * pour un podcast ceux du lecteur de l'app (chantier 37, §6).
  * `robots.ts` ferme déjà `/api/` aux moteurs.
  *
  * La base injoignable, elle répond 503 sans cache, comme `feed.xml` : l'app

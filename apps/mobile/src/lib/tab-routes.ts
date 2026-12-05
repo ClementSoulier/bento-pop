@@ -23,8 +23,11 @@ export const TAB_HREFS = {
   profil: '/(tabs)/profile',
 } as const satisfies Record<TabKey, `/(tabs)/${string}`>;
 
-/** Les routes poussées qui portent la barre d'onglets elles-mêmes (D22 du 33) : la page d'un compte. */
-const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set(['u']);
+/**
+ * Les routes poussées qui portent la barre d'onglets elles-mêmes : la page d'un
+ * compte (D22 du 33) et l'article (D34 du 37).
+ */
+const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set(['u', 'article']);
 
 /**
  * La barre d'onglets est-elle au bas de l'écran, d'après le premier segment de

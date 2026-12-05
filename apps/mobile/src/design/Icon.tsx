@@ -6,7 +6,7 @@ import type { ColorToken } from './tokens';
 export type IconWeight = 'bold' | 'fill';
 
 export type IconProps = {
-  /** Le nom Phosphor, l'une des 73 icônes du dossier (le thermomètre ajouté au 38, D19). */
+  /** Le nom Phosphor, l'une des 76 icônes du dossier (le thermomètre ajouté au 38, la lecture au 37). */
   name: IconName;
   /** `bold` par défaut, `fill` pour l'état actif ou choisi : l'onglet courant, le cœur aimé. */
   weight?: IconWeight;

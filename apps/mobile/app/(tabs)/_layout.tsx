@@ -18,6 +18,7 @@ import {
   useNotificationsEnabled,
 } from '@/components/notifications/use-notifications';
 import { UpdateNotice } from '@/components/UpdateNotice';
+import { MiniPlayer } from '@/components/podcast/MiniPlayer';
 import { selectionFeedback } from '@/lib/haptics';
 import { TAB_ROUTES, tabOfRoute } from '@/lib/tab-routes';
 import { useSession } from '@/state/session';
@@ -32,6 +33,8 @@ import { useSession } from '@/state/session';
  * - Profil montre l'avatar de la personne, sa Popy sur la teinte de sa Popy ;
  *   sans pseudo, « content » sur le jaune (D6).
  * - Changer d'onglet joue une sélection légère (D13).
+ * - Le mini-lecteur des podcasts se pose sur la barre, dans le flux : il
+ *   pousse les écrans (D15 du 37).
  * - Le bandeau de mise à jour se pose au-dessus des onglets, dans le flux
  *   (D8) : il prend la zone sûre du haut, et les écrans dessous la reçoivent
  *   nulle, par un `SafeAreaProvider` à eux, toujours là pour ne jamais
@@ -86,6 +89,7 @@ function AppTabBar({ state, navigation, notifsOn }: BottomTabBarProps & { notifs
   const focused = state.routes[state.index];
   return (
     <View onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}>
+      <MiniPlayer />
       <TabBar
         active={tabOfRoute(focused?.name)}
         tabs={visibleTabs(notifsOn)}

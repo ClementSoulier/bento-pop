@@ -135,8 +135,28 @@ const SHOW_EPISODES = [
   },
 ];
 
+/** Un podcast sans rien à écouter : les colonnes du chantier 37, vides. */
+const NO_AUDIO = {
+  audio_url: null,
+  audio_image_url: null,
+  description: null,
+  audio_description: null,
+  chapters: [],
+};
+
 const PODCAST_EPISODES = [
   {
+    ...NO_AUDIO,
+    // De quoi être écouté dans l'app, chapitres en désordre compris.
+    audio_url: 'https://cdn.bento-pop.test/fuji.mp3',
+    audio_image_url: 'https://i.ytimg.com/vi/fuji/hq.jpg',
+    description: 'Le manga face aux catastrophes.',
+    audio_description: '<p>Laissez 5 étoiles</p>',
+    chapters: [
+      { label: 'Fukushima', start_seconds: 900 },
+      { label: 'Le mont Fuji', start_seconds: 0 },
+      { label: 'Après la fin', start_seconds: 9000 },
+    ],
     id: 'podcast-1',
     slug: 'du-mont-fuji-a-fukushima',
     title: 'Du mont Fuji à Fukushima',
@@ -152,6 +172,7 @@ const PODCAST_EPISODES = [
   {
     // Pas encore repris par Spotify, comme 3 podcasts sur 20 au 23 octobre
     // 2026 : il s'ouvre sur sa page du site (D13).
+    ...NO_AUDIO,
     id: 'podcast-a-remplacer',
     slug: 'ambiance-tokyo-a-la-maison',
     title: 'Ambiance Tokyo à la maison',
@@ -165,6 +186,7 @@ const PODCAST_EPISODES = [
     episode_number: 3,
   },
   {
+    ...NO_AUDIO,
     id: 'podcast-2',
     slug: 'le-plus-grand-musee-du-jeu-video',
     title: 'Le plus grand musée du jeu vidéo',
@@ -178,6 +200,7 @@ const PODCAST_EPISODES = [
     episode_number: 2,
   },
   {
+    ...NO_AUDIO,
     id: 'podcast-3',
     slug: 'le-petit-chaperon-rouge-en-manga',
     title: 'Le Petit Chaperon rouge en manga',
@@ -197,7 +220,7 @@ const EPISODE_SELECTS: Record<string, string> = {
   '/rest/v1/landing_show_episodes':
     'id,slug,title,youtube_id,thumbnail_url,duration_seconds,published_at,season,episode_number',
   '/rest/v1/landing_podcast_episodes':
-    'id,slug,title,spotify_episode_id,audio_platform,audio_show_id,thumbnail_url,duration_seconds,published_at,season,episode_number',
+    'id,slug,title,spotify_episode_id,audio_platform,audio_show_id,thumbnail_url,duration_seconds,published_at,season,episode_number,audio_url,audio_image_url,description,audio_description,chapters',
 };
 
 /** Une lecture d'épisodes telle que la base l'a reçue : la table et ses paramètres. */
@@ -259,6 +282,7 @@ const BLOG_POSTS = [
         display_order: 1,
         landing_show_episodes: null,
         landing_podcast_episodes: {
+          ...NO_AUDIO,
           id: 'podcast-lie',
           slug: 'ambiance-tokyo-a-la-maison',
           title: 'Ambiance Tokyo à la maison',
@@ -330,7 +354,7 @@ const BLOG_POST_SELECT =
   'landing_blog_post_episodes(display_order,landing_show_episodes(' +
   'id,slug,title,youtube_id,thumbnail_url,duration_seconds,published_at,season,episode_number,status),' +
   'landing_podcast_episodes(' +
-  'id,slug,title,spotify_episode_id,audio_platform,audio_show_id,thumbnail_url,duration_seconds,published_at,season,episode_number,status))';
+  'id,slug,title,spotify_episode_id,audio_platform,audio_show_id,thumbnail_url,duration_seconds,published_at,season,episode_number,audio_url,audio_image_url,description,audio_description,chapters,status))';
 
 /**
  * La boutique (docs/BOUTIQUE.md, lot 3), telle que la clé anonyme la voit :
@@ -893,6 +917,13 @@ export function startStub(port: number): Promise<Server> {
     // demandent d'autres colonnes, restent sur leur repli comme avant.
     if (url.pathname.startsWith('/rest/v1/landing_')) {
       if (failing) return json(res, 500, { message: 'stub en panne simulée' });
+      // La pochette de l'émission, pour un podcast sans la sienne (chantier 37).
+      if (
+        url.pathname === '/rest/v1/landing_podcast_settings' &&
+        url.searchParams.get('select') === 'image_url'
+      ) {
+        return json(res, 200, [{ image_url: 'https://cdn.bento-pop.test/emission.png' }]);
+      }
       const expected = EPISODE_SELECTS[url.pathname];
       if (!expected || url.searchParams.get('select') !== expected) {
         return json(res, 404, { message: 'route non bouchonnée', path: url.pathname });

@@ -21,6 +21,7 @@ import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
+import { startPlayer } from '@/lib/player-runtime';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
 import { isSocialTarget, socialPushRoute } from '@/lib/push';
 import { useInAppNotice } from '@/state/in-app-notice';
@@ -67,6 +68,11 @@ function RootScreens() {
 
   // Chantier 9 : le brouillon d'avant compte, dans les deux sens.
   useEffect(() => startDraft(), []);
+
+  // Chantier 37 : le lecteur de podcasts, un seul pour toute l'app. Rien de
+  // natif n'est ouvert avant le premier « Écouter » ; la racine qui remonte ne
+  // l'arrête pas (D50).
+  useEffect(() => startPlayer(), []);
 
   useEffect(() => {
     init()
@@ -193,6 +199,14 @@ function RootScreens() {
                   gestureEnabled: false,
                   contentStyle: { backgroundColor: 'transparent' },
                 }}
+              />
+              {/* Chantier 37 (D40) : le lecteur d'un podcast, plein écran, monté
+                  par le bas et refermé en glissant vers le bas. Une page de la
+                  pile, pas une modale native : les toasts de la racine s'y
+                  posent (D45). */}
+              <Stack.Screen
+                name="podcast/[slug]"
+                options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }}
               />
               {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
                   feuille pleine sur la page. */}

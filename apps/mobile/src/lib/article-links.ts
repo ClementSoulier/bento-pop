@@ -13,7 +13,7 @@ import { SLUG_REGEX } from './public-bento';
  * | `/blog/<slug>` | l'article dans l'app |
  * | `#<ancre>` | l'intertitre de l'article |
  * | `/emissions/<slug>` | la vidéo YouTube de l'émission si l'app la connaît, sinon la page du site |
- * | `/podcasts/<slug>` | la page du site, jusqu'au chantier 37 |
+ * | `/podcasts/<slug>` | l'écran du podcast quand l'app sait le lire (chantier 37), sinon la page du site |
  * | `/#thermometre`, `/?…#thermometre` | la feuille du sondage de la semaine (chantier 38) |
  * | tout autre chemin du site, `/blog/categorie/…` compris | la page du site |
  * | `http(s)`, `mailto:` | le navigateur, l'app de mail, l'app qui reconnaît l'adresse |
@@ -31,6 +31,7 @@ export type ArticleLinkTarget =
   | { kind: 'article'; slug: string }
   | { kind: 'anchor'; anchor: string }
   | { kind: 'poll' }
+  | { kind: 'podcast'; slug: string }
   | { kind: 'open'; url: string };
 
 export type ArticleLinkContext = {
@@ -38,6 +39,8 @@ export type ArticleLinkContext = {
   landingUrl: string;
   /** L'adresse YouTube d'une émission, si l'app la connaît (épisodes liés, épisodes du fil). */
   showUrl?: (slug: string) => string | null;
+  /** L'app lit les podcasts : son module audio est là (D32 du 37). */
+  podcastsInApp?: boolean;
 };
 
 const SITE_HOSTS = new Set(['bento-pop.com', 'www.bento-pop.com']);
@@ -78,7 +81,9 @@ function sitePathTarget(path: string, context: ArticleLinkContext): ArticleLinkT
     const youtube = context.showUrl?.(first) ?? null;
     if (youtube) return { kind: 'open', url: youtube };
   }
-  // `/podcasts/<slug>` reste au site : son écran vient au chantier 37.
+  if (section === 'podcasts' && second === undefined && isArticleSlug(first)) {
+    return context.podcastsInApp ? { kind: 'podcast', slug: first } : site;
+  }
   return site;
 }
 

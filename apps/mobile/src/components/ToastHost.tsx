@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
-import { useSegments } from 'expo-router';
+import { useGlobalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toast } from '@/design';
 import { toastBottom, toastIcon } from '@/design/overlays/toast-rules';
+import { useFontScale } from '@/design/Text';
+import { miniPlayerHeight, miniPlayerShown } from '@/lib/mini-player';
 import { showsTabBar } from '@/lib/tab-routes';
 import { useAsk } from '@/state/ask';
+import { usePlayer } from '@/state/player';
 import { useToast } from '@/state/toast';
 
 /**
@@ -21,7 +24,8 @@ const OWN_HOST = new Set(['search-modal', 'comments', 'poll']);
 /**
  * L'hôte des toasts de l'app (chantier 31, D7) : le `Toast` du design, en bas,
  * 8 points au-dessus de la barre d'onglets sur une racine, 12 au-dessus de la
- * zone sûre ailleurs, 12 au-dessus du clavier quand il est ouvert. Il reste
+ * zone sûre ailleurs, 12 au-dessus du clavier quand il est ouvert ; 8
+ * au-dessus du mini-lecteur quand il est là (chantier 37). Il reste
  * au moins 4 s, 6 s avec une action, part quand on le touche, et se dit au
  * lecteur d'écran avec son action, sans prendre son focus.
  *
@@ -53,6 +57,9 @@ export function ToastHost({
   const dismiss = useToast((s) => s.dismiss);
   const since = useRef(useToast.getState().seq).current;
   const segments = useSegments();
+  const { slug } = useGlobalSearchParams<{ slug?: string }>();
+  const loadedSlug = usePlayer((s) => s.episode?.slug);
+  const fontScale = useFontScale();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const ownHostInFront = OWN_HOST.has(segments[0] ?? '');
@@ -82,6 +89,10 @@ export function ToastHost({
           // Un onglet, ou la page d'un compte, qui porte la barre (D22 du 33).
           tabBar: showsTabBar(segments[0]),
           insetBottom: insets.bottom,
+          // Le mini-lecteur, sur la barre ou au bas de l'écran d'un autre épisode.
+          raised: miniPlayerShown({ firstSegment: segments[0], routeSlug: slug, loadedSlug })
+            ? miniPlayerHeight(fontScale)
+            : 0,
           // Android annonce un clavier sans la barre de navigation qu'il
           // recouvre (24 dp mesurés au Pixel 8, au lot 2) : on la lui rend.
           keyboard: keyboard > 0 && Platform.OS === 'android' ? keyboard + insets.bottom : keyboard,

@@ -331,11 +331,28 @@ export const getLatestShowEpisode = cache(async (): Promise<LatestShowEpisode | 
 });
 
 /**
+ * La pochette de l'émission, pour un podcast sans la sienne : tous en ont une au
+ * 3 décembre 2026, elle n'est donc lue qu'au besoin. Illisible, l'épisode s'en
+ * passe : la route répond quand même.
+ */
+async function getPodcastCoverUrl(
+  supabase: NonNullable<ReturnType<typeof createAnonServerClient>>,
+): Promise<string | null> {
+  const { data } = await supabase
+    .from('landing_podcast_settings')
+    .select('image_url')
+    .limit(1)
+    .maybeSingle<{ image_url: string | null }>();
+  return data?.image_url ?? null;
+}
+
+/**
  * Les épisodes que l'app range dans « La table », pour `/api/episodes`.
  * Chantier 19.
  *
  * Mêmes règles de visibilité que le catalogue, sélection légère : les seules
- * colonnes de la carte du fil. **`null` quand la base ne répond pas**, là où
+ * colonnes de la carte du fil et, pour un podcast, de son lecteur (chantier
+ * 37). **`null` quand la base ne répond pas**, là où
  * les chargeurs du catalogue rendent une liste vide : la route doit dire 503,
  * pas « aucun épisode », qu'un cache garderait une minute pour une vérité.
  */
@@ -360,8 +377,12 @@ export async function getApiEpisodeRows(): Promise<EpisodeRows | null> {
   ]);
 
   if (shows.error || podcasts.error || !shows.data || !podcasts.data) return null;
+  const podcastRows = podcasts.data as unknown as PodcastEpisodeRow[];
   return {
     shows: shows.data as unknown as ShowEpisodeRow[],
-    podcasts: podcasts.data as unknown as PodcastEpisodeRow[],
+    podcasts: podcastRows,
+    podcastCoverUrl: podcastRows.some((row) => !row.audio_image_url)
+      ? await getPodcastCoverUrl(supabase)
+      : null,
   };
 }

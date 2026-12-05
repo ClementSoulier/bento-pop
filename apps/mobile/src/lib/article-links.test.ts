@@ -68,8 +68,24 @@ describe('articleLinkTarget, une ligne du §5.4 par cas', () => {
     });
   });
 
-  it('/podcasts/<slug> reste au site jusqu’au chantier 37', () => {
+  it('/podcasts/<slug> ouvre l’écran du podcast quand l’app sait le lire (chantier 37)', () => {
+    const inApp = { landingUrl: LANDING, podcastsInApp: true };
+    assert.deepEqual(target('/podcasts/ep-12', inApp), { kind: 'podcast', slug: 'ep-12' });
+    assert.deepEqual(target('https://bento-pop.com/podcasts/ep-12?t=3#x', inApp), {
+      kind: 'podcast',
+      slug: 'ep-12',
+    });
+    // Sans le module audio (D32), la liste des podcasts, ou un chemin plus long : le site.
     assert.deepEqual(target('/podcasts/ep-12'), { kind: 'open', url: `${LANDING}/podcasts/ep-12` });
+    assert.deepEqual(target('/podcasts', inApp), { kind: 'open', url: `${LANDING}/podcasts` });
+    assert.deepEqual(target('/podcasts/ep-12/x', inApp), {
+      kind: 'open',
+      url: `${LANDING}/podcasts/ep-12/x`,
+    });
+    assert.deepEqual(target('/podcasts/Ep 12', inApp), {
+      kind: 'open',
+      url: `${LANDING}/podcasts/Ep 12`,
+    });
   });
 
   it('/#thermometre ouvre la feuille du sondage de la semaine (chantier 38)', () => {

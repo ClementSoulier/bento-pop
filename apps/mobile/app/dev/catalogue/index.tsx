@@ -43,6 +43,11 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
     title: 'Contenus du site',
     detail: 'ArticlePost (chantier 36)',
   },
+  {
+    href: '/dev/catalogue/lecteur',
+    title: 'Lecteur',
+    detail: 'Les pièces de l’écran d’un podcast, le mini-lecteur et le banc audio (chantier 37)',
+  },
 ];
 
 /**

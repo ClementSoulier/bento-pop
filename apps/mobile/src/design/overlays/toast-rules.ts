@@ -27,17 +27,22 @@ export function toastIcon(tone: ToastTone): IconName {
 /**
  * La distance d'un toast au bas de l'écran : 12 au-dessus du clavier quand il
  * est ouvert, 8 au-dessus de la barre d'onglets sur une racine, 12 au-dessus
- * de la zone sûre ailleurs.
+ * de la zone sûre ailleurs. Un bandeau posé au bas de l'écran, le
+ * mini-lecteur (chantier 37), l'élève de sa hauteur : 8 au-dessus de lui.
  */
 export function toastBottom({
   tabBar,
   insetBottom,
   keyboard = 0,
+  raised = 0,
 }: {
   tabBar: boolean;
   insetBottom: number;
   keyboard?: number;
+  /** La hauteur d'un bandeau sur la barre, ou au-dessus de la zone sûre. */
+  raised?: number;
 }): number {
   if (keyboard > 0) return keyboard + 12;
-  return tabBar ? tabBarHeight(insetBottom) + 8 : insetBottom + 12;
+  if (tabBar) return tabBarHeight(insetBottom) + raised + 8;
+  return raised > 0 ? insetBottom + raised + 8 : insetBottom + 12;
 }
