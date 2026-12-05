@@ -53,6 +53,11 @@ const podcast = (over: Partial<PodcastEpisodeRow & { status: string }> = {}) => 
   published_at: '2026-11-01T16:00:00+00:00',
   season: 2,
   episode_number: 3,
+  audio_url: null,
+  audio_image_url: null,
+  description: null,
+  audio_description: null,
+  chapters: [],
   status: 'published',
   ...over,
 });

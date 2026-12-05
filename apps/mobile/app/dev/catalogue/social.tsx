@@ -23,6 +23,7 @@ import {
   type PopyPicksOption,
 } from '@/design';
 import { EpisodePost } from '@/components/feed';
+import type { EpisodeListening } from '@/lib/episode-listening';
 import type { FeedEpisode } from '@/lib/episodes';
 import { matchReasonLabel, type BentoMatch } from '@/lib/matches';
 import { actionBarModel, type BentoSocial } from '@/lib/social';
@@ -157,7 +158,19 @@ const EPISODE: FeedEpisode = {
   thumbnailUrl: IMAGE,
   platform: 'spotify',
   openUrl: 'https://open.spotify.com/',
+  audioUrl: null,
+  coverUrl: null,
+  description: '',
+  chapters: [],
 };
+
+/** Le même, écouté dans l'app (chantier 37) : les trois états de son bouton. */
+const PODCAST: FeedEpisode = { ...EPISODE, audioUrl: 'https://bento-pop.com/episode.mp3' };
+const LISTENINGS: EpisodeListening[] = [
+  { kind: 'new', percent: 0, minutesLeft: null },
+  { kind: 'started', percent: 72, minutesLeft: 12 },
+  { kind: 'playing', percent: 4, minutesLeft: 46 },
+];
 
 /**
  * `bentopop://dev/catalogue/social` : les composants sociaux des chantiers 33 et
@@ -233,6 +246,13 @@ export default function SocialCatalogue() {
             episode={{ ...EPISODE, kind: 'show', platform: 'youtube', thumbnailUrl: null }}
             now={NOW}
           />
+        </View>
+      </Specimen>
+      <Specimen name="Podcast">
+        <View style={{ gap: 22 }}>
+          {LISTENINGS.map((listening) => (
+            <EpisodePost key={listening.kind} episode={PODCAST} now={NOW} preview={listening} />
+          ))}
         </View>
       </Specimen>
       <Specimen name="ActionBar">

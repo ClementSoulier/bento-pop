@@ -470,7 +470,7 @@ function PodcastEpisodeEditor({
           <Field
             full
             label="Miniature (optionnel)"
-            hint="Vide → la cover Spotify par défaut sera utilisée"
+            hint="Vide → la pochette carrée de l’épisode est utilisée dans l’app, recadrée en 16:9"
             error={errors.thumbnail_url?.message}
           >
             <Controller

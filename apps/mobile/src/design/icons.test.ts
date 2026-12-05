@@ -14,8 +14,8 @@ describe('icônes du design system v2', () => {
     assert.equal(readFileSync(ICONS_TS, 'utf8'), iconsSource(readDesignIcons()));
   });
 
-  it('sont les 73 du dossier (72 de la refonte, le thermomètre du 38), chacune en bold et en fill', () => {
-    assert.equal(Object.keys(icons).length, 73);
+  it('sont les 76 du dossier (72 de la refonte, une du 38, trois du 37), chacune en bold et en fill', () => {
+    assert.equal(Object.keys(icons).length, 76);
     for (const [name, paths] of Object.entries(icons)) {
       assert.deepEqual(Object.keys(paths), ['bold', 'fill'], name);
       assert.match(paths.bold, /^M[\d.,\-\sA-Za-z]+$/, name);

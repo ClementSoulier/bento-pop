@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { busyA11y } from '@/lib/a11y-states';
-import { Icon } from '../Icon';
+import { Icon, type IconWeight } from '../Icon';
 import type { IconName } from '../icons';
 import { Spinner } from '../overlays/Spinner';
 import { PopShadow } from '../PopShadow';
@@ -38,6 +38,8 @@ export type ButtonProps = {
   size?: 'lg' | 'md' | 'sm';
   icon?: IconName;
   iconRight?: IconName;
+  /** `fill` pour une icône qui se lit pleine, comme la lecture ; `bold` sinon. */
+  iconWeight?: IconWeight;
   /** Toute la largeur que le parent lui laisse. */
   block?: boolean;
   loading?: boolean;
@@ -83,6 +85,7 @@ export function Button({
   size = 'lg',
   icon,
   iconRight,
+  iconWeight,
   block,
   loading,
   disabled,
@@ -187,7 +190,7 @@ export function Button({
         {loading ? (
           <Spinner size={metrics.spinner} tint={look.fg} />
         ) : icon ? (
-          <Icon name={icon} size={metrics.icon} tint={look.fg} />
+          <Icon name={icon} weight={iconWeight} size={metrics.icon} tint={look.fg} />
         ) : null}
         <Text
           variant={metrics.text}

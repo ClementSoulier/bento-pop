@@ -125,17 +125,39 @@ describe('ce que React Native lirait en anglais sur iOS', () => {
   });
 });
 
+/**
+ * Une zone de tap retirée exprès du lecteur d'écran, `accessible={false}` et
+ * `importantForAccessibility`, qui ne fait que doubler un élément lu. La carte
+ * d'un podcast a deux zones (37, D26) : la carte, lue comme un lien, et
+ * « Écouter » ; l'en-tête et le reste du pied ouvrent l'épisode comme la carte,
+ * pour le doigt seulement. Chacune est nommée ici : une autre devra l'être.
+ */
+const HIDDEN_ZONES = ['src/components/feed/EpisodePost.tsx', 'src/components/feed/EpisodePost.tsx'];
+
+const isHidden = (t: Tag) =>
+  t.attributes.get('accessible') === 'false' && t.attributes.has('importantForAccessibility');
+
 describe('éléments tapables', () => {
-  const pressables = tags(PRESSABLES);
+  const all = tags(PRESSABLES);
+  const pressables = all.filter((t) => !isHidden(t));
 
   it('trouve les éléments tapables de l’app', () => {
     assert.ok(pressables.length >= 25, `${pressables.length} éléments`);
   });
 
+  it('ne retire du lecteur d’écran que les zones qui doublent un élément lu', () => {
+    assert.deepEqual(
+      all
+        .filter(isHidden)
+        .map((t) => t.path)
+        .sort(),
+      HIDDEN_ZONES,
+    );
+  });
+
   it('dit son rôle', () => {
     const mute = pressables.filter(
-      (t) =>
-        !t.attributes.has('accessibilityRole') && !t.attributes.has('role'),
+      (t) => !t.attributes.has('accessibilityRole') && !t.attributes.has('role'),
     );
     assert.equal(mute.length, 0, `sans rôle : ${where(mute)}`);
   });
@@ -168,7 +190,7 @@ describe('éléments tapables', () => {
    * ce garde-fou. Le `Button` du design anime son appui par `usePress`.
    */
   it('ne confie pas son style à une fonction de pressed', () => {
-    const fn = pressables.filter((t) => {
+    const fn = all.filter((t) => {
       const style = t.attributes.get('style');
       return typeof style === 'string' && /^\(?\s*(\{|\w)[^)]*\)?\s*=>/.test(style.trim());
     });
@@ -235,7 +257,12 @@ describe('titres des sections', () => {
         roleOf(node.openingElement) === 'header' &&
         /\bvariant="eyebrow"/.test(node.openingElement.getText())
       ) {
-        found.push(node.children.map((c) => (ts.isJsxText(c) ? c.text : '?')).join('').trim());
+        found.push(
+          node.children
+            .map((c) => (ts.isJsxText(c) ? c.text : '?'))
+            .join('')
+            .trim(),
+        );
       }
       if (
         (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
@@ -358,7 +385,8 @@ describe('alertes du système', () => {
       readFileSync(join(APP_ROOT, path), 'utf8')
         .split('\n')
         .forEach((line, index) => {
-          if (/\bAlert\.(?:alert|prompt)\s*\(/.test(line)) found.push(`${path}, ligne ${index + 1}`);
+          if (/\bAlert\.(?:alert|prompt)\s*\(/.test(line))
+            found.push(`${path}, ligne ${index + 1}`);
         });
     }
     assert.equal(found.length, 0, found.join(' ; '));

@@ -26,6 +26,9 @@
 > jaune » (D38), avec la miniature en 16:9 (D39) ; il remplace le dessin des
 > §5.2 et 5.3 d'origine.
 >
+> **Le lot 2 est fait le 5 décembre 2026** (§14.2) : la route et la carte,
+> D43 et D44 prises en recette.
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 37 ;
 > [le chantier 19](./UX-19-EPISODES-LA-TABLE.md) pour les épisodes dans le
 > fil, dont la D11 (« pas de lien audio ») est levée ici ;
@@ -243,7 +246,7 @@ versions d'avant ignorent :
 | Champ | Source | Quand |
 |---|---|---|
 | `audioUrl` | `audio_url` | en https, l'épisode publié, comme la page du site (D30) |
-| `coverUrl` | `audio_image_url`, sinon `landing_podcast_settings.image_url` | en https, réduite à 828 px par l'optimiseur du site (D31) |
+| `coverUrl` | `audio_image_url`, sinon `landing_podcast_settings.image_url` | en https, réduite à 1 080 px par l'optimiseur du site (D31, D43) |
 | `description` | `description`, sinon `audio_description` sans ses balises | texte brut, 4 000 caractères au plus (D29) |
 | `chapters` | `chapters` | `[{label, startSeconds}]`, triés, dans la durée |
 
@@ -252,7 +255,7 @@ Rien d'autre ne change dans la réponse : `thumbnailUrl` reste la miniature
 d'une vieille version garde son tap vers Spotify).
 
 Au back-office, l'aide de la miniature dit la vérité : « Vide → la pochette
-carrée de l'épisode est utilisée » (D9).
+carrée de l’épisode est utilisée dans l’app, recadrée en 16:9 » (D9, D39).
 
 ## 7. L'app
 
@@ -380,10 +383,12 @@ lecture écran éteint sur Android, reprise après avoir tué l'app.
 
 | **D37** | `expo.autolinking.buildFromSource: ["expo-audio"]` dans `apps/mobile/package.json` | Les modules Expo précompilés servent par défaut : sans lui, la build Android prendrait l'AAR du paquet et le correctif n'y serait pas (§13.3) |
 | **D38** | Le lecteur est « le plateau jaune » (proposition B), mini-lecteur compris | Rendue par Clément en QCM le 3 décembre 2026, l'option recommandée, sur quatre propositions dessinées à sa demande (« ça doit être un player avec miniature, jauge, etc. ») |
-| **D39** | La miniature est partout en 16:9 ; sans miniature, la pochette carrée est recadrée par son centre, sans aplat | Remplace D9 pour l'image : **42 des 46 pochettes du flux sont une image 16:9 entre deux bandes blanches** (15 à 24 % en haut comme en bas), mesuré ; les quatre pleines gardent leur titre au centre. L'aide du back-office reste à corriger |
+| **D39** | La miniature est partout en 16:9 ; sans miniature, la pochette carrée est recadrée par son centre, sans aplat | Remplace D9 pour l'image : **42 des 46 pochettes du flux sont une image 16:9 entre deux bandes blanches** (15 à 24 % en haut comme en bas), mesuré ; les quatre pleines gardent leur titre au centre. L'aide du back-office corrigée au lot 2 |
 | **D40** | Le lecteur est en plein écran, sans barre d'onglets, et se ferme vers le bas | Découle de D38 ; les trois autres routes poussées gardent leur barre. Ses toasts par un `ToastHost` de modale, comme le sondage (38) |
 | **D41** | En plus des quatre défauts de D25, le correctif garde le focus audio d'Android pendant un saut ou une attente, et l'arrêt de la musique d'une autre app est durable (`doNotMixPersistent`) | Relevé à la relecture : le paquet rendait le focus à chaque mise en tampon, et la musique d'une autre app repartait à chaque pause |
 | **D42** | Le correctif relaie aussi à la session d'Android tous les événements du lecteur | Relevé en recette : saut, vitesse et fin d'épisode n'arrivaient au volet et à l'écran verrouillé que par une relève toutes les 3 s, jamais en pause. `Player.Listener by listener` (`MetadataInjectingPlayer.kt`) ne délègue aucune méthode Java par défaut, et elles le sont toutes ; la 58 a le même défaut |
+| **D43** | La pochette est demandée à l'optimiseur à 1 080 px, pas 828 | Prise au lot 2 : la carte du fil fait 1 026 pixels de large sur un iPhone 17 Pro, une image de 828 y serait agrandie. Mesuré en production : 15 à 91 Ko par pochette à 1 080 px, au lieu de 431 Ko à 3,3 Mo |
+| **D44** | Pendant la lecture, le pied de la carte dit « En lecture · 46 min restantes », avec l'icône des notes, et ouvre l'écran sans rien changer ; les minutes restantes sont arrondies vers le bas, une au moins | Prise au lot 2 : le §5.1 ne disait rien de l'épisode en cours, et « Écouter » l'aurait relancé ; arrondies vers le haut, elles donnaient « 34 min restantes » sous une durée affichée de 33 min |
 
 ## 13. Planification
 
@@ -496,7 +501,8 @@ Ceux du §8, chacun validé par Clément avant le suivant :
 2. **La route et la carte** : les champs du §6, leurs tests, l'e2e de la
    landing ; l'aide du back-office (D9) ; la carte, sa pochette de repli, ses
    deux zones ; les émissions inchangées, mesuré au pixel ; captures à valider.
-3. **L'écran** : les trois icônes, lecteur, barre, vitesses, chapitres,
+   Les trois icônes y sont arrivées, la carte s'en servant déjà.
+3. **L'écran** : lecteur, barre, vitesses, chapitres,
    description, partage, reprise, le lien d'un article ; captures à valider.
 4. **Le mini-lecteur** : aux onglets et aux pages poussées, toasts au-dessus,
    croix, D33 et D34 ; capture à valider.
@@ -559,3 +565,72 @@ les 93 tests e2e de la landing.
   partie du correctif se garde à la montée de version.
 - Non éprouvables ici, pour la même passe : le casque débranché, un appel
   entrant, le Bluetooth.
+
+### 14.2 Lot 2, la route et la carte (5 décembre 2026)
+
+**Posé, côté site** : `/api/episodes` donne à un podcast `audioUrl`,
+`coverUrl`, `description` et `chapters` (§6), dans `lib/episodes-api.ts` : la
+description HTML ramenée à du texte (listes en puces, sauts de ligne, entités),
+coupée à 4 000 caractères ; les chapitres triés, ceux au-delà de la durée
+retirés ; la pochette par l'optimiseur du site à 1 080 px (D43), brute si son
+hôte n'y est pas admis. La pochette de l'émission n'est lue que si un épisode
+n'a pas la sienne. Les émissions et les champs d'avant ne changent pas. 28
+tests de la route, un test e2e de plus sur le bouchon de la landing. Au
+back-office, l'aide de la miniature dit « Vide → la pochette carrée de
+l'épisode est utilisée dans l'app, recadrée en 16:9 » (D9, D39).
+
+**Posé, côté app** : `lib/episodes.ts` lit les quatre champs (https
+seulement) ; `lib/episode-listening.ts` (9 tests) dit où en est l'écoute d'une
+carte : nouvel épisode, commencé, en lecture (D44). `EpisodePost` dessine la
+carte d'un podcast : la miniature 16:9 ou la pochette recadrée par son centre
+(D39), le filet de progression, le titre, et au pied « Écouter »,
+« Reprendre · 12 min restantes » ou « En lecture · 46 min restantes » ; deux
+zones (D26), l'en-tête et le reste du pied ouvrant l'épisode comme la carte,
+pour le doigt seulement (`accessibilite.test.ts` les nomme, et refusera toute
+autre zone retirée du lecteur d'écran). Sans `audioUrl`, ou sans le module
+audio (D32), la carte d'avant. Les trois icônes de D27, `Button` qui prend
+`iconWeight`, et un spécimen « Podcast » au catalogue de développement, ses
+trois états. **L'écran `app/podcast/[slug].tsx` est provisoire** : le titre,
+le temps et « Lire » ou « Mettre en pause », le temps du lot 3, qui dessine le
+plateau jaune.
+
+**Mesuré.** La route, sur la pile locale semée des épisodes publics de la
+production (lus seulement) : 23 podcasts avec leur fichier et leur pochette, 20
+avec des chapitres, 22 avec une description ; 90,4 Ko (28,3 Ko compressés) au
+lieu de 21,9 Ko (6,8 Ko). Les pochettes passées par l'optimiseur de la
+production à 1 080 px : 15 à 91 Ko. Les 11 pochettes des podcasts sans
+miniature, recadrées en 16:9 : toutes lisibles, mises en planche.
+
+**Éprouvé** sur les builds de développement du lot 1, contre la pile locale :
+
+| Point | iPhone 17 Pro | iPhone SE | Pixel 8 (émulateur) |
+|---|---|---|---|
+| La carte, l'en-tête, le pied vide : l'écran s'ouvre, rien ne se lance | ✅ | | ✅ |
+| « Écouter » lance et ouvre l'écran | ✅ | | ✅ |
+| « En lecture » ouvre sans rien changer (D44) | ✅ | | ✅ |
+| Pause, puis « Reprendre » au retour au fil | ✅ | | ✅ |
+| App relancée | « Reprendre · 33 min restantes » | | |
+| Les trois états, au catalogue | ✅ | ✅, bouton sur une ligne | ✅ |
+| Plus grande taille de texte | | celle d'iOS : bouton sur deux lignes, rien de coupé | 200 % : idem |
+| Sans le module audio (build du 40) | | l'ancienne carte et son lien ↗, aucun plantage | |
+| Lecteur d'écran | deux éléments, libellés du §5.1 | | idem, lus par `uiautomator` |
+| Émissions | identiques au pixel (écart 0, témoin de l'ancien code chargé) | | |
+
+CI rejouée en local : installation au verrou, lint, typage, tests (1 375 pour
+l'app, 385 pour la landing, 411 pour le back-office), builds, puis les 94 tests
+e2e de la landing.
+
+**À savoir.**
+
+- Le « S2 · E4 » de la carte recouvre le logo Bento Pop, en haut à gauche des
+  pochettes, comme il le fait déjà des miniatures en production.
+- Les miniatures des podcasts pèsent 686 Ko en moyenne, servies brutes :
+  c'était déjà le cas, et `thumbnailUrl` ne change pas (§6). À reprendre avec
+  les autres images du fil, si l'on veut.
+- Au banc, le bandeau « Open debugger to view warnings » est l'avertissement
+  « Cannot connect to Expo CLI » de la build de développement, sans rapport avec
+  le code : lu par le protocole de débogage de Metro, qui exige l'origine
+  `http://127.0.0.1:8081` exacte. Toucher le bandeau ouvre React Native
+  DevTools, qui prend la place.
+- `uiautomator dump` échoue (« could not get idle state ») à 200 % et pendant
+  une transition : relire par capture.

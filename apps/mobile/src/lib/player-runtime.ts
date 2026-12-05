@@ -173,7 +173,7 @@ const FAILED: EngineStatus = {
   error: null,
 };
 
-/** Coupe ou rend le son, pour la recette : la page `Lecteur` du catalogue. */
+/** Coupe ou rend le son, pour la recette : la page « Banc audio » du catalogue. */
 export function setPlayerVolume(next: number): void {
   volume = next;
   if (player) player.volume = next;

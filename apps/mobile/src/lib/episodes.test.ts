@@ -7,6 +7,7 @@ import {
   episodeAuthor,
   episodeBadgeLabel,
   episodeDurationLabel,
+  episodeImageUrl,
   episodeLabelTitle,
   episodeOpenHint,
   episodesQueryOptions,
@@ -15,6 +16,7 @@ import {
   normalizeLandingUrl,
   parseEpisode,
   parseEpisodes,
+  playableEpisode,
   timeOf,
 } from './episodes';
 
@@ -161,6 +163,10 @@ describe('parseEpisode', () => {
       thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
       platform: 'youtube',
       openUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      audioUrl: null,
+      coverUrl: null,
+      description: '',
+      chapters: [],
     });
   });
 
@@ -207,10 +213,83 @@ describe('parseEpisode', () => {
     );
   });
 
+  it('lit de quoi écouter un podcast dans l’app (chantier 37)', () => {
+    const episode = parseEpisode(
+      podcastRaw({
+        audioUrl: 'https://supabase.bento-pop.com/fuji.mp3',
+        coverUrl: 'https://bento-pop.com/_next/image?url=fuji&w=1080&q=75',
+        description: ' Le manga face aux catastrophes.\n',
+        chapters: [
+          { label: 'Fukushima', startSeconds: 900 },
+          { label: ' Le mont Fuji ', startSeconds: 0 },
+          { label: '', startSeconds: 10 },
+          { label: 'Sans heure' },
+          null,
+        ],
+      }),
+      LANDING,
+    );
+    assert.equal(episode?.audioUrl, 'https://supabase.bento-pop.com/fuji.mp3');
+    assert.equal(episode?.coverUrl, 'https://bento-pop.com/_next/image?url=fuji&w=1080&q=75');
+    assert.equal(episode?.description, 'Le manga face aux catastrophes.');
+    assert.deepEqual(episode?.chapters, [
+      { label: 'Le mont Fuji', startSeconds: 0 },
+      { label: 'Fukushima', startSeconds: 900 },
+    ]);
+  });
+
+  it('garde un podcast d’avant le chantier 37, ou aux champs audio illisibles, sans lecture', () => {
+    for (const over of [
+      {},
+      { audioUrl: null, coverUrl: null, description: null, chapters: null },
+      { audioUrl: 'http://exemple.test/a.mp3', coverUrl: 'a.png', description: 4, chapters: {} },
+    ]) {
+      const episode = parseEpisode(podcastRaw(over), LANDING);
+      assert.ok(episode);
+      assert.equal(episode.audioUrl, null);
+      assert.equal(episode.coverUrl, null);
+      assert.equal(episode.description, '');
+      assert.deepEqual(episode.chapters, []);
+      assert.equal(playableEpisode(episode), null);
+    }
+  });
+
+  it('ne donne rien à écouter à une émission, même si la route s’y trompait (D2)', () => {
+    const episode = parseEpisode(
+      raw({ audioUrl: 'https://supabase.bento-pop.com/a.mp3', coverUrl: 'https://a.test/a.png' }),
+      LANDING,
+    );
+    assert.equal(episode?.audioUrl, null);
+    assert.equal(episode?.coverUrl, null);
+  });
+
   it('lit un numéro d’épisode ou une durée absents comme rien', () => {
     const episode = parseEpisode(raw({ episodeNumber: null, durationSeconds: 0 }), LANDING);
     assert.equal(episode?.episodeNumber, null);
     assert.equal(episode?.durationSeconds, null);
+  });
+});
+
+describe('un podcast écouté dans l’app', () => {
+  it('prend sa miniature, sinon sa pochette, sinon rien', () => {
+    assert.equal(episodeImageUrl({ thumbnailUrl: 'a', coverUrl: 'b' }), 'a');
+    assert.equal(episodeImageUrl({ thumbnailUrl: null, coverUrl: 'b' }), 'b');
+    assert.equal(episodeImageUrl({ thumbnailUrl: null, coverUrl: null }), null);
+  });
+
+  it('donne au lecteur ce dont il a besoin', () => {
+    const episode = parseEpisode(
+      podcastRaw({ audioUrl: 'https://supabase.bento-pop.com/fuji.mp3' }),
+      LANDING,
+    );
+    assert.deepEqual(episode && playableEpisode(episode), {
+      id: 'podcast-1',
+      slug: 'du-mont-fuji-a-fukushima',
+      title: 'Du mont Fuji à Fukushima',
+      audioUrl: 'https://supabase.bento-pop.com/fuji.mp3',
+      coverUrl: null,
+      durationSeconds: 2280,
+    });
   });
 });
 
