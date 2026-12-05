@@ -103,10 +103,10 @@ la mise à jour à distance active au lancement, cf.
 | 2 | Le lot 5b du 17 : la clé APNs et le compte FCM dans EAS, `google-services.json` dans l'app, la recette de bout en bout en local | Clément pour les clés et le fichier, l'agent pour le reste | une notification reçue et tapée au simulateur et à l'émulateur : ✅ le 28 octobre, PR #108 |
 | 3 | La refonte visuelle, chantiers 30 à 34 de la roadmap (D25) | l'agent ; Clément pour les arbitrages de chaque chantier et ses fusions | chaque écran identique à sa maquette de `docs/design-v2/`, au simulateur et à l'émulateur : ✅ le 1er décembre, le 34 fusionné (PR #124) |
 | 4 | La répétition de la build de release (§8), refaite après le 5b et la refonte | l'agent | elle démarre, se branche, publie et lit sans défaut bloquant : ✅ le 1er décembre (§8.2), et de nouveau sur l'ensemble des PR #127 à #131 (§8.3) |
-| 4 bis | Les évolutions du 2 décembre, chantiers 36 à 40 de la roadmap (D26), puis la répétition refaite sur l'ensemble | l'agent ; Clément pour leurs fusions et leurs mises en service | les cinq faits, recettés au simulateur et à l'émulateur, fusionnés ; leurs parts versées au §4 ; la répétition sans défaut bloquant |
-| 5 | La build de production 2.0.0 : `pnpm release` depuis `apps/mobile`, avec la clé de site du captcha, `EXPO_PUBLIC_TURNSTILE_SITE_KEY`, posée le 1er décembre dans les environnements `production` et `preview` d'EAS (DEP §2.3 ; sans elle, la build s'arrête) ; les builds 2.0.0 d'avant la PR #142 n'ont pas le captcha, il en faut une après sa fusion ; à partir d'avril 2027, Apple refuse une build qui n'est pas compilée sous Xcode 27 : le chantier 41 de la roadmap d'abord | Clément | elle arrive sur TestFlight et sur le canal interne de Play |
+| 4 bis | Les évolutions du 2 décembre, chantiers 36 à 40 de la roadmap (D26), puis la répétition refaite sur l'ensemble | l'agent ; Clément pour leurs fusions et leurs mises en service | les cinq faits, recettés au simulateur et à l'émulateur, fusionnés ; leurs parts versées au §4 ; la répétition sans défaut bloquant : ✅ les cinq fusionnés au 5 décembre ; la répétition locale n'est pas refaite, les builds iOS 20 et Android 19 de l'étape 5, recettées sur appareil à l'étape 6, en tiennent lieu |
+| 5 | La build de production 2.0.0 : `pnpm release` depuis `apps/mobile`, avec la clé de site du captcha, `EXPO_PUBLIC_TURNSTILE_SITE_KEY`, posée le 1er décembre dans les environnements `production` et `preview` d'EAS (DEP §2.3 ; sans elle, la build s'arrête) ; les builds 2.0.0 d'avant la PR #142 n'ont pas le captcha, il en faut une après sa fusion ; à partir d'avril 2027, Apple refuse une build qui n'est pas compilée sous Xcode 27 : le chantier 41 de la roadmap d'abord | l'agent, sur le feu vert de Clément | elle arrive sur TestFlight et sur le canal interne de Play : ✅ le 5 décembre, iOS 20 et Android 19, depuis `main` 1e64a5a, tous chantiers compris ; ce sont les candidates de la sortie |
 | 6 | La recette de sortie : la liste du §4 et les parcours du §5, sur un iPhone et un Android | Clément, l'agent lisant la base et les journaux sans rien écrire | la liste est vide |
-| 7 | Les fiches des stores du §6, les notes de version du §7 | Clément, dans les deux consoles | chaque fiche enregistrée |
+| 7 | Les fiches des stores du §6, la déclaration de la lecture en arrière-plan (§6.7) et sa vidéo, les captures, les notes de version du §7 | l'agent, dans le Chrome de Clément, à sa demande (5 décembre) ; Clément pour la vidéo mise en ligne | chaque fiche enregistrée |
 | 8 | La soumission : l'App Store en revue, Play du canal interne à la production | Clément | les deux stores servent la 2.0.0, à 100 % (D3) |
 | 9 | Le jour même : `ios_latest_version` et `android_latest_version` à `2.0.0` ; puis « Captcha protection » allumé dans Supabase, jamais avant (DEP, « Le jour de la sortie : exiger le captcha ») | Clément, au back-office, puis au tableau de bord de Supabase, où il colle lui-même la clé secrète | le bandeau de mise à jour s'affiche dans la 1.1 ; un premier lancement de la 2.0 crée son compte, et un code part |
 | 10 | Après : le plancher de version (D8 du 13), la première édition, une vraie mise à jour à distance, appliquée au démarrage suivant depuis le 1er décembre (12 quater) | Clément, l'agent pour la mise à jour | cf. §4, passe G |
@@ -718,7 +718,8 @@ la mention « Social Media » sur la fiche.
 | Capabilities | Social Media Disabled for Users Under 13 | Non | demanderait l'API Declared Age Range, absente |
 | Capabilities | Messaging and Chat | Non | aucun message privé : les commentaires sont publics, sous un bento |
 | Capabilities | Advertising | Non | aucune publicité |
-| Mature Themes, Medical or Wellness, Sexuality or Nudity, Violence, Chance-Based Activities | toutes | Aucun | l'app montre des titres d'œuvres et leurs images libres, jamais leur contenu ; le contenu des utilisateurs passe un filtre et la modération |
+| Mature Themes | Profanity or Crude Humor | **Infrequent/Mild** | les podcasts de Bento Pop, écoutés dans l'app depuis le 37, et ses articles, lus dans l'app depuis le 36, ont parfois un gros mot léger (Clément, 5 décembre) ; sans effet sur la note, déjà 13+ |
+| Mature Themes, Medical or Wellness, Sexuality or Nudity, Violence, Chance-Based Activities | les autres | Aucun | l'app montre des titres d'œuvres et leurs images libres, jamais leur contenu ; le contenu des utilisateurs passe un filtre et la modération |
 
 La réponse « Messaging and Chat » ne change pas la note : 4+ dans le monde,
 A12 au Brésil, où « Social Media » vaut déjà A16.
@@ -744,7 +745,7 @@ sa détection des robots, une mesure de sécurité, sans pistage.
 | User Content · Other User Content | bentos, items proposés, pourquoi, commentaires, détail d'un signalement | Oui | App Functionality |
 | Identifiers · User ID | l'identifiant du compte et le pseudo | Oui | App Functionality |
 | Identifiers · Device ID | le jeton de notification (17), l'identifiant des mises à jour d'Expo, les signaux du navigateur intégré que lit le captcha (adresse IP, user-agent, empreinte TLS) | Oui | App Functionality |
-| Usage Data · Product Interaction | j'aime, abonnements, blocages, lecture de « Notifs », dernier lancement, visites comptées | Oui | App Functionality, Analytics |
+| Usage Data · Product Interaction | j'aime, abonnements, blocages, votes au sondage de la semaine (38), lecture de « Notifs », dernier lancement, visites comptées | Oui | App Functionality, Analytics |
 | Diagnostics · Other Diagnostic Data | la plateforme et la version de l'app à chaque lancement (14) | Oui | Analytics |
 
 **Le captcha de la 2.0 (Cloudflare Turnstile) ne change aucune réponse.**
@@ -770,6 +771,23 @@ une ligne déjà cochée :
 sensibles, historique de navigation, **historique de recherche** (les
 requêtes ne sont jamais gardées), achats, photos et vidéos, audio, données
 de plantage et de performance, données publicitaires.
+
+**Les chantiers 35 à 40 n'ajoutent que le vote** (relu le 5 décembre) :
+
+- **le sondage de la semaine (38)** : la réponse d'un compte gardé, rangée
+  avec l'identifiant du compte par le site ; une interaction de plus, avec
+  les j'aime ;
+- **les podcasts (37)** : le fichier se lit depuis le site, la position
+  d'écoute reste sur le téléphone ; rien n'est enregistré, ni collecté ;
+  « Audio » reste non coché, l'app n'enregistre jamais de son ;
+- **les articles (36)** et **« Mêmes goûts » (39)** : des lectures, rien de
+  gardé ;
+- **les push des abonnés, des j'aime et des commentaires (40)** : des gestes
+  déjà déclarés, un journal des envois gardé 30 jours, et le jeton, déjà
+  déclaré ;
+- **le code d'invité (35)** : l'adresse du compte gardé, déjà déclarée, et la
+  date de réclamation ; ses entrées restent cachées jusqu'au drapeau du
+  back-office, après la sortie.
 
 **Le manifeste de confidentialité** que la build embarque est celui
 qu'Expo génère, relevé au §8 : horodatage des fichiers, `UserDefaults`,
@@ -798,7 +816,11 @@ User-generated content (guideline 1.2):
 
 Account deletion (guideline 5.1.1(v)): Profile tab, "Réglages", "Supprimer mon compte". Also on the web: https://bento-pop.com/suppression-compte
 
-Push notifications are optional: an item the team validated, a bento published, and, if accepted, the weekly edition.
+Podcasts: the Bento Pop podcast episodes in "La table" can be played inside the app ("Écouter"). Playback continues in the background and on the lock screen (background mode "audio"), and stops with the × of the mini player. The audio files are served by our website, bento-pop.com.
+
+The weekly poll appears at the top of "La table"; voting requires a kept account.
+
+Push notifications are optional: an item the team validated, a bento published, the weekly edition if accepted, and social activity (new followers and follow requests, likes, comments, bentos published by accounts you follow). Each kind has its own switch in Profile tab, "Réglages", "Notifications".
 
 Terms: https://bento-pop.com/mentions-legales
 Privacy: https://bento-pop.com/confidentialite
@@ -826,7 +848,7 @@ compte de l'éditeur : **aucune donnée n'est partagée**.
 | Activité dans l'app · Interactions avec l'app | dernier lancement, visites comptées, lecture de « Notifs » | Obligatoire | Fonctionnement de l'app, analyses |
 | Activité dans l'app · Historique des recherches dans l'app | les requêtes, traitées sans être gardées : cocher « traitement éphémère » | Obligatoire | Fonctionnement de l'app |
 | Activité dans l'app · Autres contenus générés par l'utilisateur | bentos, items proposés, pourquoi, commentaires, détail d'un signalement | Facultative | Fonctionnement de l'app |
-| Activité dans l'app · Autres actions | j'aime, abonnements, blocages | Facultative | Fonctionnement de l'app |
+| Activité dans l'app · Autres actions | j'aime, abonnements, blocages, votes au sondage de la semaine (38) | Facultative | Fonctionnement de l'app |
 | Infos et performances de l'app · Autres données sur les performances | la plateforme et la version de l'app | Obligatoire | Analyses |
 | Appareil ou autres ID | le jeton de notification, l'identifiant d'installation de Firebase une fois `google-services.json` ajouté (5b), celui des mises à jour d'Expo, les signaux du navigateur intégré que lit le captcha | Obligatoire | Fonctionnement de l'app, **prévention des fraudes, sécurité et conformité** |
 
@@ -861,9 +883,12 @@ réseaux sociaux et du contenu des utilisateurs :
 | L'app partage-t-elle la position de l'utilisateur ? | Non |
 | Des achats numériques ? | Non |
 | Un accès libre à internet ? | Non |
-| Violence, sexualité, langage, substances, jeux d'argent | Non |
+| Langage grossier ou humour cru | **Oui, rare et léger** : les podcasts et les articles de Bento Pop, dans l'app depuis les 36 et 37 (Clément, 5 décembre) |
+| Violence, sexualité, substances, jeux d'argent | Non |
 
-Attendu : PEGI 3, avec la mention « Les utilisateurs interagissent ».
+Attendu : PEGI 3, avec la mention « Les utilisateurs interagissent », ou
+PEGI 12 si l'IARC compte le langage léger : à relire sur le certificat
+rendu, sans effet sur le public cible, déjà de 13 ans et plus.
 
 **Le public cible** (D9) : **13 ans et plus**, aligné sur la note d'Apple.
 Inclure les moins de 13 ans ferait entrer l'app dans le programme Familles
@@ -923,23 +948,62 @@ projet mobile.
 plus, ajoute à l'Info.plist une phrase d'autorisation Face ID en anglais,
 sans aucun usage. Retirée (D24).
 
+**Mise à jour le 5 décembre pour les chantiers 35 à 40**, avant la
+soumission : les épisodes et les articles dans « La table », le podcast
+écouté dans l'app et ce qu'en voient le site et l'écran verrouillé, la
+position d'écoute et les sondages masqués gardés sur le téléphone, les six
+réglages des notifications et le journal des notifications d'activité,
+gardé 30 jours. Le vote depuis l'app y était depuis le 38, la réclamation
+d'un profil invité depuis le 35.
+
+### 6.7 Google Play : la lecture en arrière-plan (D21 du 37)
+
+Play Console, Contenu de l'application, la déclaration des services de
+premier plan, exigée pour une app qui vise Android 14 et plus. Le manifeste
+de la build déclare `FOREGROUND_SERVICE_MEDIA_PLAYBACK` pour le service
+d'`expo-audio`. Google n'a pas demandé la déclaration pour le test interne
+(build 19, 5 décembre) ; elle se remplit avant la production. Quatre
+réponses par type déclaré, relues le 5 décembre sur l'aide de Google
+(« Understanding foreground service and full-screen intent requirements ») :
+
+| Champ | Réponse |
+|---|---|
+| Type | Lecture multimédia (`mediaPlayback`) |
+| Cas d'usage | « Media Playback » |
+| Description | le bloc ci-dessous |
+| Effet d'un report ou d'une interruption | le second bloc |
+| Vidéo | un lien vers une courte vidéo : un podcast lancé depuis sa carte, puis l'app quittée et la lecture qui continue, pilotée depuis la notification ; filmée à l'émulateur par l'agent, mise en ligne par Clément (YouTube, non répertoriée) |
+
+```text
+Les utilisateurs écoutent les épisodes du podcast Bento Pop dans l'app : ils touchent « Écouter » sur la carte d'un épisode. La lecture continue quand l'app passe en arrière-plan ou que l'écran se verrouille, et se pilote depuis la notification et l'écran verrouillé. Elle ne démarre jamais seule, et s'arrête avec la croix du mini-lecteur.
+```
+
+```text
+Si le système reporte ou interrompt le service, l'épisode que l'utilisateur écoute s'arrête dès qu'il quitte l'app ou verrouille son écran : il ne peut plus écouter un épisode d'une heure en faisant autre chose. Sa position est gardée, il reprend en rouvrant l'app.
+```
+
 ---
 
 ## 7. Les notes de version
+
+Mises à jour le 5 décembre pour les chantiers 36 à 40.
 
 **App Store**, « Nouveautés de cette version », 4 000 caractères au plus :
 
 ```text
 Mon Bento Pop fait peau neuve.
 
-• La table : le fil des bentos de la communauté, avec les émissions et les podcasts de Bento Pop à leur date.
+• La table : le fil des bentos de la communauté, avec les émissions, les podcasts et les articles de Bento Pop à leur date.
+• Les podcasts s'écoutent dans l'app, même écran verrouillé, et reprennent là où tu t'étais arrêté.
+• Les articles du blog se lisent sans quitter l'app.
+• Le sondage de la semaine, en haut de La table : vote, et change d'avis jusqu'à la clôture.
 • Le bento de la semaine : chaque jeudi, une nouvelle édition à composer.
 • Compose sans compte : ton pseudo ne se choisit qu'à la publication, et tu peux avoir plusieurs bentos.
-• Trouver : cherche un item, découvre les bentos qui le contiennent, et ceux qui partagent tes goûts.
+• Trouver : cherche un item, découvre les bentos qui le contiennent, et ceux qui partagent tes goûts, avec l'item que vous avez en commun.
 • Ton profil : tous tes bentos, ton Popy, ton nom et ton pseudo, tes comptes Instagram et TikTok.
 • J'aime, commentaires, et le pourquoi de chaque case.
 • Suis les comptes que tu aimes, et retrouve tout dans l'onglet Notifs.
-• Des notifications quand l'équipe valide ton item ou publie ton bento, et un rappel si ton bento attend.
+• Des notifications pour tes nouveaux abonnés, tes j'aime, tes commentaires et les bentos des comptes que tu suis, chacune réglable, en plus de tes items validés, de tes bentos publiés et d'un rappel si ton bento attend.
 • Les visites de ton bento, et huit succès à débloquer.
 • Garde ton compte avec ton adresse email, et retrouve-le sur un autre téléphone.
 • Six réglages de confidentialité, et une app plus lisible, en grand texte comme au lecteur d'écran.
@@ -948,10 +1012,10 @@ Mon Bento Pop fait peau neuve.
 **Google Play**, « Notes de version », 500 caractères au plus :
 
 ```text
-Mon Bento Pop fait peau neuve : La table, le fil des bentos et des émissions de Bento Pop ; le bento de la semaine, chaque jeudi ; plusieurs bentos par compte, composés sans compte ; j'aime, commentaires et le pourquoi de chaque case ; suivre un compte et l'onglet Notifs ; ton profil, ton Popy, Instagram et TikTok ; des notifications quand ton item est validé ou ton bento publié ; tes visites et huit succès ; ton compte gardé par ton email.
+Mon Bento Pop fait peau neuve : La table, le fil des bentos, des émissions, des podcasts et des articles de Bento Pop ; les podcasts écoutés dans l'app ; le sondage de la semaine ; le bento de la semaine, chaque jeudi ; plusieurs bentos par compte, composés sans compte ; j'aime, commentaires et pourquoi de chaque case ; suivre un compte, l'onglet Notifs et ses notifications ; ton profil, ton Popy, Instagram et TikTok ; tes visites et huit succès ; ton compte gardé par ton email.
 ```
 
-444 caractères, compté.
+483 caractères, compté.
 
 Le bento de la semaine n'apparaît qu'à la première édition, composée une fois
 le plancher de version relevé (D8 du 13) : quelques jours au plus après la
