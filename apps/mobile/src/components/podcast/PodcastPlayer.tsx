@@ -35,7 +35,6 @@ import { PlayerControls } from './PlayerControls';
 import { PodcastScene } from './PodcastScene';
 import { Scrubber } from './Scrubber';
 import { usePodcastPlayback } from './usePodcastPlayback';
-import { useDeepLine } from './useDeepLine';
 
 export type PodcastPlayerProps = {
   episode: FeedEpisode;
@@ -113,8 +112,6 @@ export function PodcastPlayer({
   const chaptersHeader = useRef<View>(null);
 
   const { title } = splitEpisodeTitle(episode.title);
-  const titleLine = useDeepLine('title-2');
-  const sublineLine = useDeepLine('subhead');
 
   const onScrub = (position: number | null) => {
     const starting = scrub === null;
@@ -188,14 +185,14 @@ export function PodcastPlayer({
               paddingBottom: (reachesBottom ? Math.max(insets.bottom, 12) : 12) + 12,
             }}
           >
-            <Text variant="title-2" accessibilityRole="header" style={titleLine}>
+            <Text variant="title-2" accessibilityRole="header">
               {title}
             </Text>
             <Text
               variant="subhead"
               color="text-secondary"
               accessibilityLabel={podcastSublineSpoken(episode)}
-              style={[{ marginTop: 4, marginBottom: 16 }, sublineLine]}
+              style={{ marginTop: 4, marginBottom: 16 }}
             >
               {podcastSubline(episode)}
             </Text>

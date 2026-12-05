@@ -5,7 +5,6 @@ import { reachesWrapScale, textStyle } from '@/design/type';
 import { useFontScale } from '@/design/Text';
 import { formatClock, type Chapter } from '@/lib/player-rules';
 import { spokenChapterStart } from '@/lib/podcast-screen';
-import { useDeepLine } from './useDeepLine';
 
 export type ChapterListProps = {
   /** Dans l'ordre (`sortedChapters`). */
@@ -35,8 +34,6 @@ export const ChapterList = forwardRef<View, ChapterListProps>(function ChapterLi
   const timeWidth = Math.ceil(
     (58 * textStyle('label-m', fontScale).fontSize) / type['label-m'].fontSize,
   );
-  // `subhead` et `subhead-strong` ont la même hauteur de ligne.
-  const deepLine = useDeepLine('subhead');
   return (
     <View>
       <View
@@ -83,7 +80,7 @@ export const ChapterList = forwardRef<View, ChapterListProps>(function ChapterLi
             </View>
             <Text
               variant={on ? 'subhead-strong' : 'subhead'}
-              style={[{ flex: 1, marginLeft: LABEL_GAP }, deepLine]}
+              style={{ flex: 1, marginLeft: LABEL_GAP }}
             >
               {chapter.label}
             </Text>
@@ -107,7 +104,6 @@ export type CurrentChapterProps = {
 export function CurrentChapter({ line, onPress }: CurrentChapterProps) {
   const { colors, radius } = useTheme();
   const fontScale = useFontScale();
-  const deepLine = useDeepLine('label-m');
   return (
     <Pressable
       accessibilityRole="button"
@@ -128,7 +124,7 @@ export function CurrentChapter({ line, onPress }: CurrentChapterProps) {
       <Text
         variant="label-m"
         numberOfLines={reachesWrapScale(fontScale) ? 2 : 1}
-        style={[{ flex: 1 }, deepLine]}
+        style={{ flex: 1 }}
       >
         {line}
       </Text>

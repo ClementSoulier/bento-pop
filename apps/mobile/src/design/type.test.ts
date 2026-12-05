@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { type } from './tokens';
 import {
+  DEEP_TEXT_LINE_SLACK,
   DISPLAY_CAP_MATCH,
   breakableWords,
   categoryOf,
   displayFit,
   fittedTextStyle,
+  lineSlackStyle,
   reachesWrapScale,
   resizedTextStyle,
   textStyle,
@@ -169,5 +171,54 @@ describe('les tailles que le guide ne nomme pas', () => {
     assert.deepEqual(resizedTextStyle('subhead', 3, 14, 19), { fontSize: 28, lineHeight: 38 });
     const fixed = resizedTextStyle('tab-label', 3, 13, 16);
     assert.ok(Math.abs(fixed.fontSize - 13 * 1.3) < 1e-9, `${fixed.fontSize}`);
+  });
+});
+
+/**
+ * La dernière ligne perdue sous iOS (D46 du chantier 37, étendue à toute l'app
+ * le 05/12/2026) : le `Text` du design ôte un centième de point à toute hauteur
+ * de ligne sous iOS, pour qu'un cadre arrondi en flottant simple, plus bas que
+ * sa mesure d'un millième de point au plus, garde toutes ses lignes.
+ */
+describe('la marge de hauteur de ligne sous iOS (D46 du 37)', () => {
+  it('ôte un centième à la hauteur de ligne sous iOS, rien ailleurs', () => {
+    assert.deepEqual(lineSlackStyle(20, 'ios'), { lineHeight: 20 - DEEP_TEXT_LINE_SLACK });
+    assert.equal(lineSlackStyle(20, 'android'), null);
+    assert.equal(lineSlackStyle(undefined, 'ios'), null);
+    assert.equal(lineSlackStyle(0, 'ios'), null);
+  });
+
+  it('rend plus de marge que le flottant simple n’en ôte, jusqu’à 65 536 points', () => {
+    // Un bord rangé en flottant simple s'écarte d'un demi-ulp à sa hauteur
+    // (0,00012 point à 2 048, mesuré au 05/12) : compté ici à un ulp entier.
+    const ulp = (y: number) => 2 ** (Math.floor(Math.log2(y)) - 23);
+    for (const lines of [2, 3, 10]) {
+      assert.ok(lines * DEEP_TEXT_LINE_SLACK > ulp(65536), `${lines} lignes`);
+    }
+  });
+
+  it('garde la mesure au pixel jusqu’à 33 lignes (3x) et 49 (2x), à 100 %, et à 200 % pour la lecture et l’action', () => {
+    const cases = VARIANTS.flatMap((variant) =>
+      categoryOf(variant) === 'fixe'
+        ? [{ variant, scale: 1 }]
+        : [1, 2].map((scale) => ({ variant, scale })),
+    );
+    for (const { variant, scale } of cases) {
+      const { lineHeight } = textStyle(variant, scale);
+      const slacked = lineSlackStyle(lineHeight, 'ios')!.lineHeight;
+      for (const [pixels, most] of [
+        [3, 33],
+        [2, 49],
+      ] as const) {
+        for (let lines = 1; lines <= most; lines++) {
+          const measure = (line: number) => Math.ceil(lines * line * pixels - 1e-6);
+          assert.equal(
+            measure(slacked),
+            measure(lineHeight),
+            `${variant} à ${scale * 100} %, ${lines} lignes, écran ${pixels}x`,
+          );
+        }
+      }
+    }
   });
 });
