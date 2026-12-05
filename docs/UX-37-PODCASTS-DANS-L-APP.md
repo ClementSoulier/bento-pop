@@ -37,7 +37,12 @@
 >
 > **Le lot 5 est fait le même jour** (§14.5) : la recette d'ensemble, la
 > lecture qui survit au changement de taille du texte sous Android (D50), la
-> part du 29 versée ; la mise en service suit la fusion.
+> part du 29 versée.
+>
+> **En production le même jour** (§14.5) : PR #161 fusionnée, la landing et
+> le back-office redéployés par Coolify, la route lue en production. L'app ne
+> lit les podcasts qu'à partir de la prochaine build, `expo-audio` étant un
+> module natif.
 >
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 37 ;
 > [le chantier 19](./UX-19-EPISODES-LA-TABLE.md) pour les épisodes dans le
@@ -792,8 +797,20 @@ back-office), builds ; puis les 94 tests e2e de la landing.
 l'est pour les tailles ; les lecteurs d'écran lisent le lecteur, mais ne l'ont
 pas piloté : les gestes de VoiceOver et de TalkBack ne s'éprouvent que sur un
 vrai téléphone, versés au 29 (11-a et 37-a). Le point 7 attend la fusion :
-l'aide du back-office est corrigée depuis le lot 2, la route se lit en
-production une fois la landing redéployée.
+l'aide du back-office est corrigée depuis le lot 2, et la route se lit en
+production depuis la mise en service ci-dessous.
+
+**Mis en service le 5 décembre 2026.** PR #161 fusionnée à 17 h 55
+(`788859f`) ; Coolify a redéployé la landing et le back-office seuls, sans
+migration. Lu en production, en GET seulement : `/api/episodes` rend 46
+épisodes, dont les 23 podcasts, chacun avec son fichier, sa pochette et sa
+description, 20 avec leurs chapitres ; les 23 émissions sans champ audio,
+comme avant. Un fichier répond par plages (206, `audio/mpeg`). Le
+back-office sert une nouvelle build, `/login` en 200 ; son aide, derrière la
+connexion, se voit en l'ouvrant. Dans l'app, rien ne change avant la
+prochaine build : les builds 19 et 18 n'ont pas `expo-audio` et gardent le
+lien vers le site (D10, D32). De nouvelles builds de test, sur demande de
+Clément.
 
 **Versé au 29.** Le point 37-a (passe B) : l'écran verrouillé et le centre de
 contrôle, les casques filaire et Bluetooth, l'appel entrant, une heure écran
