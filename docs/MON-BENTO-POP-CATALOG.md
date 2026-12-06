@@ -1017,13 +1017,24 @@ claude.ai (le plugin n'était pas connecté, choix de Clément) :
   servies par leur fournisseur (37 couvertures Open Library, 5 affiches TMDb,
   7 pochettes et 1 photo d'artiste Deezer, 2 jaquettes Steam), contrôlées au
   caractère près par une relecture à la clé publique. Il ajoute aussi 12 photos
-  Commons en suggestion, à retenir dans `/catalogue/illustrations` pour les
-  copier dans le bucket ;
+  Commons en suggestion, retenues le même jour dans `/catalogue/illustrations`,
+  qui les a copiées dans le bucket `item-images` avec leur crédit ;
 - `corrections/20261206191000_textes_saisies_joueurs.sql` : 16 saisies de
   joueurs mises à la règle du §11. « mentalist » devient « Mentalist » (2008),
   « The Man Taylor Swift » devient « The Man » (Taylor Swift), « alan moore »
   devient « Alan Moore » (scénariste britannique)… L'item reçoit 7 alias : le
   titre original et l'ancienne saisie quand elle diffère au-delà de la casse.
+
+Bilan : 64 des 81 items ont une image, 17 restent sans (§15.3). Le contrôle
+final, fait en lecture seule, trouve les 12 photos servies par le bucket et
+exactement ces 17 items validés sans image.
+
+Retenir les 12 photos à la suite, à 4 secondes d'écart, a fait répondre
+« Wikimedia 503 » trois fois : le serveur du back-office demandait trop vite.
+Elles sont passées une par une, à 10 secondes d'écart. La vignette de
+Marathon de films a échoué quatre fois, parce que Commons la génère par
+à-coups : elle est passée après une pause. Un 503 ne dit donc rien de
+l'image ; il faut attendre puis recliquer, sans rien changer en base.
 
 ### 15.3 Les 17 items restés sans image
 
