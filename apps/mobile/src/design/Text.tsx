@@ -1,12 +1,14 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import {
+  Platform,
+  StyleSheet,
   Text as NativeText,
   useWindowDimensions,
   type TextProps as NativeTextProps,
 } from 'react-native';
 import { useTheme } from './theme';
 import type { ColorToken } from './tokens';
-import { textStyle, type TextVariant, type TextWeight } from './type';
+import { lineSlackStyle, textStyle, type TextVariant, type TextWeight } from './type';
 
 export type TextProps = NativeTextProps & {
   /** Un des 22 styles du design, `body` par défaut. */
@@ -48,6 +50,10 @@ export function useFontScale(): number {
  * son style, comme les textes du chantier 7 : React Native 0.86 ne plafonne
  * pas `lineHeight` sur Android. `allowFontScaling` est donc posé après les
  * props, pour que l'appelant ne puisse pas le rendre à la plateforme.
+ *
+ * Sous iOS, la hauteur de ligne finale, la sienne ou celle de l'appelant,
+ * perd un centième de point (`lineSlackStyle`) : sans quoi un texte posé à
+ * cheval sur 2 048 points du haut ou plus loin peut perdre sa dernière ligne.
  */
 export function Text({
   variant = 'body',
@@ -60,11 +66,13 @@ export function Text({
   const systemScale = useFontScale();
   const { colors } = useTheme();
   const fontScale = fixed ? 1 : systemScale;
+  const designStyle = [textStyle(variant, fontScale, weight), { color: colors[color] }, style];
+  const slack = lineSlackStyle(StyleSheet.flatten(designStyle).lineHeight, Platform.OS);
   return (
     <NativeText
       {...props}
       allowFontScaling={false}
-      style={[textStyle(variant, fontScale, weight), { color: colors[color] }, style]}
+      style={slack ? [designStyle, slack] : designStyle}
     />
   );
 }

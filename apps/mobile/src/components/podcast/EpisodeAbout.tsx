@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { Button, Text } from '@/design';
 import { episodeActionLabel, episodeOpenHint, type FeedEpisode } from '@/lib/episodes';
-import { useDeepLine } from './useDeepLine';
 
 export type EpisodeAboutProps = {
   episode: Pick<FeedEpisode, 'kind' | 'platform' | 'openUrl' | 'description'>;
@@ -22,7 +21,6 @@ const FOLDED_LINES = 4;
 export function EpisodeAbout({ episode }: EpisodeAboutProps) {
   const [lines, setLines] = useState(0);
   const [open, setOpen] = useState(false);
-  const deepLine = useDeepLine('subhead');
   const description = episode.description?.trim() ?? '';
   const folds = lines > FOLDED_LINES;
   return (
@@ -42,15 +40,11 @@ export function EpisodeAbout({ episode }: EpisodeAboutProps) {
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               onTextLayout={(event) => setLines(event.nativeEvent.lines.length)}
-              style={[{ position: 'absolute', left: 0, right: 0, opacity: 0 }, deepLine]}
+              style={{ position: 'absolute', left: 0, right: 0, opacity: 0 }}
             >
               {description}
             </Text>
-            <Text
-              variant="subhead"
-              numberOfLines={open || !folds ? undefined : FOLDED_LINES}
-              style={deepLine}
-            >
+            <Text variant="subhead" numberOfLines={open || !folds ? undefined : FOLDED_LINES}>
               {description}
             </Text>
           </View>

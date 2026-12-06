@@ -44,6 +44,11 @@
 > lit les podcasts qu'à partir de la prochaine build, `expo-audio` étant un
 > module natif.
 >
+> **D46 étendue à toute l'app le 5 décembre 2026** (§14.6) : la dernière ligne
+> d'un texte se perdait aussi ailleurs que sur l'écran du podcast, dès 100 %.
+> Clément a choisi, entre deux options, la recommandée : la marge dans le
+> `Text` du design plutôt qu'écran par écran.
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantier 37 ;
 > [le chantier 19](./UX-19-EPISODES-LA-TABLE.md) pour les épisodes dans le
 > fil, dont la D11 (« pas de lien audio ») est levée ici ;
@@ -406,7 +411,7 @@ lecture écran éteint sur Android, reprise après avoir tué l'app.
 | **D43** | La pochette est demandée à l'optimiseur à 1 080 px, pas 828 | Prise au lot 2 : la carte du fil fait 1 026 pixels de large sur un iPhone 17 Pro, une image de 828 y serait agrandie. Mesuré en production : 15 à 91 Ko par pochette à 1 080 px, au lieu de 431 Ko à 3,3 Mo |
 | **D44** | Pendant la lecture, le pied de la carte dit « En lecture · 46 min restantes », avec l'icône des notes, et ouvre l'écran sans rien changer ; les minutes restantes sont arrondies vers le bas, une au moins | Prise au lot 2 : le §5.1 ne disait rien de l'épisode en cours, et « Écouter » l'aurait relancé ; arrondies vers le haut, elles donnaient « 34 min restantes » sous une durée affichée de 33 min |
 | **D45** | L'écran du podcast est une page de la pile montée par le bas (`slide_from_bottom`, geste vertical), pas une modale native ; sous iOS, la tirer vers le bas depuis son haut, de 90 points, la referme aussi | Prise au lot 3, corrige D40 pour les toasts : ceux de la racine s'y posent, sans hôte à part (le toast d'erreur de lecture vu sur l'écran au 17 Pro). Le geste vertical de la pile ne part que de la barre du chevron : sur le reste de l'écran, iOS le cède au défilement (`react-native-screens`), d'où la page tirée |
-| **D46** | Sous iOS, les textes de l'écran qui passent à la ligne ont une hauteur de ligne d'un centième de point plus courte (`DEEP_TEXT_LINE_SLACK`, `useDeepLine`) | Prise au lot 3 : à 200 %, « Shigeru Mizuki, le mangaka qui a perdu un bras » perdait sa troisième ligne, collée coupée au bout de la deuxième. Yoga arrondit chaque bord d'un cadre en flottant simple : au-delà de 1 024 points du haut, le titre recevait un cadre de 119,99988 points pour une mesure de 120, et iOS n'y posait que deux lignes. La mesure, arrondie au pixel au-dessus, ne change pas ; rien ne bouge sous Android |
+| **D46** | Sous iOS, tout texte de l'app a une hauteur de ligne d'un centième de point plus courte (`DEEP_TEXT_LINE_SLACK`), posée par le `Text` du design (`lineSlackStyle`) depuis le 5 décembre ; d'abord sur les seuls textes de cet écran (`useDeepLine`, retiré) | Prise au lot 3 : à 200 %, « Shigeru Mizuki, le mangaka qui a perdu un bras » perdait sa troisième ligne, collée coupée au bout de la deuxième. Yoga arrondit chaque bord d'un cadre au pixel puis le range en flottant simple : quand le haut d'un texte et son bas tombent de part et d'autre de 2 048, 4 096, 8 192 ou 16 384 points (depuis le haut de la fenêtre, contenu défilé compris), son cadre sort plus bas que sa mesure (119,99988 points pour 120), et iOS n'y pose pas sa dernière ligne. Mesuré ensuite (§14.6) : dès 100 %, sur d'autres écrans (un titre et des cases du fil, un paragraphe d'article), sur les seuls écrans 3x (le SE est épargné), jamais pour un texte d'une ligne ; étendue à toute l'app par Clément. La mesure, arrondie au pixel au-dessus, ne change pas à 100 %, ni à 200 % pour la lecture et l'action ; les lignes d'un long texte peuvent remonter d'un pixel dans leur cadre (§14.6) ; rien ne bouge sous Android |
 | **D47** | Aux tailles d'accessibilité (plus de 150 % : 1,79 et plus sous iOS, 1,8 et 2 sous Android), la vignette du mini-lecteur s'efface ; le titre et le temps prennent sa place | Prise au lot 4 : à 200 % sur l'iPhone SE, « 0:14 sur 39:… » était coupé à côté d'elle. Sans elle, la colonne du texte passe de 159 à 249 points, assez pour « 1:02:30 sur 1:10:00 ». La dernière taille ordinaire d'iOS (1,35) la garde, la hauteur du bandeau ne change pas (`miniPlayerShowsThumb`) |
 | **D48** | Le mini-lecteur est lu en trois éléments : l'épisode (son titre entier et sa position, « Ouvre le lecteur »), le bouton, la croix (« Fermer le lecteur », « Arrête l'épisode ») | Le §5.5 en comptait deux, avant que la proposition B (D38) n'ajoute la croix |
 | **D49** | Sur l'écran de l'épisode chargé, sans mini-lecteur, le toast garde sa place en bas | Le seul toast de cet écran est « Impossible de lire l'épisode », le temps de sa lecture ; le monter au-dessus des commandes demanderait à l'écran de publier sa hauteur pour un message rare, et il couvrirait alors la jauge |
@@ -833,3 +838,95 @@ la voix, la barre réglée d'un balayage.
   première route : le manifeste ne compte pas `fontScale` parmi les
   `configChanges` de l'activité, et toute l'app repart ainsi, pas seulement le
   lecteur. Lancée par un lien profond, l'app y revient.
+
+### 14.6 La dernière ligne, pour toute l'app (5 décembre 2026)
+
+**Cherché.** Après le lot 3, une session à part a cherché la perte de la
+dernière ligne (D46) sur les autres écrans longs, au 17 Pro et au SE, avec
+une sonde temporaire dans le `Text` du design (`onTextLayout` contre
+`onLayout`) et une page témoin : deux lignes de `body` posées à cheval sur
+chaque puissance de deux, à 0, 1/3 et 2/3 de point.
+
+| Borne (points depuis le haut de la fenêtre) | Cadre raccourci de | Haut à 1/3 de point | Haut à 2/3 |
+|---|---|---|---|
+| 256, 512, 1 024 | 0,00002 à 0,00006 | rien | rien |
+| 2 048 | 0,00012 | ligne perdue | ramené à 1/3 par Yoga : perdue |
+| 4 096 | 0,00024 | rien | ligne perdue |
+| 8 192 | 0,00049 | ligne perdue | ramené à 1/3 : perdue |
+| 16 384 | 0,00098 | rien | ligne perdue |
+
+- Même résultat à 100 % et à 200 % : seule la position compte, la grande
+  police ne fait qu'allonger les écrans. TextKit tolère 0,00006 point, pas
+  0,00012 : le seuil « au-delà de 1 024 points » noté au lot 3 est la borne
+  de 2 048.
+- Seuls les écrans 3x : au SE (2x), les bords tombent au demi-point, exact
+  en binaire, et rien ne se perd. Un texte d'une ligne ne se perd jamais ;
+  Android n'est pas concerné.
+- **Cas réels**, sur la pile locale : à 100 %, les trois petites cases d'un
+  bento du fil (deux lignes sur trois, « TRACK 8230… ») et le titre d'un
+  épisode (une ligne sur deux) ; à 200 %, un paragraphe de l'article
+  « Control Resonant » (douze lignes sur treize). Le texte touché change
+  avec les données, la largeur de l'écran et la taille du texte.
+
+**Choisi par Clément** entre deux options : la marge dans le `Text` du design,
+pour toute l'app (recommandée), ou écran par écran (trois endroits vus,
+le reste exposé).
+
+**Posé.** `lineSlackStyle` (`src/design/type.ts`) : sous iOS, la hauteur de
+ligne finale d'un texte, celle de son style ou celle que l'appelant impose,
+moins `DEEP_TEXT_LINE_SLACK` (0,01). Le `Text` du design la pose sur tous les
+textes ; `useDeepLine` et ses cinq appels de l'écran du podcast disparaissent
+(ils auraient ôté deux centièmes). Trois tests (`type.test.ts`) : iOS
+seulement ; plus de marge que l'arrondi n'en ôte jusqu'à 65 536 points ; la
+mesure au pixel inchangée jusqu'à 33 lignes au 3x (49 au 2x), à 100 %, et à
+200 % pour la lecture et l'action.
+
+**Comparé au pixel**, sous iOS, entre `main` et la branche, chacune servie par
+son Metro à la même build de développement : treize écrans (le fil, deux
+articles, l'écran d'un podcast, le profil, celui d'un autre, les réglages, les
+crédits, les notifications, Trouver, des commentaires, des abonnés, l'écriture
+d'un post), au 17 Pro et au SE, à 100 % et à 200 %, chaque écran lancé à froid
+puis défilé jusqu'au bout. Quatre séries alternées (`main`, branche, `main`,
+branche), 574 captures chacune : le bruit se lit entre deux séries du même
+code, le changement entre deux séries de codes différents seulement.
+
+- **Identiques, au bruit près** : l'écran du podcast, le profil, les réglages,
+  les crédits, Trouver, l'écriture d'un post. Les états vides (abonnés,
+  commentaires, notifications, profil d'un autre) ne diffèrent que par le
+  Popy animé, autant d'une série à l'autre du même code.
+- **Réparé** : au 17 Pro à 100 %, les trois petites cases du bento du fil
+  montrent leurs trois lignes (« 8230840 » au lieu de « 8230… »).
+- **Les lignes des longs textes** : dans un cadre qui ne bouge pas, à partir
+  d'une certaine ligne, le texte remonte d'un pixel exact (un tiers de point
+  au 17 Pro, un demi au SE). iOS pose chaque ligne au pixel, et le centième
+  ôté par ligne s'additionne : au 17 Pro à 100 %, dans un paragraphe de
+  l'article « Control », les lignes 1 à 4 restent, les lignes 5 à 8 montent
+  d'un pixel, le paragraphe suivant repart à sa place. Vu dans les deux
+  articles, aux deux téléphones et aux deux tailles, et dans les titres de
+  plusieurs lignes du fil, où un émoji peut aussi se dessiner autrement.
+- **Deux bords d'un pixel**, et rien dessous ne bouge : au 17 Pro à 100 %, le
+  bas de la vignette d'un épisode du fil (1 592 puis 1 593, son haut à 973,
+  l'image recadrée d'autant) ; au SE à 200 %, dans un bento, le bas d'une
+  case (513 puis 514) et celui de la rangée du milieu (790 puis 789), leurs
+  hauts inchangés. La cause n'est pas prouvée : un arrondi qui bascule, comme
+  il en bascule un entre deux séries de `main` (le bas de la case « FILM » du
+  SE, 731 puis 732).
+- Aucun autre bloc ne se déplace : aucun cadre de texte n'a changé de hauteur
+  sur ces écrans. Aux tailles intermédiaires, et pour les styles de la
+  catégorie fixe à 200 %, un texte de plusieurs lignes dont la hauteur de
+  ligne tombe hors du pixel peut perdre un pixel de mesure (le test le borne
+  aux cas sûrs) ; ces tailles n'ont pas été capturées.
+
+Banc dans `~/.cache/bento-recette/derniere-ligne/` (scripts des séries et des
+comparaisons, `README.md`).
+
+**À savoir.**
+
+- La build de développement du lot 1 lit la landing à l'adresse figée à sa
+  compilation (`expoConfig.extra`), pas à celle du manifeste servi par Metro :
+  une autre landing sur un autre port n'y change rien, il faut la servir au
+  port compilé.
+- Une comparaison de captures de texte se lit en deux métriques : les pixels
+  de couleur (saturation au-dessus de 0,25), qui ne bougent qu'avec un bloc,
+  et la position de chaque ligne, au centième de pixel ; un écart de glyphe
+  seul ne dit rien d'un déplacement.
