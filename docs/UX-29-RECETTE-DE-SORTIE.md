@@ -691,11 +691,22 @@ deux téléphones, d'après son « fait quand » ou sa définition de terminé.
 ## 6. Les fiches des stores
 
 Ce que les deux consoles demandent pour la 2.0.0, rempli d'après le code et
-les migrations de la branche. **Rien n'y est saisi par l'agent** : Clément
-recopie les réponses dans App Store Connect et dans la Play Console.
+les migrations de la branche. Le 6 décembre 2026, l'agent a saisi ces
+réponses lui-même dans App Store Connect et dans la Play Console, par le
+Chrome de Clément et à sa demande ; l'envoi en revue reste à Clément.
 
 **Les captures des stores** se prennent dans l'app refaite (D25), qui porte
 aussi la nouvelle icône d'app : celles de la 1.1 ne montrent plus l'app.
+
+**La fiche App Store** reprend la description 2.0 de la fiche Play, à un
+détail près : App Store Connect refuse les emojis de la description
+(« caractères non valides »), la version Apple garde donc ses titres en
+capitales sans les six emojis. Le 6 décembre, Clément a aussi choisi en QCM
+le sous-titre « Ta carte de visite pop culture » (30 caractères, il était
+vide) et l'ajout de « podcast,blog » aux mots-clés (92 caractères sur 100).
+Les neuf captures 6,9 pouces de la 2.0 servent toutes les tailles d'iPhone ;
+les dix captures 6,5 pouces de la 1.1 ont été retirées de la version, elles
+restent dans la bibliothèque de ressources.
 
 ### 6.1 Apple : la classification d'âge (D7)
 
@@ -723,6 +734,14 @@ la mention « Social Media » sur la fiche.
 
 La réponse « Messaging and Chat » ne change pas la note : 4+ dans le monde,
 A12 au Brésil, où « Social Media » vaut déjà A16.
+
+**Remontée à 16+ le 6 décembre (D23).** Le questionnaire calcule 13+, mais
+l'app est réservée aux 15 ans et plus, et Apple demande une note conforme à
+l'âge minimum que fixent les conditions de l'app. Clément a choisi en QCM
+« Remplacer par une classification d'âge plus élevée » : **16+** dans 173
+pays ou régions, le Brésil et la Corée du Sud (15+) gardant leur échelle.
+Le questionnaire porte aussi deux questions nouvelles, « Position partagée »
+et « Rencontres et relations » : non.
 
 ### 6.2 Apple : la confidentialité de l'app (D8, D13)
 
@@ -1292,7 +1311,7 @@ bento-pop.com le 27 octobre à 20:00 UTC.
 | **D4** | La recette se fait sur la build de production elle-même, installée par TestFlight et le canal interne | C'est elle qui part en revue. `pnpm release` la pose sur les deux canaux de test, et rien n'est soumis avant que la liste soit vide ; une correction repart de la répétition (§3) |
 | **D5** | La liste se coche sur la page « Mes tâches Bento Pop » | Clément la tient sur un autre appareil que celui qu'il teste ; la spécification garde la référence et les sources |
 | **D6** | Une répétition en release, au simulateur et à l'émulateur, sur une pile locale, avant la build EAS | Elle trouve à moindre coût ce qui ne casse qu'en release, sans toucher la production ni dépenser une build EAS ; refaite après le 5b |
-| **D7** | La classification d'âge : contenu des utilisateurs et « Social Media », oui ; messagerie, navigateur, publicité, non. **13+** | La question « Social Media » est obligatoire depuis septembre 2026, et « La table » en relève d'après la définition d'Apple. Les commentaires sont publics, sous un bento : ce n'est pas une messagerie, et la réponse ne change pas la note |
+| **D7** | La classification d'âge : contenu des utilisateurs et « Social Media », oui ; messagerie, navigateur, publicité, non. **13+**, remontée à **16+** le 6 décembre pour suivre l'âge minimum de D23 (§6.1) | La question « Social Media » est obligatoire depuis septembre 2026, et « La table » en relève d'après la définition d'Apple. Les commentaires sont publics, sous un bento : ce n'est pas une messagerie, et la réponse ne change pas la note |
 | **D8** | Le jeton de notification est déclaré comme identifiant d'appareil, lié au compte, sans pistage | Déclarer une donnée de trop ne coûte rien ; en omettre une expose à un rejet |
 | **D9** | Le public cible sur Play : 13 ans et plus | Aligné sur Apple, et hors du programme Familles, dont l'app ne remplit pas les exigences |
 | **D10** | `docs/STORE-COMPLIANCE.md` est marqué périmé et renvoie ici | Écrit en mai 2026, il dit encore qu'il n'y a ni blocage ni modération au back-office |
@@ -1308,7 +1327,7 @@ bento-pop.com le 27 octobre à 20:00 UTC.
 | **D20** | 13-a se constate sur un vrai SE seulement si une case Créateur masquée existe en production ; 13-c est remplacé par les comparaisons au pixel du simulateur | L'intitulé ne paraît que sur une case vide ; la build « d'avant » de 13-c n'existe sur aucun store |
 | **D21** | Deux messageries suffisent : iMessage et WhatsApp | Les plus utilisées ; les spécifications en demandaient deux, trois ou six |
 | **D22** | La mise à jour à distance (au lancement par le lot B, au démarrage suivant depuis le 1er décembre, 12 quater) s'éprouve après la mise en ligne, par une mise à jour sans changement visible, publiée avec `--environment production` | Aucune mise à jour ne doit viser la runtime 2.0.0 avant la sortie ; sans `--environment`, et sans les variables dans l'environnement de la machine, le code publié perdrait l'adresse de Supabase. Corrigé dans `DEPLOIEMENT-MOBILE.md` §6, qui l'omettait |
-| **D23** | L'âge minimum de l'app est de **15 ans**, écrit dans les règles, la politique et les mentions légales, sans contrôle d'âge | Rendue par Clément en QCM le 27 octobre, l'option recommandée. Aucun texte n'en fixait ; Apple et Play classeront l'app 13+ ; la politique fonde le pseudo et le bento sur le consentement, et la loi Informatique et Libertés fixe à 15 ans l'âge d'un consentement seul. Ce n'est pas un avis juridique |
+| **D23** | L'âge minimum de l'app est de **15 ans**, écrit dans les règles, la politique et les mentions légales, sans contrôle d'âge | Rendue par Clément en QCM le 27 octobre, l'option recommandée. Aucun texte n'en fixait ; Apple et Play classeront l'app 13+ (Apple remontée à 16+ le 6 décembre, §6.1) ; la politique fonde le pseudo et le bento sur le consentement, et la loi Informatique et Libertés fixe à 15 ans l'âge d'un consentement seul. Ce n'est pas un avis juridique |
 | **D24** | La phrase d'autorisation Face ID est retirée de l'Info.plist | Posée en anglais par le plugin d'`expo-secure-store`, que l'app n'importe plus, sans aucun usage ; `faceIDPermission: false` la supprime, vérifié sur l'Info.plist régénéré |
 | **D25** | La sortie attend aussi la refonte visuelle, chantiers 30 à 34 de la roadmap | Rendue par Clément en QCM le 28 octobre, l'option recommandée (D1 de la refonte) : les écrans refaits ne passent qu'une fois par la recette sur deux vrais téléphones, et les captures des stores se prennent dans l'app refaite, avec sa nouvelle icône. La répétition se refait après elle ; le thème sombre attend après la sortie (D3 de la refonte) |
 | **D26** | La sortie attend aussi les chantiers 36 à 40 : articles du blog, podcasts écoutés dans l'app, sondage de la semaine, « Mêmes goûts », push sociaux | Demandé par Clément le 2 décembre 2026, « à intégrer directement à la V2 ». Le 37 ajoute un module natif, qui ne peut partir que dans une build ; la build de production part de `main` après eux, et embarque le 35, fusionné le même jour. La Play Console gagne la déclaration du service de premier plan de la lecture (D21 du 37), à l'étape 7 |
