@@ -14,7 +14,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="02/12/2026"
+      updatedAt="05/12/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
@@ -218,14 +218,20 @@ export default function ConfidentialitePage() {
             autres, sans arrêter le comptage.
           </li>
           <li>
-            <strong>Épisodes dans « La table »</strong> : l&apos;app affiche
-            les épisodes de l&apos;émission et du podcast Bento Pop, lus sur
-            bento-pop.com. Les vignettes des émissions se chargent depuis les
-            serveurs de YouTube (<code>i.ytimg.com</code>), qui voient alors
+            <strong>Épisodes et articles dans « La table »</strong> :
+            l&apos;app affiche les épisodes de l&apos;émission et du podcast
+            Bento Pop et les articles du blog, lus sur bento-pop.com avec leurs
+            images. Les vignettes des émissions se chargent depuis les serveurs
+            de YouTube (<code>i.ytimg.com</code>), qui voient alors
             l&apos;adresse IP de l&apos;appareil, comme pour les lecteurs du
-            site (§7). Toucher un épisode quitte l&apos;app pour YouTube,
-            Spotify, Deezer ou Apple Podcasts, dont les règles
-            s&apos;appliquent alors.
+            site (§7). Un podcast s&apos;écoute dans l&apos;app : son fichier
+            se lit depuis les serveurs de Bento Pop, comme sur le site, et le
+            système du téléphone affiche son titre et sa pochette sur
+            l&apos;écran verrouillé ; la position d&apos;écoute reste sur
+            l&apos;appareil. Toucher une émission quitte l&apos;app pour
+            YouTube, et les liens « Écouter sur » mènent à Spotify, Deezer ou
+            Apple Podcasts, dont les règles s&apos;appliquent alors ; un lien
+            d&apos;article s&apos;ouvre dans le navigateur.
           </li>
           <li>
             <strong>Pourquoi</strong> : la phrase facultative qu&apos;un
@@ -290,12 +296,18 @@ export default function ConfidentialitePage() {
           <li>
             <strong>Notifications push</strong> (facultatives) : si
             l&apos;utilisateur les autorise, le jeton de notification de son
-            appareil, sa plateforme, ses deux réglages, « Mes items » et « Les
-            éditions », et la date de sa dernière ouverture, pour le prévenir
-            quand l&apos;équipe décide de ses items, quand son bento est
-            publié et, s&apos;il l&apos;a accepté, quand une édition sort. Le
-            jeton passe par Expo, puis par Apple ou Google, qui livrent la
-            notification (§5).
+            appareil, sa plateforme, ses six réglages (« Mes items », « Les
+            éditions », « Abonnés », « J&apos;aime », « Commentaires » et
+            « Comptes suivis ») et la date de sa dernière ouverture, pour le
+            prévenir quand l&apos;équipe décide de ses items, quand son bento
+            est publié, s&apos;il l&apos;a accepté, quand une édition sort,
+            et, selon ses réglages, quand quelqu&apos;un le suit ou demande à
+            le suivre, aime ou commente son bento, ou quand un compte
+            qu&apos;il suit publie un bento. Pour ces dernières, un journal
+            garde la sorte de notification, son destinataire, l&apos;auteur du
+            geste, le bento ou le commentaire concerné et leurs dates, pour ne
+            jamais prévenir deux fois du même geste. Le jeton passe par Expo,
+            puis par Apple ou Google, qui livrent la notification (§5).
           </li>
           <li>
             <strong>Rappel de publication</strong> : une notification
@@ -312,9 +324,10 @@ export default function ConfidentialitePage() {
           </li>
           <li>
             <strong>Sur l&apos;appareil</strong> : la session, le brouillon
-            d&apos;un bento avant sa publication, la liste des comptes bloqués
-            et les réponses aux questions de l&apos;app restent dans le
-            stockage de l&apos;app, jusqu&apos;à la déconnexion, la suppression
+            d&apos;un bento avant sa publication, la liste des comptes bloqués,
+            les réponses aux questions de l&apos;app, la position d&apos;écoute
+            des podcasts et les sondages masqués restent dans le stockage de
+            l&apos;app, jusqu&apos;à la déconnexion, la suppression
             du compte ou la désinstallation.
           </li>
           <li>
@@ -528,7 +541,9 @@ export default function ConfidentialitePage() {
           <li>
             <strong>Jeton de notification</strong> : tant que l&apos;appareil
             s&apos;en sert ; muet depuis 60 jours, il ne reçoit plus rien.
-            Accusés d&apos;envoi des notifications : 30 jours.
+            Accusés d&apos;envoi des notifications, et journal des
+            notifications d&apos;abonnés, de j&apos;aime, de commentaires et
+            de publications : 30 jours.
           </li>
           <li>
             <strong>Vérification anti-robot</strong> : Bento Pop ne garde rien,
