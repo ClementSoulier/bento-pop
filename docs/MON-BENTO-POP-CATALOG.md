@@ -949,3 +949,93 @@ de leur usage dans les bentos et des suggestions d'images en attente.
 
 Pistes laissées de côté : retenir « Pas un doublon » en base pour le partager
 entre admins, des raccourcis clavier pour enchaîner les décisions.
+
+## 15. Les 81 items sans image (décembre 2026)
+
+Le 6 décembre 2026, la file « À illustrer » du back-office comptait 81 items
+validés sans image :
+
+- les 14 laissés de côté au §13.6 ;
+- 50 brouillons de l'enrichissement, validés depuis au back-office : 37
+  livres, 6 musiques, 3 jeux vidéo, Cookie, Crochet, Blind test et Marathon
+  de films ;
+- 17 saisies de joueurs du 4 au 6 décembre.
+
+### 15.1 Les sources
+
+Mêmes règles qu'au §12.1 et au §13.2 :
+
+| Type | Source | Retenus |
+|---|---|---|
+| Livre | Open Library, édition française d'abord, tome 1 pour une série | 37 sur 37, dont 33 éditions françaises |
+| Film, Série | affiche TMDb | 5 sur 5 |
+| Chanson | pochette Deezer | 7 sur 14 |
+| Jeu vidéo | jaquette Steam | 2 sur 4 |
+| Personne | photo Commons, sinon photo d'artiste Deezer | 5 sur 13 |
+| Lieu, Activité, Plat | photo Commons | 8 sur 8 |
+
+Les livres étaient restés en brouillon parce qu'Open Library ne les trouvait
+pas sous leur titre français. Il faut passer par l'œuvre, cherchée sous son
+titre original et son auteur, puis lire ses éditions
+(`/works/<id>/editions.json`) et garder celles en français
+(`/languages/fre`) qui ont une couverture. Quatre livres n'ont pas d'édition
+française illustrée : Invincible et Demon Slayer (édition américaine),
+Nana (édition japonaise), et Solo Leveling, dont la couverture est celle de
+Kbooks, l'éditeur français.
+
+Cas tranchés par Clément le 6 décembre, tous gardés :
+
+- Mortal Kombat (1992) prend la jaquette de Mortal Kombat: Legacy Kollection
+  (2025), qui le contient, comme Tomb Raider au §13.4 ;
+- Snake Eater prend la pochette de la compilation officielle de Konami
+  « Metal Gear Solid Vocal Tracks » : l'enregistrement original de Cynthia
+  Harrell, mais un visuel de Metal Gear Solid V ;
+- Blind test (manette buzzer de Buzz!), Marathon de films (un enfant devant la
+  télévision) et Collection de figurines (des rayons de figurines) : des photos
+  d'ambiance plutôt que des images fausses.
+
+Pièges relevés :
+
+- une fiche Steam récente range ses images dans un dossier haché
+  (`apps/<id>/<empreinte>/library_600x900.jpg`) : l'adresse sans empreinte
+  répond 404. Le chemin se lit dans `IStoreBrowseService/GetItems` avec
+  `include_assets`. Il reste sous le préfixe déjà permis par la landing ;
+- l'adresse de vignette rendue par l'API de Commons porte un `?utm_source=…`,
+  à retirer avant de l'enregistrer ;
+- Commons a désormais des photos libres de Bob Lennon, DiabloX9 et Edgar-Yves
+  (prise au Quai 54 en 2025). Celle de Disneyland Paris montre le Disneyland
+  Hotel, à l'entrée du parc. Ado ne montre pas son visage : sa photo
+  d'artiste Deezer est une illustration officielle.
+
+### 15.2 Le résultat
+
+Deux correctifs, éprouvés sur le Supabase local dans une transaction annulée,
+puis appliqués en production le 6 décembre par le connecteur Supabase de
+claude.ai (le plugin n'était pas connecté, choix de Clément) :
+
+- `corrections/20261206190000_illustration_items_restants.sql` : 52 images
+  servies par leur fournisseur (37 couvertures Open Library, 5 affiches TMDb,
+  7 pochettes et 1 photo d'artiste Deezer, 2 jaquettes Steam), contrôlées au
+  caractère près par une relecture à la clé publique. Il ajoute aussi 12 photos
+  Commons en suggestion, à retenir dans `/catalogue/illustrations` pour les
+  copier dans le bucket ;
+- `corrections/20261206191000_textes_saisies_joueurs.sql` : 16 saisies de
+  joueurs mises à la règle du §11. « mentalist » devient « Mentalist » (2008),
+  « The Man Taylor Swift » devient « The Man » (Taylor Swift), « alan moore »
+  devient « Alan Moore » (scénariste britannique)… L'item reçoit 7 alias : le
+  titre original et l'ancienne saisie quand elle diffère au-delà de la casse.
+
+### 15.3 Les 17 items restés sans image
+
+- introuvables ou impossibles à identifier, déjà au §13.6 : « [unknown] »,
+  « J. », « dawns7 », « Marko Ventura », « Interstate Intercourse » (artiste
+  Deezer sans photo), « Lease » ;
+- « brittany depalma », créatrice de contenu saisie le 5 décembre, introuvable
+  sous ce nom ;
+- chansons sans source sûre : « G G. G » et « The Secret » (déjà au §13.6),
+  « Si loin de toi » et « Wake Up World » (sans artiste, homonymes nombreux),
+  « Ces soirées-là » de Yannick (absente de Deezer, seules des reprises y
+  sont), « Gerudo Valley » et « Zelda's Lullaby » de Koji Kondo (Nintendo ne
+  publie pas ses bandes originales chez Deezer, seules des reprises y sont) ;
+- jeux sans réédition : Tekken 3 et Gran Turismo (1997) ;
+- sans photo libre : Eiichirō Oda.
