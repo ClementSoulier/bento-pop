@@ -259,7 +259,7 @@ begin
 
   -- ── 7. Le texte ─────────────────────────────────────────────────────
   v_expected := concat_ws(E'\n',
-    '☀️ **Récap du lundi 7 décembre**',
+    '☀️ **Récap App Mon Bento Pop du lundi 7 décembre**',
     'Sur les dernières 24 h :',
     '• 👤 Nouveaux comptes gardés : **2**',
     '• 💬 Commentaires postés : **15**',
@@ -276,12 +276,12 @@ begin
   end if;
 
   if split_part(public.daily_recap_message('2026-12-01 07:00+00', 0, 0, 0, 0), E'\n', 1)
-       = '☀️ **Récap du mardi 1er décembre**'
+       = '☀️ **Récap App Mon Bento Pop du mardi 1er décembre**'
      and split_part(public.daily_recap_message('2026-07-15 06:00+00', 0, 0, 0, 0), E'\n', 1)
-       = '☀️ **Récap du mercredi 15 juillet**'
+       = '☀️ **Récap App Mon Bento Pop du mercredi 15 juillet**'
      -- 23 h 30 UTC le 6, c'est déjà le 7 à Paris.
      and split_part(public.daily_recap_message('2026-12-06 23:30+00', 0, 0, 0, 0), E'\n', 1)
-       = '☀️ **Récap du lundi 7 décembre**'
+       = '☀️ **Récap App Mon Bento Pop du lundi 7 décembre**'
      and public.daily_recap_message(v_now, null, null, null, 1234567) like '%: **0**%: **1' || chr(8239) || '234' || chr(8239) || '567**' then
     raise notice 'ok  7b « 1er », la date de Paris, l''été, un chiffre absent vaut 0';
     v_ok := v_ok + 1;

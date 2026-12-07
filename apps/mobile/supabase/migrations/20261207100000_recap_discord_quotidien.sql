@@ -130,7 +130,7 @@ begin
 
   return concat_ws(
     E'\n',
-    format('☀️ **Récap du %s %s %s**',
+    format('☀️ **Récap App Mon Bento Pop du %s %s %s**',
       v_days[extract(isodow from v_local)::int],
       case when v_day = 1 then '1er' else v_day::text end,
       v_months[extract(month from v_local)::int]),

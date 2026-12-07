@@ -5,7 +5,7 @@ Chaque matin à 8 h, heure de Paris, quatre chiffres de l'app Mon Bento Pop dans
 ## 1. Le message
 
 ```
-☀️ **Récap du lundi 7 décembre**
+☀️ **Récap App Mon Bento Pop du lundi 7 décembre**
 Sur les dernières 24 h :
 • 👤 Nouveaux comptes gardés : **2**
 • 💬 Commentaires postés : **5**
