@@ -15,6 +15,7 @@ const appareil = (id: string, over: Partial<PushTokenRow> = {}): PushTokenRow =>
   social_likes: true,
   social_comments: true,
   social_following: true,
+  achievements: true,
   last_seen_at: hier,
   revoked_at: null,
   ...over,
@@ -133,5 +134,51 @@ describe('qui reçoit un push social (chantier 40, §5.3)', () => {
       appareil('perime', { last_seen_at: '2026-06-01T00:00:00Z' }),
     ];
     assert.deepEqual(selectRecipients(pour('follow'), rows, maintenant), []);
+  });
+});
+
+describe('qui reçoit le push d’un succès (chantier 42, D2)', () => {
+  const audience = { kind: 'achievement', userId: 'auteur' } as const;
+
+  it('les appareils du compte où « Succès » est allumé, et seulement les siens', () => {
+    const rows = [
+      appareil('iphone'),
+      appareil('coupe', { achievements: false }),
+      appareil('autre', { user_id: 'quelqu-un' }),
+    ];
+    assert.deepEqual(ids(selectRecipients(audience, rows, maintenant)), ['iphone']);
+  });
+
+  it('son interrupteur seul : les autres éteints ne le coupent pas', () => {
+    const rows = [
+      appareil('seul', {
+        transactional: false,
+        editorial: false,
+        social_followers: false,
+        social_likes: false,
+        social_comments: false,
+        social_following: false,
+      }),
+    ];
+    assert.deepEqual(ids(selectRecipients(audience, rows, maintenant)), ['seul']);
+  });
+
+  it('« Succès » éteint ne coupe rien d’autre', () => {
+    const rows = [appareil('sans-succes', { achievements: false })];
+    assert.deepEqual(ids(selectRecipients({ kind: 'item_moderated', authorId: 'auteur' }, rows, maintenant)), [
+      'sans-succes',
+    ]);
+    assert.deepEqual(
+      ids(selectRecipients({ kind: 'social', sort: 'like', recipientId: 'auteur' }, rows, maintenant)),
+      ['sans-succes'],
+    );
+  });
+
+  it('ni révoqué, ni périmé', () => {
+    const rows = [
+      appareil('revoque', { revoked_at: hier }),
+      appareil('perime', { last_seen_at: '2026-06-01T00:00:00Z' }),
+    ];
+    assert.deepEqual(selectRecipients(audience, rows, maintenant), []);
   });
 });

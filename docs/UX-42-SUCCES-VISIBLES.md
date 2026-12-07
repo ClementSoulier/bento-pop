@@ -301,14 +301,15 @@ Une entrée de menu après « Catalogue (mobile) », qui rejoindra la rubrique
 - **La liste** : chaque succès avec sa médaille (Popy sur sa teinte), son
   titre, son compteur et son seuil, le nombre de comptes qui l'ont, actif ou
   non, dans l'ordre ; on la réordonne.
-- **La fiche** : le compteur (liste fermée), le seuil, les sept textes avec
+- **La fiche** : le compteur (liste fermée), le seuil, les six textes avec
   leurs limites, la Popy parmi les neuf, la teinte parmi les sept, l'aperçu
   de la médaille et de la feuille. Compteur et seuil grisés une fois le
   succès obtenu par quelqu'un, avec la raison.
 - **Créer** un succès le laisse inactif. **Activer** l'accorde à ceux qui le
   méritent déjà (§6.4) et dit combien ; **désactiver** le retire de la liste
   à débloquer, sans le reprendre à personne. Pas de suppression d'un succès
-  obtenu ; un brouillon jamais activé se supprime.
+  obtenu : seul un succès inactif que personne n'a se supprime (un
+  brouillon, ou un désactivé que personne n'a gagné).
 - **L'interrupteur des succès** (`achievements_enabled`) en tête de page,
   pour que l'équipe n'ait plus besoin du SQL.
 - Chaque action au journal, couverte par `audit-coverage.test.ts`.
@@ -507,3 +508,53 @@ Sur `feat/ux-42-succes-visibles`, rien en production.
   back-office peut arriver. Au back-office, `PushKind` connaît `achievement`
   et la carte de santé l'appelle « succès » ; l'envoi vient au lot 2.
 - Typage, lint et tests verts (back-office 411, site 385, app 1 405).
+
+### Lot 2, le back-office (7 décembre 2026)
+
+Sur `feat/ux-42-succes-visibles`, rien en production.
+
+- **La page « Succès (mobile) »**, après « Catalogue (mobile) » :
+  l'interrupteur en tête (l'éteindre se confirme), puis la liste dans l'ordre
+  de l'app, chaque succès avec sa médaille, sa clé, sa condition, le nombre
+  de comptes qui l'ont, son état, et deux flèches pour l'ordre.
+- **La fiche** (`/succes/<clé>`, `/succes/nouveau`) : compteur et seuil,
+  grisés avec leur raison dès qu'un compte a le succès ; les six textes avec
+  leur compteur de signes, aux limites de la base ; la Popy et la teinte ;
+  l'aperçu (la médaille, la feuille d'un obtenu, celle d'un succès à
+  débloquer avec une progression d'exemple et le bouton du geste, le push).
+  La clé se tire du titre (sans accent, `_2` si elle est prise). Activer,
+  désactiver et supprimer se confirment et disent combien de comptes sont
+  concernés.
+- **Le partage avec l'app** : les libellés des compteurs, le bouton du geste
+  (« Composer un bento », « Proposer un item », « Partager mon bento »,
+  « Voir La table », aucun pour l'ancienneté), la progression
+  (« 3 / 5 items validés », « 41/365 »), les Popys et les teintes vivent dans
+  `@bento-pop/supabase-mobile/bento`, pour que l'aperçu et les écrans du
+  lot 4 disent la même chose. La couleur d'une teinte est la nuance 300 de
+  l'app, vérifiée par un test des jetons.
+- **Le push** : `POST /api/push` accepte `{type: 'achievement', userId, key}`,
+  relit le succès (toujours obtenu, interrupteur allumé, moins de deux
+  jours), prend ses textes en base et l'envoie aux appareils du compte dont
+  « Succès » est allumé, canal `achievements`, données
+  `{type: 'achievement', key}`, ticket de sorte `achievement`.
+- **Le journal** : `succes.cree`, `succes.modifie` (les champs changés),
+  `succes.active` (le nombre accordé), `succes.desactive` (le nombre qui le
+  gardent), `succes.ordre`, `contenu.supprime` de type `succes`,
+  `reglages.app` pour l'interrupteur ; `audit-coverage.test.ts` en couvre 45.
+- **Les contrôles** : 15 tests des fonctions pures (validation, clé, blocages,
+  ordre), 8 de plus pour le push ; `scripts/check-achievements-bo.ts` rejoue
+  les accès à la base contre la pile c42 (34 contrôles, dont l'accord à tous
+  égal au compte fait à part et le refus de la base sur un seuil figé).
+- **La recette au navigateur**, session simulée contre la pile c42 et un
+  faux Expo (`~/.cache/bento-recette/c42`, `monter-bo.sh`) : créer, refuser
+  un titre trop long, modifier, activer (« accordé à 33 comptes », le compte
+  fait à part, 31 dates différentes, aucun push ni appel réseau), monter
+  d'un cran, éteindre puis rallumer, désactiver (« 35 comptes le gardent »),
+  supprimer un brouillon ; neuf gestes au journal. Le push de bout en bout :
+  un troisième commentaire pose le succès et le faux Expo reçoit son push
+  0,66 s plus tard, titre, texte, canal et données justes ; interrupteur
+  éteint, le succès se pose sans push. Trois défauts corrigés : le compteur
+  et le seuil verrouillés ne se voyaient pas grisés ; « Enregistré. »
+  s'affichait 590 pixels au-dessus de l'écran, loin du bouton ; la raison
+  d'un « Supprimer » grisé n'était qu'une infobulle pour un succès actif.
+- Typage, lint et tests verts (back-office 434, site 385, app 1 406).

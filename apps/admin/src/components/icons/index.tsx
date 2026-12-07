@@ -114,6 +114,15 @@ export const BellIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+/** Une médaille à ruban : les succès de l'app (chantier 42). */
+export const MedalIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M8 3l2.5 6M16 3l-2.5 6" />
+    <circle cx="12" cy="15" r="6" />
+    <path d="M12 12.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" />
+  </Svg>
+);
+
 export const ChevronRightIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <path d="m9 18 6-6-6-6" />

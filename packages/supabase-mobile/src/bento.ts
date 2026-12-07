@@ -1,4 +1,10 @@
-import type { AchievementKey, CategoryKey } from './types';
+import type {
+  AchievementCounter,
+  AchievementKey,
+  AchievementPopy,
+  AchievementTint,
+  CategoryKey,
+} from './types';
 
 /**
  * Domaine bento partagé — constantes indépendantes de la plateforme.
@@ -1009,4 +1015,138 @@ export function shownAchievements(
 export function achievementLabel(key: AchievementKey): string {
   const { title, description } = ACHIEVEMENTS[key];
   return `${title} : ${description.charAt(0).toLowerCase()}${description.slice(1)}`;
+}
+
+// ─── Chantier 42 : les succès en base ────────────────────────────────────
+
+/**
+ * Les sept compteurs, dans l'ordre où le back-office les propose (§6.2 de la
+ * spécification). La liste est tenue par la base : un compteur neuf demande
+ * une migration et du code.
+ */
+export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
+  'bentos_published',
+  'edition_bentos_published',
+  'items_validated',
+  'same_item_bentos',
+  'followers',
+  'comments',
+  'account_days',
+];
+
+export type AchievementCounterMeta = {
+  /** Ce qu'il compte, tel que le back-office le propose. */
+  label: string;
+  /** L'unité, au singulier et au pluriel : « 3 sur 5 items validés ». Vide : « 41/365 ». */
+  one: string;
+  many: string;
+  /** Le bouton du geste dans la feuille d'un succès à débloquer (§8.2), ou aucun. */
+  action: string | null;
+};
+
+export const ACHIEVEMENT_COUNTER_META: Readonly<Record<AchievementCounter, AchievementCounterMeta>> = {
+  bentos_published: {
+    label: 'Bentos publiés, éditions comprises',
+    one: 'bento',
+    many: 'bentos',
+    action: 'Composer un bento',
+  },
+  edition_bentos_published: {
+    label: 'Bentos d’édition publiés',
+    one: 'bento d’édition',
+    many: 'bentos d’édition',
+    action: 'Composer un bento',
+  },
+  items_validated: {
+    label: 'Items proposés et validés, fusions comprises',
+    one: 'item validé',
+    many: 'items validés',
+    action: 'Proposer un item',
+  },
+  same_item_bentos: {
+    label: 'Bentos publiés avec un même item',
+    one: 'bento',
+    many: 'bentos',
+    action: 'Composer un bento',
+  },
+  followers: { label: 'Abonnés acceptés', one: 'abonné', many: 'abonnés', action: 'Partager mon bento' },
+  comments: {
+    label: 'Commentaires visibles sous les bentos des autres',
+    one: 'commentaire',
+    many: 'commentaires',
+    action: 'Voir La table',
+  },
+  account_days: { label: 'Jours depuis la création du profil', one: '', many: '', action: null },
+};
+
+/** Les neuf Popys d'une médaille, les fichiers `popy-<nom>.png` de la marque. */
+export const ACHIEVEMENT_POPYS: readonly AchievementPopy[] = [
+  'content',
+  'intello',
+  'fille',
+  'gene',
+  'nani',
+  'diable',
+  'enerve',
+  'intello-enerve',
+  'malade',
+];
+
+/** Les sept teintes d'une médaille, dans l'ordre du garde-manger. */
+export const ACHIEVEMENT_TINTS: readonly AchievementTint[] = [
+  'yolk',
+  'ume',
+  'thon',
+  'sakura',
+  'shiso',
+  'ramune',
+  'wasabi',
+];
+
+/**
+ * La couleur du disque d'une médaille : la nuance 300 de chaque teinte du
+ * design, la même que `pantryTone` dans l'app (un test de l'app y veille),
+ * pour le back-office et le site.
+ */
+export const ACHIEVEMENT_TINT_HEX: Readonly<Record<AchievementTint, string>> = {
+  yolk: '#ffc845',
+  ume: '#ff8b7b',
+  thon: '#ffb25c',
+  sakura: '#ffadc6',
+  shiso: '#c3a8ff',
+  ramune: '#7fdaeb',
+  wasabi: '#b5d88a',
+};
+
+export function isAchievementCounter(value: unknown): value is AchievementCounter {
+  return typeof value === 'string' && (ACHIEVEMENT_COUNTERS as readonly string[]).includes(value);
+}
+
+export function isAchievementPopy(value: unknown): value is AchievementPopy {
+  return typeof value === 'string' && (ACHIEVEMENT_POPYS as readonly string[]).includes(value);
+}
+
+export function isAchievementTint(value: unknown): value is AchievementTint {
+  return typeof value === 'string' && (ACHIEVEMENT_TINTS as readonly string[]).includes(value);
+}
+
+/**
+ * « 1 item validé », « 5 items validés », « 365 jours » : un seuil et l'unité
+ * de son compteur. L'ancienneté se dit en jours.
+ */
+export function achievementCount(counter: AchievementCounter, n: number): string {
+  if (counter === 'account_days') return `${n}\u00a0${n > 1 ? 'jours' : 'jour'}`;
+  const meta = ACHIEVEMENT_COUNTER_META[counter];
+  return `${n}\u00a0${n > 1 ? meta.many : meta.one}`;
+}
+
+/**
+ * La progression d'un succès à débloquer : « 3 / 5 items validés », et pour
+ * l'ancienneté « 41/365 » (D22 de la roadmap).
+ */
+export function achievementProgressLabel(counter: AchievementCounter, value: number, threshold: number): string {
+  const shown = Math.min(value, threshold);
+  if (counter === 'account_days') return `${shown}/${threshold}`;
+  const meta = ACHIEVEMENT_COUNTER_META[counter];
+  return `${shown} / ${threshold}\u00a0${threshold > 1 ? meta.many : meta.one}`;
 }

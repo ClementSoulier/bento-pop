@@ -2,7 +2,7 @@ import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
 
 /**
  * Qui reçoit une notification. Chantier 17, §6.5 et D6 à D8 ; chantier 40,
- * §5.3 et D26 pour les push sociaux.
+ * §5.3 et D26 pour les push sociaux ; chantier 42, §7.2 et D2 pour les succès.
  *
  * La requête qui lit les appareils filtre déjà de la même façon : cette
  * fonction est la règle, écrite une fois et testée, et elle garde l'envoi
@@ -23,6 +23,8 @@ export type PushTokenRow = {
   social_likes: boolean;
   social_comments: boolean;
   social_following: boolean;
+  /** Chantier 42 (D2) : « Succès », allumé par défaut. */
+  achievements: boolean;
   last_seen_at: string;
   revoked_at: string | null;
 };
@@ -53,7 +55,9 @@ export type PushAudience =
    * Son interrupteur seul : « Mes items » ne coupe pas les push sociaux
    * (D26 du 40, rendue par Clément).
    */
-  | { kind: 'social'; sort: PushSocialSort; recipientId: string };
+  | { kind: 'social'; sort: PushSocialSort; recipientId: string }
+  /** Les appareils de celui qui vient de débloquer un succès, où « Succès » est allumé (D2 du 42). */
+  | { kind: 'achievement'; userId: string };
 
 export function selectRecipients(
   audience: PushAudience,
@@ -72,6 +76,8 @@ export function selectRecipients(
       if (t.user_id !== audience.authorId || !t.transactional) return false;
     } else if (audience.kind === 'social') {
       if (t.user_id !== audience.recipientId || !t[SOCIAL_SETTING[audience.sort]]) return false;
+    } else if (audience.kind === 'achievement') {
+      if (t.user_id !== audience.userId || !t.achievements) return false;
     } else if (!t.editorial) {
       return false;
     }

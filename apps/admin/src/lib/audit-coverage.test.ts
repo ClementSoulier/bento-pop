@@ -68,6 +68,19 @@ const EXPECTED: Expected[] = [
     action: 'newsletter.numero_supprime',
   },
   { file: 'newsletter/actions.ts', fn: 'deleteSubscriber', action: 'newsletter.inscrit_supprime' },
+  // Chantier 42 : les succès de l'app
+  { file: 'succes/actions.ts', fn: 'createAchievementAction', action: 'succes.cree' },
+  { file: 'succes/actions.ts', fn: 'updateAchievementAction', action: 'succes.modifie' },
+  { file: 'succes/actions.ts', fn: 'activateAchievementAction', action: 'succes.active' },
+  { file: 'succes/actions.ts', fn: 'deactivateAchievementAction', action: 'succes.desactive' },
+  { file: 'succes/actions.ts', fn: 'moveAchievementAction', action: 'succes.ordre' },
+  { file: 'succes/actions.ts', fn: 'setAchievementsSwitchAction', action: 'reglages.app' },
+  {
+    file: 'succes/actions.ts',
+    fn: 'deleteAchievementAction',
+    action: 'contenu.supprime',
+    type: 'succes',
+  },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
   { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
@@ -126,7 +139,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 38);
+  assert.equal(EXPECTED.length, 45);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];
