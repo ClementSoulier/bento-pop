@@ -204,6 +204,7 @@ describe('les médaillons (D12 du chantier 34)', () => {
     assert.deepEqual(avatar({ kind: 'achievement', detail: 'first_bento' }), {
       kind: 'achievement',
       popy: 'content',
+      tint: 'yolk',
     });
     assert.deepEqual(avatar({ kind: 'achievement', detail: 'inconnu' }), { kind: 'team' });
   });

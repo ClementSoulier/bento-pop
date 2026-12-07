@@ -38,6 +38,7 @@ import {
   type PushRegistrationOutcome,
   type PushTarget,
 } from './push';
+import { selectDeviceSettings } from './push-settings';
 import {
   DRAFT_REMINDER_KEY,
   REMINDER_ASK_ACCEPT,
@@ -57,8 +58,12 @@ import {
 /** Le canal Android des rappels, chantier 8. */
 const REMINDER_CHANNEL = 'reminders';
 
-/** Les canaux des sortes sociales, chantier 40 (D6). */
-const SOCIAL_LINES: readonly NotificationLine[] = ['followers', 'likes', 'comments', 'following'];
+/**
+ * Les canaux nommés comme leur ligne des réglages : les sortes sociales du
+ * chantier 40 (D6), et les succès du 42 (§8.1), canal `achievements` où le
+ * back-office les envoie.
+ */
+const LINE_CHANNELS: readonly NotificationLine[] = ['followers', 'likes', 'comments', 'following', 'achievements'];
 
 /**
  * Notifications push, le branchement sur `expo-notifications` et Supabase.
@@ -87,7 +92,9 @@ let appStateListener: ReturnType<typeof AppState.addEventListener> | null = null
  * Un canal par régime (§1.4), pour qu'Android laisse couper l'un sans l'autre
  * depuis ses propres réglages. Il doit exister avant la demande
  * d'autorisation, à partir d'Android 13. Depuis le chantier 40, un par sorte
- * sociale aussi (D6), nommé et décrit comme sa ligne des réglages.
+ * sociale aussi (D6), nommé et décrit comme sa ligne des réglages ; depuis le
+ * 42, celui des succès. Un canal se crée au démarrage : la mise à jour à
+ * distance l'apporte sans rien de natif.
  */
 async function ensureAndroidChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
@@ -101,7 +108,7 @@ async function ensureAndroidChannels(): Promise<void> {
     description: 'Quand une nouvelle édition sort.',
     importance: Notifications.AndroidImportance.DEFAULT,
   });
-  for (const line of SOCIAL_LINES) {
+  for (const line of LINE_CHANNELS) {
     await Notifications.setNotificationChannelAsync(line, {
       name: LINE_TEXT[line].title,
       description: LINE_TEXT[line].help,
@@ -351,12 +358,26 @@ export function onItemModeratedReceived(listener: () => void): () => void {
 /**
  * Un push social reçu pendant qu'on se sert de l'app (chantier 40, §5.6) :
  * l'onglet Notifs relit sa pastille et sa liste, qui portent le même geste.
+ * Un succès aussi, depuis le 42 : Notifs en a la ligne.
  */
 export function onSocialPushReceived(listener: () => void): () => void {
   if (Platform.OS === 'web') return () => {};
   const subscription = Notifications.addNotificationReceivedListener((notification) => {
     const target = pushTargetFromData(notification.request.content.data);
     if (target && isSocialTarget(target)) listener();
+  });
+  return () => subscription.remove();
+}
+
+/**
+ * Un push de succès reçu pendant qu'on se sert de l'app (chantier 42) : ses
+ * médailles se relisent, et Notifs, qui en a la ligne, par
+ * `onSocialPushReceived`.
+ */
+export function onAchievementPushReceived(listener: () => void): () => void {
+  if (Platform.OS === 'web') return () => {};
+  const subscription = Notifications.addNotificationReceivedListener((notification) => {
+    if (pushTargetFromData(notification.request.content.data)?.kind === 'achievement') listener();
   });
   return () => subscription.remove();
 }
@@ -375,24 +396,17 @@ export async function readDeviceSettings(): Promise<DeviceSettings | null> {
     token = outcome.state === 'registered' ? outcome.token : memory?.token ?? null;
   }
   if (!token) return null;
-
-  const { data, error } = await supabase
-    .from('push_tokens')
-    .select('transactional, editorial, social_followers, social_likes, social_comments, social_following')
-    .eq('token', token)
-    .maybeSingle();
-  if (error) throw error;
-  return data ?? null;
+  return selectDeviceSettings(supabase, token);
 }
 
 /**
- * Règle un type sur cet appareil. La base ne laisse écrire que ces six
- * colonnes, et seulement sur ses propres appareils.
+ * Règle un type sur cet appareil. La base ne laisse écrire que ces colonnes,
+ * six depuis le 40, sept depuis le 42, et seulement sur ses propres appareils.
  */
 export async function writeDeviceSetting(setting: keyof DeviceSettings, on: boolean): Promise<void> {
   const token = memory?.token;
   if (!token) throw new Error('Cet appareil n’est pas enregistré.');
-  const patch: Partial<DeviceSettings> = { [setting]: on };
+  const patch: Partial<Record<keyof DeviceSettings, boolean>> = { [setting]: on };
   const { data, error } = await supabase
     .from('push_tokens')
     .update(patch)

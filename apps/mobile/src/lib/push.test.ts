@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   LINE_SETTING,
   LINE_TEXT,
   NOTIFICATION_LINES,
   NO_CHANNEL_BLOCKS,
+  PROFILE_TAB,
   PUSH_OFFER_SNOOZE_MS,
   PUSH_REFRESH_INTERVAL_MS,
   apnsSandboxOverride,
@@ -397,11 +400,12 @@ describe('pushTargetFromData, les sortes sociales (chantier 40)', () => {
     for (const data of refus) assert.equal(pushTargetFromData(data), null, JSON.stringify(data));
   });
 
-  it('seules les trois cibles sociales sont laissées à la racine, le reste au composer', () => {
+  it('les trois cibles sociales et le succès sont laissés à la racine, le reste au composer', () => {
     const social: PushTarget[] = [
       { kind: 'followers', userId: ITEM },
       { kind: 'bento', pseudo: 'lea', slug: null },
       { kind: 'comments', bentoId: ITEM },
+      { kind: 'achievement', key: 'ten_comments' },
     ];
     const composer: PushTarget[] = [
       { kind: 'item', status: 'validated', itemId: ITEM, keptItemId: null, publishedBentoId: null },
@@ -410,6 +414,27 @@ describe('pushTargetFromData, les sortes sociales (chantier 40)', () => {
     ];
     for (const target of social) assert.equal(isSocialTarget(target), true, target.kind);
     for (const target of composer) assert.equal(isSocialTarget(target), false, target.kind);
+  });
+});
+
+describe('le push d’un succès (chantier 42, §7.2 et §8.1)', () => {
+  it('lit la clé, celle du code comme celle du back-office', () => {
+    for (const key of ['first_bento', 'ten_comments', 'one_year', 'deux_ans', 'recette_double_2']) {
+      assert.deepEqual(pushTargetFromData({ type: 'achievement', key }), { kind: 'achievement', key });
+    }
+  });
+
+  it('refuse une clé absente, vide ou qui ne serait pas une clé', () => {
+    for (const key of [undefined, null, '', 'ab', 'Premier', '1er', 'clé', 'a b c', 'x'.repeat(41), 42]) {
+      assert.equal(pushTargetFromData({ type: 'achievement', key }), null, String(key));
+    }
+  });
+
+  it('ouvre son profil, l’onglet, et seulement s’il en a un', () => {
+    assert.equal(socialPushRoute({ kind: 'achievement', key: 'bavard' }, { id: ITEM, pseudo: 'lea' }), PROFILE_TAB);
+    assert.equal(PROFILE_TAB, '/(tabs)/profile');
+    assert.equal(socialPushRoute({ kind: 'achievement', key: 'bavard' }, { id: ITEM, pseudo: null }), null);
+    assert.equal(socialPushRoute({ kind: 'achievement', key: 'bavard' }, null), null);
   });
 });
 
@@ -585,6 +610,7 @@ describe('notificationSection', () => {
     social_likes: false,
     social_comments: true,
     social_following: true,
+    achievements: false,
   };
 
   it('jamais demandée : on propose d’activer', () => {
@@ -608,23 +634,37 @@ describe('notificationSection', () => {
     );
   });
 
-  it('accordée : les six interrupteurs, et le canal qu’Android a coupé', () => {
+  it('accordée : les sept interrupteurs, et le canal qu’Android a coupé', () => {
     assert.deepEqual(
       notificationSection({
         permission: { granted: true, canAskAgain: false },
         device: reglages,
-        channels: { ...sans, editions: true, comments: true },
+        channels: { ...sans, editions: true, comments: true, achievements: true },
       }),
       {
         state: 'ready',
+        lines: ['items', 'editions', 'followers', 'likes', 'comments', 'following', 'achievements'],
         items: { on: true, blockedBySystem: false },
         editions: { on: false, blockedBySystem: true },
         followers: { on: true, blockedBySystem: false },
         likes: { on: false, blockedBySystem: false },
         comments: { on: true, blockedBySystem: true },
         following: { on: true, blockedBySystem: false },
+        achievements: { on: false, blockedBySystem: true },
       },
     );
+  });
+
+  it('une base sans « Succès » (D12 du 42) : les six du 40, la ligne cachée', () => {
+    const section = notificationSection({
+      permission: { granted: true, canAskAgain: true },
+      device: { ...reglages, achievements: null },
+      channels: sans,
+    });
+    assert.equal(section.state, 'ready');
+    if (section.state !== 'ready') return;
+    assert.deepEqual(section.lines, ['items', 'editions', 'followers', 'likes', 'comments', 'following']);
+    assert.equal(section.items.on, true);
   });
 
   it('chaque ligne lit sa propre colonne, aucune celle d’une autre (D26 du 40)', () => {
@@ -646,14 +686,30 @@ describe('notificationSection', () => {
   });
 });
 
-/** Chantier 40 (D3, D6) : les quatre lignes, et leurs canaux Android. */
-describe('les lignes des réglages (chantier 40)', () => {
-  it('les deux du 17, puis les quatre du 40, dans l’ordre de la spécification', () => {
-    assert.deepEqual(NOTIFICATION_LINES, ['items', 'editions', 'followers', 'likes', 'comments', 'following']);
+/** Chantier 40 (D3, D6) : les quatre lignes, et leurs canaux Android ; le 42 en ajoute une (D2). */
+describe('les lignes des réglages (chantiers 40 et 42)', () => {
+  it('les deux du 17, les quatre du 40, puis « Succès », dans l’ordre des spécifications', () => {
+    assert.deepEqual(NOTIFICATION_LINES, [
+      'items',
+      'editions',
+      'followers',
+      'likes',
+      'comments',
+      'following',
+      'achievements',
+    ]);
     assert.deepEqual(
       NOTIFICATION_LINES.map((line) => LINE_TEXT[line].title),
-      ['Mes items', 'Les éditions', 'Abonnés', 'J’aime', 'Commentaires', 'Comptes suivis'],
+      ['Mes items', 'Les éditions', 'Abonnés', 'J’aime', 'Commentaires', 'Comptes suivis', 'Succès'],
     );
+  });
+
+  it('« Succès », le texte du §8.1 du 42, sur le canal où le back-office l’envoie', () => {
+    assert.equal(LINE_TEXT.achievements.help, 'Quand tu débloques un succès.');
+    // `ACHIEVEMENT_CHANNEL` de `apps/admin/src/lib/push/content.ts`.
+    const admin = readFileSync(join(__dirname, '..', '..', '..', 'admin', 'src', 'lib', 'push', 'content.ts'), 'utf8');
+    assert.match(admin, /ACHIEVEMENT_CHANNEL = 'achievements'/);
+    assert.ok((NOTIFICATION_LINES as readonly string[]).includes('achievements'));
   });
 
   it('les canaux sont ceux où le back-office envoie (SOCIAL_CHANNEL de son content.ts)', () => {
@@ -673,6 +729,7 @@ describe('les lignes des réglages (chantier 40)', () => {
       likes: 'social_likes',
       comments: 'social_comments',
       following: 'social_following',
+      achievements: 'achievements',
     });
   });
 

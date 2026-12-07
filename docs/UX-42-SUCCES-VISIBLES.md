@@ -558,3 +558,63 @@ Sur `feat/ux-42-succes-visibles`, rien en production.
   s'affichait 590 pixels au-dessus de l'écran, loin du bouton ; la raison
   d'un « Supprimer » grisé n'était qu'une infobulle pour un succès actif.
 - Typage, lint et tests verts (back-office 434, site 385, app 1 406).
+
+### Lot 3, les données de l'app (7 décembre 2026)
+
+Sur `feat/ux-42-succes-visibles`, rien en production.
+
+- **Le catalogue** (`src/lib/achievements.ts`, `achievement-actions.ts`) :
+  `achievement_catalogue` lu sans session, clé
+  `['achievements', 'catalogue']`, sous la racine des succès, donc relu
+  après une publication ou un abonnement comme avant ; relu aussi au retour
+  au premier plan et quand un push de succès arrive app ouverte. Chaque ligne
+  est vérifiée : une ligne sans clé, sans titre ou sans seuil se saute, une
+  Popy ou une teinte inconnues prennent celles de Premier bento, un compteur
+  inconnu de cette version (ceux des vignettes, au 43) devient `null`, sans
+  progression ni bouton.
+- **Le repli (D12)** : si la fonction manque, PostgREST répond `PGRST202`
+  (relevé sur la pile c42), et l'app prend le catalogue du code, celui de la
+  2.0.0 : ses obtenus seuls, leurs anciennes Popys et teintes, la phrase
+  « Se débloque… » dans la feuille, pas de « N sur M ». Un catalogue en
+  panne se replie de même : la page montre les obtenus plutôt que rien.
+- **Le modèle**, pur et testé, prêt pour les écrans du lot 4 : les médailles
+  d'un compte (ses obtenus, puis ceux à débloquer, chacun dans l'ordre du
+  back-office ; chez un autre, ses obtenus seuls ; un inactif montré à qui
+  l'a), la progression (`my_achievement_progress`, avec la session, un
+  compteur sans ligne valant zéro), « N sur M » (D8), « se compte » (un
+  compteur connu et un seuil au-delà de 1, comme la colonne du design), les
+  trois plus proches et le profil resserré au-delà de 15 (b10), et le
+  lecteur d'écran, « Éclaireur, à débloquer, 3 sur 5 items validés ».
+- **Notifs** nomme tout succès du catalogue, même créé au back-office après
+  la mise à jour, avec sa Popy sur sa teinte ; sa feuille aussi. Tant que le
+  catalogue n'a pas répondu, celui du code.
+- **Le push** : `{type: 'achievement', key}` devient une cible, la clé
+  vérifiée comme au back-office. Le tap, ou le toucher de la notification de
+  l'app, ouvre **l'onglet Profil** (plutôt qu'une page empilée), et la
+  section « Succès » ouvre la feuille du succès une fois la médaille lue ;
+  absente, ses succès se relisent une fois, puis la demande s'oublie. Reçu
+  app ouverte, il relit ses succès et Notifs. Le canal Android
+  `achievements` « Succès » est créé au démarrage, avec les autres.
+- **Réglages** : la ligne « Succès », « Quand tu débloques un succès. »,
+  après les quatre du 40, icône médaille. La lecture de l'appareil passe par
+  `push-settings.ts` : sans la colonne, PostgREST répond `42703`, et l'app
+  relit les six du 40, la ligne « Succès » cachée (D12).
+- **Ce qui se voit déjà**, avant les écrans du lot 4 : sur un profil, les
+  médailles obtenues prennent la Popy et la teinte de la base (cinq changent
+  de Popy, D20 de la roadmap) et les succès créés au back-office ; la
+  feuille d'un obtenu dit ce qu'il récompense (b02) ; Notifs, la ligne
+  « Succès » des réglages, le tap du push. Ceux à débloquer, la progression,
+  « N sur M », b10 et la fête arrivent au lot 4.
+- **Les contrôles** : 45 tests de plus (le catalogue lu dans le SQL de la
+  migration, le repli, les médailles, l'ordre, le lecteur d'écran, Notifs ;
+  les lectures contre le bouchon PostgREST avec les vraies réponses d'erreur ;
+  le push et la ligne des réglages) ; `scripts/check-achievements-app.ts`
+  rejoue les fonctions de l'app contre la pile c42 (23 contrôles : le
+  catalogue égal à la table, le profil d'un autre et « 8 sur 11 », la
+  progression d'un compte créé pour l'occasion, refusée sans session, le
+  réglage allumé d'office puis coupé, la table refusée sans session, les
+  codes `PGRST202` et `42703` reconnus) ; la pile revient aux mêmes comptes
+  de lignes.
+- Pas encore vu sur un téléphone : le tap du push et la ligne des réglages
+  se recetteront avec les écrans (lot 4) et la recette d'ensemble (lot 6).
+- Typage, lint et tests verts (app 1 456).

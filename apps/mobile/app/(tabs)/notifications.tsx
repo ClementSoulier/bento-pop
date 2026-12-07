@@ -22,6 +22,7 @@ import {
   type TopBarAction,
 } from '@/design';
 import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
+import { useAchievementLookup } from '@/components/achievements/use-achievements';
 import { useViewer } from '@/components/follows/use-follows';
 import { NewsletterOffer } from '@/components/notifications/NewsletterOffer';
 import { PushOffer } from '@/components/notifications/PushOffer';
@@ -99,9 +100,11 @@ export default function NotificationsTab() {
   const [threshold, setThreshold] = useState(40);
 
   const rows = useMemo(() => (list.data?.pages ?? []).flat(), [list.data]);
+  // Chantier 42 : un succès se nomme par le catalogue, même créé après la mise à jour.
+  const achievements = useAchievementLookup();
   const items = useMemo(
-    () => (viewerId && pseudo ? rows.map((r) => toNotification(r, { id: viewerId, pseudo })) : []),
-    [rows, viewerId, pseudo],
+    () => (viewerId && pseudo ? rows.map((r) => toNotification(r, { id: viewerId, pseudo }, achievements)) : []),
+    [rows, viewerId, pseudo, achievements],
   );
   const sections = useMemo(() => notificationSections(items), [items]);
   const firstSection = sections[0]?.title;
@@ -311,7 +314,7 @@ function medallionOf(avatar: NotificationAvatar): {
     case 'refused':
       return { kind: 'refused' };
     case 'achievement':
-      return { kind: 'achievement', mood: avatar.popy, color: popyTint(avatar.popy) };
+      return { kind: 'achievement', mood: avatar.popy, color: avatar.tint };
     case 'account': {
       const key = popyKeyFor(avatar.pseudo, avatar.avatar);
       return { kind: 'follow', mood: key, color: popyTint(key) };

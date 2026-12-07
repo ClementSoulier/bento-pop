@@ -194,7 +194,8 @@ describe('« Notifs » (D14)', () => {
   it('« Succès débloqué », le Popy de la médaille, et sa feuille', () => {
     const n = toNotification(row('five_items'), viewer);
     assert.equal(n.text, 'Succès débloqué : Éclaireur');
-    assert.deepEqual(n.avatar, { kind: 'achievement', popy: 'nani' });
+    // Sans catalogue, celui du code : la teinte que la Popy donnait dans la 2.0.0.
+    assert.deepEqual(n.avatar, { kind: 'achievement', popy: 'nani', tint: 'wasabi' });
     assert.deepEqual(n.target, {
       kind: 'achievement',
       key: 'five_items',
