@@ -11,13 +11,12 @@ export const APP_STORE_URL = 'https://apps.apple.com/app/id6768764158';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.bentopop.mobile';
 
 /**
- * L'app en service sait-elle saisir un code ? Faux jusqu'à la mise à jour à
- * distance de la runtime 2.0.0, publiée après la sortie store (D26) : d'ici
- * là, le dialogue demande de ne rien envoyer. À passer à `true` dans un commit
- * à part, une fois la mise à jour publiée et vérifiée (étape 6 de §9.7 de la
- * spécification).
+ * L'app en service sait-elle saisir un code ? Oui depuis la 2.0.0, publiée
+ * sur les deux stores le 6 décembre 2026 : ses builds de sortie embarquent le
+ * chantier 35 (étape 6 de §9.7 de la spécification). Faux, le dialogue
+ * demanderait de ne rien envoyer.
  */
-export const GUEST_CLAIM_APP_LIVE = false;
+export const GUEST_CLAIM_APP_LIVE = true;
 
 /** Une ligne de `guest_claim_codes`, telle que lue par le service-role. */
 export type GuestCodeRow = {
