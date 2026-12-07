@@ -1,0 +1,1316 @@
+{
+ "projet": "Mon Bento Pop 2.5",
+ "ecrans": [
+  {
+   "id": "b01",
+   "fichier": "png/b01-succes-profil.png",
+   "titre": "Mon profil : les succès",
+   "chantier": 42,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b01-succes-profil",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b02",
+   "fichier": "png/b02-feuille-obtenu.png",
+   "titre": "La feuille d’un succès obtenu",
+   "chantier": 42,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b02-feuille-obtenu",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b03",
+   "fichier": "png/b03-feuille-a-debloquer.png",
+   "titre": "La feuille d’un succès à débloquer",
+   "chantier": 42,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b03-feuille-a-debloquer",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b04",
+   "fichier": "png/b04-succes-autre-compte.png",
+   "titre": "Les succès sur le profil d’un autre compte",
+   "chantier": 42,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b04-succes-autre-compte",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b05",
+   "fichier": "png/b05-succes-debloque.png",
+   "titre": "Un succès se débloque : toast et confettis",
+   "chantier": 42,
+   "etat": "célébration",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b05-succes-debloque",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b06",
+   "fichier": "png/b06-succes-notifs.png",
+   "titre": "Le succès dans Notifs",
+   "chantier": 42,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b06-succes-notifs",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b07",
+   "fichier": "png/b07-succes-push.png",
+   "titre": "Les push d’un succès",
+   "chantier": 42,
+   "etat": "système",
+   "taille": [
+    402,
+    700
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b07-succes-push",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b08",
+   "fichier": "png/b08-succes-profil-2-5.png",
+   "titre": "Mon profil à la 2.5 : douze succès, onglet Collection",
+   "chantier": 42,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b08-succes-profil-2-5",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b09",
+   "fichier": "png/b09-succes-sans-bento.png",
+   "titre": "Mon profil sans bento : tous les succès à débloquer",
+   "chantier": 42,
+   "etat": "vide",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b09-succes-sans-bento",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "b10",
+   "fichier": "png/b10-succes-liste-longue.png",
+   "titre": "Au-delà de 15 succès : le profil et l’écran poussé",
+   "chantier": 42,
+   "etat": "planche",
+   "taille": [
+    1440,
+    1180
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-b10-succes-liste-longue",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-42"
+  },
+  {
+   "id": "t01-25",
+   "fichier": "png/t01-25-la-table.png",
+   "titre": "La table : la cloche des notifications, l’onglet Collection",
+   "chantier": 43,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-t01-25-la-table",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43",
+   "remplace": "t01-la-table"
+  },
+  {
+   "id": "t01-25",
+   "fichier": "png/t01-25-bulle.png",
+   "titre": "La table, première ouverture : la bulle de la cloche",
+   "chantier": 43,
+   "etat": "première fois",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-t01-25-bulle",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43",
+   "remplace": "t01-la-table"
+  },
+  {
+   "id": "t01-25",
+   "fichier": "png/t01-25-sans-notifs.png",
+   "titre": "Notifs coupé à distance : la cloche disparaît",
+   "chantier": 43,
+   "etat": "interrupteur",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-t01-25-sans-notifs",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43",
+   "remplace": "t01-la-table"
+  },
+  {
+   "id": "t01-25",
+   "fichier": "png/t01-25-sans-collection.png",
+   "titre": "La collection coupée à distance : la barre de la 2.0.0",
+   "chantier": 43,
+   "etat": "interrupteur",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-t01-25-sans-collection",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43",
+   "remplace": "t01-la-table"
+  },
+  {
+   "id": "n04-25",
+   "fichier": "png/n04-25-quoi-de-neuf.png",
+   "titre": "Quoi de neuf ?, ouvert depuis la cloche",
+   "chantier": 43,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-n04-25-quoi-de-neuf",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43",
+   "remplace": "n04-quoi-de-neuf"
+  },
+  {
+   "id": "v01",
+   "fichier": "png/v01-collection.png",
+   "titre": "La Collection, vue d’ensemble",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v01-collection",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v01",
+   "fichier": "png/v01-collection-se.png",
+   "titre": "La Collection sur iPhone SE",
+   "chantier": 43,
+   "etat": "iPhone SE",
+   "taille": [
+    375,
+    667
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v01-collection-se",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v02",
+   "fichier": "png/v02-nouveau-compte.png",
+   "titre": "La Collection d’un nouveau compte",
+   "chantier": 43,
+   "etat": "vide",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v02-nouveau-compte",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v03",
+   "fichier": "png/v03-compte-non-garde.png",
+   "titre": "La Collection d’un compte pas encore gardé",
+   "chantier": 43,
+   "etat": "compte non gardé",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v03-compte-non-garde",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v04",
+   "fichier": "png/v04-serie-popys.png",
+   "titre": "Une série ouverte : Les Popys",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v04-serie-popys",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v04",
+   "fichier": "png/v04-serie-popys-se.png",
+   "titre": "Une série ouverte sur iPhone SE",
+   "chantier": 43,
+   "etat": "iPhone SE",
+   "taille": [
+    375,
+    667
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v04-serie-popys-se",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v04",
+   "fichier": "png/v04-serie-editions.png",
+   "titre": "Une série d’édition, Éditions de janvier : une édition par semaine, une boîte par mois",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v04-serie-editions",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v05",
+   "fichier": "png/v05-vignette.png",
+   "titre": "Une vignette en grand : la fiche",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v05-vignette",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v06",
+   "fichier": "png/v06-vignette-verso.png",
+   "titre": "Son verso, par retournement",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v06-vignette-verso",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v07",
+   "fichier": "png/v07-case-vide.png",
+   "titre": "Une case vide touchée : comment l’obtenir",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v07-case-vide",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v07",
+   "fichier": "png/v07-case-vide-code.png",
+   "titre": "Une case vide qui s’obtient par un code",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v07-case-vide-code",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v08",
+   "fichier": "png/v08-boite-complete.png",
+   "titre": "Une boîte complète : couvercle et Collectionneur",
+   "chantier": 43,
+   "etat": "célébration",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v08-boite-complete",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v08",
+   "fichier": "png/v08-couvercle.png",
+   "titre": "Le couvercle d’une boîte complète, image par image",
+   "chantier": 43,
+   "etat": "animation",
+   "taille": [
+    1800,
+    800
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v08-couvercle",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v09",
+   "fichier": "png/v09-series-raretes.png",
+   "titre": "Les cinq séries dans les quatre raretés",
+   "chantier": 43,
+   "etat": "planche",
+   "taille": [
+    1100,
+    1700
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v09-series-raretes",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v10",
+   "fichier": "png/v10-autre-compte.png",
+   "titre": "La Collection d’un autre compte",
+   "chantier": 43,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v10-autre-compte",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "r02-25",
+   "fichier": "png/r02-25-mon-profil-bas.png",
+   "titre": "Mon profil : l’entrée de ma Collection",
+   "chantier": 43,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-r02-25-mon-profil-bas",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43",
+   "remplace": "r02-mon-profil-bas"
+  },
+  {
+   "id": "r05-25",
+   "fichier": "png/r05-25-profil-autre-bas.png",
+   "titre": "Le profil d’un autre compte : sa Collection",
+   "chantier": 43,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-r05-25-profil-autre-bas",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43",
+   "remplace": "r05-profil-autre-bas"
+  },
+  {
+   "id": "v12",
+   "fichier": "png/v12-chargement.png",
+   "titre": "La Collection se charge",
+   "chantier": 43,
+   "etat": "chargement",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v12-chargement",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v12",
+   "fichier": "png/v12-erreur.png",
+   "titre": "La Collection, erreur de chargement",
+   "chantier": 43,
+   "etat": "erreur",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v12-erreur",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v12",
+   "fichier": "png/v12-hors-connexion.png",
+   "titre": "La Collection hors connexion",
+   "chantier": 43,
+   "etat": "hors connexion",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v12-hors-connexion",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v13",
+   "fichier": "png/v13-partage-vignette.png",
+   "titre": "L’image partagée : une vignette",
+   "chantier": 43,
+   "etat": "partage",
+   "taille": [
+    540,
+    960
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v13-partage-vignette",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "v13",
+   "fichier": "png/v13-partage-boite.png",
+   "titre": "L’image partagée : une boîte complète",
+   "chantier": 43,
+   "etat": "partage",
+   "taille": [
+    540,
+    960
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-v13-partage-boite",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-43"
+  },
+  {
+   "id": "k01",
+   "fichier": "png/k01-capsule-attend.png",
+   "titre": "Une capsule t’attend : le toast et le point sur Collection",
+   "chantier": 44,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k01-capsule-attend",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k02",
+   "fichier": "png/k02-mes-capsules.png",
+   "titre": "Mes capsules à ouvrir, avec leur provenance",
+   "chantier": 44,
+   "etat": "plusieurs",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k02-mes-capsules",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k03",
+   "fichier": "png/k03-ouverture-capsule.png",
+   "titre": "L’ouverture : la capsule de distributeur, au repos",
+   "chantier": 44,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k03-ouverture-capsule",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k03",
+   "fichier": "png/k03-ouverture-furoshiki.png",
+   "titre": "L’ouverture : le furoshiki d’un succès",
+   "chantier": 44,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k03-ouverture-furoshiki",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k03",
+   "fichier": "png/k03-ouverture-onigiri.png",
+   "titre": "L’ouverture : l’onigiri d’une édition, sans hasard",
+   "chantier": 44,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k03-ouverture-onigiri",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k03",
+   "fichier": "png/k03-ouverture-se.png",
+   "titre": "L’ouverture sur iPhone SE",
+   "chantier": 44,
+   "etat": "iPhone SE",
+   "taille": [
+    375,
+    667
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k03-ouverture-se",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k04",
+   "fichier": "png/k04-geste.png",
+   "titre": "Le geste : l’appui maintenu",
+   "chantier": 44,
+   "etat": "en cours",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k04-geste",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k05",
+   "fichier": "png/k05-capsule.png",
+   "titre": "L’ouverture de la capsule, image par image",
+   "chantier": 44,
+   "etat": "animation",
+   "taille": [
+    1660,
+    980
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k05-capsule",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k05",
+   "fichier": "png/k05-furoshiki.png",
+   "titre": "L’ouverture du furoshiki, image par image",
+   "chantier": 44,
+   "etat": "animation",
+   "taille": [
+    1660,
+    980
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k05-furoshiki",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k05",
+   "fichier": "png/k05-onigiri.png",
+   "titre": "L’ouverture de l’onigiri 1-2-3, image par image",
+   "chantier": 44,
+   "etat": "animation",
+   "taille": [
+    1660,
+    980
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k05-onigiri",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k05",
+   "fichier": "png/k05-dos.png",
+   "titre": "Le dos : la série et la rareté d’abord",
+   "chantier": 44,
+   "etat": "révélation",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k05-dos",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k06",
+   "fichier": "png/k06-nouvelle.png",
+   "titre": "La révélation : une nouvelle vignette",
+   "chantier": 44,
+   "etat": "révélation",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k06-nouvelle",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k06",
+   "fichier": "png/k06-double.png",
+   "titre": "La révélation : un double",
+   "chantier": 44,
+   "etat": "révélation",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k06-double",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k06",
+   "fichier": "png/k06-brillante.png",
+   "titre": "La révélation : une brillante",
+   "chantier": 44,
+   "etat": "célébration",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k06-brillante",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k07",
+   "fichier": "png/k07-sans-animation.png",
+   "titre": "La même ouverture, animations réduites",
+   "chantier": 44,
+   "etat": "animations réduites",
+   "taille": [
+    1440,
+    640
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k07-sans-animation",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k08",
+   "fichier": "png/k08-chances.png",
+   "titre": "Ce que contient une capsule : les chances",
+   "chantier": 44,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k08-chances",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k09",
+   "fichier": "png/k09-semaine-ouverte.png",
+   "titre": "La capsule de la semaine déjà reçue",
+   "chantier": 44,
+   "etat": "attente",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k09-semaine-ouverte",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "u04-25",
+   "fichier": "png/u04-25-bento-publie.png",
+   "titre": "Mon bento d’édition publié : la capsule de l’édition",
+   "chantier": 44,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-u04-25-bento-publie",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44",
+   "remplace": "u04-bento-publie"
+  },
+  {
+   "id": "u05-25",
+   "fichier": "png/u05-25-compose-publie.png",
+   "titre": "Composer, bento d’édition en ligne : sa capsule",
+   "chantier": 44,
+   "etat": "2.5",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-u05-25-compose-publie",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44",
+   "remplace": "u05-compose-publie"
+  },
+  {
+   "id": "k11",
+   "fichier": "png/k11-notifs.png",
+   "titre": "Une capsule t’attend, dans Notifs",
+   "chantier": 44,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k11-notifs",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "k11",
+   "fichier": "png/k11-push.png",
+   "titre": "Les push d’une capsule, sans rappel",
+   "chantier": 44,
+   "etat": "système",
+   "taille": [
+    402,
+    280
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-k11-push",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-44"
+  },
+  {
+   "id": "q01",
+   "fichier": "png/q01-saisir-code.png",
+   "titre": "Saisir un code",
+   "chantier": 45,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-q01-saisir-code",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-45"
+  },
+  {
+   "id": "q02",
+   "fichier": "png/q02-code-accepte.png",
+   "titre": "Code accepté : la vignette, sans hasard",
+   "chantier": 45,
+   "etat": "révélation",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-q02-code-accepte",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-45"
+  },
+  {
+   "id": "q03",
+   "fichier": "png/q03-refus.png",
+   "titre": "Les six refus d’un code et leur suite",
+   "chantier": 45,
+   "etat": "erreurs",
+   "taille": [
+    1384,
+    1470
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-q03-refus",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-45"
+  },
+  {
+   "id": "q04",
+   "fichier": "png/q04-lien-connecte.png",
+   "titre": "Le lien lu par l’appareil photo, compte connecté",
+   "chantier": 45,
+   "etat": "lien",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-q04-lien-connecte",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-45"
+  },
+  {
+   "id": "q04",
+   "fichier": "png/q04-lien-sans-compte.png",
+   "titre": "Le lien lu par l’appareil photo, pas encore de compte",
+   "chantier": 45,
+   "etat": "lien",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-q04-lien-sans-compte",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-45"
+  },
+  {
+   "id": "e01",
+   "fichier": "png/e01-album-evenement.png",
+   "titre": "Une série d’événement dans l’album",
+   "chantier": 46,
+   "etat": "événement",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e01-album-evenement",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e01",
+   "fichier": "png/e01-serie-evenement.png",
+   "titre": "Une série d’événement : légendaire, limitée, numérotée",
+   "chantier": 46,
+   "etat": "événement",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e01-serie-evenement",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e02",
+   "fichier": "png/e02-vignette-evenement.png",
+   "titre": "Une vignette d’événement en grand, son numéro d’exemplaire",
+   "chantier": 46,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e02-vignette-evenement",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e03",
+   "fichier": "png/e03-qr-stand.png",
+   "titre": "Le QR du stand : la révélation",
+   "chantier": 46,
+   "etat": "révélation",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e03-qr-stand",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e03",
+   "fichier": "png/e03-qr-stand-refus.png",
+   "titre": "Le QR du stand : les quatre refus",
+   "chantier": 46,
+   "etat": "erreurs",
+   "taille": [
+    1240,
+    860
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e03-qr-stand-refus",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e04",
+   "fichier": "png/e04-stand-tv.png",
+   "titre": "L’écran du stand, sur une télé 1920 × 1080",
+   "chantier": 46,
+   "etat": "web",
+   "taille": [
+    1920,
+    1080
+   ],
+   "echelle": 1,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e04-stand-tv",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e04",
+   "fichier": "png/e04-stand-tablette.png",
+   "titre": "L’écran du stand, sur une tablette en portrait",
+   "chantier": 46,
+   "etat": "web",
+   "taille": [
+    820,
+    1180
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e04-stand-tablette",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e04",
+   "fichier": "png/e04-stand-etats.png",
+   "titre": "L’écran du stand : pause, épuisé, terminé",
+   "chantier": 46,
+   "etat": "web",
+   "taille": [
+    2480,
+    1080
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e04-stand-etats",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "e05",
+   "fichier": "png/e05-carte-imprimee.png",
+   "titre": "La carte imprimée : le gabarit exact, recto et verso",
+   "chantier": 46,
+   "etat": "impression",
+   "taille": [
+    2520,
+    1180
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-e05-carte-imprimee",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-46"
+  },
+  {
+   "id": "x01",
+   "fichier": "png/x01-mes-doubles.png",
+   "titre": "Mes doubles, prêts à l’échange",
+   "chantier": 47,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x01-mes-doubles",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x02",
+   "fichier": "png/x02-1-mon-double.png",
+   "titre": "Proposer un échange · 1 : mon double",
+   "chantier": 47,
+   "etat": "parcours",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x02-1-mon-double",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x02",
+   "fichier": "png/x02-2-avec-qui.png",
+   "titre": "Proposer un échange · 2 : un abonné mutuel",
+   "chantier": 47,
+   "etat": "parcours",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x02-2-avec-qui",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x02",
+   "fichier": "png/x02-3-sa-vignette.png",
+   "titre": "Proposer un échange · 3 : sa vignette que je n’ai pas",
+   "chantier": 47,
+   "etat": "parcours",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x02-3-sa-vignette",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x02",
+   "fichier": "png/x02-4-recapitulatif.png",
+   "titre": "Proposer un échange · 4 : le récapitulatif",
+   "chantier": 47,
+   "etat": "parcours",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x02-4-recapitulatif",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x02",
+   "fichier": "png/x02-4-recapitulatif-se.png",
+   "titre": "Le récapitulatif sur iPhone SE",
+   "chantier": 47,
+   "etat": "iPhone SE",
+   "taille": [
+    375,
+    667
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x02-4-recapitulatif-se",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x03",
+   "fichier": "png/x03-proposition-recue.png",
+   "titre": "Une proposition reçue : Accepter, Refuser",
+   "chantier": 47,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x03-proposition-recue",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x04",
+   "fichier": "png/x04-mes-echanges.png",
+   "titre": "Mes échanges, tous les états",
+   "chantier": 47,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x04-mes-echanges",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x05",
+   "fichier": "png/x05-1-montrer-qr.png",
+   "titre": "L’échange en vrai : je montre un QR",
+   "chantier": 47,
+   "etat": "en vrai",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x05-1-montrer-qr",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x05",
+   "fichier": "png/x05-2-choisir.png",
+   "titre": "L’échange en vrai : l’autre choisit",
+   "chantier": 47,
+   "etat": "en vrai",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x05-2-choisir",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x05",
+   "fichier": "png/x05-3-confirmer.png",
+   "titre": "L’échange en vrai : chacun confirme",
+   "chantier": 47,
+   "etat": "en vrai",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x05-3-confirmer",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x06",
+   "fichier": "png/x06-echange-reussi.png",
+   "titre": "L’échange réussi",
+   "chantier": 47,
+   "etat": "célébration",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x06-echange-reussi",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x06",
+   "fichier": "png/x06-animation.png",
+   "titre": "L’échange réussi, image par image",
+   "chantier": 47,
+   "etat": "animation",
+   "taille": [
+    1140,
+    640
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x06-animation",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x07",
+   "fichier": "png/x07-histoire.png",
+   "titre": "L’histoire d’un exemplaire",
+   "chantier": 47,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x07-histoire",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x08",
+   "fichier": "png/x08-refus.png",
+   "titre": "Les cinq refus d’un échange, dont l’échange impossible entre comptes bloqués",
+   "chantier": 47,
+   "etat": "erreurs",
+   "taille": [
+    1520,
+    920
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x08-refus",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x09",
+   "fichier": "png/x09-notifs.png",
+   "titre": "Les échanges dans Notifs",
+   "chantier": 47,
+   "etat": "nominal",
+   "taille": [
+    402,
+    874
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x09-notifs",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "x09",
+   "fichier": "png/x09-push.png",
+   "titre": "Les push d’un échange",
+   "chantier": 47,
+   "etat": "système",
+   "taille": [
+    402,
+    620
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-x09-push",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-47"
+  },
+  {
+   "id": "w01",
+   "fichier": "png/w01-page-compte-ordinateur.png",
+   "titre": "La page publique d’un compte, recalée sur le site : Succès, puis Sa collection (ordinateur, 1440)",
+   "chantier": 48,
+   "etat": "web",
+   "taille": [
+    1440,
+    3352
+   ],
+   "echelle": 1,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-w01-page-compte-ordinateur",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-48"
+  },
+  {
+   "id": "w01",
+   "fichier": "png/w01-page-compte-mobile.png",
+   "titre": "La page publique d’un compte, recalée sur le site (téléphone, 390)",
+   "chantier": 48,
+   "etat": "web",
+   "taille": [
+    390,
+    4470
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-w01-page-compte-mobile",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-48"
+  },
+  {
+   "id": "w02",
+   "fichier": "png/w02-apercu-lien.png",
+   "titre": "L’aperçu de lien d’une boîte complète (1200 × 630)",
+   "chantier": 48,
+   "etat": "partage",
+   "taille": [
+    1200,
+    630
+   ],
+   "echelle": 1,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-w02-apercu-lien",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-48"
+  },
+  {
+   "id": "w03",
+   "fichier": "png/w03-page-vignette.png",
+   "titre": "La page d’une vignette quand l’app n’est pas installée",
+   "chantier": 48,
+   "etat": "web",
+   "taille": [
+    390,
+    1754
+   ],
+   "echelle": 2,
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-w03-page-vignette",
+   "page": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-chantier-48"
+  }
+ ]
+}
