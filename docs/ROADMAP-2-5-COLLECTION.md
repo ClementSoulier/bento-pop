@@ -36,7 +36,14 @@
 > **Design terminé le même jour** : la livraison finale cale la page d'un
 > compte sur le vrai site et ajoute le refus neutre d'un échange entre
 > comptes bloqués. `docs/design-2-5/` compte 93 écrans et planches, et plus
-> aucun point ouvert. Prochaine étape : planifier le 42.
+> aucun point ouvert.
+>
+> **Le 42 est planifié le même jour** ([`UX-42-SUCCES-VISIBLES.md`](./UX-42-SUCCES-VISIBLES.md)),
+> ses quatre points tranchés en QCM : Commentateur ne compte que les
+> commentaires sous les bentos des autres ; le push d'un succès a sa ligne
+> dans Réglages ; Ancien est posé chaque matin, le jour de ses un an, et non
+> au premier geste après ; un succès accordé d'un coup est daté des données,
+> sans push.
 >
 > Demande : « gamifier » l'expérience pour la 2.5 ; que chacun connaisse la
 > liste de ce qu'il y a à collectionner ; des éléments spéciaux gagnés sur les
@@ -150,7 +157,7 @@ et pour les événements, l'impression et la logistique.
 
 | # | Chantier | Effort | Dépend de | Rob | Sortie |
 | --- | --- | --- | --- | --- | --- |
-| **42** | **Les badges visibles** : la liste complète des succès à débloquer, avec la progression (« 3/10 items validés »), et trois badges de plus sur les gestes déjà suivis (D9) : Commentateur (10 commentaires, les masqués exclus), Habitué des éditions (5 bentos d'édition publiés), Ancien (un an de compte, posé au premier geste après l'anniversaire) ; le quatrième, Collectionneur (première boîte complète), arrive avec le 43. **Les succès passent du code à la base et se créent au back-office** à partir de compteurs prêts (D16, §12.6) : les 8 actuels et les 4 nouveaux y sont repris. Écrans b01 à b09 livrés le 7 décembre (`docs/design-2-5/ecrans/`, D20 à D23) | L | 27 | aucun | à distance, avant la 2.5 |
+| **42** | **Les badges visibles** : la liste complète des succès à débloquer, avec la progression (« 3/10 items validés »), et trois badges de plus sur les gestes déjà suivis (D9) : Commentateur (10 commentaires, les masqués exclus), Habitué des éditions (5 bentos d'édition publiés), Ancien (un an de compte, posé au premier geste après l'anniversaire) ; le quatrième, Collectionneur (première boîte complète), arrive avec le 43. **Les succès passent du code à la base et se créent au back-office** à partir de compteurs prêts (D16, §12.6) : les 8 actuels et les 4 nouveaux y sont repris. Écrans b01 à b10 livrés le 7 décembre (`docs/design-2-5/ecrans/`, D20 à D23) ; planifié le même jour ([UX-42](./UX-42-SUCCES-VISIBLES.md)) | L | 27 | aucun | à distance, avant la 2.5 |
 | **43** | **Le socle de la collection** : séries, vignettes, exemplaires en base ; l'album en boîtes bento (D15) ; la vignette et son cadre (D12, D13) ; la liste visible ; l'onglet à la place de Notifs et la cloche de La table (D11). Écrans v01 à v13 et existants modifiés livrés le 7 décembre (D24 à D31). **Back-office** : séries, vignettes, images, aperçu au cadre, publication, fiche d'un compte (§12.1, §12.2, §12.8) | L | 27 | le cadre | store 2.5 |
 | **44** | **Les capsules** : la capsule de la semaine, celle des badges, la vignette d'édition, le tirage avec ses probabilités affichées (fixées dans le code, D17), **trois emballages tirés au hasard** et leur ouverture (D14). Écrans k01 à k11 livrés le 7 décembre. **Back-office** : séries dans les capsules, simulation, capsule offerte, vignette d'une édition (§12.3) | L | 43 | validation | store 2.5 |
 | **45** | **Les codes** : code d'épisode (7 jours, une fois par compte) et code unique ; saisie dans l'app ; lien `bento-pop.com/vignette/…` qui ouvre l'app depuis l'appareil photo du téléphone. Écrans q01 à q04 livrés le 7 décembre. **Back-office** : code d'épisode depuis la fiche de l'émission, suivi des usages (§12.4) | M | 43 | aucun | store 2.5 |
@@ -550,8 +557,9 @@ Un tableau en tête de rubrique, repris chaque matin dans le récap Discord
 
 ### 12.10 Les interrupteurs
 
-Dans « Configuration mobile », à côté de ceux des succès et des
-notifications :
+Dans « Configuration mobile ». Le back-office n'en a encore aucun : ceux
+des succès, des commentaires ou de Notifs ne se changent qu'en SQL ; celui
+des succès arrive au 42, sur la page des succès. S'ajoutent :
 
 - **la collection entière** : l'onglet disparaît, Notifs revient dans la
   barre ;

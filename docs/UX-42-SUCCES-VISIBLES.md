@@ -1,0 +1,462 @@
+# Chantier 42 · Les succès visibles
+
+> Spécification et planification écrites le 7 décembre 2026, à partir du code
+> de `main` (`9a5f4ab`, le design de la 2.5 fusionné par la PR #172) et de
+> lectures de la production en lecture seule, projet « My Bento Pop ».
+> Aucune écriture en production.
+>
+> **Ce que demande la roadmap** ([`ROADMAP-2-5-COLLECTION.md`](./ROADMAP-2-5-COLLECTION.md),
+> chantier 42, jalon A) : la liste complète des succès à débloquer, avec la
+> progression ; trois succès de plus (Commentateur, Habitué des éditions,
+> Ancien, D9 de la roadmap) ; les succès qui passent du code à la base et se
+> créent au back-office à partir de compteurs prêts (D16, §12.6). Le tout par
+> **mise à jour à distance de la 2.0.0**, avant la 2.5. Collectionneur
+> arrive avec le 43.
+>
+> **Le design est livré** : écrans b01 à b10 de `docs/design-2-5/ecrans/`,
+> textes des douze dans `docs/design-2-5/textes/succes-12.json`, décisions
+> D20 à D23 de la roadmap.
+>
+> **Arbitré le même jour par Clément**, en QCM, D1 à D4 (§14), l'option
+> recommandée chaque fois : Commentateur ne compte que les commentaires
+> sous les bentos des autres ; le push d'un succès a sa ligne « Succès »
+> dans Réglages ; Ancien est posé chaque matin, le jour de ses un an ; un
+> succès accordé d'un coup est daté des données, sans push. D5 à D14 sont
+> pris par la spécification. Effort L, six lots (§12), chacun validé avant
+> le suivant, sur `feat/ux-42-succes-visibles`, partie de `main`.
+>
+> Cf. [le chantier 27](./UX-27-SUCCES.md) pour les succès de la 2.0.0 ;
+> [le chantier 40](./UX-40-PUSH-SOCIAUX.md) pour l'envoi des push ;
+> [la mise à jour à distance](./MISES-A-JOUR-APP.md).
+
+---
+
+## 1. Intention
+
+### 1.1 Le besoin
+
+Dans la 2.0.0, un compte ne voit que les succès qu'il a déjà. Il ne sait pas
+ce qui existe, ni où il en est. Le 42 montre **toute la liste sur son propre
+profil**, ceux à débloquer en retrait avec leur progression (« 3/5 items
+validés »), et une feuille qui dit comment les obtenir. Il fête le déblocage
+là où le geste a eu lieu, et le push l'annonce quand l'app est fermée.
+
+Et l'équipe doit pouvoir **créer un succès sans développeur** : les succès
+quittent le code pour la base, et le back-office les crée à partir de
+compteurs prêts.
+
+### 1.2 Mesuré le 7 décembre 2026, en production
+
+- **125 succès posés** : 52 Défricheur, 39 Premier bento, 23 Éclaireur,
+  9 Premier abonné, 2 Pionnier ; aucun Trois bentos, Inconditionnel ni Dix
+  abonnés.
+- **98 comptes membres.** Le plus ancien date du 11 mai 2026 : **personne
+  n'aura Ancien avant le 11 mai 2027**.
+- **2 commentaires** visibles, un par compte au plus ; **une seule édition**.
+
+Le rattrapage des trois nouveaux succès ne donnerait donc rien aujourd'hui :
+ils se gagneront au fil des gestes.
+
+### 1.3 Ce qui rend le chantier simple
+
+- Le moteur du 27 est déjà là : la table `account_achievements`, la pose au
+  geste qui ne bloque jamais, le rattrapage, l'interrupteur, la feuille d'une
+  médaille, la ligne de Notifs.
+- **Les huit clés gardent leur nom** : la 2.0.0 déjà installée continue de
+  les lire, et saute les clés qu'elle ne connaît pas (`isAchievementKey`).
+- L'envoi des push du 40 (déclencheur, `push_webhook_post`, back-office,
+  tickets) accepte une sorte de plus.
+- Tout est en JavaScript : **rien de natif**, la mise à jour à distance
+  suffit (§10).
+
+## 2. Objectif et critères de succès
+
+1. Sur son profil, un compte voit tous les succès actifs : ses obtenus, puis
+   ceux à débloquer en retrait, avec la progression de ceux qui se comptent.
+2. Une médaille touchée ouvre sa feuille : obtenue, ce qu'elle récompense et
+   sa date ; à débloquer, la règle, la progression, un conseil et le bouton
+   qui mène au geste.
+3. Sur le profil d'un autre compte, dans l'app et sur le site : ses obtenus et
+   « 4 sur 11 », rien de ce qui lui manque.
+4. Au-delà de 15 succès, le profil se resserre (D23 de la roadmap) et « Voir
+   les N succès » pousse la liste complète.
+5. Un succès gagné dans l'app se fête là où le geste a eu lieu : toast,
+   confettis, retour haptique.
+6. Un succès gagné app fermée s'annonce par un push ; Notifs le garde, avec
+   son nom, même pour un succès créé après la mise à jour.
+7. Au back-office, l'équipe crée un succès (compteur, seuil, textes, Popy,
+   teinte, ordre), l'active, et il est accordé à ceux qui le méritent déjà ;
+   elle le désactive sans le retirer à personne.
+8. La 2.0.0 sans la mise à jour, la 1.1 et la 0.1.0 marchent comme avant.
+
+## 3. Périmètre
+
+**Dans le chantier** : la base (le catalogue, les compteurs, la progression,
+le push), le back-office (la page des succès, le push), l'app par mise à
+jour à distance (b01 à b07, b09, b10), la section « Succès » du site (comme
+b04), la recette et la mise en service.
+
+**Hors du chantier** :
+- Collectionneur et les compteurs des vignettes (vignettes différentes,
+  boîtes complètes, codes d'épisode, échanges, vignettes d'événement) : 43
+  à 47 ;
+- la capsule d'un succès (« Donne une capsule ») : 44 ;
+- l'onglet Collection et la rubrique « Collection (mobile) » du
+  back-office : 43 (b08 montre le profil à la 2.5) ;
+- les succès dans le récap Discord : avec le suivi du 43 (§12.9 de la
+  roadmap).
+
+## 4. Ce que disent le code et la base
+
+### 4.1 La base (`20261027400000_achievements.sql`)
+
+- `account_achievements (user_id, key, unlocked_at)`, clé primaire
+  `(user_id, key)`, **`key` contrainte aux huit clés** par un `check`. Sans
+  droit client. Depuis le 35, `on update cascade` sur `user_id` pour la
+  réclamation d'un invité, qui réunit les succès de l'invité et du membre.
+- `achievement_candidates(p_user)` : **une règle écrite à la main par clé**,
+  datée de l'évènement qui la fait gagner.
+- `award_achievements(p_user)` pose ce qui manque, jamais pour un profil
+  éditorial ; `award_achievements_safely` avale toute erreur.
+- Quatre déclencheurs : bento publié, case remplie, item validé ou fusionné,
+  abonnement accepté. **Rien sur les commentaires.**
+- `account_achievements_of(p_user)` rend `(key, unlocked_at)`, ouverte à
+  `anon` ; `notification_events` rend une ligne `achievement` par succès,
+  la clé en `detail` ; `my_social_export` les exporte.
+- `app_config.achievements_enabled` cache tout.
+
+### 4.2 L'app
+
+- Le catalogue est **dans le code** : `ACHIEVEMENT_KEYS` et `ACHIEVEMENTS`
+  (`packages/supabase-mobile/src/bento.ts:909-1013`), titre, description,
+  règle et Popy ; la teinte suit la Popy (`popyTint`), d'où les médailles
+  jumelles que D20 corrige.
+- `AchievementSection` (la page d'un compte, sa propre page comprise),
+  `AchievementSheet` (la feuille), `Achievements` et `MedalDisc` du design,
+  `useAchievements`, la ligne de Notifs (`notifications.ts:170-176`, une clé
+  inconnue y devient « Nouveau succès débloqué » et mène à la page).
+- Le type `Mood` connaît déjà les neuf fichiers de Popy, `intello-enerve`
+  compris ; `PantryColor` les sept teintes du design.
+- `Toast`, `ToastHost`, `Confetti` et `src/lib/haptics.ts` existent.
+- `pushTargetFromData` (`src/lib/push.ts:258`) rend `null` pour une sorte
+  inconnue ; les canaux Android sont créés par le JavaScript
+  (`push-runtime.ts:94-113`).
+
+### 4.3 Le site
+
+`BentoAchievements` montre les obtenus, couleur prise de la Popy
+(`POPY_ACCENTS`), Popy parmi six (`popyImage`) ; lu par
+`readAchievements`, qui appelle `account_achievements_of`.
+
+### 4.4 Le back-office
+
+- Rien sur les succès (D20 du 27).
+- **Aucun interrupteur de fonction** dans « Configuration mobile » :
+  `achievements_enabled`, comme ceux des commentaires ou de Notifs, ne se
+  change qu'en SQL. Le §12.10 de la roadmap le supposait à tort.
+- L'envoi des push (`apps/admin/src/lib/push/`, `POST /api/push`), le
+  journal (`logAdminAction`) et son test de couverture.
+
+## 5. Le design (b01 à b10)
+
+Livré et arbitré (D20 à D23 de la roadmap). Ce que l'app en reprend :
+
+- **b01, son profil** : la section « Succès », les obtenus d'abord, puis ceux
+  à débloquer en retrait avec un cadenas, et la progression de ceux qui se
+  comptent (« 3/5 »). Toujours affichée sur son propre profil.
+- **b09, son profil sans rien** : tous à débloquer, et une phrase pour le
+  premier.
+- **b10, au-delà de 15** : les obtenus, les trois plus proches, « Voir les 18
+  succès » qui pousse l'écran « Succès ». Plus proche : la plus grande part
+  faite (4/5 avant 8/10), à égalité le moins qui reste, un succès qui ne se
+  compte pas après.
+- **b02, la feuille d'un obtenu** : la médaille en grand, son nom, ce qu'il
+  récompense, sa date.
+- **b03, la feuille d'un succès à débloquer** : la règle, la barre et
+  « 3 / 5 items validés », le conseil, et le bouton du geste.
+- **b04, le profil d'un autre** : ses obtenus et « 4 sur 11 » ; rien sans
+  obtenu, comme aujourd'hui (D11 du 27).
+- **b05, le déblocage** : le toast du succès (sa médaille à la place de
+  l'icône, « Voir »), les confettis, l'haptique de succès ; 6 s ; sans
+  animation, un fondu et pas de confettis.
+- **b06, Notifs** : la ligne de la 2.0, « Succès débloqué : **Commentateur** ».
+- **b07, le push** : les textes de chaque succès (`push_titre`, `push_texte`).
+- Composants : `Achievement` gagne `locked`, `progress`, `unit`, `size` et
+  `hideLabel` ; `Toast` gagne `title`, `mood` et `color` ; la Popy diable
+  d'origine remplace la découpe provisoire.
+- Lecteur d'écran : « Éclaireur, à débloquer, 3 sur 5 items validés ». À
+  partir de 150 %, deux médailles par rangée, titres sur trois lignes.
+
+## 6. La base
+
+Une migration, `2026120xxxxxxx_succes_en_base.sql`, jouée après celle du
+récap Discord.
+
+### 6.1 Le catalogue
+
+Une table `achievements`, une ligne par succès :
+
+| Colonne | Rôle |
+| --- | --- |
+| `key` | la clé, immuable : les huit d'aujourd'hui, `ten_comments`, `five_edition_bentos`, `one_year` ; celles du back-office tirées du titre |
+| `counter` | le compteur, dans la liste fermée du code (§6.2) |
+| `threshold` | le seuil |
+| `title` | le nom de la médaille, 24 signes au plus |
+| `rule` | la règle, dans la feuille d'un succès à débloquer |
+| `reward` | ce qu'il récompense, dans la feuille d'un obtenu |
+| `tip` | le conseil |
+| `push_title`, `push_body` | le push, 60 et 140 signes au plus |
+| `popy` | un des neuf fichiers |
+| `tint` | une des sept teintes |
+| `position` | l'ordre |
+| `active` | actif ou non |
+
+- **Remplie à la migration** par les onze succès du 42, textes, Popy et
+  teinte de `succes-12.json` (D20), actifs. Trois textes y changent avec le
+  QCM : la règle de Commentateur, « Écris dix commentaires sous les bentos
+  des autres. Les commentaires masqués ne comptent pas. » (D1) ; la règle
+  d'Ancien, « Fête un an sur Mon Bento Pop. La médaille arrive le jour de tes
+  un an. », et son conseil, « Rien à faire, juste à rester : la médaille
+  arrive le jour de tes un an. » (D3). La colonne `description` du code
+  disparaît : le lecteur d'écran dit le nom, l'état et la progression.
+- `account_achievements.key` perd son `check` des huit clés et pointe vers
+  `achievements(key)`, **sans suppression possible** d'un succès obtenu.
+- **Le compteur et le seuil se figent au premier déblocage** : un
+  déclencheur refuse de les changer dès qu'une ligne de
+  `account_achievements` porte la clé. Les textes, la Popy, la teinte et
+  l'ordre restent libres.
+- Lu par l'app et le site par `achievement_catalogue()`, ouverte à `anon` :
+  les succès actifs, plus les inactifs que quelqu'un possède (une médaille
+  obtenue reste montrée) ; rien quand l'interrupteur est éteint. Les textes
+  du push n'en sortent pas.
+
+### 6.2 Les compteurs
+
+La liste fermée du code, sept au 42 :
+
+| Compteur | Ce qu'il compte | Unité |
+| --- | --- | --- |
+| `bentos_published` | bentos publiés, éditions comprises | bento |
+| `edition_bentos_published` | bentos d'édition publiés | bento d'édition |
+| `items_validated` | items proposés et validés, fusions comprises | item validé |
+| `same_item_bentos` | bentos publiés qui ont le même item | bento |
+| `followers` | abonnés acceptés | abonné |
+| `comments` | commentaires visibles écrits sous les bentos des autres (D1) | commentaire |
+| `account_days` | jours depuis la création du profil | aucune, « 41/365 » |
+
+- `achievement_candidates(p_user)` devient **générique** : pour chaque succès
+  actif, la date du N-ième évènement de son compteur, N étant le seuil ; pour
+  `account_days`, la création du profil plus N jours. Les huit d'aujourd'hui
+  y gardent exactement leur règle et leurs dates, prouvé par les contrôles du
+  27.
+- `my_achievement_progress()`, réservée au compte connecté : la valeur de
+  chaque compteur pour lui (D21 de la roadmap : un autre compte ne voit pas
+  ce qui lui manque).
+- **Un nouveau compteur demande du code** (§12.11 de la roadmap) : les cinq
+  des vignettes viendront avec 43 à 47.
+
+### 6.3 Les gestes
+
+Les quatre déclencheurs du 27 restent. S'ajoutent :
+
+- **un commentaire** écrit, ou rendu visible après un masquage, pose les
+  succès de son auteur ;
+- **chaque matin à 10 h, heure de Paris**, une tâche planifiée de la base,
+  comme le récap Discord de 8 h, pose les succès d'ancienneté dus à ceux qui
+  ont passé le cap, datés du jour anniversaire, push compris (D3). Elle sert
+  à tout succès `account_days`, un « Deux ans » créé au back-office compris.
+
+Une pose ne bloque toujours aucun geste (D15 du 27).
+
+### 6.4 Accorder un succès à ceux qui le méritent déjà
+
+`award_achievement_to_all(p_key)`, réservée au back-office : pose le succès à
+chaque membre qui remplit la condition, daté de ses données (D4), et rend le
+nombre de comptes. Le back-office l'appelle à l'activation d'un succès et le
+journalise. La migration l'appelle pour les trois nouveaux.
+
+### 6.5 Le push
+
+- Après l'insertion d'une ligne de `account_achievements`, un déclencheur
+  appelle `push_webhook_post('/api/push', {type: 'achievement', userId,
+  key})`, en avalant toute erreur.
+- **Ne sonnent que les déblocages du moment** : le rattrapage, l'accord à
+  tous et la réclamation d'un invité posent leurs lignes en silence (un
+  réglage de session qu'ils allument), et une ligne datée de plus de deux
+  jours ne sonne jamais.
+- `push_tokens` gagne `achievements`, allumé par défaut et remis à vrai au
+  changement de propriétaire comme les réglages du 40 (D2) ; `push_tickets.kind` et
+  `push_health.last_sent_kind` acceptent `achievement`.
+- Rien ne sonne interrupteur éteint.
+
+## 7. Le back-office
+
+### 7.1 La page « Succès (mobile) »
+
+Une entrée de menu après « Catalogue (mobile) », qui rejoindra la rubrique
+« Collection (mobile) » au 43.
+
+- **La liste** : chaque succès avec sa médaille (Popy sur sa teinte), son
+  titre, son compteur et son seuil, le nombre de comptes qui l'ont, actif ou
+  non, dans l'ordre ; on la réordonne.
+- **La fiche** : le compteur (liste fermée), le seuil, les sept textes avec
+  leurs limites, la Popy parmi les neuf, la teinte parmi les sept, l'aperçu
+  de la médaille et de la feuille. Compteur et seuil grisés une fois le
+  succès obtenu par quelqu'un, avec la raison.
+- **Créer** un succès le laisse inactif. **Activer** l'accorde à ceux qui le
+  méritent déjà (§6.4) et dit combien ; **désactiver** le retire de la liste
+  à débloquer, sans le reprendre à personne. Pas de suppression d'un succès
+  obtenu ; un brouillon jamais activé se supprime.
+- **L'interrupteur des succès** (`achievements_enabled`) en tête de page,
+  pour que l'équipe n'ait plus besoin du SQL.
+- Chaque action au journal, couverte par `audit-coverage.test.ts`.
+
+### 7.2 Le push
+
+`POST /api/push` accepte `{type: 'achievement', userId, key}` : il relit le
+succès (toujours obtenu, interrupteurs allumés), prend ses textes en base et
+l'envoie aux appareils du compte dont le réglage est allumé, sur le canal
+Android `achievements` « Succès ». Données : `{type: 'achievement', key}`.
+
+## 8. L'app, par mise à jour à distance
+
+### 8.1 Les données
+
+- `src/lib/achievements.ts` : le catalogue lu par `achievement_catalogue`
+  (clé `['achievements', 'catalogue']`, relu au premier plan), fusionné avec
+  les obtenus et la progression ; l'ordre, l'état, la part faite, les trois
+  plus proches, « N sur M » ; tout pur et testé.
+- **Repli** : si la fonction manque (base pas encore migrée), l'app se
+  comporte comme la 2.0.0, avec le catalogue du code (§10).
+- Notifs nomme tout succès du catalogue, même créé après la mise à jour.
+- Le push : `pushTargetFromData` connaît `achievement` (son profil, la
+  feuille ouverte) ; le canal Android est créé ; Réglages gagne une ligne
+  « Succès », « Quand tu débloques un succès. », après les quatre du 40 (D2).
+
+### 8.2 Les écrans
+
+- La section « Succès » de son profil (b01, b09, b10) et l'écran poussé
+  « Succès » (`app/achievements.tsx`).
+- La section sur le profil d'un autre (b04).
+- La feuille, obtenu et à débloquer (b02, b03). Le bouton du geste suit le
+  compteur, fixé dans le code : « Composer un bento » pour les bentos,
+  « Proposer un item » pour les items, « Partager mon bento » pour les
+  abonnés, « Voir La table » pour les commentaires, aucun pour l'ancienneté.
+- **La fête** (b05) : après une publication et après un commentaire, l'app
+  relit ses succès ; un succès débloqué il y a moins de deux minutes et pas
+  encore fêté sur ce téléphone donne le toast, les confettis et l'haptique.
+  Le push du même succès, reçu app ouverte, ne s'affiche pas en double.
+- `Achievement`, `MedalDisc` et `Toast` selon le §5 ; le catalogue de
+  développement à jour.
+
+## 9. Le site
+
+- `BentoAchievements` suit b04 : les obtenus et « 4 sur 11 » à droite de
+  l'intitulé, sur la page d'un compte et celle d'un bento.
+- Popy et teinte du catalogue (les neuf Popys, les teintes du design en
+  hexadécimal, les mêmes que l'app) ; lu par `achievement_catalogue`, avec
+  le même repli que l'app.
+- Les tests e2e et le bouchon (`e2e/stub.ts`) à jour.
+- La section « Sa collection » et les badges des stores restent au 48.
+
+## 10. Compatibilité et mise en service
+
+**Ce que voient les versions publiées** :
+
+- **1.1 et 0.1.0** : ne lisent rien des succès ; leurs gestes posent les
+  succès, comme depuis le 27.
+- **2.0.0 sans la mise à jour** (elle s'applique au deuxième démarrage) :
+  `account_achievements_of` ne change pas ; les huit médailles avec leurs
+  anciennes Popys, les nouvelles clés sautées ; dans Notifs, « Nouveau succès
+  débloqué », qui mène à la page. Un push de succès : affiché sur iPhone,
+  son tap ouvre l'app ; sur Android, son canal n'existe pas encore et il ne
+  s'affiche pas. À prouver à la recette.
+- **Le site d'avant** : les huit, anciennes couleurs ; les nouvelles clés
+  sautées.
+
+**L'ordre de mise en service** : la migration ; aussitôt le back-office
+redéployé (il lit le nouveau réglage des appareils pour tous ses envois,
+comme au 40) ; la landing redéployée ; puis la mise à jour à distance,
+selon la recette du 7 décembre (copie propre de `main`, natif inchangé
+prouvé contre les commits des builds iOS 21 et Android 19, export vérifié,
+`--skip-bundler`).
+
+**Écritures en production** : la table neuve et ses onze lignes, et le
+rattrapage des trois nouveaux (aucun compte aujourd'hui, §1.2). Aucune donnée
+existante modifiée.
+
+## 11. Le banc
+
+Dans `~/.cache/bento-recette/c42`, après avoir vérifié ce que tiennent les
+autres sessions (simulateurs, Metro 8081, piles Supabase) :
+
+- une pile mobile locale `bento-pop-c42`, sur ses propres ports, en image
+  17.6.1.167, remise dans l'état de la production par les migrations ;
+- le back-office local contre elle, en session simulée ;
+- la landing locale contre elle ;
+- Metro et les builds de développement (17 Pro, SE, Pixel 8) ;
+- pour la compatibilité, le JavaScript de `main` d'avant le 42 servi à la
+  même build, prouvé chargé.
+
+## 12. Les lots
+
+Chacun validé par Clément avant le suivant.
+
+1. **La base** : la migration, `check-achievements.mjs` étendu (le catalogue,
+   les compteurs, la progression, le seuil figé, l'accord à tous, le
+   commentaire, le push et son silence, Ancien, les droits), les défauts
+   introduits exprès, la compatibilité de la 2.0.0, de la 1.1 et de la
+   0.1.0 ; `check-achievements.sql` pour la mise en service ; les types.
+2. **Le back-office** : la page des succès, l'interrupteur, le push, le
+   journal ; recette au navigateur contre la pile locale.
+3. **Les données de l'app** : catalogue, progression, repli, Notifs, push,
+   canal, réglage ; testés.
+4. **Les écrans de l'app** : b01 à b05, b09, b10 ; captures à valider par
+   Clément.
+5. **Le site** : la section suit b04 ; e2e.
+6. **La recette d'ensemble et la mise en service** : 17 Pro, SE, Pixel 8,
+   130 et 200 %, VoiceOver et TalkBack ; la 2.0.0 sans la mise à jour contre
+   la base migrée ; un succès créé au back-office, activé, gagné dans l'app,
+   fêté, poussé, vu sur le site ; la CI rejouée en local ; puis la mise en
+   service du §10.
+
+## 13. Définition de terminé
+
+1. Son profil montre tous les succès actifs, obtenus d'abord, la progression
+   de ceux qui se comptent ; au-delà de 15, le profil se resserre et l'écran
+   poussé montre tout.
+2. La feuille d'un obtenu et celle d'un succès à débloquer, avec le bouton du
+   geste.
+3. Le profil d'un autre, dans l'app et sur le site : ses obtenus et
+   « N sur M ».
+4. Commentateur, Habitué des éditions et Ancien se gagnent à leur geste ; les
+   huit d'avant gardent leurs règles et leurs dates.
+5. Un succès créé au back-office, activé, est accordé à ceux qui le méritent
+   et se gagne ensuite ; compteur et seuil figés au premier déblocage ;
+   désactivé, il reste à ceux qui l'ont.
+6. Le déblocage se fête dans l'app et s'annonce par push app fermée, une
+   seule fois ; le rattrapage ne sonne pas.
+7. La 2.0.0 sans la mise à jour, la 1.1 et la 0.1.0 marchent comme avant.
+8. 130 et 200 %, VoiceOver et TalkBack lisent chaque médaille, son état et sa
+   progression.
+9. La migration en production, le back-office et la landing redéployés, la
+   mise à jour à distance publiée ; la CI locale verte.
+
+## 14. Décisions
+
+| # | Décision | Pourquoi |
+| --- | --- | --- |
+| **D1** | Commentateur compte les commentaires visibles écrits sous les bentos des autres, pas sous les siens | Rendue par Clément en QCM le 7 décembre 2026, l'option recommandée : ce que dit la récompense du design, et on ne le gagne pas en écrivant sous son propre bento. La règle du design est corrigée |
+| **D2** | Le push d'un succès a sa propre ligne dans Réglages, « Succès », allumée d'office, réglée par téléphone | QCM, l'option recommandée : chaque sorte n'obéit qu'à son réglage, comme au 40 (D26) |
+| **D3** | Ancien est posé chaque matin à 10 h par la base, le jour de ses un an, avec son push | QCM, l'option recommandée, à la place du « premier geste après l'anniversaire » de la roadmap : un compte qui ne fait que lire l'aurait attendu, sa barre à 365/365 |
+| **D4** | Un succès accordé d'un coup (migration, activation au back-office) est daté des données, sans push | QCM, l'option recommandée : comme le rattrapage du 27 (D16) ; Notifs le montre s'il date de moins de 90 jours, et aucun push en rafale |
+| **D5** | Les huit clés de la 2.0.0 gardent leur nom ; les trois nouvelles sont `ten_comments`, `five_edition_bentos`, `one_year` | La 2.0.0 installée lit les clés ; une clé inconnue se saute sans dommage |
+| **D6** | Les compteurs sont une liste fermée du code, sept au 42 | §12.11 de la roadmap : une règle nouvelle demande du code, un succès nouveau n'en demande pas |
+| **D7** | Un succès naît inactif ; l'activer l'accorde à ceux qui le méritent | L'équipe prépare ses textes sans rien montrer ; l'accord à tous suit §12.6 de la roadmap |
+| **D8** | « N sur M » compte les succès actifs, plus les inactifs que le compte possède | Une médaille désactivée reste à ceux qui l'ont et ne fait pas dépasser 100 % |
+| **D9** | La colonne `description` du code disparaît ; le lecteur d'écran dit le nom, l'état et la progression | Le design donne quatre textes (règle, récompense, conseil, push) et une lecture d'état |
+| **D10** | L'interrupteur des succès passe au back-office, en tête de la page | L'équipe doit être autonome (§12 de la roadmap) ; aujourd'hui il ne se change qu'en SQL |
+| **D11** | La page s'appelle « Succès (mobile) » au 42 et rejoint « Collection (mobile) » au 43 | Une rubrique Collection sans collection tromperait |
+| **D12** | Sans la base migrée, l'app et le site se comportent comme la 2.0.0 | La mise à jour à distance et la landing peuvent partir dans n'importe quel ordre sans rien casser |
+| **D13** | La fête suit la publication et le commentaire ; les succès gagnés app fermée passent par le push et Notifs | Ce sont les deux gestes du compte lui-même qui posent un succès ; un abonné ou un item validé viennent des autres |
+| **D14** | Pas de push sur Android pour la 2.0.0 sans la mise à jour | Son canal n'existe pas encore : Android ne l'affiche pas, ce qui évite un tap qui ne mène nulle part |
