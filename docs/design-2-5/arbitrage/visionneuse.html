@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon Bento Pop 2.5 · Planche d’arbitrage</title>
+<style>
+:root { --rice: #fffcf6; --rice-100: #f5efe0; --ink: #0e0e0e; --yolk: #ffc845; --line: #e2dacb; --muted: #5e574b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--rice); color: var(--ink); font: 400 15px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; display: grid; grid-template-columns: 320px 1fr; height: 100vh; }
+aside { border-right: 1px solid var(--line); overflow: auto; padding: 24px 18px; display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; }
+.state { display: inline-block; align-self: flex-start; padding: 4px 10px; border-radius: 8px; background: var(--yolk); border: 2px solid var(--ink); font-size: 13px; font-weight: 600; }
+nav { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+nav button { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; min-height: 44px; }
+nav button:hover { background: var(--rice-100); }
+nav button[aria-current="true"] { background: #fff; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+nav button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 6px var(--yolk); }
+.t { font-weight: 600; }
+.o { font-size: 13px; line-height: 18px; color: var(--muted); }
+.o b { color: var(--ink); }
+main { display: flex; flex-direction: column; min-width: 0; }
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.bar h2 { margin: 0 auto 0 0; font-size: 18px; line-height: 24px; }
+.bar a, .bar button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 999px; background: var(--rice-100); font-size: 14px; font-weight: 600; min-height: 28px; display: inline-flex; align-items: center; }
+.bar a[hidden] { display: none; }
+.bar a:focus-visible, .bar button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.view { flex: 1; overflow: auto; padding: 24px; }
+.view img { display: block; margin: 0 auto; }
+.view.fit img { width: 100%; max-width: 1600px; height: auto; }
+.help { font-size: 13px; color: var(--muted); margin-top: auto; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="eyebrow">Mon Bento Pop 2.5 · Collection</div>
+  <h1>Planche d’arbitrage</h1>
+  <span class="state" id="etat"></span>
+  <nav id="list" aria-label="Planches"></nav>
+  <p class="help">Flèches gauche et droite : planche précédente ou suivante. Touche F : ajuster ou taille réelle. Les PNG sont rendus en @2x hors du canevas.</p>
+</aside>
+<main>
+  <div class="bar"><h2 id="titre"></h2><button type="button" id="fit">Taille réelle</button><a id="png" href="#">Ouvrir le PNG</a><a id="pdf" href="#">PDF vectoriel</a><a id="canevas" href="#" target="_blank" rel="noopener">Sur le canevas</a></div>
+  <div class="view fit" id="view"><img id="img" alt=""></div>
+</main>
+<script>
+const DATA = {"projet": "Mon Bento Pop 2.5 · La collection de vignettes", "etape": "1 · planche d’arbitrage", "etat": "en attente des choix de Clément (A à E)", "date": "2026-12-07", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-arbitrage-2-5", "planches": [{"id": "arb-00-sommaire", "titre": "Sommaire · les cinq choix", "point": null, "options": [], "png": "png/arb-00-sommaire.png", "taille_png": [2960, 2440], "echelle": 2, "source_canevas": "canevas/arb-00-sommaire.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-00-sommaire"}, {"id": "arb-a-collection", "titre": "A · Où vit la Collection", "point": "A", "options": [{"code": "A1", "titre": "Un onglet Collection à la place de Notifs, la cloche monte dans La table", "recommandee": true}, {"code": "A2", "titre": "Un segment Collection dans le profil", "recommandee": false}, {"code": "A3", "titre": "Une entrée dans le profil et un raccourci dans La table", "recommandee": false}], "png": "png/arb-a-collection.png", "taille_png": [3120, 3920], "echelle": 2, "source_canevas": "canevas/arb-a-collection.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-a-collection"}, {"id": "arb-b1-plateau", "titre": "B1 · Plateau", "point": "B", "options": [{"code": "B1", "titre": "Plateau : une petite case de bento", "recommandee": true}], "png": "png/arb-b1-plateau.png", "taille_png": [2960, 3520], "echelle": 2, "source_canevas": "canevas/arb-b1-plateau.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-b1-plateau", "pdf": "pdf/arb-b1-plateau.pdf"}, {"id": "arb-b2-autocollant", "titre": "B2 · Autocollant", "point": "B", "options": [{"code": "B2", "titre": "Autocollant : bord blanc, numéro en drapeau", "recommandee": false}], "png": "png/arb-b2-autocollant.png", "taille_png": [2960, 3520], "echelle": 2, "source_canevas": "canevas/arb-b2-autocollant.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-b2-autocollant", "pdf": "pdf/arb-b2-autocollant.pdf"}, {"id": "arb-b3-ticket", "titre": "B3 · Ticket", "point": "B", "options": [{"code": "B3", "titre": "Ticket : talon et numéro de série", "recommandee": false}], "png": "png/arb-b3-ticket.png", "taille_png": [2960, 3520], "echelle": 2, "source_canevas": "canevas/arb-b3-ticket.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-b3-ticket", "pdf": "pdf/arb-b3-ticket.pdf"}, {"id": "arb-c-rarete", "titre": "C · La rareté", "point": "C", "options": [{"code": "C1", "titre": "Une pastille qui nomme, un cadre qui monte", "recommandee": true}, {"code": "C2", "titre": "Le cadre seul", "recommandee": false}, {"code": "C3", "titre": "Des étoiles", "recommandee": false}], "png": "png/arb-c-rarete.png", "taille_png": [4080, 5680], "echelle": 2, "source_canevas": "canevas/arb-c-rarete.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-c-rarete"}, {"id": "arb-d-capsule", "titre": "D · La capsule", "point": "D", "options": [{"code": "D1", "titre": "La capsule à deux coques", "recommandee": true}, {"code": "D2", "titre": "Le furoshiki", "recommandee": false}, {"code": "D3", "titre": "L’onigiri 1-2-3", "recommandee": false}], "png": "png/arb-d-capsule.png", "taille_png": [3200, 6040], "echelle": 2, "source_canevas": "canevas/arb-d-capsule.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-d-capsule"}, {"id": "arb-e-boites", "titre": "E · Les boîtes de 1 à 9 cases", "point": "E", "options": [{"code": "E1", "titre": "Des rangées de vignettes entières", "recommandee": true}, {"code": "E2", "titre": "Des compartiments variés", "recommandee": false}, {"code": "E3", "titre": "Une vedette et une rangée", "recommandee": false}], "png": "png/arb-e-boites.png", "taille_png": [3600, 7080], "echelle": 2, "source_canevas": "canevas/arb-e-boites.dc.html", "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-e-boites"}]};
+const list = document.getElementById('list'), view = document.getElementById('view'), img = document.getElementById('img');
+document.getElementById('etat').textContent = 'Étape ' + DATA.etape + ' · ' + DATA.etat;
+let cur = 0;
+DATA.planches.forEach((p, i) => {
+  const b = document.createElement('button'); b.type = 'button';
+  const t = document.createElement('span'); t.className = 't'; t.textContent = p.titre; b.appendChild(t);
+  p.options.forEach(o => { const s = document.createElement('span'); s.className = 'o'; const c = document.createElement('b'); c.textContent = o.code + (o.recommandee ? ' (recommandée)' : ''); s.appendChild(c); s.appendChild(document.createTextNode(' · ' + o.titre)); b.appendChild(s); });
+  b.addEventListener('click', () => show(i)); list.appendChild(b);
+});
+function show(i) {
+  cur = (i + DATA.planches.length) % DATA.planches.length; const p = DATA.planches[cur];
+  [...list.children].forEach((b, j) => b.setAttribute('aria-current', j === cur ? 'true' : 'false'));
+  document.getElementById('titre').textContent = p.titre;
+  img.src = p.png; img.alt = 'Planche ' + p.titre; img.width = p.taille_png[0] / p.echelle;
+  document.getElementById('png').href = p.png;
+  const pdf = document.getElementById('pdf'); pdf.hidden = !p.pdf; if (p.pdf) pdf.href = p.pdf;
+  document.getElementById('canevas').href = p.canevas; view.scrollTop = 0;
+}
+function toggleFit() { view.classList.toggle('fit'); document.getElementById('fit').textContent = view.classList.contains('fit') ? 'Taille réelle' : 'Ajuster à la largeur'; }
+document.getElementById('fit').addEventListener('click', toggleFit);
+document.addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input, textarea')) return; if (e.key === 'ArrowRight') show(cur + 1); else if (e.key === 'ArrowLeft') show(cur - 1); else if (e.key === 'f' || e.key === 'F') toggleFit(); });
+show(0);
+</script>
+</body>
+</html>

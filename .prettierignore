@@ -8,6 +8,8 @@ pnpm-lock.yaml
 **/database.types.ts
 # Le dossier remis par Claude Design, gardé tel quel (refonte du 28/10/2026)
 docs/design-v2
+# Les dossiers remis par Claude Design pour la collection de la 2.5, gardés tels quels
+docs/design-2-5
 # Générés depuis ce dossier, comparés au caractère près par leurs tests (chantier 30)
 apps/mobile/src/design/tokens.ts
 apps/mobile/src/design/icons.ts

@@ -1,0 +1,206 @@
+{
+ "projet": "Mon Bento Pop 2.5 · La collection de vignettes",
+ "etape": "1 · planche d’arbitrage",
+ "etat": "en attente des choix de Clément (A à E)",
+ "date": "2026-12-07",
+ "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#page-arbitrage-2-5",
+ "planches": [
+  {
+   "id": "arb-00-sommaire",
+   "titre": "Sommaire · les cinq choix",
+   "point": null,
+   "options": [],
+   "png": "png/arb-00-sommaire.png",
+   "taille_png": [
+    2960,
+    2440
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-00-sommaire.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-00-sommaire"
+  },
+  {
+   "id": "arb-a-collection",
+   "titre": "A · Où vit la Collection",
+   "point": "A",
+   "options": [
+    {
+     "code": "A1",
+     "titre": "Un onglet Collection à la place de Notifs, la cloche monte dans La table",
+     "recommandee": true
+    },
+    {
+     "code": "A2",
+     "titre": "Un segment Collection dans le profil",
+     "recommandee": false
+    },
+    {
+     "code": "A3",
+     "titre": "Une entrée dans le profil et un raccourci dans La table",
+     "recommandee": false
+    }
+   ],
+   "png": "png/arb-a-collection.png",
+   "taille_png": [
+    3120,
+    3920
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-a-collection.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-a-collection"
+  },
+  {
+   "id": "arb-b1-plateau",
+   "titre": "B1 · Plateau",
+   "point": "B",
+   "options": [
+    {
+     "code": "B1",
+     "titre": "Plateau : une petite case de bento",
+     "recommandee": true
+    }
+   ],
+   "png": "png/arb-b1-plateau.png",
+   "taille_png": [
+    2960,
+    3520
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-b1-plateau.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-b1-plateau",
+   "pdf": "pdf/arb-b1-plateau.pdf"
+  },
+  {
+   "id": "arb-b2-autocollant",
+   "titre": "B2 · Autocollant",
+   "point": "B",
+   "options": [
+    {
+     "code": "B2",
+     "titre": "Autocollant : bord blanc, numéro en drapeau",
+     "recommandee": false
+    }
+   ],
+   "png": "png/arb-b2-autocollant.png",
+   "taille_png": [
+    2960,
+    3520
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-b2-autocollant.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-b2-autocollant",
+   "pdf": "pdf/arb-b2-autocollant.pdf"
+  },
+  {
+   "id": "arb-b3-ticket",
+   "titre": "B3 · Ticket",
+   "point": "B",
+   "options": [
+    {
+     "code": "B3",
+     "titre": "Ticket : talon et numéro de série",
+     "recommandee": false
+    }
+   ],
+   "png": "png/arb-b3-ticket.png",
+   "taille_png": [
+    2960,
+    3520
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-b3-ticket.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-b3-ticket",
+   "pdf": "pdf/arb-b3-ticket.pdf"
+  },
+  {
+   "id": "arb-c-rarete",
+   "titre": "C · La rareté",
+   "point": "C",
+   "options": [
+    {
+     "code": "C1",
+     "titre": "Une pastille qui nomme, un cadre qui monte",
+     "recommandee": true
+    },
+    {
+     "code": "C2",
+     "titre": "Le cadre seul",
+     "recommandee": false
+    },
+    {
+     "code": "C3",
+     "titre": "Des étoiles",
+     "recommandee": false
+    }
+   ],
+   "png": "png/arb-c-rarete.png",
+   "taille_png": [
+    4080,
+    5680
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-c-rarete.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-c-rarete"
+  },
+  {
+   "id": "arb-d-capsule",
+   "titre": "D · La capsule",
+   "point": "D",
+   "options": [
+    {
+     "code": "D1",
+     "titre": "La capsule à deux coques",
+     "recommandee": true
+    },
+    {
+     "code": "D2",
+     "titre": "Le furoshiki",
+     "recommandee": false
+    },
+    {
+     "code": "D3",
+     "titre": "L’onigiri 1-2-3",
+     "recommandee": false
+    }
+   ],
+   "png": "png/arb-d-capsule.png",
+   "taille_png": [
+    3200,
+    6040
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-d-capsule.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-d-capsule"
+  },
+  {
+   "id": "arb-e-boites",
+   "titre": "E · Les boîtes de 1 à 9 cases",
+   "point": "E",
+   "options": [
+    {
+     "code": "E1",
+     "titre": "Des rangées de vignettes entières",
+     "recommandee": true
+    },
+    {
+     "code": "E2",
+     "titre": "Des compartiments variés",
+     "recommandee": false
+    },
+    {
+     "code": "E3",
+     "titre": "Une vedette et une rangée",
+     "recommandee": false
+    }
+   ],
+   "png": "png/arb-e-boites.png",
+   "taille_png": [
+    3600,
+    7080
+   ],
+   "echelle": 2,
+   "source_canevas": "canevas/arb-e-boites.dc.html",
+   "canevas": "https://claude.ai/artifact/EmdqHyQbfZ1oTk1GL97ZNt#artboard-arb-e-boites"
+  }
+ ]
+}
