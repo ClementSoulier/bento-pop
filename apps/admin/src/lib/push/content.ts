@@ -13,10 +13,13 @@
 
 import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
 
-/** Ce que retiennent les tickets et le contrôle de santé. */
-export type PushKind = 'item_moderated' | 'edition_released' | 'social';
+/**
+ * Ce que retiennent les tickets et le contrôle de santé. `achievement` : la
+ * base l'accepte depuis le chantier 42, l'envoi arrive avec sa page des succès.
+ */
+export type PushKind = 'item_moderated' | 'edition_released' | 'social' | 'achievement';
 /** Les deux sortes du chantier 17, une par canal. */
-export type PlainPushKind = Exclude<PushKind, 'social'>;
+export type PlainPushKind = Exclude<PushKind, 'social' | 'achievement'>;
 export type ModerationStatus = 'validated' | 'merged' | 'rejected';
 export type { PushSocialSort };
 

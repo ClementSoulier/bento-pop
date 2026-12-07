@@ -189,7 +189,7 @@ Livré et arbitré (D20 à D23 de la roadmap). Ce que l'app en reprend :
 
 ## 6. La base
 
-Une migration, `2026120xxxxxxx_succes_en_base.sql`, jouée après celle du
+Une migration, `20261207200000_succes_en_base.sql`, jouée après celle du
 récap Discord.
 
 ### 6.1 Le catalogue
@@ -280,10 +280,12 @@ journalise. La migration l'appelle pour les trois nouveaux.
 - Après l'insertion d'une ligne de `account_achievements`, un déclencheur
   appelle `push_webhook_post('/api/push', {type: 'achievement', userId,
   key})`, en avalant toute erreur.
-- **Ne sonnent que les déblocages du moment** : le rattrapage, l'accord à
-  tous et la réclamation d'un invité posent leurs lignes en silence (un
-  réglage de session qu'ils allument), et une ligne datée de plus de deux
-  jours ne sonne jamais.
+- **Ne sonnent que les déblocages du moment** : le rattrapage et l'accord à
+  tous posent leurs lignes en silence (un réglage de session qu'ils
+  allument), et une ligne datée de plus de deux jours ne sonne jamais. La
+  réclamation d'un invité (35) n'a pas à changer : un profil invité ne gagne
+  aucun succès, et ceux que ses bentos font gagner au membre sont datés de
+  ces bentos, donc muets passé deux jours.
 - `push_tokens` gagne `achievements`, allumé par défaut et remis à vrai au
   changement de propriétaire comme les réglages du 40 (D2) ; `push_tickets.kind` et
   `push_health.last_sent_kind` acceptent `achievement`.
@@ -460,3 +462,48 @@ Chacun validé par Clément avant le suivant.
 | **D12** | Sans la base migrée, l'app et le site se comportent comme la 2.0.0 | La mise à jour à distance et la landing peuvent partir dans n'importe quel ordre sans rien casser |
 | **D13** | La fête suit la publication et le commentaire ; les succès gagnés app fermée passent par le push et Notifs | Ce sont les deux gestes du compte lui-même qui posent un succès ; un abonné ou un item validé viennent des autres |
 | **D14** | Pas de push sur Android pour la 2.0.0 sans la mise à jour | Son canal n'existe pas encore : Android ne l'affiche pas, ce qui évite un tap qui ne mène nulle part |
+
+## 15. Livraisons
+
+### Lot 1, la base (7 décembre 2026)
+
+Sur `feat/ux-42-succes-visibles`, rien en production.
+
+- **La migration** `20261207200000_succes_en_base.sql`, jouée sur la pile
+  `bento-pop-c42` (ports 54440 à 54444) remise à neuf, avec le jeu d'avant de
+  `~/.cache/bento-recette/c42` (40 membres, un éditorial, 7 éditions). La
+  tâche du matin tourne à `0 8,9 * * *` en UTC et ne fait rien hors de 10 h à
+  Paris : une seule pose par jour, été comme hiver.
+- **`check-achievements.mjs`** gagne les parties 13 à 21 (catalogue, clé,
+  seuil figé, progression, Commentateur, Habitué, Ancien au geste et le matin,
+  succès créé puis activé puis désactivé, push et silences, versions
+  publiées) : 128 contrôles verts, parties du 27 comprises.
+- **Les défauts introduits exprès** (`defauts.py`) : 19 sur 19 attrapés.
+  Ancien posé deux jours trop tôt passait d'abord inaperçu : un contrôle
+  s'ajoute, un geste à quelques heures des un an ne le donne pas. Les deux
+  pannes, une pose qui lève une erreur et un appel au back-office qui en
+  lève une : le commentaire est posé, la publication passe.
+- **Mêmes dates qu'au 27** : sur le jeu d'avant, les huit règles du 27 et la
+  règle générique donnent les mêmes dates (190 candidats, aucun écart), les
+  succès posés ne bougent pas, et le rattrapage des trois nouveaux donne les
+  38 lignes calculées à part.
+- **Les versions publiées** : `account_achievements_of` garde sa forme,
+  nouvelles clés comprises ; les scripts voisins passent contre la base
+  migrée (réclamation des invités 85, Notifs 79, push sociaux 95, social 78,
+  abonnements 81, pourquoi 67) et le parcours d'écriture de la 1.1 et de la
+  0.1.0 aussi.
+- **`check-achievements-42.sql`**, pour la mise en service : la partie A
+  avant la migration, le reste après. Joué sur la pile remise à neuf : les
+  huit du 27 aux mêmes chiffres avant et après, les trois nouveaux égaux et
+  sans écart, les comptes inchangés (succès posés : 190, puis 228). La partie
+  A tourne en production, lue le 7 décembre : l'égalité stricte du 27 n'y
+  tient plus (2 « Premier bento » et 1 « Premier abonné » datés autrement que
+  les données d'aujourd'hui, 2 « Premier abonné » sans candidat, un abonné
+  parti), d'où la comparaison de l'avant et de l'après.
+- **Les types** : la table `achievements`, `achievement_catalogue`,
+  `my_achievement_progress`, `award_achievement_to_all`,
+  `push_tokens.achievements`, la sorte `achievement` des tickets et du
+  contrôle de santé. `AchievementRow.key` devient une chaîne : une clé du
+  back-office peut arriver. Au back-office, `PushKind` connaît `achievement`
+  et la carte de santé l'appelle « succès » ; l'envoi vient au lot 2.
+- Typage, lint et tests verts (back-office 411, site 385, app 1 405).
