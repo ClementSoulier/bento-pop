@@ -1127,6 +1127,14 @@ neuf et celle des codes), toutes en cascade, 94 profils, aucun code ; les
 pages publiques toujours servies. Restent les étapes 5 et 6, après la
 sortie de la 2.0.0.
 
+**Étapes 5 et 6, le 7 décembre 2026.** L'étape 5 n'a plus d'objet : les
+builds de sortie de la 2.0.0, iOS 21 (`62b2abd`) et Android 19 (`1e64a5a`),
+partent de `main` après la fusion du 35 et l'embarquent, publiées sur les
+deux stores le 6 décembre ; `guest_claims_enabled` est allumé en production.
+Le drapeau passe à `true` dans un commit à part (branche
+`feat/codes-invites-en-service`), en service au redéploiement du
+back-office qui suit sa fusion : les codes peuvent alors partir.
+
 ---
 
 ## 10. Definition of Done
