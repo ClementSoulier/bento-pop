@@ -83,7 +83,7 @@ Quatre familles, chacune avec un rôle et un seul.
 
 | Famille | Token | Rôle |
 | --- | --- | --- |
-| Extenda 100 Yotta | `--font-display` | Moments de marque uniquement : `display-xl`, `display-l`, `display-m`, en capitales, 4 mots au plus, une fois par écran. |
+| Gasoek One | `--font-display` | Moments de marque uniquement : `display-xl`, `display-l`, `display-m`, en capitales, 4 mots au plus, une fois par écran. |
 | Fredoka | `--font-heading` | La voix de l'app : titres (`title-1` à `title-3`), boutons (`label-*`), onglets (`tab-label`), sur-titres (`eyebrow`). |
 | Fredoka SemiCondensed Bold | `--font-tile` | Titres des cases du bento (`tile-*`), en capitales. |
 | Police du système (SF Pro, Roboto) | `--font-text` | Tout ce qui se lit : `body-l`, `body`, `subhead`, `footnote`, `caption`. |
@@ -192,4 +192,4 @@ Les recettes détaillées, avec le code à copier, sont dans `recettes.md`.
 - **Fichiers** : `tokens.css` (variables et polices), `components/bundle.css` (styles des composants, charge Fredoka depuis Google Fonts), `components/bundle.js` (définit `window.MonBentoPop`, demande React 18 sur `window.React`). Charge-les dans cet ordre.
 - **Dans un canevas Design** : installe le système, puis dans chaque plan de travail, après la ligne `support.js` : `<link rel="stylesheet" href="ds/monbentopop/tokens.css">`, `<link rel="stylesheet" href="ds/monbentopop/components/bundle.css">`, `<script src="ds/monbentopop/components/bundle.js"></script>`. Un composant se pose avec `<x-import component-from-global-scope="MonBentoPop.Button" variant="primary" block="true">Publier mon bento</x-import>`. Les textes et nombres se passent en attributs ; les listes (cases d'un bento, actions d'une barre) passent par un trou `{{ … }}` rempli dans `renderVals()`. Le canevas enveloppe chaque composant dans un élément `display: contents` : les styles du système en tiennent compte ; dans tes propres styles, n'écris pas de sélecteur d'enfant direct ou de voisin (`>`, `+`, `:first-child`) entre deux composants.
 - **Dans l'app** (React Native, Flutter) : `tokens.json` est la source des valeurs (couleurs par thème, styles de texte, espaces, rayons, ombres) ; les composants HTML servent de référence de dessin et de comportement. Les fichiers de police sont dans `fonts/` ; Fredoka se télécharge sur Google Fonts (licence OFL).
-- **Polices** : Extenda appartient à la marque Bento Pop ; avant de l'embarquer dans l'app, vérifie que la licence couvre une application mobile.
+- **Polices** : Gasoek One, la police d'affiche, est sous licence OFL, libre pour l'app et le web. Elle est rendue à 86,2 % de la taille des styles (`size-adjust` dans `tokens.css`) : les tailles de `tokens.json` restent celles dessinées en Extenda, que l'app réduit elle-même.

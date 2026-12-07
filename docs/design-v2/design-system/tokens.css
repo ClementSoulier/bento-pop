@@ -212,7 +212,7 @@
   --safe-bottom: 34px;
   --plate-padding: 8px;
   --plate-gap: 6px;
-  --font-display: "Extenda 100 Yotta", "Arial Black", sans-serif;
+  --font-display: "Gasoek One", "Arial Black", sans-serif;
   --font-tile: "Fredoka SemiCondensed", Fredoka, "Arial Narrow", sans-serif;
   --font-heading: Fredoka, "Arial Rounded MT Bold", system-ui, sans-serif;
   --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -239,5 +239,5 @@
 .subhead-strong { font-family: var(--font-text); font-size: 15px; line-height: 20px; font-weight: 600; }
 .footnote { font-family: var(--font-text); font-size: 13px; line-height: 18px; font-weight: 400; }
 .caption { font-family: var(--font-text); font-size: 12px; line-height: 16px; font-weight: 500; }
-@font-face { font-family: "Extenda 100 Yotta"; src: url("fonts/extenda-100-yotta.otf") format("opentype"); font-weight: 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gasoek One"; src: url("fonts/gasoek-one-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; size-adjust: 86.2%; }
 @font-face { font-family: "Fredoka SemiCondensed"; src: url("fonts/fredoka-semicondensed-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }

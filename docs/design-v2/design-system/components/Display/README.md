@@ -1,6 +1,6 @@
 # Display
 
-Le titre d'affiche en Extenda 100 Yotta, réservé aux moments de marque.
+Le titre d'affiche en Gasoek One, réservé aux moments de marque.
 
 **Le consommateur fournit** : le texte, `size` (`xl` 44, `l` 32, `m` 24), `outline` pour une fin en lettrage autocollant (crème cerclée d'encre), `align`.
 
