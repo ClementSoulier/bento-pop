@@ -1,0 +1,231 @@
+/* Mon Bento Pop 2.5 · la vignette, la carte imprimée et la boîte (composant web). À charger après tokens.css. */
+/* ==========================================================================
+   Mon Bento Pop 2.5 · la collection (chantiers 43 à 45)
+   La vignette (cadre « plateau », D12), ses raretés (D13), la carte imprimée (D18),
+   les boîtes (E1, D15), l'étagère de l'album, les capsules, la bulle et la barre d'onglets.
+   Toutes les mesures de la vignette sont en millimètres de la carte (63 × 88 mm) :
+   --u vaut un millimètre à l'écran (3 px en taille M, 189 × 264) ou 1mm à l'impression.
+   ========================================================================== */
+
+/* ---------- La vignette ---------- */
+:where(.mbp-vg, .mbp-vg-print) {
+  --u: 3px;
+  --ink: var(--vignette-ink);
+  --paper: var(--vignette-paper);
+  --line: max(1px, calc(.67 * var(--u)));
+  --holo: repeating-linear-gradient(125deg, var(--vignette-holo-1) 0 calc(5 * var(--u)), var(--vignette-holo-2) calc(5 * var(--u)) calc(10 * var(--u)), var(--vignette-holo-3) calc(10 * var(--u)) calc(15 * var(--u)), var(--vignette-holo-4) calc(15 * var(--u)) calc(20 * var(--u)));
+  --dots-yolk: radial-gradient(var(--yolk-300) calc(.55 * var(--u)), transparent calc(.75 * var(--u))) 0 0 / calc(5.4 * var(--u)) calc(5.4 * var(--u));
+  --vg-bg: var(--paper);
+}
+.mbp-vg-host, .mbp-vgb-host, .mbp-vg-print-host { display: inline-flex; flex: none; }
+.mbp-vg {
+  --tint: var(--yolk-300); --deep: var(--yolk-700); --soft: #fff3cc; --rk: var(--rarity-courante);
+  position: relative; box-sizing: border-box; flex: none;
+  display: flex; flex-direction: column; gap: calc(2 * var(--u));
+  width: calc(63 * var(--u)); height: calc(88 * var(--u));
+  margin: 0; padding: calc(2.67 * var(--u));
+  background: var(--vg-bg);
+  border: var(--line) solid var(--ink);
+  border-radius: calc(3.6 * var(--u));
+  box-shadow: calc(1 * var(--u)) calc(1 * var(--u)) 0 0 var(--ink);
+  color: var(--ink); font-family: var(--font-heading); text-align: left; text-transform: none;
+  isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+}
+button.mbp-vg { appearance: none; -webkit-appearance: none; font: inherit; cursor: pointer; }
+.mbp-vg *, .mbp-vg-print * { box-sizing: border-box; }
+.mbp-vg span, .mbp-vg i, .mbp-vg b { display: block; }
+.mbp-vg :is(svg) { display: block; flex: none; }
+.mbp-vg:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+/* Teintes de la fenêtre (§12.2 : les 7 du garde-manger) */
+:where(.mbp-vg, .mbp-vgb, .mbp-vgb__lid)[data-tint="yolk"] { --tint: var(--yolk-300); --deep: var(--yolk-700); --soft: #fff3cc; }
+:where(.mbp-vg, .mbp-vgb, .mbp-vgb__lid)[data-tint="ume"] { --tint: var(--ume-300); --deep: var(--ume-700); --soft: #ffe3de; }
+:where(.mbp-vg, .mbp-vgb, .mbp-vgb__lid)[data-tint="thon"] { --tint: var(--thon-300); --deep: var(--thon-700); --soft: #ffecd6; }
+:where(.mbp-vg, .mbp-vgb, .mbp-vgb__lid)[data-tint="sakura"] { --tint: var(--sakura-300); --deep: var(--sakura-700); --soft: #ffe6ee; }
+:where(.mbp-vg, .mbp-vgb, .mbp-vgb__lid)[data-tint="shiso"] { --tint: var(--shiso-300); --deep: var(--shiso-700); --soft: #eee6ff; }
+:where(.mbp-vg, .mbp-vgb, .mbp-vgb__lid)[data-tint="ramune"] { --tint: var(--ramune-300); --deep: var(--ramune-700); --soft: #dcf4f9; }
+:where(.mbp-vg, .mbp-vgb, .mbp-vgb__lid)[data-tint="wasabi"] { --tint: var(--wasabi-300); --deep: var(--wasabi-700); --soft: #ebf5df; }
+
+/* Les raretés (C1) : la pastille nomme, le cadre monte en gamme. */
+.mbp-vg[data-rarity="rare"] { --rk: var(--rarity-rare); }
+.mbp-vg[data-rarity="brillante"] { --rk: var(--rarity-brillante); }
+.mbp-vg[data-rarity="legendaire"] { --rk: var(--rarity-legendaire); --ring: var(--rarity-legendaire); }
+:is(.mbp-vg, .mbp-vg-print)[data-rarity="brillante"] { --vg-bg: var(--holo); }
+:is(.mbp-vg, .mbp-vg-print)[data-rarity="legendaire"] { --vg-bg: var(--ink); }
+.mbp-vg::after { content: none; position: absolute; inset: calc(.9 * var(--u)); z-index: 3; border: max(1px, calc(.55 * var(--u))) solid var(--ring, var(--ink)); border-radius: calc(2.8 * var(--u)); pointer-events: none; }
+.mbp-vg:is([data-rarity="rare"], [data-rarity="brillante"], [data-rarity="legendaire"])::after { content: ""; }
+
+/* La fenêtre : teinte et pois, comme une case de bento. */
+.mbp-vg__art { position: relative; flex: none; height: calc(59 * var(--u)); border-radius: calc(2.4 * var(--u)); overflow: hidden; isolation: isolate; background: var(--tint); }
+.mbp-vg__art::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(var(--deep) calc(.42 * var(--u)), transparent calc(.6 * var(--u))) 0 0 / calc(4 * var(--u)) calc(4 * var(--u)); opacity: .2; }
+.mbp-vg__stage { position: absolute; inset: 0; }
+
+/* Contenu 1 : une Popy */
+.mbp-vg__popy { position: absolute; left: 50%; top: 53%; width: calc(46 * var(--u)); height: calc(46 * var(--u)); transform: translate(-50%, -50%); }
+.mbp-vg__popy img, .mbp-vg__cutout img, .mbp-vg__screen img { display: block; width: 100%; height: 100%; }
+/* Contenu 2 : une photo détourée (PNG transparent) ; contour blanc puis encre calculé sur la transparence */
+.mbp-vg__cutout { position: absolute; left: 50%; bottom: 0; width: calc(50 * var(--u)); height: calc(54 * var(--u)); transform: translateX(-50%);
+  filter: drop-shadow(calc(.9 * var(--u)) 0 0 #fff) drop-shadow(calc(-.9 * var(--u)) 0 0 #fff) drop-shadow(0 calc(-.9 * var(--u)) 0 #fff) drop-shadow(calc(.5 * var(--u)) 0 0 var(--ink)) drop-shadow(calc(-.5 * var(--u)) 0 0 var(--ink)) drop-shadow(0 calc(-.5 * var(--u)) 0 var(--ink)); }
+.mbp-vg__cutout img { object-fit: contain; object-position: 50% 100%; }
+/* (maquettes) le buste abstrait qui remplace une photo */
+.mbp-vg__bust { position: absolute; left: 50%; bottom: 0; width: calc(40 * var(--u)); height: calc(48 * var(--u)); transform: translateX(-50%);
+  filter: drop-shadow(calc(.9 * var(--u)) 0 0 #fff) drop-shadow(calc(-.9 * var(--u)) 0 0 #fff) drop-shadow(0 calc(-.9 * var(--u)) 0 #fff) drop-shadow(calc(.5 * var(--u)) 0 0 var(--ink)) drop-shadow(calc(-.5 * var(--u)) 0 0 var(--ink)) drop-shadow(0 calc(-.5 * var(--u)) 0 var(--ink)); }
+.mbp-vg__bust i { position: absolute; }
+.mbp-vg__bust .h { left: 25%; top: 3%; width: 50%; height: 42%; border-radius: 50%; }
+.mbp-vg__bust .b { left: 0; right: 0; bottom: -4%; height: 56%; border-radius: 50% 50% 8% 8% / 74% 74% 6% 6%; }
+/* Contenu 3 : une image 16:9, posée comme un écran */
+.mbp-vg__screen { position: absolute; left: 50%; top: 52%; width: calc(48 * var(--u)); height: calc(27 * var(--u)); transform: translate(-50%, -50%) rotate(-3deg);
+  border: var(--line) solid var(--ink); border-radius: calc(1.8 * var(--u)); box-shadow: calc(.9 * var(--u)) calc(.9 * var(--u)) 0 0 var(--ink); overflow: hidden; background: var(--neutral-800); }
+.mbp-vg__screen img { object-fit: cover; }
+.mbp-vg__ep { position: absolute; left: calc(1.2 * var(--u)); top: calc(1.2 * var(--u)); padding: calc(.6 * var(--u)) calc(1.2 * var(--u)); border-radius: calc(.8 * var(--u)); background: var(--yolk-300); color: var(--ink); font: 700 calc(2.7 * var(--u))/1 var(--font-tile); letter-spacing: .04em; text-transform: uppercase; }
+.mbp-vg__dur { position: absolute; right: calc(1.2 * var(--u)); bottom: calc(1.2 * var(--u)); padding: calc(.5 * var(--u)) calc(1 * var(--u)); border-radius: calc(.8 * var(--u)); background: rgba(14, 14, 14, .82); color: #fff; font: 600 calc(2.6 * var(--u))/1 var(--font-heading); font-variant-numeric: tabular-nums; }
+/* Contenu 4 : une réplique, en texte seul */
+.mbp-vg__qmark { position: absolute; left: calc(3 * var(--u)); top: calc(2 * var(--u)); font: 400 calc(18 * var(--u))/1 var(--font-display); color: var(--deep); opacity: .32; }
+.mbp-vg__quote { position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(11 * var(--u)); bottom: calc(4 * var(--u)); display: flex !important; flex-direction: column; justify-content: center; gap: calc(2 * var(--u)); }
+.mbp-vg__qtext { font: 600 calc(4.6 * var(--u))/1.22 var(--font-heading); color: var(--ink); }
+.mbp-vg__qmeta { font: 600 calc(3.1 * var(--u))/calc(4 * var(--u)) var(--font-heading); letter-spacing: .02em; color: var(--ink); opacity: .8; }
+
+/* La pastille de rareté */
+.mbp-vg__pill { position: absolute; z-index: 7; left: calc(2 * var(--u)); top: calc(2 * var(--u)); display: inline-flex !important; align-items: center; gap: calc(.9 * var(--u)); height: calc(6 * var(--u)); padding: 0 calc(1.9 * var(--u)) 0 calc(1.4 * var(--u)); border-radius: calc(1.6 * var(--u)); background: var(--ink); color: var(--paper); font: 600 calc(3.2 * var(--u))/1 var(--font-heading); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+.mbp-vg__pill svg { width: calc(3.5 * var(--u)); height: calc(3.5 * var(--u)); color: var(--rk); }
+.mbp-vg__pill--flow { position: relative; left: auto; top: auto; align-self: flex-start; }
+
+/* L'étiquette blanche */
+.mbp-vg__label { position: relative; z-index: 4; flex: 1; min-height: 0; display: flex !important; flex-direction: column; justify-content: center; gap: calc(.9 * var(--u)); padding: calc(1.8 * var(--u)) calc(2.6 * var(--u)); border-radius: calc(2.4 * var(--u)); background: var(--vignette-label); overflow: hidden; }
+.mbp-vg__series { font: 600 calc(3.2 * var(--u))/calc(4 * var(--u)) var(--font-heading); letter-spacing: .06em; text-transform: uppercase; color: var(--neutral-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbp-vg__name { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 calc(5 * var(--u))/calc(5.2 * var(--u)) var(--font-tile); letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere; color: var(--ink); }
+.mbp-vg__prov { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 600 calc(3.8 * var(--u))/calc(4.5 * var(--u)) var(--font-heading); color: var(--case-empty-text); }
+
+/* La brillante : un reflet calculé, jamais un second dessin */
+.mbp-vg__glint { position: absolute; inset: 0; z-index: 5; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.mbp-vg__glint::before { content: ""; position: absolute; top: -30%; bottom: -30%; left: -70%; width: 46%;
+  background: linear-gradient(90deg, transparent 0 14%, rgba(255, 255, 255, .8) 14% 44%, transparent 44% 58%, rgba(255, 255, 255, .62) 58% 72%, transparent 72%);
+  transform: rotate(24deg); animation: mbp-vg-glint 4.2s var(--ease-standard, cubic-bezier(.2, .8, .2, 1)) infinite; }
+@keyframes mbp-vg-glint { 0%, 52% { left: -70%; } 84%, 100% { left: 125%; } }
+.mbp-vg[data-static] .mbp-vg__glint::before { animation: none; left: 80%; }
+.mbp-vg[data-print] .mbp-vg__glint { display: none; }
+@media (prefers-reduced-motion: reduce) { .mbp-vg__glint::before { animation: none; left: 80%; } }
+
+/* La légendaire : le numéro de l'exemplaire, frappé comme un sceau */
+.mbp-vg__stamp { position: absolute; z-index: 6; right: calc(1.2 * var(--u)); top: calc(44 * var(--u)); width: calc(17 * var(--u)); height: calc(17 * var(--u)); border-radius: 50%; background: var(--ume-700); color: var(--rice-0);
+  box-shadow: inset 0 0 0 calc(.7 * var(--u)) var(--ume-700), inset 0 0 0 calc(1.1 * var(--u)) var(--rice-0), 0 0 0 max(1px, calc(.5 * var(--u))) var(--ink);
+  display: flex !important; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); }
+.mbp-vg__stamp b { font: 400 calc(6.6 * var(--u))/1 var(--font-display); }
+.mbp-vg__stamp i { font: 600 calc(2.7 * var(--u))/1 var(--font-heading); font-style: normal; letter-spacing: .08em; margin-top: calc(.6 * var(--u)); }
+
+/* Le verso (v06) et le dos anonyme du tirage */
+:is(.mbp-vg, .mbp-vg-print):is([data-side="verso"], [data-side="dos"]) { --vg-bg: var(--dots-yolk), var(--yolk-500); }
+:is(.mbp-vg, .mbp-vg-print):is([data-side="verso"], [data-side="dos"])[data-rarity="brillante"] { --vg-bg: var(--holo); }
+:is(.mbp-vg, .mbp-vg-print):is([data-side="verso"], [data-side="dos"])[data-rarity="legendaire"] { --vg-bg: radial-gradient(var(--yolk-700) calc(.55 * var(--u)), transparent calc(.75 * var(--u))) 0 0 / calc(5.4 * var(--u)) calc(5.4 * var(--u)), var(--ink); }
+.mbp-vg:is([data-side="verso"], [data-side="dos"]) { justify-content: space-between; }
+.mbp-vg__panel { position: relative; z-index: 6; flex: 1; min-height: 0; display: flex !important; flex-direction: column; gap: calc(2 * var(--u)); padding: calc(2.6 * var(--u)); background: var(--vignette-label); border: var(--line) solid var(--ink); border-radius: calc(2.8 * var(--u)); overflow: hidden; }
+.mbp-vg__panel--dos { flex: none; align-items: center; text-align: center; gap: calc(1.6 * var(--u)); }
+.mbp-vg__head { display: flex !important; flex-direction: column; align-items: flex-start; gap: calc(1.1 * var(--u)); }
+.mbp-vg__ptitle { font: 600 calc(4.8 * var(--u))/calc(5.6 * var(--u)) var(--font-heading); color: var(--ink); }
+.mbp-vg__pmeta { font: 600 calc(3.1 * var(--u))/calc(4 * var(--u)) var(--font-heading); letter-spacing: .05em; text-transform: uppercase; color: var(--neutral-700); }
+.mbp-vg__panel--dos .mbp-vg__pill--flow { align-self: center; }
+.mbp-vg__back { flex: 1; min-height: 0; padding-top: calc(2 * var(--u)); border-top: max(1px, calc(.4 * var(--u))) dashed var(--neutral-400); font: 500 calc(3.6 * var(--u))/calc(4.9 * var(--u)) var(--font-heading); color: var(--ink); overflow: hidden; }
+.mbp-vg__medal { position: relative; z-index: 6; align-self: center; margin-top: calc(8 * var(--u)); width: calc(26 * var(--u)); height: calc(26 * var(--u)); border-radius: 50%; background: var(--ink); color: var(--rk); box-shadow: 0 0 0 calc(1.2 * var(--u)) var(--paper), 0 0 0 calc(1.9 * var(--u)) var(--ink); display: grid !important; place-items: center; }
+.mbp-vg__medal svg { width: 50%; height: 50%; }
+.mbp-vg__brand { position: relative; z-index: 6; align-self: center; display: grid !important; place-items: center; height: calc(9 * var(--u)); padding: 0 calc(2.6 * var(--u)); background: var(--vignette-label); border: var(--line) solid var(--ink); border-radius: calc(2.4 * var(--u)); }
+.mbp-vg__logo { display: block; height: calc(5.4 * var(--u)); width: auto; }
+.mbp-vg__word { font: 400 calc(4.2 * var(--u))/1 var(--font-display); letter-spacing: .03em; text-transform: uppercase; color: var(--ink); }
+
+/* Petite taille (boîtes de 3, 5 à 9) : l'art et la rareté ; le nom passe au lecteur d'écran et dans la fiche */
+.mbp-vg[data-size="s"] { padding: calc(2.4 * var(--u)); gap: 0; }
+.mbp-vg[data-size="s"] .mbp-vg__art { flex: 1; height: auto; }
+.mbp-vg[data-size="s"] .mbp-vg__label { display: none !important; }
+.mbp-vg[data-size="s"] .mbp-vg__pill { width: calc(11 * var(--u)); height: calc(11 * var(--u)); padding: 0; justify-content: center; border-radius: 50%; left: calc(1.8 * var(--u)); top: calc(1.8 * var(--u)); }
+.mbp-vg[data-size="s"] .mbp-vg__pill span { display: none; }
+.mbp-vg[data-size="s"] .mbp-vg__pill svg { width: calc(6.4 * var(--u)); height: calc(6.4 * var(--u)); }
+.mbp-vg[data-size="s"] .mbp-vg__qtext { display: none; }
+.mbp-vg[data-size="s"] .mbp-vg__quote { top: calc(30 * var(--u)); }
+.mbp-vg[data-size="s"] .mbp-vg__qmeta { font: 700 calc(6.4 * var(--u))/1 var(--font-tile); text-transform: uppercase; text-align: center; opacity: 1; }
+.mbp-vg[data-size="s"] .mbp-vg__qmark { left: 50%; top: calc(10 * var(--u)); transform: translateX(-50%); font-size: calc(26 * var(--u)); opacity: .45; }
+.mbp-vg[data-size="s"] .mbp-vg__stamp { width: calc(21 * var(--u)); height: calc(21 * var(--u)); right: calc(1.5 * var(--u)); top: auto; bottom: calc(1.5 * var(--u)); }
+.mbp-vg[data-size="s"] .mbp-vg__stamp b { font-size: calc(8 * var(--u)); }
+.mbp-vg[data-size="s"] .mbp-vg__stamp i, .mbp-vg[data-size="s"] :is(.mbp-vg__ep, .mbp-vg__dur) { display: none; }
+
+/* Pas encore obtenue (D19) : la silhouette, le numéro, la rareté ; la provenance dans l'étiquette en taille M */
+.mbp-vg[data-empty] { --vg-bg: var(--case-empty-bg); border-style: dashed; border-color: var(--case-empty-border); box-shadow: none; }
+.mbp-vg[data-empty]::after { content: none; }
+.mbp-vg[data-empty] .mbp-vg__art, .mbp-vg[data-empty] .mbp-vg__label { background: var(--case-empty-art); }
+.mbp-vg[data-empty] .mbp-vg__art::before { display: none; }
+.mbp-vg[data-empty] .mbp-vg__series { color: var(--case-empty-text); }
+.mbp-vg__sil { background: var(--case-empty-silhouette); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 50% 100%; mask-position: 50% 100%; filter: none; }
+.mbp-vg__popy.mbp-vg__sil { -webkit-mask-position: center; mask-position: center; }
+.mbp-vg[data-empty] .mbp-vg__bust { filter: none; }
+.mbp-vg[data-empty] .mbp-vg__bust i { background: var(--case-empty-silhouette); }
+.mbp-vg[data-empty] .mbp-vg__screen { box-shadow: none; border-style: dashed; border-color: var(--case-empty-border); background: transparent; }
+.mbp-vg[data-empty] .mbp-vg__qmark { color: var(--case-empty-silhouette); opacity: 1; }
+.mbp-vg[data-empty] .mbp-vg__pill { background: var(--case-empty-text); color: var(--case-empty-bg); }
+.mbp-vg[data-empty] .mbp-vg__pill svg { color: var(--case-empty-bg); }
+.mbp-vg__ghost { position: absolute; z-index: 6; left: 50%; bottom: calc(3.5 * var(--u)); transform: translateX(-50%); font: 400 calc(9 * var(--u))/1 var(--font-display); color: var(--case-empty-number); }
+.mbp-vg[data-size="s"] .mbp-vg__ghost { font-size: calc(12 * var(--u)); bottom: calc(3 * var(--u)); }
+
+/* ---------- La carte imprimée (D18) : 69 × 94 mm, coupe à 3 mm, zone sûre à 5 mm de la coupe ---------- */
+.mbp-vg-print { --u: 1mm; position: relative; width: 69mm; height: 94mm; overflow: hidden; flex: none; background: transparent; }
+.mbp-vg-print__bleed { position: absolute; inset: 0; background: var(--vg-bg); }
+.mbp-vg[data-print] { position: absolute; left: 3mm; top: 3mm; padding: 5mm; border: 0; border-radius: 0; box-shadow: none; background: transparent; gap: 2mm; }
+.mbp-vg[data-print]::after { inset: 3.2mm; border-width: .55mm; border-radius: 2.8mm; }
+.mbp-vg[data-print] .mbp-vg__art { height: auto; flex: 1; }
+.mbp-vg[data-print] .mbp-vg__label { flex: none; height: 19mm; }
+.mbp-vg[data-print] .mbp-vg__stamp { top: auto; bottom: 25mm; right: 3.5mm; }
+.mbp-vg-print__trim { position: absolute; inset: 3mm; border: .25mm dashed var(--ume-500); pointer-events: none; }
+.mbp-vg-print__safe { position: absolute; inset: 8mm; border: .25mm dotted var(--ramune-700); pointer-events: none; }
+
+/* ---------- Les boîtes (E1) ---------- */
+.mbp-vgb { display: flex; flex-direction: column; gap: 12px; flex: none; }
+.mbp-vgb__head { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+.mbp-vgb__title { margin: 0; flex: 1; min-width: 0; font: 700 20px/22px var(--font-tile); letter-spacing: .01em; text-transform: uppercase; color: var(--text-primary); }
+.mbp-vgb__total { font: 600 15px/20px var(--font-heading); color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mbp-vgb__done { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px; border-radius: 8px; background: var(--nori-900); color: var(--yolk-300); font: 600 12px/1 var(--font-heading); letter-spacing: .07em; text-transform: uppercase; transform: rotate(-3deg); box-shadow: inset 0 0 0 1px var(--rarity-pill-edge); }
+.mbp-vgb__done svg { width: 15px; height: 15px; display: block; }
+.mbp-vgb__wrap { position: relative; }
+.mbp-plate.mbp-vgb__plate { display: flex; flex-direction: column; gap: var(--gap); box-sizing: border-box; }
+.mbp-vgb__row { display: flex; justify-content: center; gap: var(--gap); }
+.mbp-vgb__case { position: relative; display: block; flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; border-radius: calc(3.6 * var(--u)); cursor: pointer; font: inherit; }
+.mbp-vgb__case:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.mbp-vgb__plate .mbp-vg { box-shadow: none; }
+.mbp-vgb__count { position: absolute; z-index: 8; right: -6px; top: -8px; min-width: 30px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--count-bg); color: var(--count-fg); box-shadow: 0 0 0 2px var(--bg-plate); display: grid; place-items: center; font: 600 13px/1 var(--font-heading); font-variant-numeric: tabular-nums; }
+.mbp-vgb__new { position: absolute; z-index: 8; left: 50%; top: -11px; transform: translateX(-50%) rotate(-4deg); height: 20px; padding: 0 8px; border-radius: 6px; background: var(--nori-900); color: var(--yolk-300); font: 600 11px/20px var(--font-heading); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; box-shadow: 2px 2px 0 0 rgba(14, 14, 14, .28); }
+
+/* Le couvercle d'une boîte complète */
+.mbp-vgb__lid { position: absolute; inset: 0; z-index: 9; box-sizing: border-box; display: grid; place-items: center; margin: 0; padding: 0; overflow: hidden; isolation: isolate;
+  background: var(--tint); background-size: cover; background-position: center; border: var(--border-ink) solid var(--plate-outline); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop-lg); color: var(--nori-900); font: inherit; cursor: pointer; }
+.mbp-vgb__lid::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(var(--deep) 1.6px, transparent 2.2px) 0 0 / 14px 14px; opacity: .25; }
+.mbp-vgb__lid.has-illustration::before { display: none; }
+.mbp-vgb__lid:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.mbp-vgb__band { position: absolute; left: 0; right: 0; top: 50%; height: 64px; transform: translateY(-50%); background: var(--rice-100); border-top: 2px solid var(--nori-900); border-bottom: 2px solid var(--nori-900); }
+.mbp-vgb__lidlabel { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 82%; padding: 10px 18px; background: var(--neutral-0); border: 2px solid var(--nori-900); border-radius: 14px; box-shadow: 3px 3px 0 0 var(--nori-900); text-align: center; transform: rotate(-2deg); }
+.mbp-vgb__lidtitle { font: 700 22px/24px var(--font-tile); letter-spacing: .01em; text-transform: uppercase; }
+.mbp-vgb__lidmeta { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/18px var(--font-heading); color: var(--neutral-700); }
+.mbp-vgb__lidmeta svg { width: 16px; height: 16px; color: var(--wasabi-700); display: block; }
+.mbp-vgb--mini .mbp-vgb__lid { border-width: 1.5px; border-radius: 16px; box-shadow: var(--shadow-pop-sm); }
+.mbp-vgb--mini .mbp-vgb__band { height: 34px; border-width: 1.5px; }
+.mbp-vgb--mini .mbp-vgb__lidlabel { padding: 5px 9px; gap: 2px; border-width: 1.5px; border-radius: 9px; box-shadow: 2px 2px 0 0 var(--nori-900); }
+.mbp-vgb--mini .mbp-vgb__lidtitle { font-size: 12px; line-height: 13px; }
+.mbp-vgb--mini .mbp-vgb__lidmeta { font-size: 10px; line-height: 12px; gap: 3px; }
+.mbp-vgb--mini .mbp-vgb__lidmeta svg { width: 11px; height: 11px; }
+
+
+/* ---------- 2.5 · chantier 46 : la vignette d'événement et le verso d'une carte à code ---------- */
+.mbp-vg__event { position: absolute; z-index: 7; left: calc(2 * var(--u)); bottom: calc(2.4 * var(--u)); display: inline-flex !important; align-items: center; max-width: calc(38 * var(--u)); height: calc(6.6 * var(--u)); padding: 0 calc(1.6 * var(--u)); border-radius: calc(1.6 * var(--u)); background: var(--vignette-label); border: max(1px, calc(.5 * var(--u))) solid var(--ink); color: var(--ink); font: 700 calc(2.7 * var(--u))/1 var(--font-tile); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; transform: rotate(-3deg); }
+.mbp-vg__event img { display: block; height: calc(4.6 * var(--u)); width: auto; max-width: 100%; }
+.mbp-vg[data-size="s"] .mbp-vg__event { display: none !important; }
+.mbp-vg[data-side="code"] { --vg-bg: var(--dots-yolk), var(--yolk-500); justify-content: space-between; }
+.mbp-vg[data-side="code"][data-rarity="legendaire"] { --vg-bg: radial-gradient(var(--yolk-700) calc(.55 * var(--u)), transparent calc(.75 * var(--u))) 0 0 / calc(5.4 * var(--u)) calc(5.4 * var(--u)), var(--ink); }
+.mbp-vg__panel--code { align-items: center; text-align: center; gap: calc(1.8 * var(--u)); }
+.mbp-vg__panel--code .mbp-vg__head { align-items: center; justify-content: center; flex: none; height: calc(10.2 * var(--u)); max-width: 100%; gap: calc(.6 * var(--u)); }
+.mbp-vg__panel--code .mbp-vg__head > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Le gabarit d'impression ne bouge pas avec le texte : en-tête de hauteur fixe, tuile du QR, code, consigne. */
+.mbp-vg__panel--code .mbp-vg__qrtile, .mbp-vg__panel--code .mbp-vg__code { flex: none; }
+.mbp-vg__qrtile { display: block; flex: none; width: calc(26 * var(--u)); height: calc(26 * var(--u)); padding: calc(2 * var(--u)); background: #fff; border-radius: calc(1.6 * var(--u)); box-shadow: 0 0 0 max(1px, calc(.4 * var(--u))) var(--neutral-300); }
+.mbp-vg__qrtile img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.mbp-vg__code { font: 700 calc(5.4 * var(--u))/1 var(--font-tile); letter-spacing: .12em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mbp-vg__howto { font: 500 calc(2.9 * var(--u))/calc(3.8 * var(--u)) var(--font-heading); color: var(--neutral-700); }
+
+
+.mbp-plate { position: relative; background: var(--bg-plate); border: var(--border-ink) solid var(--plate-outline); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop-lg); padding: var(--plate-padding); }
+.mbp-plate--mini { padding: 5px; border-radius: 16px; box-shadow: var(--shadow-pop-sm); border-width: 1.5px; }

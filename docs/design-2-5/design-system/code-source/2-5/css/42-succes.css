@@ -1,0 +1,27 @@
+
+/* ---------- 2.5 · Succès (chantier 42) : médaille à débloquer, progression, toast de succès ---------- */
+.mbp-achievement { -webkit-appearance: none; appearance: none; border: 0; background: transparent; padding: 0; margin: 0; color: inherit; font: inherit; cursor: pointer; min-width: 0; border-radius: 12px; }
+.mbp-achievement:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; box-shadow: 0 0 0 6px var(--focus-halo); }
+.mbp-achievement__wrap { position: relative; display: inline-flex; flex: none; }
+.mbp-achievement--l { gap: 0; }
+.mbp-achievement--l .mbp-achievement__medal { width: 128px; height: 128px; border-width: 3px; box-shadow: var(--shadow-pop); }
+.mbp-achievement.is-locked .mbp-achievement__medal { background: var(--bg-sunken); border-color: var(--border-strong); box-shadow: none; }
+.mbp-achievement.is-locked .mbp-achievement__medal img { filter: grayscale(1); opacity: .5; }
+.mbp-achievement.is-locked .mbp-achievement__label { color: var(--text-secondary); }
+.mbp-achievement__lock { position: absolute; right: -4px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-surface); color: var(--text-secondary); box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.mbp-achievement--l .mbp-achievement__lock { width: 38px; height: 38px; right: 0; bottom: 2px; }
+.mbp-achievement__progress { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 96px; margin-top: -2px; }
+.mbp-achievement__bar { flex: 1; height: 4px; border-radius: 2px; background: var(--border-default); overflow: hidden; }
+.mbp-achievement__bar i { display: block; height: 100%; border-radius: 2px; background: var(--text-primary); }
+.mbp-achievement__count { font: 600 12px/16px var(--font-text); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.mbp-achievements__cell { display: flex; justify-content: center; min-width: 0; }
+
+.mbp-toast.has-medal { padding-left: 8px; min-height: 64px; }
+.mbp-toast__medal { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--m-bg, var(--yolk-300)); box-shadow: inset 0 0 0 2px var(--nori-900), 0 0 0 2px var(--rice-100); display: grid; place-items: center; overflow: hidden; }
+.mbp-toast__medal img { width: 84%; height: 84%; object-fit: contain; margin-top: 8%; }
+.mbp-toast__title { display: block; font: 600 12px/16px var(--font-heading); letter-spacing: .06em; text-transform: uppercase; color: var(--yolk-300); }
+.mbp-toast__sub { display: block; font: 600 16px/21px var(--font-heading); color: var(--rice-100); }
+.mbp-toast.has-medal { animation: mbp-toast-in var(--dur-slow) var(--ease-pop) both; }
+@keyframes mbp-toast-in { from { transform: translateY(16px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mbp-toast.has-medal { animation: mbp-fade-in 120ms linear both; } }
+@keyframes mbp-fade-in { from { opacity: 0; } to { opacity: 1; } }

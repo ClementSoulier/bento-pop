@@ -16,6 +16,28 @@
 > d'impression sorti du back-office. **Objectif posé par Clément : l'équipe
 > doit être autonome à 100 % avec le back-office** (§12).
 >
+> **Troisième tour le même jour, D20 à D23** (§10), sur les écrans du
+> chantier 42 (`docs/design-2-5/ecrans/`, b01 à b09) : les 12 succès
+> prennent la Popy et la teinte du design ; le profil d'un autre compte ne
+> montre que ses obtenus et le compte ; Ancien se compte en jours ; au-delà
+> de 15 succès, le profil se resserre.
+>
+> **Quatrième tour le même jour, D24 à D31** (§10), sur les écrans des
+> chantiers 43 à 45 : une boîte d'éditions par mois ; 10 essais de code
+> ratés par heure, comme les codes d'invité ; pas de rappel pour la capsule
+> de la semaine ; l'illustration d'une boîte complète sur son couvercle.
+>
+> **Cinquième tour le même jour, D32 à D43** (§10), sur les écrans des
+> chantiers 46 à 48 : une légendaire par jour de salon ; cartes à coins
+> arrondis ; propositions d'échange de 3 jours, 5 échanges par jour ;
+> l'histoire d'un exemplaire nomme ses anciens propriétaires, sauf ceux qui
+> se sont retirés de « Trouver ».
+>
+> **Design terminé le même jour** : la livraison finale cale la page d'un
+> compte sur le vrai site et ajoute le refus neutre d'un échange entre
+> comptes bloqués. `docs/design-2-5/` compte 93 écrans et planches, et plus
+> aucun point ouvert. Prochaine étape : planifier le 42.
+>
 > Demande : « gamifier » l'expérience pour la 2.5 ; que chacun connaisse la
 > liste de ce qu'il y a à collectionner ; des éléments spéciaux gagnés sur les
 > événements physiques, qui existent en double pour pouvoir s'échanger ; le
@@ -56,8 +78,8 @@ Ce qu'on écarte, et pourquoi :
   vignette, son nom, et comment l'obtenir (« Code de l'épisode 142 »,
   « Exclusive Japan Expo 2027 »). Chaque boîte affiche sa progression, « 7/9 ».
 - **Une boîte complète** se referme avec son couvercle ; la première débloque
-  le badge Collectionneur (D9). Si Rob a le temps, elle révèle une grande illustration
-  découpée sur les cases (optionnel, cf. §5).
+  le badge Collectionneur (D9). Si Rob a le temps, une grande illustration
+  se pose sur son couvercle (optionnel, cf. §5, D27).
 - **Les doubles** s'empilent sur leur case (« ×3 ») et se proposent à l'échange.
 - **Sur la page d'un compte**, dans l'app et sur bento-pop.com, l'album se
   montre comme les succès : on voit où en sont les autres.
@@ -67,7 +89,7 @@ Ce qu'on écarte, et pourquoi :
 | Source | Comment | Hasard | Chantier |
 | --- | --- | --- | --- |
 | **La capsule de la semaine** | une capsule par semaine où le compte a fait un geste qui compte : publier ou retoucher son bento, commenter, proposer un item. Posée par la base au geste, comme les succès : aucune tâche planifiée | oui, chances affichées (D2), jamais de légendaire | 44 |
-| **Les éditions** | publier le bento de l'édition du moment donne la vignette de l'édition | non | 44 |
+| **Les éditions** | publier le bento de l'édition du moment donne la capsule de l'édition, au contenu connu ; une boîte par mois (D24) | non | 44 |
 | **Les badges** | chaque badge débloqué donne une capsule | oui | 44 |
 | **Le code de l'épisode** | un code dit à l'antenne, valable 7 jours, une fois par compte : ramène vers les vidéos et les podcasts | non | 45 |
 | **La carte imprimée** | sur un salon, une carte physique avec un code unique (à usage unique), donnée à la main sur le stand, sans machine à capsules au premier événement (D10) : la carte en vrai et sa jumelle dans l'app | selon le tirage | 45, 46 |
@@ -128,13 +150,13 @@ et pour les événements, l'impression et la logistique.
 
 | # | Chantier | Effort | Dépend de | Rob | Sortie |
 | --- | --- | --- | --- | --- | --- |
-| **42** | **Les badges visibles** : la liste complète des succès à débloquer, avec la progression (« 3/10 items validés »), et trois badges de plus sur les gestes déjà suivis (D9) : Commentateur (10 commentaires, les masqués exclus), Habitué des éditions (5 bentos d'édition publiés), Ancien (un an de compte, posé au premier geste après l'anniversaire) ; le quatrième, Collectionneur (première boîte complète), arrive avec le 43. **Les succès passent du code à la base et se créent au back-office** à partir de compteurs prêts (D16, §12.6) : les 8 actuels et les 4 nouveaux y sont repris | L | 27 | aucun | à distance, avant la 2.5 |
-| **43** | **Le socle de la collection** : séries, vignettes, exemplaires en base ; l'album en boîtes bento (D15) ; la vignette et son cadre (D12, D13) ; la liste visible ; l'onglet à la place de Notifs et la cloche de La table (D11). **Back-office** : séries, vignettes, images, aperçu au cadre, publication, fiche d'un compte (§12.1, §12.2, §12.8) | L | 27 | le cadre | store 2.5 |
-| **44** | **Les capsules** : la capsule de la semaine, celle des badges, la vignette d'édition, le tirage avec ses probabilités affichées (fixées dans le code, D17), **trois emballages tirés au hasard** et leur ouverture (D14). **Back-office** : séries dans les capsules, simulation, capsule offerte, vignette d'une édition (§12.3) | L | 43 | validation | store 2.5 |
-| **45** | **Les codes** : code d'épisode (7 jours, une fois par compte) et code unique ; saisie dans l'app ; lien `bento-pop.com/vignette/…` qui ouvre l'app depuis l'appareil photo du téléphone. **Back-office** : code d'épisode depuis la fiche de l'émission, suivi des usages (§12.4) | M | 43 | aucun | store 2.5 |
-| **46** | **Les événements** : séries limitées et numérotées. **Back-office** : stocks par canal, écran du stand au QR tournant lancé du back-office, **PDF prêt à imprimer** des cartes à code (D18), lots désactivables (§12.5) | L | 45 | gabarit d'impression | à distance |
-| **47** | **L'échange** : proposer, accepter, échanger d'un coup ; à distance entre abonnés mutuels, ou en vrai par QR ; l'histoire de chaque exemplaire ; Notifs et push. **Back-office** : journal des échanges, annulation d'un échange litigieux, échange coupé pour un compte (§12.7) | L | 43, 23 | aucun | à distance |
-| **48** | **Le web** : l'album sur la page d'un compte de bento-pop.com, l'image de partage d'une boîte complète, la page `/vignette/…` sans l'app | S | 43 | aucun | redéploiement |
+| **42** | **Les badges visibles** : la liste complète des succès à débloquer, avec la progression (« 3/10 items validés »), et trois badges de plus sur les gestes déjà suivis (D9) : Commentateur (10 commentaires, les masqués exclus), Habitué des éditions (5 bentos d'édition publiés), Ancien (un an de compte, posé au premier geste après l'anniversaire) ; le quatrième, Collectionneur (première boîte complète), arrive avec le 43. **Les succès passent du code à la base et se créent au back-office** à partir de compteurs prêts (D16, §12.6) : les 8 actuels et les 4 nouveaux y sont repris. Écrans b01 à b09 livrés le 7 décembre (`docs/design-2-5/ecrans/`, D20 à D23) | L | 27 | aucun | à distance, avant la 2.5 |
+| **43** | **Le socle de la collection** : séries, vignettes, exemplaires en base ; l'album en boîtes bento (D15) ; la vignette et son cadre (D12, D13) ; la liste visible ; l'onglet à la place de Notifs et la cloche de La table (D11). Écrans v01 à v13 et existants modifiés livrés le 7 décembre (D24 à D31). **Back-office** : séries, vignettes, images, aperçu au cadre, publication, fiche d'un compte (§12.1, §12.2, §12.8) | L | 27 | le cadre | store 2.5 |
+| **44** | **Les capsules** : la capsule de la semaine, celle des badges, la vignette d'édition, le tirage avec ses probabilités affichées (fixées dans le code, D17), **trois emballages tirés au hasard** et leur ouverture (D14). Écrans k01 à k11 livrés le 7 décembre. **Back-office** : séries dans les capsules, simulation, capsule offerte, vignette d'une édition (§12.3) | L | 43 | validation | store 2.5 |
+| **45** | **Les codes** : code d'épisode (7 jours, une fois par compte) et code unique ; saisie dans l'app ; lien `bento-pop.com/vignette/…` qui ouvre l'app depuis l'appareil photo du téléphone. Écrans q01 à q04 livrés le 7 décembre. **Back-office** : code d'épisode depuis la fiche de l'émission, suivi des usages (§12.4) | M | 43 | aucun | store 2.5 |
+| **46** | **Les événements** : séries limitées et numérotées. **Back-office** : stocks par canal, écran du stand au QR tournant lancé du back-office, **PDF prêt à imprimer** des cartes à code (D18), lots désactivables (§12.5). Écrans e01 à e05 livrés le 7 décembre (D32 à D36) | L | 45 | gabarit d'impression | à distance |
+| **47** | **L'échange** : proposer, accepter, échanger d'un coup ; à distance entre abonnés mutuels, ou en vrai par QR ; l'histoire de chaque exemplaire ; Notifs et push. **Back-office** : journal des échanges, annulation d'un échange litigieux, échange coupé pour un compte (§12.7). Écrans x01 à x09 livrés le 7 décembre (D37 à D40) | L | 43, 23 | aucun | à distance |
+| **48** | **Le web** : l'album sur la page d'un compte de bento-pop.com, l'image de partage d'une boîte complète, la page `/vignette/…` sans l'app. Écrans w01 à w03 livrés le 7 décembre, à caler sur le vrai site (D41 à D43) | S | 43 | aucun | redéploiement |
 | **49** | **La sortie 2.5** : recette, notes de revue Apple et Google, confidentialité, CGU, fiches des stores | M | 43 à 45 | aucun | store 2.5 |
 
 ## 7. Les jalons
@@ -223,6 +245,30 @@ proposée en premier.
 | D17 | Régler les chances au back-office | **non, fixées dans le code** : 85 / 12 / 3 | non (réglables proposées) |
 | D18 | Les cartes imprimées | **un PDF prêt à imprimer sorti du back-office** : une page par carte, recto et verso, 63 × 88 mm et 3 mm de fond perdu, numéro, code et QR | oui |
 | D19 | Les trois règles soulevées par la planche | **par défaut, les recommandations de la planche** : une vignette pas encore obtenue montre sur sa case la silhouette, le numéro et la rareté, son nom dans la fiche et au lecteur d'écran ; le numéro « 37/200 » appartient à l'exemplaire et le suit dans un échange ; la capsule d'un succès a les mêmes chances que celle de la semaine | recommandé, à contester au besoin |
+| D20 | La Popy et la teinte des 12 succès (écrans du 42) | **celles du design**, tableau de `docs/design-2-5/LISEZMOI-2-5.md` : les 12 médailles sont toutes différentes. Dans la 2.0.0, la teinte suit la Popy, d'où deux paires de médailles identiques (Premier bento et Dix abonnés, Trois bentos et Premier abonné), et Collectionneur en aurait fait une troisième avec Pionnier. Cinq médailles existantes changent de Popy : Trois bentos, Inconditionnel, Éclaireur, Pionnier, Dix abonnés | oui |
+| D21 | Les succès sur le profil d'un autre compte (b04) | **ses obtenus et le compte « 4 sur 11 »**, rien de ce qui lui manque ; la liste complète est sur son propre profil | oui |
+| D22 | La progression d'Ancien | **la barre et « 41/365 »**, comme les autres succès qui se comptent | oui |
+| D23 | Au-delà de 15 succès | **le profil montre les obtenus, les trois plus proches à débloquer et « Voir les 18 succès »**, qui pousse un écran avec la liste complète | oui |
+| D24 | Les séries d'édition (écrans du 43) | **une boîte par mois**, 4 ou 5 cases, « Éditions de janvier » : les éditions sont hebdomadaires, une saison en compterait 13 pour 9 cases au plus. Une semaine manquée se rattrape par l'échange | oui (une boîte par saison proposée par le design) |
+| D25 | Les essais de code faux | **10 ratés par heure**, la règle et le code des codes d'invité (35), l'heure de reprise écrite | oui (5 en 10 minutes proposés par le design) |
+| D26 | Un rappel pour la capsule de la semaine | **aucun** : le point sur Collection et la carte de l'album suffisent, la capsule ne se perd pas | oui |
+| D27 | La grande illustration d'une boîte complète | **sur le couvercle**, à la place de la teinte et des pois, une image par série quelle que soit la disposition | oui |
+| D28 | Le push d'une capsule | **seulement quand elle arrive app fermée, par le geste de quelqu'un d'autre** (un abonné, un item validé) ; dans l'app, le toast et le point | oui |
+| D29 | La provenance sur une petite case vide (boîtes de 3, 5 à 9) | **dans sa feuille seulement** ; sur la case, la silhouette, le numéro et la rareté (D19) | oui |
+| D30 | La longueur du texte du dos | **220 signes au plus**, refusés au-delà par le back-office | oui |
+| D31 | Une vignette ouverte par un lien `/vignette/…` | **l'app demande avant d'utiliser le code**, avec le dos de la vignette : une carte ne sert qu'une fois, et un lien partagé peut ouvrir l'app de quelqu'un d'autre | oui |
+| D32 | Quelle légendaire donne le stand (écrans du 46) | **une par jour de salon**, la même par le QR et par les cartes ce jour-là ; qui revient chaque jour a les quatre, une seule fois chacune | oui |
+| D33 | Les numéros des cartes et du QR | **les cartes prennent les derniers** (151 à 200), imprimés sur la carte ; **le QR les premiers**, dans l'ordre d'arrivée ; un numéro n'existe qu'une fois | oui |
+| D34 | Le stock restant sur l'écran du stand | **affiché** : « 163 exemplaires restants aujourd'hui » | oui |
+| D35 | Le jaune de la carte imprimée | **PDF en RVB**, converti par l'imprimeur, avec un bon à tirer papier avant le tirage | oui |
+| D36 | Les coins de la carte | **arrondis de 3 mm** à la découpe, comme une carte à jouer ; souvent une option à vérifier sur le devis | oui |
+| D37 | La durée d'une proposition d'échange à distance (écrans du 47) | **3 jours** ; le double reste bloqué pendant ce temps | oui |
+| D38 | La limite des échanges | **5 par jour**, à distance et en vrai ensemble, remis à zéro à minuit, heure de Paris | oui |
+| D39 | Le QR d'un échange en vrai | **2 minutes**, renouvelable d'un toucher | oui |
+| D40 | L'histoire d'un exemplaire | **les pseudos des propriétaires successifs**, sauf ceux qui ont éteint « apparaître dans Trouver » (chantier 20), écrits « un autre compte » | oui (le design proposait tous les pseudos) |
+| D41 | L'en-tête et le pied de page du site (écrans du 48) | **captures de la vraie page d'un compte** envoyées à la session design pour caler w01 : fond jaune, pas de menu, carte « Compose le tien » avec ses boutons des stores, section « Succès » déjà là | oui |
+| D42 | Les boutons des stores | **les badges officiels d'Apple et de Google**, à leurs règles ; sur téléphone, seulement celui du téléphone | oui |
+| D43 | Retrouver le code après l'installation (w03) | **non** : le code à copier et à saisir suffit, sans service d'attribution | oui |
 
 **Ce que les choix changent** : le cadre de Rob porte quatre teintes au lieu
 de trois (D5) ; le lien des QR devient `bento-pop.com/vignette/…` (D1) ; la
@@ -280,13 +326,15 @@ La page de la rubrique liste les séries. Pour chacune :
   vignettes.
 - **Type** :
   - **permanente** (Les Popys, La bande…) ;
-  - **édition** : une vignette par édition, comme « Éditions d'hiver » ;
+  - **édition** : une vignette par édition, **une boîte par mois** de 4 ou
+    5 cases, comme « Éditions de janvier » (D24) ;
   - **épisode** : les vignettes des codes d'épisode ;
   - **événement** : légendaire, limitée, numérotée (§12.5).
 - **Nombre de cases**, de 1 à 9, et l'ordre des vignettes, au
   glisser-déposer.
 - **Place dans l'album.**
-- **Illustration de boîte complète**, facultative, quand Rob en fait une.
+- **Illustration de boîte complète**, facultative, quand Rob en fait une :
+  elle se pose sur le couvercle, quelle que soit la disposition (D27).
 - **Dans les capsules ou non**, pour les séries permanentes (§12.3).
 - **Statut** :
   - **brouillon**, visible du back-office seul ;
@@ -319,7 +367,8 @@ Il utilise le même cadre en CSS que la page web et l'écran du stand.
 - **Provenance**, affichée sur la case vide et dans la fiche (« Code de
   l'épisode 142 »). Le texte est proposé d'après le type de série,
   modifiable.
-- **Texte du dos** : l'anecdote, la réplique en entier, l'épisode.
+- **Texte du dos** : l'anecdote, la réplique en entier, l'épisode. **220
+  signes au plus**, refusés au-delà comme un nom trop long (D30).
 - **Pour un invité, l'accord écrit** : case obligatoire, date, et note sur
   où il est rangé. Sans accord, la vignette ne se publie pas.
 
@@ -373,6 +422,9 @@ Dans la fiche de l'émission (« Émissions »), ou depuis la rubrique :
 - **Le suivi en direct** : codes utilisés, essais refusés.
 - **Couper un code** qui a fuité.
 
+Les essais faux sont plafonnés comme ceux des codes d'invité : **10 ratés
+par heure**, puis l'app écrit l'heure de reprise (D25).
+
 ### 12.5 Les événements, l'écran du stand et l'impression (46)
 
 **Le salon :**
@@ -383,12 +435,18 @@ Dans la fiche de l'émission (« Émissions »), ou depuis la rubrique :
   - vignettes légendaires ;
   - visuel : une Popy existante et le logo du salon, envoyé au
     back-office ;
-  - dates d'ouverture et de fermeture.
+  - dates d'ouverture et de fermeture ;
+  - **le jour de chaque légendaire** : une par jour de salon, donnée le
+    même jour par le QR et par les cartes ; une seule fois chacune par
+    compte (D32).
 - **Les stocks, vignette par vignette et canal par canal** :
   - tant de cartes imprimées ;
   - tant d'exemplaires par le QR du stand.
-  - Les numéros (« 37/200 ») sont attribués par la base.
-  - Le stock restant se lit en direct.
+  - Les numéros (« 37/200 ») sont attribués par la base : **les cartes
+    prennent les derniers** (151 à 200), imprimés dessus, **le QR les
+    premiers**, dans l'ordre d'arrivée (D33).
+  - Le stock restant se lit en direct, et l'écran du stand l'affiche
+    (« 163 exemplaires restants aujourd'hui », D34).
 
 **L'écran du stand :**
 
@@ -404,8 +462,11 @@ Dans la fiche de l'émission (« Émissions »), ou depuis la rubrique :
   un numéro d'exemplaire et stocké haché, comme les codes d'invité.
 - Il sort aussitôt **le PDF prêt à imprimer** :
   - une page par carte, recto et verso ;
-  - 63 × 88 mm et 3 mm de fond perdu ;
+  - 63 × 88 mm et 3 mm de fond perdu, au gabarit mesuré de
+    `docs/design-2-5/` (écran e05) ;
   - au gabarit de Rob ;
+  - en RVB : l'imprimeur convertit, avec un bon à tirer papier pour le
+    jaune (D35) ; coins arrondis de 3 mm à la découpe (D36) ;
   - numéro, code en clair et QR vers `bento-pop.com/vignette/…`.
 - Le PDF est gardé dans un bucket **privé** du Supabase du site, pour une
   réimpression. Chaque téléchargement est journalisé.
@@ -415,7 +476,7 @@ Dans la fiche de l'émission (« Émissions »), ou depuis la rubrique :
 ### 12.6 Les succès (42)
 
 Les succès quittent le code pour la base (D16). Les 8 de la 2.0.0 et les 4
-nouveaux y sont repris tels quels.
+nouveaux y sont repris, avec la Popy et la teinte du design (D20).
 
 **La fiche d'un succès :**
 
@@ -454,8 +515,13 @@ nouveaux y sont repris tels quels.
 - **Annuler un échange litigieux** : chaque exemplaire revient à son
   propriétaire ; motif obligatoire.
 - **Couper l'échange pour un compte** qui abuse, et le lui rendre.
-- **Les limites** (échanges par jour, durée d'une proposition) sont des
-  règles du code (§12.11).
+- **Les limites** sont des règles du code (§12.11) : une proposition à
+  distance vit 3 jours (D37) ; 5 échanges par jour, à distance et en vrai
+  ensemble, remis à zéro à minuit, heure de Paris (D38) ; le QR d'un
+  échange en vrai vit 2 minutes, renouvelable (D39).
+- **L'histoire d'un exemplaire** nomme ses propriétaires successifs, sauf
+  ceux qui ont éteint « apparaître dans Trouver » : « un autre compte »
+  (D40).
 
 ### 12.8 Un compte, le support (43)
 
