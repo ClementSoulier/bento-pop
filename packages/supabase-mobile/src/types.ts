@@ -187,6 +187,75 @@ export type AchievementPopy =
 export type AchievementTint = 'yolk' | 'ume' | 'thon' | 'sakura' | 'shiso' | 'ramune' | 'wasabi';
 
 /**
+ * Chantier 43 (§6.1) : le type d'une série. L'événement sert au 46, seul à
+ * porter des légendaires.
+ */
+export type VignetteSeriesKind = 'permanent' | 'edition' | 'episode' | 'event';
+
+/** Chantier 43 (§6.1, D7) : programmée, elle sort à son heure. */
+export type VignetteSeriesStatus = 'draft' | 'scheduled' | 'published' | 'retired';
+
+/** Chantier 43 (§6.2) : une Popy, une photo détourée, une image 16:9, une réplique. */
+export type VignetteContent = 'popy' | 'cutout' | 'wide' | 'quote';
+
+/** Chantier 43 (§6.2) : courante, rare, brillante, légendaire (événements). */
+export type VignetteRarity = 'common' | 'rare' | 'shiny' | 'legendary';
+
+/** Chantier 43 (§6.3) : d'où vient un exemplaire ; le don seul au 43. */
+export type VignetteCopySource = 'gift' | 'capsule' | 'code' | 'event' | 'trade';
+
+/**
+ * Une ligne de `collection_catalogue`, chantier 43 (§6.4) : une vignette et
+ * sa série, dans l'ordre de l'album. Vide collection éteinte. `image_url` est
+ * l'adresse brute du Supabase du site, à lire par l'optimiseur (D8).
+ */
+export type CollectionCatalogueRow = {
+  series_id: string;
+  series_name: string;
+  series_intro: string | null;
+  series_kind: VignetteSeriesKind;
+  series_position: number;
+  /** Retirée : montrée seulement à qui en possède un exemplaire. */
+  series_retired: boolean;
+  series_cover_url: string | null;
+  /** Le nombre de cases de la boîte, de 1 à 9. */
+  series_size: number;
+  vignette_id: string;
+  /** La case, de 1 à `series_size`. */
+  number: number;
+  name: string;
+  content: VignetteContent;
+  popy: AchievementPopy | null;
+  image_url: string | null;
+  quote_text: string | null;
+  quote_episode: string | null;
+  quote_date: string | null;
+  tint: AchievementTint;
+  rarity: VignetteRarity;
+  provenance: string | null;
+  back_text: string | null;
+};
+
+/** Un exemplaire vivant du compte connecté, `my_collection`, chantier 43. */
+export type MyCollectionRow = {
+  copy_id: string;
+  vignette_id: string;
+  source: VignetteCopySource;
+  obtained_at: string;
+  /** « Nouvelle » tant qu'il vaut `null` (D20). */
+  seen_at: string | null;
+  /** Le numéro d'une légendaire (46). */
+  serial: number | null;
+};
+
+/** Ce que possède un compte, par vignette, `account_collection_of`, chantier 43. */
+export type AccountCollectionRow = {
+  vignette_id: string;
+  copies: number;
+  first_obtained_at: string;
+};
+
+/**
  * Un succès du catalogue tel que `achievement_catalogue` le rend, chantier 42
  * (§6.1) : les actifs, plus les inactifs que quelqu'un possède ; sans les
  * textes du push. Vide interrupteur éteint.
@@ -233,6 +302,17 @@ export type NotificationKind =
   | 'achievement';
 
 /**
+ * Les sortes de Notifs de la 2.5, chantier 43 (D14) : celles de la 2.0.0,
+ * plus la collection. À part, car la 2.0.0 planterait sur une sorte
+ * inconnue : seules `list_notifications_v2` et `notification_badge_v2` les
+ * rendent.
+ */
+export type NotificationKindV2 =
+  | NotificationKind
+  /** Chantier 43 (§6.5) : une vignette donnée par l'équipe, son id dans `detail`. */
+  | 'vignette_gift';
+
+/**
  * Une ligne de `list_notifications`, chantier 24 : un sujet et sa moitié,
  * nouvelle ou plus tôt (D6). Les champs du sujet sont ceux de son évènement
  * le plus récent ; `actor_pseudos` nomme les deux auteurs les plus récents,
@@ -258,6 +338,9 @@ export type NotificationRow = {
   item_titles: string[];
   detail: string | null;
 };
+
+/** Une ligne de `list_notifications_v2`, chantier 43 (D14). */
+export type NotificationRowV2 = Omit<NotificationRow, 'kind'> & { kind: NotificationKindV2 };
 
 /**
  * Un commentaire tel que `list_bento_comments` et `post_comment` le rendent,
@@ -852,6 +935,12 @@ export type Database = {
            * et l'app retire ses deux entrées ; le tampon reste. Chantier 35, D27.
            */
           guest_claims_enabled: boolean;
+          /**
+           * Allumée, la 2.5 montre l'onglet Collection à la place de Notifs ;
+           * éteinte, la barre de la 2.0.0, et la base ne rend rien de la
+           * collection. Éteinte par défaut. Chantier 43, §6.7.
+           */
+          collection_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -870,6 +959,7 @@ export type Database = {
           social_links_enabled?: boolean;
           achievements_enabled?: boolean;
           guest_claims_enabled?: boolean;
+          collection_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -1062,6 +1152,126 @@ export type Database = {
           active?: boolean;
         };
         Update: Partial<Database['public']['Tables']['achievements']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 43 (§6.1) : les séries, une boîte de l'album chacune, sans
+       * accès client. Le back-office l'écrit en service-role ; la base refuse
+       * de publier une série incomplète.
+       */
+      vignette_series: {
+        Row: {
+          id: string;
+          /** 40 signes au plus. */
+          name: string;
+          /** 280 signes au plus. */
+          intro: string | null;
+          kind: VignetteSeriesKind;
+          position: number;
+          status: VignetteSeriesStatus;
+          /** Requise pour une série programmée ; l'heure de sortie d'une publiée. */
+          publish_at: string | null;
+          cover_url: string | null;
+          in_capsules: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          intro?: string | null;
+          kind?: VignetteSeriesKind;
+          position?: number;
+          status?: VignetteSeriesStatus;
+          publish_at?: string | null;
+          cover_url?: string | null;
+          in_capsules?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['vignette_series']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 43 (§6.2) : les vignettes, une case de leur série chacune,
+       * sans accès client. Rareté figée au premier exemplaire ; composition
+       * figée hors brouillon.
+       */
+      vignettes: {
+        Row: {
+          id: string;
+          series_id: string;
+          /** La case, de 1 à 9. */
+          number: number;
+          /** 40 signes au plus, deux lignes dans l'étiquette (D9). */
+          name: string;
+          content: VignetteContent;
+          popy: AchievementPopy | null;
+          image_url: string | null;
+          /** 120 signes au plus. */
+          quote_text: string | null;
+          /** 40 signes au plus. */
+          quote_episode: string | null;
+          quote_date: string | null;
+          tint: AchievementTint;
+          rarity: VignetteRarity;
+          /** 60 signes au plus. */
+          provenance: string | null;
+          /** 220 signes au plus (D30 de la roadmap). */
+          back_text: string | null;
+          is_guest: boolean;
+          guest_consent_at: string | null;
+          /** 200 signes au plus. */
+          guest_consent_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          series_id: string;
+          number: number;
+          name: string;
+          content?: VignetteContent;
+          popy?: AchievementPopy | null;
+          image_url?: string | null;
+          quote_text?: string | null;
+          quote_episode?: string | null;
+          quote_date?: string | null;
+          tint?: AchievementTint;
+          rarity?: VignetteRarity;
+          provenance?: string | null;
+          back_text?: string | null;
+          is_guest?: boolean;
+          guest_consent_at?: string | null;
+          guest_consent_note?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['vignettes']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 43 (§6.3) : les exemplaires des comptes gardés, sans accès
+       * client. Un retrait garde la ligne (D10).
+       */
+      vignette_copies: {
+        Row: {
+          id: string;
+          vignette_id: string;
+          user_id: string;
+          source: VignetteCopySource;
+          obtained_at: string;
+          seen_at: string | null;
+          serial: number | null;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          vignette_id: string;
+          user_id: string;
+          source: VignetteCopySource;
+          obtained_at?: string;
+          seen_at?: string | null;
+          serial?: number | null;
+          revoked_at?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['vignette_copies']['Insert']>;
         Relationships: [];
       };
       /** Chantier 24 (D8) : la date de lecture de sa zone, sans accès client. */
@@ -1689,6 +1899,16 @@ export type Database = {
         Args: { p_before?: string | null; p_before_key?: string | null; p_limit?: number };
         Returns: NotificationRow[];
       };
+      /** Chantier 43 (D14) : le compteur de la cloche de la 2.5, collection comprise. */
+      notification_badge_v2: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      /** Chantier 43 (D14) : Notifs de la 2.5, collection comprise. */
+      list_notifications_v2: {
+        Args: { p_before?: string | null; p_before_key?: string | null; p_limit?: number };
+        Returns: NotificationRowV2[];
+      };
       /** Chantier 24 (D8) : rend la date posée, `null` sans profil. */
       mark_notifications_seen: {
         Args: { p_until: string };
@@ -1740,6 +1960,47 @@ export type Database = {
       award_achievement_to_all: {
         Args: { p_key: string };
         Returns: number;
+      };
+      /**
+       * Chantier 43 (§6.4) : les séries sorties et leurs vignettes, plus les
+       * séries retirées que possède `p_owner`, le compte connecté par défaut.
+       * Ouvert à tous ; vide collection éteinte.
+       */
+      collection_catalogue: {
+        Args: { p_owner?: string | null };
+        Returns: CollectionCatalogueRow[];
+      };
+      /** Chantier 43 (§6.4) : ses exemplaires vivants ; vide collection éteinte. */
+      my_collection: {
+        Args: Record<string, never>;
+        Returns: MyCollectionRow[];
+      };
+      /**
+       * Chantier 43 (§6.4) : ce que possède un membre gardé, par vignette ;
+       * public, comme ses succès. Vide pour un autre compte.
+       */
+      account_collection_of: {
+        Args: { p_user: string };
+        Returns: AccountCollectionRow[];
+      };
+      /** Chantier 43 (D20) : éteint « Nouvelle » sur une série ; rend le nombre. */
+      mark_vignettes_seen: {
+        Args: { p_series: string };
+        Returns: number;
+      };
+      /**
+       * Chantier 43 (§6.5) : donne une vignette à un membre gardé ; rend
+       * l'exemplaire. Service-role seulement ; `22023` pour un compte non
+       * gardé, une série pas sortie, une légendaire.
+       */
+      admin_give_vignette: {
+        Args: { p_user: string; p_vignette: string };
+        Returns: string;
+      };
+      /** Chantier 43 (D10) : retire un exemplaire, sans le supprimer. Service-role seulement. */
+      admin_revoke_copy: {
+        Args: { p_copy: string };
+        Returns: void;
       };
       /**
        * Chantier 12 (D2, D3, D5, D18) : écrit, remplace ou, vide, efface le

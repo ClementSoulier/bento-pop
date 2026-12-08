@@ -543,3 +543,51 @@ Chacun validé par Clément avant le suivant.
 | **D24** | Les clés vers `users(id)` sont en `on update cascade` ; un invité ne collectionnant pas, la réclamation n'a rien à réunir                     | Règle du 35, vérifiée par `check-guest-claims.sql`                                                                                                                                                                    |
 
 ## 15. Livraisons
+
+### Lot 1, la base (8 décembre 2026)
+
+Sur `feat/ux-43-album-vignettes`, rien en production.
+
+- **La migration de l'app** `20261208200000_collection_socle.sql`, jouée sur
+  la pile `bento-pop-c42` (API 54441) avec son jeu de données : les trois
+  tables sans accès client, leurs gardes, les lectures, le don et le retrait
+  du back-office, les deux compteurs, Collectionneur, Notifs en `_v2` et « Les
+  Popys » en brouillon (neuf vignettes, dos du design). La composition d'une
+  série est figée hors brouillon : une case s'ajoute ou se retire seulement
+  en brouillon, l'ordre reste libre.
+- **La migration du site** `20261208200000_bucket_vignettes.sql`, jouée sur
+  une pile du site à part, `bento-pop-c43site` (API 54551, Postgres 17).
+  `supabase/scripts/check-bucket-vignettes.mjs` y donne 10 contrôles verts :
+  un admin en double authentification envoie un PNG ; sans elle, un autre
+  compte et la clé publique sont refusés ; un fichier texte et un chemin
+  déjà pris aussi ; l'adresse publique se lit sans session ; seul un admin
+  liste le bucket.
+- **`check-collection.mjs`** : 91 contrôles verts en 16 parties. Il remet
+  l'interrupteur comme il l'a trouvé et efface tout ce qu'il crée.
+- **Les défauts introduits exprès** (`~/.cache/bento-recette/c43/defauts.py`) :
+  16 sur 16 attrapés. « Nouvelle » éteinte chez les autres passait d'abord
+  inaperçu : l'autre compte ouvre maintenant la série avant le compte gardé.
+- **La 2.0.0 ne voit rien** : l'empreinte des huit fonctions qu'elle lit est
+  la même avant et après la migration (`113e881275a68316cea2b0ca20d1ddfb`),
+  la même qu'en production le 8 décembre ; `list_notifications` ne rend
+  jamais de don. Les scripts voisins passent contre la base migrée (succès
+  128, réclamation des invités 85, Notifs 79, push sociaux 95).
+- **`check-collection.sql`**, pour la mise en service : la partie A avant la
+  migration, le reste après, joué sur la pile locale ; empreinte des
+  fonctions du 43 : `6248c3bc5fad10abf51e532bb00f7011`. La partie A, lue en
+  production le 8 décembre : 155 comptes, 99 profils, 87 bentos, 127 succès
+  posés, 11 succès, pas encore de séries.
+- **Les types** du paquet partagé : `app_config.collection_enabled`, les
+  trois tables, les huit fonctions, les sortes de série, de contenu, de
+  rareté et de provenance, et `NotificationKindV2`, à part pour ne pas
+  toucher au compte exhaustif des sortes de la 2.0.0. `AchievementCounter`
+  ne s'élargit qu'au lot 2 ou 3, avec les tables qui l'énumèrent (les gestes
+  de l'app, les compteurs du back-office). Typage, lint et tests verts pour
+  le paquet, l'app, le back-office et le site.
+
+**À retenir pour la mise en service (49).** Si l'équipe donne des vignettes
+collection éteinte, les compteurs ne parlent pas et Collectionneur n'est pas
+posé : au rallumage, `award_achievement_to_all('first_complete_box')`
+rattrape les boîtes déjà complètes. Vérifié sur la pile, dans une
+transaction annulée : aucune pose collection éteinte, aucune au rallumage
+seul, une après le rattrapage.
