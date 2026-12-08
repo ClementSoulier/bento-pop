@@ -4,11 +4,14 @@ import {
   achievementProgressLabel,
   ACHIEVEMENT_KEYS,
   achievementLabel,
-  isAchievementCounter,
+  countAchievements,
   isAchievementKey,
-  isAchievementPopy,
   isAchievementTint,
+  parseAchievementCatalogue,
   shownAchievements,
+  tallyAccessibilityLabel,
+  tallyLabel,
+  type CatalogueAchievement,
   type PopyKey,
   type ShownAchievement,
 } from '@bento-pop/supabase-mobile/bento';
@@ -16,7 +19,6 @@ import { popyTint } from '@/design/brand/popy-tint';
 import type {
   AchievementCounter,
   AchievementKey,
-  AchievementPopy,
   AchievementProgressRow,
   AchievementRow,
   AchievementTint,
@@ -41,32 +43,13 @@ export {
   achievementLabel,
   isAchievementKey,
   shownAchievements,
+  tallyAccessibilityLabel,
+  tallyLabel,
+  type CatalogueAchievement,
   type ShownAchievement,
 };
 
 // ─── Chantier 42 : le catalogue ──────────────────────────────────────────
-
-/** Un succès du catalogue, tel que l'app s'en sert. */
-export type CatalogueAchievement = {
-  key: string;
-  /**
-   * Le compteur, ou `null` pour un compteur qu'une base plus récente connaît
-   * et pas cette version (ceux des vignettes, aux chantiers 43 à 47) : la
-   * médaille se montre, sans progression ni bouton du geste.
-   */
-  counter: AchievementCounter | null;
-  threshold: number;
-  title: string;
-  /** La règle, dans la feuille d'un succès à débloquer. */
-  rule: string;
-  /** Ce qu'il récompense, dans la feuille d'un obtenu. */
-  reward: string;
-  tip: string;
-  popy: AchievementPopy;
-  tint: AchievementTint;
-  position: number;
-  active: boolean;
-};
 
 export type AchievementCatalogue = {
   /**
@@ -123,46 +106,12 @@ export const CODE_CATALOGUE: AchievementCatalogue = {
   }),
 };
 
-const text = (value: unknown): string => (typeof value === 'string' ? value : '');
-
 /**
- * Le catalogue tel que la base le rend, vérifié ligne à ligne : ce qui vient
- * du réseau ne fait jamais tomber l'écran. Une ligne sans clé, sans titre ou
- * sans seuil se saute ; une Popy ou une teinte inconnues prennent celles de
- * Premier bento ; un compteur inconnu devient `null`. Une clé en double garde
- * sa première ligne.
+ * Le catalogue tel que la base le rend, vérifié ligne à ligne : la lecture
+ * partagée avec le site (`parseAchievementCatalogue`), ce qui vient du réseau
+ * ne fait jamais tomber l'écran.
  */
-export function parseCatalogue(data: unknown): CatalogueAchievement[] {
-  if (!Array.isArray(data)) return [];
-  const seen = new Set<string>();
-  const items: CatalogueAchievement[] = [];
-  data.forEach((row: unknown, index) => {
-    if (!row || typeof row !== 'object') return;
-    const r = row as Record<string, unknown>;
-    const key = text(r.key);
-    const title = text(r.title).trim();
-    const threshold = r.threshold;
-    if (!key || !title || seen.has(key)) return;
-    if (typeof threshold !== 'number' || !Number.isInteger(threshold) || threshold < 1) return;
-    seen.add(key);
-    items.push({
-      key,
-      counter: isAchievementCounter(r.counter) ? r.counter : null,
-      threshold,
-      title,
-      rule: text(r.rule),
-      reward: text(r.reward),
-      tip: text(r.tip),
-      popy: isAchievementPopy(r.popy) ? r.popy : 'content',
-      tint: isAchievementTint(r.tint) ? r.tint : 'yolk',
-      position: typeof r.position === 'number' && Number.isFinite(r.position) ? r.position : index,
-      active: r.active !== false,
-    });
-  });
-  return items.sort(
-    (a, b) => a.position - b.position || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
-  );
-}
+export const parseCatalogue = parseAchievementCatalogue;
 
 /** De quoi nommer un succès par sa clé, ou `null` s'il n'est nulle part. */
 export type AchievementLookup = (key: string) => CatalogueAchievement | null;
@@ -250,20 +199,7 @@ export function achievementTally(
   rows: readonly AchievementRow[] | null | undefined,
 ): { unlocked: number; total: number } | null {
   if (catalogue.source !== 'base') return null;
-  const unlocked = unlockedByKey(rows);
-  let got = 0;
-  let total = 0;
-  for (const a of catalogue.items) {
-    const has = unlocked.has(a.key);
-    if (has) got += 1;
-    if (has || a.active) total += 1;
-  }
-  return { unlocked: got, total };
-}
-
-/** « 4 sur 11 ». */
-export function tallyLabel(tally: { unlocked: number; total: number }): string {
-  return `${tally.unlocked} sur ${tally.total}`;
+  return countAchievements(catalogue.items, new Set(unlockedByKey(rows).keys()));
 }
 
 /**
@@ -514,11 +450,6 @@ export function allAchievementGroups(views: readonly AchievementView[]): Achieve
     ...(unlocked.length > 0 ? [{ title: 'Obtenus', items: unlocked }] : []),
     ...(locked.length > 0 ? [{ title: 'À débloquer', items: locked }] : []),
   ];
-}
-
-/** « Succès, 5 sur 11 obtenus » : ce que lit le lecteur d'écran du compte. */
-export function tallyAccessibilityLabel(tally: { unlocked: number; total: number }): string {
-  return `${tally.unlocked} sur ${tally.total} obtenus`;
 }
 
 /** L'écart entre deux médailles, en largeur comme en hauteur. */

@@ -14,7 +14,7 @@ import { VisitBeacon } from '@/components/bento/VisitBeacon';
 import { bentoPath } from '@/lib/bento/metadata';
 import { otherBentoTitle } from '@/lib/bento/others';
 import type { FollowCounts, OtherBento, PublicBento, SocialLinks } from '@/lib/bento/queries';
-import type { ShownAchievement } from '@bento-pop/supabase-mobile/bento';
+import { NO_ACHIEVEMENTS, type PublicAchievements } from '@/lib/bento/achievements';
 import { mainBentoCases, publicCases } from './cases';
 
 /**
@@ -178,7 +178,7 @@ export function BentoPublishedView({
   visits,
   follows = null,
   links = null,
-  achievements = [],
+  achievements = NO_ACHIEVEMENTS,
   canonicalUrl,
 }: {
   bento: PublicBento;
@@ -193,7 +193,7 @@ export function BentoPublishedView({
   /** Ses réseaux, de même ; `null` sans lien ou avant la migration. Chantier 25 (D15). */
   links?: SocialLinks | null;
   /** Ses succès, de même ; vides sans succès ou avant la migration. Chantier 27 (D13). */
-  achievements?: readonly ShownAchievement[];
+  achievements?: PublicAchievements;
   canonicalUrl: string;
 }) {
   return (

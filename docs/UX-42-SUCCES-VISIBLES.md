@@ -675,3 +675,39 @@ Sur `feat/ux-42-succes-visibles`, rien en production.
 - Typage, lint et tests verts (app 1 472, 16 de plus : la section et ses
   trois formes, l'écran poussé, la progression et son texte, le bouton du
   geste, la date, la fête et ce qui a été fêté, le plafond de colonnes).
+
+### Lot 5, le site (8 décembre 2026)
+
+Sur `feat/ux-42-succes-visibles`, rien en production.
+
+- **La section « Succès »** (`BentoAchievements.tsx`), sur la page d'un
+  compte et celle d'un bento, suit b04 et w01 : ses obtenus seuls, dans
+  l'ordre du back-office, sur la Popy et la teinte du catalogue, et « 4 sur
+  11 » à droite de « SUCCÈS », sur la largeur de la boîte (le lecteur d'écran
+  entend « 4 sur 11 obtenus »). Chaque médaille se lit par son nom.
+- **Le catalogue** (`readAchievements`) : `achievement_catalogue` lu à la clé
+  anonyme en même temps que les obtenus. La lecture et le décompte sont
+  partagés avec l'app : `parseAchievementCatalogue`, `countAchievements`,
+  `tallyLabel` passent dans `@bento-pop/supabase-mobile/bento`, l'app les
+  reprend sans rien changer (ses 1 472 tests passent tels quels).
+- **Le repli (D12)** : sans la fonction (`PGRST202`) ou en panne, la section
+  du 27, les huit du code, leurs couleurs d'avant (`POPY_ACCENTS`), leurs
+  phrases au lecteur d'écran, sans compte. L'interrupteur éteint vide le
+  catalogue et les obtenus : pas de section.
+- **Les neuf Popys** : `popyImage` connaît aussi `enerve`, `intello-enerve`
+  et `malade`, jamais l'avatar d'un compte.
+- **Les contrôles** : 7 tests du modèle (`achievements.test.ts` : l'ordre, la
+  clé inconnue, la teinte, les neuf Popys, « N sur M » avec un succès éteint,
+  l'interrupteur, le repli) ; l'e2e (`e2e/stub.ts` rend le catalogue, dans le
+  désordre, avec une ligne sans titre ; mode `/__avant-42` sur le compte
+  réservé `avant.quarantedeux`) : « 4 sur 11 », les quatre teintes, la Popy
+  d'Ancien, la page d'un bento, et la section du 27 sans le catalogue.
+- **Résultats** : typage de la landing, de l'app et du back-office vert ;
+  tests de la landing (392) et de l'app (1 472) verts ; e2e de la landing
+  95 sur 95, dont les 5 des succès.
+- **Le rendu, vu au navigateur** sur la pile locale du banc c42 (landing en
+  `next dev` contre l'API 54441) : `/u/popy_recette` donne « 6 sur 11 » et
+  ses six médailles sur les teintes du catalogue local, en trois colonnes au
+  téléphone comme w01 ; `/u/av42_2/bento-2`, la page d'un bento, « 8 sur
+  11 », la Popy `gene` d'« Habitué des éditions » comprise. Captures dans
+  `~/.cache/bento-recette/c42/captures-lot5/`.

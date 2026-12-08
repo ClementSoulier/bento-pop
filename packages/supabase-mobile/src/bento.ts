@@ -1150,3 +1150,94 @@ export function achievementProgressLabel(counter: AchievementCounter, value: num
   const meta = ACHIEVEMENT_COUNTER_META[counter];
   return `${shown} / ${threshold}\u00a0${threshold > 1 ? meta.many : meta.one}`;
 }
+
+/** Un succ\u00e8s du catalogue (`achievement_catalogue`), tel que l'app et le site s'en servent. */
+export type CatalogueAchievement = {
+  key: string;
+  /**
+   * Le compteur, ou `null` pour un compteur qu'une base plus r\u00e9cente conna\u00eet
+   * et pas cette version (ceux des vignettes, aux chantiers 43 \u00e0 47) : la
+   * m\u00e9daille se montre, sans progression ni bouton du geste.
+   */
+  counter: AchievementCounter | null;
+  threshold: number;
+  title: string;
+  /** La r\u00e8gle, dans la feuille d'un succ\u00e8s \u00e0 d\u00e9bloquer. */
+  rule: string;
+  /** Ce qu'il r\u00e9compense, dans la feuille d'un obtenu. */
+  reward: string;
+  tip: string;
+  popy: AchievementPopy;
+  tint: AchievementTint;
+  position: number;
+  active: boolean;
+};
+
+const catalogueText = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/**
+ * Le catalogue tel que la base le rend, v\u00e9rifi\u00e9 ligne \u00e0 ligne, dans l'ordre
+ * du back-office : ce qui vient du r\u00e9seau ne fait jamais tomber une page. Une
+ * ligne sans cl\u00e9, sans titre ou sans seuil se saute ; une Popy ou une teinte
+ * inconnues prennent celles de Premier bento ; un compteur inconnu devient
+ * `null`. Une cl\u00e9 en double garde sa premi\u00e8re ligne. Le m\u00eame pour l'app et le
+ * site (\u00a79 du chantier 42).
+ */
+export function parseAchievementCatalogue(data: unknown): CatalogueAchievement[] {
+  if (!Array.isArray(data)) return [];
+  const seen = new Set<string>();
+  const items: CatalogueAchievement[] = [];
+  data.forEach((row: unknown, index) => {
+    if (!row || typeof row !== 'object') return;
+    const r = row as Record<string, unknown>;
+    const key = catalogueText(r.key);
+    const title = catalogueText(r.title).trim();
+    const threshold = r.threshold;
+    if (!key || !title || seen.has(key)) return;
+    if (typeof threshold !== 'number' || !Number.isInteger(threshold) || threshold < 1) return;
+    seen.add(key);
+    items.push({
+      key,
+      counter: isAchievementCounter(r.counter) ? r.counter : null,
+      threshold,
+      title,
+      rule: catalogueText(r.rule),
+      reward: catalogueText(r.reward),
+      tip: catalogueText(r.tip),
+      popy: isAchievementPopy(r.popy) ? r.popy : 'content',
+      tint: isAchievementTint(r.tint) ? r.tint : 'yolk',
+      position: typeof r.position === 'number' && Number.isFinite(r.position) ? r.position : index,
+      active: r.active !== false,
+    });
+  });
+  return items.sort((a, b) => a.position - b.position || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
+/**
+ * \u00ab 4 sur 11 \u00bb (b04, D8) : ses obtenus, sur les succ\u00e8s actifs plus les
+ * inactifs qu'il a. Une cl\u00e9 obtenue que le catalogue ne conna\u00eet pas ne compte
+ * pas.
+ */
+export function countAchievements(
+  items: readonly Pick<CatalogueAchievement, 'key' | 'active'>[],
+  unlocked: ReadonlySet<string>,
+): { unlocked: number; total: number } {
+  let got = 0;
+  let total = 0;
+  for (const a of items) {
+    const has = unlocked.has(a.key);
+    if (has) got += 1;
+    if (has || a.active) total += 1;
+  }
+  return { unlocked: got, total };
+}
+
+/** \u00ab 4 sur 11 \u00bb. */
+export function tallyLabel(tally: { unlocked: number; total: number }): string {
+  return `${tally.unlocked} sur ${tally.total}`;
+}
+
+/** \u00ab 4 sur 11 obtenus \u00bb : ce que lit le lecteur d'\u00e9cran. */
+export function tallyAccessibilityLabel(tally: { unlocked: number; total: number }): string {
+  return `${tally.unlocked} sur ${tally.total} obtenus`;
+}
