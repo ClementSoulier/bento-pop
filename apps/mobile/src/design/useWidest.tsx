@@ -1,20 +1,29 @@
 import { useState, type ReactElement } from 'react';
 import { View, type TextStyle } from 'react-native';
 import { Text, useFontScale } from './Text';
-import { breakableWords, displayFit, fittedTextStyle, type TextVariant } from './type';
+import {
+  breakableWords,
+  displayFit,
+  fittedTextStyle,
+  lineWidths,
+  sameWidths,
+  type TextVariant,
+} from './type';
 
 /**
  * La largeur du plus long des textes donnés, mesurée à l'écran par une copie
  * invisible, un texte par ligne, comme `Display` (D24 du 30) : la place se décide
  * avant qu'un mot ne se coupe au milieu. `probe` se pose n'importe où dans le
- * composant ; `widest` vaut 0 avant la première mesure.
+ * composant ; `widest` vaut 0 avant la première mesure. `widths` donne la
+ * largeur de chaque texte, vide avant la première mesure.
  */
 export function useWidest(
   texts: readonly string[],
   variant: TextVariant,
   style?: TextStyle,
-): { probe: ReactElement; widest: number } {
-  const [widest, setWidest] = useState(0);
+): { probe: ReactElement; widest: number; widths: ReadonlyMap<string, number> } {
+  const [widths, setWidths] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const widest = Math.max(0, ...widths.values());
   const probe = (
     <View
       pointerEvents="none"
@@ -25,15 +34,17 @@ export function useWidest(
       <Text
         variant={variant}
         style={style}
-        onTextLayout={(event) =>
-          setWidest(Math.max(0, ...event.nativeEvent.lines.map((line) => line.width)))
-        }
+        onTextLayout={(event) => {
+          const next = lineWidths(event.nativeEvent.lines);
+          // Rien de neuf, pas de rendu de plus : comme l'ancien nombre.
+          setWidths((previous) => (sameWidths(previous, next) ? previous : next));
+        }}
       >
         {texts.filter(Boolean).join('\n')}
       </Text>
     </View>
   );
-  return { probe, widest };
+  return { probe, widest, widths };
 }
 
 /** Les mots d'un texte, pour en mesurer le plus long. */

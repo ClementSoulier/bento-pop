@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { readDesignTokens, TOKENS_TS, tokensSource } from '../../scripts/design-tokens';
+import { ACHIEVEMENT_TINT_HEX, ACHIEVEMENT_TINTS } from '@bento-pop/supabase-mobile/bento';
 import { colors, palette, radius, shadow, size, space, type } from './tokens';
 
 /**
@@ -55,5 +56,11 @@ describe('tokens du design system v2', () => {
   it('ne connaissent que des ombres franches : décalées, sans flou', () => {
     assert.deepEqual(shadow.light.pop, { x: 3, y: 3, color: '#0e0e0e' });
     assert.deepEqual(shadow.dark['pop-lg'], { x: 5, y: 5, color: '#d8901e' });
+  });
+
+  it('donnent au site et au back-office les teintes des médailles de l’app (chantier 42)', () => {
+    for (const tint of ACHIEVEMENT_TINTS) {
+      assert.equal(ACHIEVEMENT_TINT_HEX[tint], palette[`${tint}-300`], tint);
+    }
   });
 });

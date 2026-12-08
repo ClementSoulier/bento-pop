@@ -4,6 +4,7 @@ import type { PushSocialMessage } from '@bento-pop/supabase-mobile/types';
 import type { AnnounceableEdition } from './announce';
 import type { PushMessage } from './content';
 import {
+  type AchievementForPush,
   type BentoForPush,
   type ItemForPush,
   type NewTicket,
@@ -11,6 +12,7 @@ import {
   type PushSender,
   type PushStore,
   checkReceipts,
+  notifyAchievement,
   notifyItemModerated,
   notifySocial,
   runTick,
@@ -40,6 +42,8 @@ function fausseBase(seed: {
   social?: PushSocialMessage[];
   /** Ce que la base rendrait au battement, une seule fois. */
   due?: PushSocialMessage[];
+  /** Chantier 42 : les succès que les comptes ont, avec leurs textes. */
+  achievements?: (AchievementForPush & { userId: string; key: string })[];
 }) {
   const state = {
     items: seed.items ?? [],
@@ -49,6 +53,7 @@ function fausseBase(seed: {
     tickets: seed.tickets ?? [],
     social: seed.social ?? [],
     due: seed.due ?? [],
+    achievements: seed.achievements ?? [],
     taken: [] as string[][],
     skipped: [] as { ids: string[]; reason: string }[],
     released: [] as string[][],
@@ -58,6 +63,12 @@ function fausseBase(seed: {
   const store: PushStore = {
     item: async (id) => state.items.find((i) => i.id === id) ?? null,
     bento: async (id) => state.bentos.find((b) => b.id === id) ?? null,
+    achievement: async (userId, key) => {
+      const found = state.achievements.find((a) => a.userId === userId && a.key === key);
+      return found
+        ? { unlockedAt: found.unlockedAt, pushTitle: found.pushTitle, pushBody: found.pushBody, enabled: found.enabled }
+        : null;
+    },
     tokensOfUser: async (userId) => state.tokens.filter((t) => t.user_id === userId),
     editorialTokens: async () => state.tokens,
     saveTickets: async (rows) => {
@@ -164,6 +175,7 @@ const appareil = (id: string, over: Partial<PushTokenRow> = {}): PushTokenRow =>
   social_likes: true,
   social_comments: true,
   social_following: true,
+  achievements: true,
   last_seen_at: hier,
   revoked_at: null,
   ...over,
@@ -763,5 +775,92 @@ describe('les push sociaux (chantier 40)', () => {
     assert.deepEqual(outcome.social, { error: 'TickFailed : fonction absente' });
     assert.ok(!('error' in outcome.announce));
     assert.ok(!('error' in outcome.receipts));
+  });
+});
+
+describe('un succès débloqué prévient son compte (chantier 42)', () => {
+  const commentateur = (over: Partial<AchievementForPush> = {}) => ({
+    userId: 'auteur',
+    key: 'ten_comments',
+    unlockedAt: '2026-09-24T16:04:58Z',
+    pushTitle: 'Succès débloqué : Commentateur',
+    pushBody: 'Dix commentaires chez les autres. La médaille est sur ton profil.',
+    enabled: true,
+    ...over,
+  });
+
+  it('ses appareils où « Succès » est allumé, ses textes, sa clé, son canal', async () => {
+    const { state, store } = fausseBase({
+      achievements: [commentateur()],
+      tokens: [
+        appareil('iphone'),
+        appareil('coupe', { achievements: false }),
+        appareil('ailleurs', { user_id: 'quelqu-un' }),
+      ],
+    });
+    const { calls, sender } = fauxExpo();
+    const outcome = await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
+
+    assert.deepEqual(outcome, { state: 'sent', recipients: 1, accepted: 1, revoked: 0, errors: [] });
+    assert.deepEqual(calls.sent[0], [
+      {
+        to: 'ExponentPushToken[iphone]',
+        title: 'Succès débloqué : Commentateur',
+        body: 'Dix commentaires chez les autres. La médaille est sur ton profil.',
+        data: { type: 'achievement', key: 'ten_comments' },
+        channelId: 'achievements',
+        sound: 'default',
+        priority: 'default',
+      },
+    ]);
+    assert.deepEqual(
+      state.tickets.map((t) => [t.tokenId, t.kind, t.itemId ?? null, t.socialEventId ?? null]),
+      [['iphone', 'achievement', null, null]],
+    );
+    assert.deepEqual(state.sent, [{ kind: 'achievement', at: maintenant.toISOString() }]);
+  });
+
+  it('pas à lui, interrupteur éteint, déblocage ancien ou aucun appareil : rien ne part', async () => {
+    const cas = [
+      [[], 'not-held'],
+      [[commentateur({ enabled: false })], 'switched-off'],
+      [[commentateur({ unlockedAt: '2026-09-21T16:05:00Z' })], 'stale'],
+    ] as const;
+    for (const [achievements, reason] of cas) {
+      const { store } = fausseBase({ achievements: [...achievements], tokens: [appareil('iphone')] });
+      const { calls, sender } = fauxExpo();
+      const outcome = await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
+      assert.deepEqual(outcome, { state: 'skipped', reason }, reason);
+      assert.equal(calls.sent.length, 0, reason);
+    }
+
+    const { store } = fausseBase({
+      achievements: [commentateur()],
+      tokens: [appareil('coupe', { achievements: false })],
+    });
+    const { calls, sender } = fauxExpo();
+    const outcome = await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
+    assert.deepEqual(outcome, { state: 'skipped', reason: 'no-recipient' });
+    assert.equal(calls.sent.length, 0);
+  });
+
+  it('débloqué il y a un peu moins de deux jours : il part encore', async () => {
+    const { store } = fausseBase({
+      achievements: [commentateur({ unlockedAt: '2026-09-22T16:06:00Z' })],
+      tokens: [appareil('iphone')],
+    });
+    const { sender } = fauxExpo();
+    const outcome = await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
+    assert.equal(outcome.state, 'sent');
+  });
+
+  it('un DeviceNotRegistered révoque l’appareil', async () => {
+    const { state, store } = fausseBase({ achievements: [commentateur()], tokens: [appareil('iphone')] });
+    const { sender } = fauxExpo({
+      ticket: () => ({ status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } }),
+    });
+    const outcome = await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
+    assert.deepEqual(outcome, { state: 'sent', recipients: 1, accepted: 0, revoked: 1, errors: [] });
+    assert.equal(state.tokens[0]?.revoked_at, maintenant.toISOString());
   });
 });

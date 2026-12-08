@@ -24,7 +24,7 @@ const MAX_TICKETS_PER_TICK = 3 * PAGE;
 
 // D'un seul tenant : supabase-js lit les colonnes dans le type de la chaîne.
 const TOKEN_COLUMNS =
-  'id, user_id, token, transactional, editorial, social_followers, social_likes, social_comments, social_following, last_seen_at, revoked_at';
+  'id, user_id, token, transactional, editorial, social_followers, social_likes, social_comments, social_following, achievements, last_seen_at, revoked_at';
 
 function fail(what: string, error: { message: string } | null): void {
   if (error) throw new Error(`${what} : ${error.message}`);
@@ -72,6 +72,27 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
         .maybeSingle();
       fail('lecture du bento publié', error);
       return data ? { id: data.id, userId: data.user_id, publishedAt: data.published_at } : null;
+    },
+
+    async achievement(userId, key) {
+      const [held, row, config] = await Promise.all([
+        db
+          .from('account_achievements')
+          .select('unlocked_at')
+          .eq('user_id', userId)
+          .eq('key', key)
+          .maybeSingle(),
+        db.from('achievements').select('push_title, push_body').eq('key', key).maybeSingle(),
+        db.from('app_config').select('achievements_enabled').eq('id', 1).maybeSingle(),
+      ]);
+      fail('lecture du succès débloqué', held.error ?? row.error ?? config.error);
+      if (!held.data || !row.data) return null;
+      return {
+        unlockedAt: held.data.unlocked_at,
+        pushTitle: row.data.push_title,
+        pushBody: row.data.push_body,
+        enabled: config.data?.achievements_enabled ?? false,
+      };
     },
 
     async tokensOfUser(userId, seenSince) {

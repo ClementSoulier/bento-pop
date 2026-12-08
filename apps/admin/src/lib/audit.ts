@@ -44,6 +44,12 @@ export type AuditAction =
   | 'newsletter.envoi_annule'
   | 'newsletter.numero_supprime'
   | 'newsletter.inscrit_supprime'
+  // Chantier 42 : les succès de l'app
+  | 'succes.cree'
+  | 'succes.modifie'
+  | 'succes.active'
+  | 'succes.desactive'
+  | 'succes.ordre'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'

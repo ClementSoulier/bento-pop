@@ -4,8 +4,13 @@
 // aussi par `apps/admin`).
 export type {
   Database,
+  AchievementCatalogueRow,
+  AchievementCounter,
   AchievementKey,
+  AchievementPopy,
+  AchievementProgressRow,
   AchievementRow,
+  AchievementTint,
   CategoryKey,
   ExternalSource,
   ReportReason,

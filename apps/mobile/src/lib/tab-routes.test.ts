@@ -3,10 +3,11 @@ import { describe, it } from 'node:test';
 import { TAB_HREFS, TAB_ROUTES, originTab, showsTabBar, tabOfRoute } from './tab-routes';
 
 describe('showsTabBar', () => {
-  it('voit la barre sous un onglet, la page d’un compte et un article', () => {
+  it('voit la barre sous un onglet, la page d’un compte, un article et l’écran « Succès »', () => {
     assert.equal(showsTabBar('(tabs)'), true);
     assert.equal(showsTabBar('u'), true);
     assert.equal(showsTabBar('article'), true);
+    assert.equal(showsTabBar('achievements'), true);
   });
 
   it('ne la voit pas ailleurs', () => {

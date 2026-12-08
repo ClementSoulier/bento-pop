@@ -1,6 +1,5 @@
-import type { PopyKey } from '@bento-pop/supabase-mobile/bento';
-import type { AchievementKey, NotificationKind, NotificationRow } from '@/supabase/types';
-import { ACHIEVEMENTS, isAchievementKey } from './achievements';
+import type { AchievementPopy, AchievementTint, NotificationKind, NotificationRow } from '@/supabase/types';
+import { codeAchievementLookup, type AchievementLookup } from './achievements';
 import { bentoRoute } from './bento-address';
 import type { PushTarget } from './push';
 import { relativeDate } from './relative-date';
@@ -10,6 +9,10 @@ import { relativeDate } from './relative-date';
  * `list_notifications` à ce que l'écran montre. La base regroupe et compte
  * (D6, D8) ; ici, les phrases, les avatars, les destinations et le nombre de
  * la pastille, sans React ni réseau, pour être testés.
+ *
+ * Un succès se nomme par le catalogue (chantier 42, §8.1), passé en
+ * `achievements` : celui de la base nomme même un succès créé après la mise à
+ * jour ; sans lui, celui du code, comme la 2.0.0.
  */
 
 /** Lignes par page, comme `list_notifications` (D22). */
@@ -39,8 +42,8 @@ export type NotificationAvatar =
   | { kind: 'refused' }
   /** Une ligne qui ne porte pas de quoi nommer son compte ou son succès : le Popy de Bento Pop. */
   | { kind: 'team' }
-  /** Un succès du chantier 27 (D14) : le Popy de sa médaille. */
-  | { kind: 'achievement'; popy: PopyKey };
+  /** Un succès du chantier 27 (D14) : la Popy de sa médaille, sur sa teinte (chantier 42). */
+  | { kind: 'achievement'; popy: AchievementPopy; tint: AchievementTint };
 
 export type NotificationTarget =
   | { kind: 'page'; href: `/u/${string}` }
@@ -53,7 +56,7 @@ export type NotificationTarget =
    * La feuille du succès, sur place (D3 du retour de recette de la 2.0.0) : ce
    * qu'il récompense et quand il a été débloqué, comme sur sa page.
    */
-  | { kind: 'achievement'; key: AchievementKey; unlockedAt: string };
+  | { kind: 'achievement'; key: string; unlockedAt: string };
 
 export type Notification = {
   /** Unique dans la liste : un sujet a au plus une moitié nouvelle et une plus tôt. */
@@ -118,7 +121,11 @@ function itemTitles(row: NotificationRow): string {
 }
 
 /** La phrase d'une ligne, en morceaux (§2 de la spécification). */
-export function notificationParts(row: NotificationRow, viewer: NotificationViewer): NotificationPart[] {
+export function notificationParts(
+  row: NotificationRow,
+  viewer: NotificationViewer,
+  achievements: AchievementLookup = codeAchievementLookup,
+): NotificationPart[] {
   switch (row.kind) {
     case 'like': {
       const n = row.events;
@@ -168,11 +175,11 @@ export function notificationParts(row: NotificationRow, viewer: NotificationView
       return [plain(`L'équipe a masqué ton pourquoi${title ? ` sur ${quoted(title)}` : ''}${reason}`)];
     }
     case 'achievement': {
-      // Une clé ajoutée en base avant cette version se lit sans son nom. Le nom
+      // Une clé que le catalogue ne connaît pas se lit sans son nom. Le nom
       // du succès en gras, comme les pseudos (`n04`, chantier 34).
-      const key = isAchievementKey(row.detail) ? row.detail : null;
-      return key
-        ? [plain('Succès débloqué : '), { text: ACHIEVEMENTS[key].title, strong: true }]
+      const achievement = row.detail ? achievements(row.detail) : null;
+      return achievement
+        ? [plain('Succès débloqué : '), { text: achievement.title, strong: true }]
         : [plain('Nouveau succès débloqué')];
     }
   }
@@ -183,7 +190,7 @@ export function notificationParts(row: NotificationRow, viewer: NotificationView
  * like, le cœur ; une validation, la coche ; une décision de l'équipe qui
  * retire, la croix, comme un refus ; un succès, sa Popy.
  */
-function avatarOf(row: NotificationRow): NotificationAvatar {
+function avatarOf(row: NotificationRow, achievements: AchievementLookup): NotificationAvatar {
   switch (row.kind) {
     case 'like':
       return { kind: 'like' };
@@ -201,8 +208,10 @@ function avatarOf(row: NotificationRow): NotificationAvatar {
     case 'comment_hidden':
     case 'why_hidden':
       return { kind: 'refused' };
-    case 'achievement':
-      return isAchievementKey(row.detail) ? { kind: 'achievement', popy: ACHIEVEMENTS[row.detail].popy } : { kind: 'team' };
+    case 'achievement': {
+      const achievement = row.detail ? achievements(row.detail) : null;
+      return achievement ? { kind: 'achievement', popy: achievement.popy, tint: achievement.tint } : { kind: 'team' };
+    }
   }
 }
 
@@ -212,7 +221,11 @@ function pageOf(row: NotificationRow): NotificationTarget | null {
 }
 
 /** Où mène le tap (§5) ; `null` quand la ligne ne porte pas de quoi y aller. */
-export function notificationTarget(row: NotificationRow, viewer: NotificationViewer): NotificationTarget | null {
+export function notificationTarget(
+  row: NotificationRow,
+  viewer: NotificationViewer,
+  achievements: AchievementLookup = codeAchievementLookup,
+): NotificationTarget | null {
   switch (row.kind) {
     case 'like':
     case 'followed_bento':
@@ -240,16 +253,20 @@ export function notificationTarget(row: NotificationRow, viewer: NotificationVie
     // D14, puis le retour de recette de la 2.0.0 (D3) : la feuille de la
     // médaille, sur place, plutôt que sa page empilée sur « Notifs ». La ligne
     // est datée du déblocage, `account_achievements.unlocked_at`. Une clé que
-    // cette version ne connaît pas mène encore à sa page.
+    // le catalogue ne connaît pas mène encore à sa page.
     case 'achievement':
-      return isAchievementKey(row.detail)
+      return row.detail && achievements(row.detail)
         ? { kind: 'achievement', key: row.detail, unlockedAt: row.latest_at }
         : { kind: 'page', href: `/u/${viewer.pseudo}` };
   }
 }
 
-export function toNotification(row: NotificationRow, viewer: NotificationViewer): Notification {
-  const parts = notificationParts(row, viewer);
+export function toNotification(
+  row: NotificationRow,
+  viewer: NotificationViewer,
+  achievements: AchievementLookup = codeAchievementLookup,
+): Notification {
+  const parts = notificationParts(row, viewer, achievements);
   return {
     key: `${row.group_key}|${row.is_new ? 'new' : 'old'}`,
     kind: row.kind,
@@ -257,8 +274,8 @@ export function toNotification(row: NotificationRow, viewer: NotificationViewer)
     at: row.latest_at,
     parts,
     text: parts.map((p) => p.text).join(''),
-    avatar: avatarOf(row),
-    target: notificationTarget(row, viewer),
+    avatar: avatarOf(row, achievements),
+    target: notificationTarget(row, viewer, achievements),
   };
 }
 

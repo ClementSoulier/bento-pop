@@ -61,9 +61,10 @@ const LINKS: Record<string, { instagram: string | null; tiktok: string | null }>
 
 /**
  * Les succès de chaque compte, tels que `account_achievements_of` les rend à
- * la clé anonyme, chantier 27 : trois pour `keremasan`, dans le désordre pour
- * que la page les range, avec une clé que cette version ne connaît pas ; deux
- * pour `troisbentos` ; rien pour les autres.
+ * la clé anonyme, chantier 27 : quatre pour `keremasan`, dans le désordre pour
+ * que la page les range, avec une clé que le catalogue ne connaît pas et
+ * Ancien, du chantier 42 ; deux pour `troisbentos` ; deux pour le repli du 42 ;
+ * rien pour les autres.
  */
 const ACHIEVEMENTS: Record<string, { key: string; unlocked_at: string }[]> = {
   keremasan: [
@@ -71,13 +72,51 @@ const ACHIEVEMENTS: Record<string, { key: string; unlocked_at: string }[]> = {
     { key: 'five_items', unlocked_at: '2026-05-01T10:00:00.000Z' },
     { key: 'first_bento', unlocked_at: '2026-06-01T10:00:00.000Z' },
     { key: 'first_like', unlocked_at: '2026-06-02T10:00:00.000Z' },
+    { key: 'one_year', unlocked_at: '2026-06-03T10:00:00.000Z' },
   ],
   troisbentos: [
     { key: 'first_bento', unlocked_at: '2026-02-01T10:00:00.000Z' },
     { key: 'three_bentos', unlocked_at: '2026-09-01T10:00:00.000Z' },
   ],
   'avant.vingtsept': [{ key: 'first_bento', unlocked_at: '2026-01-01T10:00:00.000Z' }],
+  'avant.quarantedeux': [
+    { key: 'first_item', unlocked_at: '2026-04-01T10:00:00.000Z' },
+    { key: 'first_bento', unlocked_at: '2026-06-01T10:00:00.000Z' },
+  ],
 };
+
+/**
+ * Le catalogue des succès, chantier 42, tel que `achievement_catalogue` le
+ * rend à la clé anonyme : les onze de la migration, rendus dans le désordre
+ * pour que la page les range par position, avec une ligne sans titre que la
+ * lecture saute.
+ */
+const ACHIEVEMENT_CATALOGUE = [
+  ['one_year', 'account_days', 365, 'Ancien', 'intello-enerve', 'shiso', 110],
+  ['first_bento', 'bentos_published', 1, 'Premier bento', 'content', 'yolk', 10],
+  ['three_bentos', 'bentos_published', 3, 'Trois bentos', 'content', 'thon', 20],
+  ['same_item_ten', 'same_item_bentos', 10, 'Inconditionnel', 'fille', 'ume', 30],
+  ['first_item', 'items_validated', 1, 'Défricheur', 'intello', 'ramune', 40],
+  ['five_items', 'items_validated', 5, 'Éclaireur', 'intello', 'wasabi', 50],
+  ['ten_items', 'items_validated', 10, 'Pionnier', 'intello', 'shiso', 60],
+  ['first_follower', 'followers', 1, 'Premier abonné', 'fille', 'sakura', 70],
+  ['ten_followers', 'followers', 10, 'Dix abonnés', 'fille', 'yolk', 80],
+  ['ten_comments', 'comments', 10, 'Commentateur', 'nani', 'ramune', 90],
+  ['five_edition_bentos', 'edition_bentos_published', 5, 'Habitué des éditions', 'gene', 'sakura', 100],
+  ['sans_titre', 'comments', 1, '', 'nani', 'ume', 5],
+].map(([key, counter, threshold, title, popy, tint, position]) => ({
+  key,
+  counter,
+  threshold,
+  title,
+  rule: 'La règle.',
+  reward: 'Ce qu’il récompense.',
+  tip: 'Le conseil.',
+  popy,
+  tint,
+  position,
+  active: true,
+}));
 
 /** Un appel de `record_bento_visit_web`, tel que la landing l'envoie. */
 export type VisitCall = { p_bento: string; p_fingerprint: string; p_secret: string };
@@ -785,6 +824,15 @@ export const USERS: StubUser[] = [
     guest_badge_at: YEAR,
     bentos: { id: bentoId(24), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: false, bento_items: fullItems },
   },
+  {
+    // Réservé au test du repli d'avant la migration du chantier 42 : la base
+    // ne connaît pas `achievement_catalogue`, les succès se montrent comme
+    // avant. En fin de liste et à lui seul, pour la raison de
+    // `avant.vingtcinq`.
+    pseudo: 'avant.quarantedeux',
+    display_name: null,
+    bentos: { id: bentoId(25), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: false, bento_items: fullItems },
+  },
 ];
 
 /**
@@ -820,6 +868,7 @@ export function startStub(port: number): Promise<Server> {
   let before25 = false;
   let before27 = false;
   let before35 = false;
+  let before42 = false;
   const visitCalls: VisitCall[] = [];
   const episodeQueries: EpisodeQuery[] = [];
   const blogQueries: EpisodeQuery[] = [];
@@ -849,6 +898,7 @@ export function startStub(port: number): Promise<Server> {
       before25 = false;
       before27 = false;
       before35 = false;
+      before42 = false;
       visitCalls.length = 0;
       episodeQueries.length = 0;
       blogQueries.length = 0;
@@ -884,6 +934,10 @@ export function startStub(port: number): Promise<Server> {
     }
     if (url.pathname === '/__avant-35') {
       before35 = true;
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/__avant-42') {
+      before42 = true;
       return json(res, 200, { ok: true });
     }
 
@@ -1068,6 +1122,17 @@ export function startStub(port: number): Promise<Server> {
           const asked = String((args as { p_user?: string }).p_user ?? '');
           const user = USERS.find((_, i) => userId(i + 1) === asked);
           return json(res, 200, (user && ACHIEVEMENTS[user.pseudo.toLowerCase()]) ?? []);
+        }
+        // Chantier 42 : le catalogue des succès ; avant sa migration (et a
+        // fortiori avant celle du 27), PostgREST ne trouve pas la fonction.
+        if (fn === 'achievement_catalogue') {
+          if (before27 || before42) {
+            return json(res, 404, {
+              code: 'PGRST202',
+              message: 'Could not find the function public.achievement_catalogue',
+            });
+          }
+          return json(res, 200, ACHIEVEMENT_CATALOGUE);
         }
         return json(res, 404, { message: 'fonction non bouchonnée', path: url.pathname });
       });

@@ -1,7 +1,7 @@
 import { after, NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { isAuthorizedPushCall } from '@/lib/push/auth';
-import { notifyItemModerated, notifySocial } from '@/lib/push/pipeline';
+import { notifyAchievement, notifyItemModerated, notifySocial } from '@/lib/push/pipeline';
 import { createPushRuntime } from '@/lib/push/runtime';
 
 /**
@@ -9,7 +9,8 @@ import { createPushRuntime } from '@/lib/push/runtime';
  * déclencheur `items_notify_moderation` du projet mobile, via `pg_net`
  * (chantier 17, §6.1). Ou un geste social vient d'avoir lieu, appelée par les
  * déclencheurs du chantier 40 avec les lignes du journal qu'ils ont écrites
- * (§6.2, D23).
+ * (§6.2, D23). Ou un succès vient d'être débloqué, appelée par le déclencheur
+ * `account_achievements_push` du chantier 42 (§6.5, §7.2).
  *
  * Répond 202 dès l'événement reconnu, puis envoie après la réponse : `pg_net`
  * abandonne au bout de 3 secondes, et un envoi lent ne doit pas se lire comme
@@ -38,7 +39,13 @@ const socialSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(SOCIAL_IDS_MAX),
 });
 
-const eventSchema = z.discriminatedUnion('type', [itemSchema, socialSchema]);
+const achievementSchema = z.object({
+  type: z.literal('achievement'),
+  userId: z.string().uuid(),
+  key: z.string().regex(/^[a-z][a-z0-9_]{2,39}$/),
+});
+
+const eventSchema = z.discriminatedUnion('type', [itemSchema, socialSchema, achievementSchema]);
 
 export async function POST(req: NextRequest) {
   const expected = process.env.PUSH_WEBHOOK_TOKEN;
@@ -64,6 +71,22 @@ export async function POST(req: NextRequest) {
   const runtime = createPushRuntime();
   if (!runtime) {
     return NextResponse.json({ error: 'Mobile Supabase not configured' }, { status: 503 });
+  }
+
+  if (parsed.data.type === 'achievement') {
+    const event = { userId: parsed.data.userId, key: parsed.data.key };
+    after(async () => {
+      try {
+        const outcome = await notifyAchievement(event, runtime);
+        console.info('[push] achievement', event.key, JSON.stringify(outcome));
+      } catch (error) {
+        console.error('[push] achievement', event.key, 'échec', error);
+        await runtime.store
+          .noteError(`AchievementFailed : ${error instanceof Error ? error.message : String(error)}`, runtime.now())
+          .catch(() => undefined);
+      }
+    });
+    return NextResponse.json({ accepted: true }, { status: 202 });
   }
 
   if (parsed.data.type === 'social') {

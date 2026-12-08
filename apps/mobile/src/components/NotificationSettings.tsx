@@ -5,7 +5,6 @@ import { List, ListRow, type IconName } from '@/design';
 import {
   LINE_SETTING,
   LINE_TEXT,
-  NOTIFICATION_LINES,
   NO_CHANNEL_BLOCKS,
   type NotificationLine,
   type NotificationSection,
@@ -32,6 +31,7 @@ const LINE_ICON: Record<NotificationLine, IconName> = {
   likes: 'heart',
   comments: 'chat-circle',
   following: 'users-three',
+  achievements: 'medal',
 };
 
 /**
@@ -39,8 +39,9 @@ const LINE_ICON: Record<NotificationLine, IconName> = {
  *
  * Un interrupteur par sorte, réglé sur ce téléphone (D8) : « Mes items » et
  * « Les éditions » depuis le 17, « Abonnés », « J’aime », « Commentaires » et
- * « Comptes suivis » depuis le 40 (D3), chacun ne coupant que la sienne (D26
- * du 40). Couper un type dans l'app ne retire pas l'autorisation du système, et
+ * « Comptes suivis » depuis le 40 (D3), « Succès » depuis le 42 (D2), chacun
+ * ne coupant que la sienne (D26 du 40). « Succès » ne se montre que si la
+ * base le connaît (D12 du 42). Couper un type dans l'app ne retire pas l'autorisation du système, et
  * l'inverse non plus : la section dit lequel des deux bloque, plutôt que de
  * montrer des interrupteurs qui ne serviraient à rien.
  *
@@ -113,10 +114,10 @@ export function NotificationSettings() {
   if (section === null) return null;
 
   if (section.state === 'ready') {
-    const cut = NOTIFICATION_LINES.some((line) => section[line].blockedBySystem);
+    const cut = section.lines.some((line) => section[line].blockedBySystem);
     return (
       <List header="Notifications" footer="Réglé sur ce téléphone.">
-        {NOTIFICATION_LINES.map((line) => (
+        {section.lines.map((line) => (
           <ListRow
             key={line}
             icon={LINE_ICON[line]}

@@ -149,11 +149,72 @@ export type AchievementKey =
 
 /**
  * Un succès tel que `account_achievements_of` le rend, chantier 27 (D2) :
- * daté de l'évènement qui l'a fait gagner (D9).
+ * daté de l'évènement qui l'a fait gagner (D9). Depuis le 42, la clé peut être
+ * celle d'un succès créé au back-office : on la passe par `isAchievementKey`
+ * ou par le catalogue avant de s'en servir.
  */
 export type AchievementRow = {
-  key: AchievementKey;
+  key: string;
   unlocked_at: string;
+};
+
+/**
+ * Les compteurs des succès, chantier 42 (§6.2 de la spécification) : une
+ * liste fermée, tenue par la base. Un nouveau compteur demande du code.
+ */
+export type AchievementCounter =
+  | 'bentos_published'
+  | 'edition_bentos_published'
+  | 'items_validated'
+  | 'same_item_bentos'
+  | 'followers'
+  | 'comments'
+  | 'account_days';
+
+/** Les neuf Popys d'une médaille, les fichiers de `packages/brand/assets/mascot`. */
+export type AchievementPopy =
+  | 'content'
+  | 'intello'
+  | 'fille'
+  | 'gene'
+  | 'nani'
+  | 'diable'
+  | 'enerve'
+  | 'intello-enerve'
+  | 'malade';
+
+/** Les sept teintes d'une médaille, celles du design (D20 de la roadmap). */
+export type AchievementTint = 'yolk' | 'ume' | 'thon' | 'sakura' | 'shiso' | 'ramune' | 'wasabi';
+
+/**
+ * Un succès du catalogue tel que `achievement_catalogue` le rend, chantier 42
+ * (§6.1) : les actifs, plus les inactifs que quelqu'un possède ; sans les
+ * textes du push. Vide interrupteur éteint.
+ */
+export type AchievementCatalogueRow = {
+  key: string;
+  counter: AchievementCounter;
+  threshold: number;
+  title: string;
+  /** La règle, dans la feuille d'un succès à débloquer. */
+  rule: string;
+  /** Ce qu'il récompense, dans la feuille d'un obtenu. */
+  reward: string;
+  tip: string;
+  popy: AchievementPopy;
+  tint: AchievementTint;
+  position: number;
+  active: boolean;
+};
+
+/**
+ * La valeur d'un compteur pour le compte connecté, `my_achievement_progress`,
+ * chantier 42 (§6.2). Un compteur sans évènement n'a pas de ligne ;
+ * `account_days` en a toujours une.
+ */
+export type AchievementProgressRow = {
+  counter: AchievementCounter;
+  value: number;
 };
 
 /** Les sortes de la zone de notifications, chantier 24 (§2 de la spécification). */
@@ -951,9 +1012,56 @@ export type Database = {
        * accès client. Seuls les déclencheurs de la base y écrivent.
        */
       account_achievements: {
-        Row: { user_id: string; key: AchievementKey; unlocked_at: string };
-        Insert: { user_id: string; key: AchievementKey; unlocked_at: string };
+        /** Chantier 42 : `key` pointe vers `achievements`, sans suppression possible. */
+        Row: { user_id: string; key: string; unlocked_at: string };
+        Insert: { user_id: string; key: string; unlocked_at: string };
         Update: Partial<Database['public']['Tables']['account_achievements']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 42 (§6.1) : le catalogue des succès, sans accès client. Le
+       * back-office l'écrit en service-role ; l'app et le site le lisent par
+       * `achievement_catalogue`. La clé ne change jamais ; le compteur et le
+       * seuil se figent dès qu'un compte a le succès.
+       */
+      achievements: {
+        Row: {
+          key: string;
+          counter: AchievementCounter;
+          threshold: number;
+          /** 24 signes au plus. */
+          title: string;
+          rule: string;
+          reward: string;
+          tip: string;
+          /** 60 signes au plus. */
+          push_title: string;
+          /** 140 signes au plus. */
+          push_body: string;
+          popy: AchievementPopy;
+          tint: AchievementTint;
+          position: number;
+          /** Né inactif ; l'activer l'accorde à ceux qui le méritent déjà. */
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          counter: AchievementCounter;
+          threshold: number;
+          title: string;
+          rule: string;
+          reward: string;
+          tip: string;
+          push_title: string;
+          push_body: string;
+          popy: AchievementPopy;
+          tint: AchievementTint;
+          position?: number;
+          active?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['achievements']['Insert']>;
         Relationships: [];
       };
       /** Chantier 24 (D8) : la date de lecture de sa zone, sans accès client. */
@@ -1056,6 +1164,8 @@ export type Database = {
           social_comments: boolean;
           /** Chantier 40 (D3) : les publications des comptes suivis. */
           social_following: boolean;
+          /** Chantier 42 (D2) : les succès débloqués. Allumé par défaut. */
+          achievements: boolean;
           created_at: string;
           last_seen_at: string;
           revoked_at: string | null;
@@ -1071,10 +1181,11 @@ export type Database = {
           social_likes?: boolean;
           social_comments?: boolean;
           social_following?: boolean;
+          achievements?: boolean;
           last_seen_at?: string;
           revoked_at?: string | null;
         };
-        /** Le client ne peut modifier que ses six interrupteurs. */
+        /** Le client ne peut modifier que ses sept interrupteurs. */
         Update: Partial<Database['public']['Tables']['push_tokens']['Insert']>;
         Relationships: [];
       };
@@ -1087,7 +1198,7 @@ export type Database = {
           id: string;
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released' | 'social';
+          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement';
           /** L'item proposé dont la modération a été notifiée. */
           item_id: string | null;
           /** L'édition annoncée. */
@@ -1102,7 +1213,7 @@ export type Database = {
         Insert: {
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released' | 'social';
+          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement';
           item_id?: string | null;
           edition_id?: number | null;
           social_event_id?: string | null;
@@ -1123,7 +1234,7 @@ export type Database = {
           last_tick_at: string | null;
           /** Le dernier envoi accepté par Expo, et ce qu'il portait. */
           last_sent_at: string | null;
-          last_sent_kind: 'item_moderated' | 'edition_released' | 'social' | null;
+          last_sent_kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | null;
           last_error_at: string | null;
           last_error: string | null;
         };
@@ -1131,7 +1242,7 @@ export type Database = {
           id?: boolean;
           last_tick_at?: string | null;
           last_sent_at?: string | null;
-          last_sent_kind?: 'item_moderated' | 'edition_released' | 'social' | null;
+          last_sent_kind?: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | null;
           last_error_at?: string | null;
           last_error?: string | null;
         };
@@ -1603,6 +1714,32 @@ export type Database = {
       account_achievements_of: {
         Args: { p_user: string };
         Returns: AchievementRow[];
+      };
+      /**
+       * Chantier 42 (§6.1) : le catalogue des succès, dans l'ordre, ouvert à
+       * tous ; vide interrupteur éteint.
+       */
+      achievement_catalogue: {
+        Args: Record<string, never>;
+        Returns: AchievementCatalogueRow[];
+      };
+      /**
+       * Chantier 42 (§6.2) : la valeur de chaque compteur pour le compte
+       * connecté ; vide sans session ou interrupteur éteint.
+       */
+      my_achievement_progress: {
+        Args: Record<string, never>;
+        Returns: AchievementProgressRow[];
+      };
+      /**
+       * Chantier 42 (§6.4, D4) : pose un succès actif à chaque membre qui le
+       * mérite déjà, daté de ses données, sans push ; rend le nombre de
+       * comptes. Service-role seulement ; `22023` si la clé est inconnue ou
+       * inactive.
+       */
+      award_achievement_to_all: {
+        Args: { p_key: string };
+        Returns: number;
       };
       /**
        * Chantier 12 (D2, D3, D5, D18) : écrit, remplace ou, vide, efface le

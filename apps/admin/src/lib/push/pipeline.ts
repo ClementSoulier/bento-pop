@@ -4,6 +4,8 @@ import {
   type ModerationStatus,
   type PushKind,
   type PushMessage,
+  achievementText,
+  buildAchievementMessage,
   buildMessage,
   buildSocialMessage,
   editionReleasedText,
@@ -52,6 +54,15 @@ export type BentoForPush = {
   publishedAt: string | null;
 };
 
+/** Un succès débloqué, relu avant de l'annoncer. Chantier 42, §7.2. */
+export type AchievementForPush = {
+  unlockedAt: string;
+  pushTitle: string;
+  pushBody: string;
+  /** L'interrupteur des succès, `app_config.achievements_enabled`. */
+  enabled: boolean;
+};
+
 /** Ce qu'un ticket notifie : un item, une édition ou un geste social. */
 type TicketSubject = { itemId?: string; editionId?: number; socialEventId?: string };
 
@@ -64,6 +75,8 @@ export type NewTicket = TicketSubject & {
 export type PushStore = {
   item(id: string): Promise<ItemForPush | null>;
   bento(id: string): Promise<BentoForPush | null>;
+  /** Le succès que le compte a, avec ses textes ; `null` s'il ne l'a pas. */
+  achievement(userId: string, key: string): Promise<AchievementForPush | null>;
   /** Les appareils du compte, non révoqués et vus depuis `seenSince`. */
   tokensOfUser(userId: string, seenSince: Date): Promise<PushTokenRow[]>;
   /** Les appareils qui ont accepté les éditions, mêmes filtres. */
@@ -223,6 +236,49 @@ export async function notifyItemModerated(
   const reading = await deliver(deps, now, 'item_moderated', recipients, messages, {
     itemId: item.id,
   });
+  return {
+    state: 'sent',
+    recipients: recipients.length,
+    accepted: reading.accepted.length,
+    revoked: reading.revoke.length,
+    errors: reading.errors,
+  };
+}
+
+// ─── Un succès vient d'être débloqué, chantier 42 ───────────────────────
+
+/** Comme la base : un déblocage daté de plus de deux jours ne sonne jamais (§6.5). */
+export const ACHIEVEMENT_PUSH_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
+
+export type AchievementOutcome =
+  | { state: 'skipped'; reason: 'not-held' | 'switched-off' | 'stale' | 'no-recipient' }
+  | { state: 'sent'; recipients: number; accepted: number; revoked: number; errors: string[] };
+
+/**
+ * Le déclencheur `account_achievements_push` vient de poster un déblocage.
+ * On relit : le succès toujours à lui, l'interrupteur allumé, un déblocage
+ * récent ; puis ses appareils où « Succès » est allumé (D2).
+ */
+export async function notifyAchievement(
+  event: { userId: string; key: string },
+  deps: PushDeps,
+): Promise<AchievementOutcome> {
+  const now = deps.now();
+  const found = await deps.store.achievement(event.userId, event.key);
+  if (!found) return { state: 'skipped', reason: 'not-held' };
+  if (!found.enabled) return { state: 'skipped', reason: 'switched-off' };
+  const unlocked = Date.parse(found.unlockedAt);
+  if (Number.isNaN(unlocked) || now.getTime() - unlocked > ACHIEVEMENT_PUSH_MAX_AGE_MS) {
+    return { state: 'skipped', reason: 'stale' };
+  }
+
+  const tokens = await deps.store.tokensOfUser(event.userId, staleCutoff(now));
+  const recipients = selectRecipients({ kind: 'achievement', userId: event.userId }, tokens, now);
+  if (recipients.length === 0) return { state: 'skipped', reason: 'no-recipient' };
+
+  const text = achievementText(found);
+  const messages = recipients.map((r) => buildAchievementMessage(r.token, text, event.key));
+  const reading = await deliver(deps, now, 'achievement', recipients, messages, {});
   return {
     state: 'sent',
     recipients: recipients.length,

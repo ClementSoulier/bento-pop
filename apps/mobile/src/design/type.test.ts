@@ -11,6 +11,8 @@ import {
   displayFit,
   fittedTextStyle,
   lineSlackStyle,
+  lineWidths,
+  sameWidths,
   reachesWrapScale,
   resizedTextStyle,
   textStyle,
@@ -146,6 +148,31 @@ describe('un titre qui ne coupe pas un mot (lot 4 du 36)', () => {
       'convention',
     ]);
     assert.deepEqual(breakableWords('  a\nb\tc ', undefined, ''), ['a', 'b', 'c']);
+  });
+
+  it('relève la largeur de chaque mot de la copie invisible (lot 6 du 42)', () => {
+    const widths = lineWidths([
+      { text: 'Commentateur\n', width: 92.4 },
+      { text: 'Premier\n', width: 52 },
+      { text: 'Premier\n', width: 51 },
+      { text: '\n', width: 0 },
+      { text: 'bento', width: 38 },
+    ]);
+    assert.deepEqual(
+      [...widths],
+      [
+        ['Commentateur', 92.4],
+        ['Premier', 52],
+        ['bento', 38],
+      ],
+    );
+  });
+
+  it('reconnaît un relevé inchangé, pour ne pas redessiner pour rien', () => {
+    const one = lineWidths([{ text: 'Bavard', width: 41 }]);
+    assert.equal(sameWidths(one, lineWidths([{ text: 'Bavard\n', width: 41 }])), true);
+    assert.equal(sameWidths(one, lineWidths([{ text: 'Bavard', width: 42 }])), false);
+    assert.equal(sameWidths(one, lineWidths([])), false);
   });
 
   it('rapetisse la taille, la ligne et l’approche du même facteur, ou rien', () => {

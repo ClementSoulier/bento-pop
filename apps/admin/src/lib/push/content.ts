@@ -13,10 +13,10 @@
 
 import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
 
-/** Ce que retiennent les tickets et le contrôle de santé. */
-export type PushKind = 'item_moderated' | 'edition_released' | 'social';
+/** Ce que retiennent les tickets et le contrôle de santé. `achievement` : chantier 42. */
+export type PushKind = 'item_moderated' | 'edition_released' | 'social' | 'achievement';
 /** Les deux sortes du chantier 17, une par canal. */
-export type PlainPushKind = Exclude<PushKind, 'social'>;
+export type PlainPushKind = Exclude<PushKind, 'social' | 'achievement'>;
 export type ModerationStatus = 'validated' | 'merged' | 'rejected';
 export type { PushSocialSort };
 
@@ -41,6 +41,13 @@ export const SOCIAL_CHANNEL: Record<PushSocialSort, string> = {
   comment: 'comments',
   followed_bento: 'following',
 };
+
+/**
+ * Le canal Android des succès, chantier 42 (§7.2) : l'app le crée avec sa
+ * mise à jour à distance. La 2.0.0 sans elle ne l'a pas, et Android n'affiche
+ * pas le push (D14). Ce nom ne bouge pas.
+ */
+export const ACHIEVEMENT_CHANNEL = 'achievements';
 
 /** Au-delà, un nom se coupe : le corps n'en montre pas plus sur deux lignes. */
 export const PUSH_TITLE_MAX = 60;
@@ -276,6 +283,30 @@ export function buildMessage(
     sound: 'default',
     priority: 'default',
     ...(ttl === undefined ? {} : { ttl }),
+  };
+}
+
+/**
+ * Un succès vient d'être débloqué : ses textes du back-office, déjà bornés
+ * par la base (60 et 140 caractères), resserrés par sécurité.
+ */
+export function achievementText(input: { pushTitle: string; pushBody: string }): PushText {
+  return {
+    title: shorten(input.pushTitle, PUSH_TITLE_MAX) || 'Succès débloqué',
+    body: shorten(input.pushBody, 140) || 'Ta médaille est sur ton profil.',
+  };
+}
+
+/** Le message d'un succès : sa clé seule, l'app ouvre son profil et la feuille (§8.1). */
+export function buildAchievementMessage(token: string, text: PushText, key: string): PushMessage {
+  return {
+    to: token,
+    title: text.title,
+    body: text.body,
+    data: { type: 'achievement', key },
+    channelId: ACHIEVEMENT_CHANNEL,
+    sound: 'default',
+    priority: 'default',
   };
 }
 

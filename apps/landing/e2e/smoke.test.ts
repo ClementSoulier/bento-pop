@@ -784,30 +784,41 @@ describe('les réseaux', () => {
  * Chantier 27 : les succès sous la page d'un compte et d'un bento (D13), dans
  * l'ordre du catalogue (D22), lus d'un bloc par le lecteur d'écran (D12), et
  * la page d'avant quand la base ne les connaît pas encore.
+ *
+ * Chantier 42 (§9) : le catalogue de la base, sa Popy et sa teinte, et « 4
+ * sur 11 » à droite de l'intitulé, comme le profil d'un autre dans l'app
+ * (b04) ; sans le catalogue, la section du 27.
  */
 describe('les succès', () => {
   /** La section des succès, ou `null` quand la page n'en a pas. */
   const section = (html: string) => /<section aria-labelledby="bento-succes"[\s\S]*?<\/section>/.exec(html)?.[0] ?? null;
   /** Ce que le lecteur d'écran lit de chaque médaille. */
   const labels = (html: string) =>
-    [...html.matchAll(/<span class="sr-only">([^<]*)<\/span>/g)].map((m) => (m[1] ?? '').replace(/&#x27;/g, "'"));
+    [...(/<ul[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '').matchAll(/<span class="sr-only">([^<]*)<\/span>/g)].map((m) =>
+      (m[1] ?? '').replace(/&#x27;/g, "'"),
+    );
+  /** « 4 sur 11 », à droite de l'intitulé, ou `null`. */
+  const tally = (html: string) =>
+    /<p data-tally[^>]*>([^<]*)<span class="sr-only"> obtenus<\/span><\/p>/.exec(html)?.[1] ?? null;
+  /** Le fond du rond de chaque médaille. */
+  const colors = (html: string) => [...html.matchAll(/style="background-color:(#[0-9a-f]{6})"/g)].map((m) => m[1]);
 
-  it('montre ses médailles dans l\'ordre du catalogue, sans la clé inconnue', async () => {
+  it('montre ses obtenus dans l\'ordre du catalogue, sur leur teinte, sans la clé inconnue', async () => {
     const html = section(await (await get('/u/keremasan')).text());
     assert.ok(html, 'la section doit être là');
-    assert.deepEqual(labels(html), [
-      'Premier bento : un bento publié',
-      "Défricheur : un item validé par l'équipe",
-      'Éclaireur : cinq items validés',
-    ]);
-    assert.equal((html.match(/<li/g) ?? []).length, 3);
+    assert.deepEqual(labels(html), ['Premier bento', 'Défricheur', 'Éclaireur', 'Ancien']);
+    assert.equal((html.match(/<li/g) ?? []).length, 4);
     assert.ok(html.includes('>Premier bento</span>'), 'le nom se lit sous le Popy');
+    assert.equal(tally(html), '4 sur 11', 'les obtenus sur les onze, la ligne sans titre sautée');
+    assert.deepEqual(colors(html), ['#ffc845', '#7fdaeb', '#b5d88a', '#c3a8ff'], 'yolk, ramune, wasabi, shiso');
+    assert.ok(html.includes('popy-intello-enerve'), 'Ancien a la Popy du catalogue, une des neuf');
   });
 
   it('sur la page d\'un bento aussi (D13)', async () => {
     const html = section(await (await get('/u/troisbentos/hebdo-recent')).text());
     assert.ok(html, 'la section doit être là');
-    assert.deepEqual(labels(html), ['Premier bento : un bento publié', 'Trois bentos : trois bentos publiés']);
+    assert.deepEqual(labels(html), ['Premier bento', 'Trois bentos']);
+    assert.equal(tally(html), '2 sur 11');
   });
 
   it('sans succès, rien', async () => {
@@ -822,6 +833,21 @@ describe('les succès', () => {
       const html = await res.text();
       assert.ok(html.includes('Interstellar'), 'la page doit se rendre');
       assert.equal(section(html), null, 'aucun succès avant la migration');
+    } finally {
+      await resetStub();
+    }
+  });
+
+  it('sans le catalogue (avant la migration du 42), la section du 27 (D12)', async () => {
+    await fetch(`${STUB_URL}/__avant-42`);
+    try {
+      const res = await get('/u/avant.quarantedeux');
+      assert.equal(res.status, 200);
+      const html = section(await res.text());
+      assert.ok(html, 'la section doit être là');
+      assert.deepEqual(labels(html), ['Premier bento : un bento publié', "Défricheur : un item validé par l'équipe"]);
+      assert.equal(tally(html), null, 'pas de compte sans le catalogue');
+      assert.deepEqual(colors(html), ['#fbbf24', '#3b82a8'], "les couleurs d'avant");
     } finally {
       await resetStub();
     }

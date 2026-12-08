@@ -414,30 +414,46 @@ export function NotPublished({
   // Le tampon d'invité, ici aussi : un profil réclamé dont le bento n'est pas en
   // ligne reste un invité de l'émission (chantier 35, D22).
   const guest = useGuestMarks()({ pseudo });
+  // Chantier 42 (b09) : ses succès sous le bouton, tous à débloquer.
+  const userId = useSession((s) => s.user?.id ?? null);
+  const { width } = useWindowDimensions();
   return (
-    <View style={{ alignItems: 'center', gap: 14, paddingTop: 40, paddingHorizontal: 24 }}>
-      <Avatar mood={popy} color={popyTint(popy)} size="xl" />
-      <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-        <Text
-          variant="title-2"
-          accessibilityRole="header"
-          style={{ textAlign: 'center', flexShrink: 1 }}
+    <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <View style={{ alignItems: 'center', gap: 14, paddingTop: 40, paddingHorizontal: 24 }}>
+        <Avatar mood={popy} color={popyTint(popy)} size="xl" />
+        <View
+          style={{
+            marginTop: 6,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            maxWidth: '100%',
+          }}
         >
-          {pseudo ? `@${pseudo}` : '@…'}
-        </Text>
-        {guest ? <GuestStamp variant="title-2" onPress={guest.onPress} accessibleButton /> : null}
+          <Text
+            variant="title-2"
+            accessibilityRole="header"
+            style={{ textAlign: 'center', flexShrink: 1 }}
+          >
+            {pseudo ? `@${pseudo}` : '@…'}
+          </Text>
+          {guest ? <GuestStamp variant="title-2" onPress={guest.onPress} accessibleButton /> : null}
+        </View>
+        <StatusPill label={label} tone="pending" />
+        <View style={{ alignSelf: 'stretch', marginTop: 10 }}>
+          <Button
+            block
+            icon="squares-four"
+            label="Reprendre mon bento"
+            accessibilityLabel="Reprendre mon bento dans le composer"
+            onPress={onResume}
+          />
+        </View>
       </View>
-      <StatusPill label={label} tone="pending" />
-      <View style={{ alignSelf: 'stretch', marginTop: 10 }}>
-        <Button
-          block
-          icon="squares-four"
-          label="Reprendre mon bento"
-          accessibilityLabel="Reprendre mon bento dans le composer"
-          onPress={onResume}
-        />
+      <View style={{ paddingHorizontal: tableSideInset(width) }}>
+        <AchievementSection userId={userId} isOwn />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -702,9 +718,14 @@ function FoundPage({
           whys={bento.whys}
           isOwn={isOwn}
         />
-        {/* Chantier 27 (D2) : ses succès, après les pourquoi ; rien sans eux. Chacun
-            se touche et dit ce qu'il récompense (D3 du retour de recette). */}
-        <AchievementSection userId={bento.userId} pseudo={bento.pseudo} isOwn={isOwn} />
+        {/* Chantier 27 (D2) : ses succès, après les pourquoi. Depuis le 42, sur
+            son profil, tous, ceux à débloquer en retrait ; chez un autre, ses
+            obtenus. Chacun se touche et ouvre sa feuille. */}
+        <AchievementSection
+          userId={bento.userId}
+          isOwn={isOwn}
+          onShare={isOwn ? () => void onShare() : undefined}
+        />
       </ScrollView>
       <ActionSheet {...follow.sheet} />
 

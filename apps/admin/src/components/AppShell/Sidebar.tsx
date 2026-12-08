@@ -12,6 +12,7 @@ import {
   LinkIcon,
   LogoutIcon,
   MailIcon,
+  MedalIcon,
   MicIcon,
   PlayIcon,
   PollIcon,
@@ -51,6 +52,7 @@ const NAV = [
   { id: 'bentos',    href: '/bentos',   label: 'Bentos (mobile)', Icon: DashboardIcon },
   { id: 'editions',  href: '/editions', label: 'Éditions (mobile)', Icon: CalendarIcon },
   { id: 'catalogue', href: '/catalogue', label: 'Catalogue (mobile)', Icon: EyeIcon },
+  { id: 'succes',    href: '/succes',   label: 'Succès (mobile)', Icon: MedalIcon },
   { id: 'reports',   href: '/reports',  label: 'Modération',      Icon: PollIcon },
 ] as const;
 

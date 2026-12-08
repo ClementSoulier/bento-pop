@@ -25,9 +25,9 @@ export const TAB_HREFS = {
 
 /**
  * Les routes poussées qui portent la barre d'onglets elles-mêmes : la page d'un
- * compte (D22 du 33) et l'article (D34 du 37).
+ * compte (D22 du 33), l'article (D34 du 37) et l'écran « Succès » (b10 du 42).
  */
-const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set(['u', 'article']);
+const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set(['u', 'article', 'achievements']);
 
 /**
  * La barre d'onglets est-elle au bas de l'écran, d'après le premier segment de

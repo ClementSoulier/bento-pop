@@ -23,7 +23,7 @@ import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
 import { startPlayer } from '@/lib/player-runtime';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
-import { isSocialTarget, socialPushRoute } from '@/lib/push';
+import { PROFILE_TAB, isSocialTarget, socialPushRoute } from '@/lib/push';
 import { useInAppNotice } from '@/state/in-app-notice';
 import { AccountResponder } from '@/components/account/AccountResponder';
 import { CaptchaFrame, CaptchaSheet } from '@/components/captcha/Captcha';
@@ -259,6 +259,9 @@ function RootScreens() {
  * Une route en modale devant, la recherche d'une case ou des commentaires,
  * part d'abord. Au démarrage par la notification, elle attend que l'entrée de
  * l'app ait mené au composer, pour s'empiler dessus.
+ *
+ * **Un succès (chantier 42)** ouvre son profil, l'onglet plutôt qu'une page
+ * empilée, et sa section « Succès » ouvre la feuille du succès.
  */
 function PushResponder() {
   const navigationReady = Boolean(useRootNavigationState()?.key);
@@ -288,6 +291,13 @@ function PushResponder() {
       );
       if (!route) return;
       if (useInAppNotice.getState().routeCovered && router.canDismiss()) router.dismiss();
+      // Chantier 42 : un succès ouvre son profil, l'onglet, où sa section
+      // ouvre la feuille d'elle-même.
+      if (route === PROFILE_TAB) {
+        if (target.kind === 'achievement') usePushTarget.getState().spotlightAchievement(target.key);
+        router.navigate(route);
+        return;
+      }
       router.push(route);
       return;
     }

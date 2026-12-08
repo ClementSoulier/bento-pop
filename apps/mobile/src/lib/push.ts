@@ -230,15 +230,29 @@ export type PushTarget =
    */
   | { kind: 'bento'; pseudo: string; slug: string | null }
   /** Chantier 40 (D15) : un commentaire. Le tap ouvre les commentaires du bento. */
-  | { kind: 'comments'; bentoId: string };
+  | { kind: 'comments'; bentoId: string }
+  /**
+   * Chantier 42 (§8.1) : un succès débloqué. Le tap ouvre son profil, la
+   * feuille du succès ouverte.
+   */
+  | { kind: 'achievement'; key: string };
 
 /** Ce que le composer suit lui-même (chantier 17) ; le reste, la racine l'ouvre (D15 du 40). */
 export type ComposerPushTarget = Extract<PushTarget, { kind: 'item' | 'edition' | 'ready-bento' }>;
+/** Ce que la racine ouvre : les sortes sociales du 40, et le succès du 42. */
 export type SocialPushTarget = Exclude<PushTarget, ComposerPushTarget>;
 
 export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
-  return target.kind === 'followers' || target.kind === 'bento' || target.kind === 'comments';
+  return (
+    target.kind === 'followers' ||
+    target.kind === 'bento' ||
+    target.kind === 'comments' ||
+    target.kind === 'achievement'
+  );
 }
+
+/** La clé d'un succès, celle que le back-office tire d'un titre (`keySchema` de ses actions). */
+const ACHIEVEMENT_KEY = /^[a-z][a-z0-9_]{2,39}$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MODERATION_STATUSES = ['validated', 'merged', 'rejected'] as const;
@@ -299,6 +313,11 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
     return isUuid(d.bentoId) ? { kind: 'comments', bentoId: d.bentoId } : null;
   }
 
+  // Chantier 42 (§7.2) : `{type: 'achievement', key}`.
+  if (d.type === 'achievement') {
+    return typeof d.key === 'string' && ACHIEVEMENT_KEY.test(d.key) ? { kind: 'achievement', key: d.key } : null;
+  }
+
   return null;
 }
 
@@ -306,7 +325,12 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
 export type SocialPushRoute =
   | { pathname: '/follows/[userId]'; params: { userId: string; pseudo: string; tab: 'followers' } }
   | { pathname: '/comments/[bentoId]'; params: { bentoId: string } }
-  | `/u/${string}`;
+  | `/u/${string}`
+  /** L'onglet Profil, où l'on va plutôt qu'on ne l'empile (`router.navigate`). */
+  | typeof PROFILE_TAB;
+
+/** Son profil : l'onglet, le même que celui qu'on touche en bas de l'écran. */
+export const PROFILE_TAB = '/(tabs)/profile';
 
 /**
  * La page qu'ouvre le tap d'une sorte sociale (D15), les mêmes que les lignes
@@ -330,6 +354,10 @@ export function socialPushRoute(
       return bentoRoute(target.pseudo, target.slug, false);
     case 'comments':
       return { pathname: '/comments/[bentoId]', params: { bentoId: target.bentoId } };
+    // Chantier 42 : son profil, s'il en a un. La feuille s'ouvre d'elle-même,
+    // cf. `usePushTarget.achievementSpotlight`.
+    case 'achievement':
+      return viewer?.pseudo ? PROFILE_TAB : null;
   }
 }
 
@@ -418,7 +446,7 @@ export function planItemTarget(
 /**
  * Les réglages de cet appareil, tels que la base les garde (D8) : « Mes
  * items » et « Les éditions » depuis le 17, les quatre sortes sociales depuis
- * le 40 (D3).
+ * le 40 (D3), « Succès » depuis le 42 (D2).
  */
 export type DeviceSettings = {
   transactional: boolean;
@@ -427,15 +455,24 @@ export type DeviceSettings = {
   social_likes: boolean;
   social_comments: boolean;
   social_following: boolean;
+  /** `null` : la base n'a pas encore la colonne (D12), la ligne ne se montre pas. */
+  achievements: boolean | null;
 };
 
 /**
  * Une ligne de la section, nommée comme son canal Android (§1.4 du 17, D6 du
  * 40) : chaque sorte se coupe aussi dans les réglages d'Android.
  */
-export type NotificationLine = 'items' | 'editions' | 'followers' | 'likes' | 'comments' | 'following';
+export type NotificationLine =
+  | 'items'
+  | 'editions'
+  | 'followers'
+  | 'likes'
+  | 'comments'
+  | 'following'
+  | 'achievements';
 
-/** Dans l'ordre de la section : les deux du 17, puis les quatre du 40 (§5.4). */
+/** Dans l'ordre de la section : les deux du 17, les quatre du 40 (§5.4), puis celle du 42 (D2). */
 export const NOTIFICATION_LINES: readonly NotificationLine[] = [
   'items',
   'editions',
@@ -443,6 +480,7 @@ export const NOTIFICATION_LINES: readonly NotificationLine[] = [
   'likes',
   'comments',
   'following',
+  'achievements',
 ];
 
 /** La colonne de `push_tokens` que règle chaque ligne. */
@@ -453,6 +491,7 @@ export const LINE_SETTING: Record<NotificationLine, keyof DeviceSettings> = {
   likes: 'social_likes',
   comments: 'social_comments',
   following: 'social_following',
+  achievements: 'achievements',
 };
 
 /**
@@ -467,6 +506,7 @@ export const LINE_TEXT: Record<NotificationLine, { title: string; help: string }
   likes: { title: 'J’aime', help: 'Quand ton bento est aimé, au plus une fois par heure.' },
   comments: { title: 'Commentaires', help: 'Quand quelqu’un commente ton bento.' },
   following: { title: 'Comptes suivis', help: 'Quand un compte que tu suis publie un bento.' },
+  achievements: { title: 'Succès', help: 'Quand tu débloques un succès.' },
 };
 
 /** Android laisse couper un canal depuis ses propres réglages (§1.4). */
@@ -479,6 +519,7 @@ export const NO_CHANNEL_BLOCKS: ChannelBlocks = {
   likes: false,
   comments: false,
   following: false,
+  achievements: false,
 };
 
 export type NotificationToggle = { on: boolean; blockedBySystem: boolean };
@@ -490,7 +531,11 @@ export type NotificationSection =
   | { state: 'blocked' }
   /** Accordée, mais l'appareil n'a pas pu s'enregistrer. */
   | { state: 'unavailable' }
-  | ({ state: 'ready' } & Record<NotificationLine, NotificationToggle>);
+  | ({
+      state: 'ready';
+      /** Les lignes à montrer, dans l'ordre : « Succès » seulement si la base le connaît (D12). */
+      lines: readonly NotificationLine[];
+    } & Record<NotificationLine, NotificationToggle>);
 
 /**
  * Ce que montre la section (§5.4). Couper un type dans l'app ne retire pas
@@ -508,17 +553,19 @@ export function notificationSection(input: {
   const { device, channels } = input;
   if (!device) return { state: 'unavailable' };
   const toggle = (line: NotificationLine): NotificationToggle => ({
-    on: device[LINE_SETTING[line]],
+    on: device[LINE_SETTING[line]] === true,
     blockedBySystem: channels[line],
   });
   return {
     state: 'ready',
+    lines: NOTIFICATION_LINES.filter((line) => device[LINE_SETTING[line]] !== null),
     items: toggle('items'),
     editions: toggle('editions'),
     followers: toggle('followers'),
     likes: toggle('likes'),
     comments: toggle('comments'),
     following: toggle('following'),
+    achievements: toggle('achievements'),
   };
 }
 

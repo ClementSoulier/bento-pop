@@ -209,6 +209,19 @@ export default function Calques() {
               />
             </Frame>
           </ThemeProvider>
+          {/* Chantier 42 (b05) : le toast d'un succès, sa médaille à la place de l'icône. */}
+          <Frame height={96}>
+            <Toast
+              inline
+              title="Succès débloqué"
+              message="Commentateur"
+              mood="nani"
+              color="ramune"
+              action="Voir"
+              offset={14}
+              onDismiss={noop}
+            />
+          </Frame>
           {/* Par la file des toasts de l'app et son hôte (chantier 31) : en bas,
               au-dessus de la zone sûre ici, du clavier quand il est ouvert. */}
           <Open
@@ -218,6 +231,16 @@ export default function Calques() {
                 variant: 'success',
                 icon: 'arrows-clockwise',
                 action: { label: 'Annuler', onPress: noop },
+              })
+            }
+          />
+          <Open
+            label="Montrer un succès débloqué"
+            onPress={() =>
+              showToast('Commentateur', {
+                medal: { title: 'Succès débloqué', mood: 'nani', color: 'ramune' },
+                action: { label: 'Voir', onPress: noop },
+                durationMs: 6000,
               })
             }
           />

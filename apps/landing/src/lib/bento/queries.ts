@@ -1,7 +1,8 @@
 import { createMobileAnonClient, type MobileClient } from '@/lib/supabase/mobile';
 import { compareOthers } from './others';
 import { isValidPseudo } from './pseudo';
-import { shownAchievements, type CaseMeta, type ShownAchievement } from '@bento-pop/supabase-mobile/bento';
+import { parseAchievementCatalogue, type CaseMeta } from '@bento-pop/supabase-mobile/bento';
+import { NO_ACHIEVEMENTS, publicAchievements, type PublicAchievements } from './achievements';
 import {
   bentoCases,
   mapBentoItems,
@@ -510,24 +511,36 @@ export async function readSocialLinks(
 
 /**
  * Les succès d'un compte, chantier 27 (D13), lus à la clé anonyme et prêts à
- * montrer, dans l'ordre du catalogue. Lus à part, comme les réseaux. Vides
- * sans succès, en panne, l'interrupteur éteint, ou avant la migration du
- * chantier, quand PostgREST ne trouve pas la fonction : la page reste alors
- * celle d'avant.
+ * montrer. Lus à part, comme les réseaux. Vides sans succès, en panne,
+ * l'interrupteur éteint, ou avant la migration du chantier 27, quand
+ * PostgREST ne trouve pas la fonction : la page reste alors celle d'avant.
+ *
+ * Depuis le chantier 42 (§9), avec le catalogue de la base, lu en même
+ * temps : sa Popy et sa teinte, et « 4 sur 11 ». Sans lui, avant la
+ * migration du 42 ou en panne, les huit du code, comme avant (D12).
  */
 export async function readAchievements(
   userId: string,
   client: MobileClient | null = createMobileAnonClient(),
-): Promise<ShownAchievement[]> {
-  if (!client) return [];
-  const { data, error } = await client.rpc('account_achievements_of', { p_user: userId });
-  if (error) {
-    if (error.code !== MISSING_FUNCTION) {
-      console.warn('[bento/queries] achievements failed:', error.message);
+): Promise<PublicAchievements> {
+  if (!client) return NO_ACHIEVEMENTS;
+  const [unlocked, catalogue] = await Promise.all([
+    client.rpc('account_achievements_of', { p_user: userId }),
+    client.rpc('achievement_catalogue'),
+  ]);
+  if (unlocked.error) {
+    if (unlocked.error.code !== MISSING_FUNCTION) {
+      console.warn('[bento/queries] achievements failed:', unlocked.error.message);
     }
-    return [];
+    return NO_ACHIEVEMENTS;
   }
-  return shownAchievements(Array.isArray(data) ? data : []);
+  if (catalogue.error && catalogue.error.code !== MISSING_FUNCTION) {
+    console.warn('[bento/queries] achievement catalogue failed:', catalogue.error.message);
+  }
+  return publicAchievements(
+    Array.isArray(unlocked.data) ? unlocked.data : [],
+    catalogue.error ? null : parseAchievementCatalogue(catalogue.data),
+  );
 }
 
 /**
