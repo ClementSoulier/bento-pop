@@ -375,7 +375,7 @@ Android `achievements` « Succès ». Données : `{type: 'achievement', key}`.
   son tap ouvre l'app ; sur Android, son canal n'existe pas encore, mais
   expo-notifications le pose alors sur son canal de secours
   (« Miscellaneous ») : il s'affiche aussi, et son tap ouvre l'app (mesuré
-  au lot 6, D14 à revoir).
+  au lot 6, accepté : D14).
 - **Le site d'avant** : les huit, anciennes couleurs ; les nouvelles clés
   sautées.
 
@@ -464,7 +464,7 @@ Chacun validé par Clément avant le suivant.
 | **D11** | La page s'appelle « Succès (mobile) » au 42 et rejoint « Collection (mobile) » au 43                                    | Une rubrique Collection sans collection tromperait                                                                                                                                                |
 | **D12** | Sans la base migrée, l'app et le site se comportent comme la 2.0.0                                                      | La mise à jour à distance et la landing peuvent partir dans n'importe quel ordre sans rien casser                                                                                                 |
 | **D13** | La fête suit la publication et le commentaire ; les succès gagnés app fermée passent par le push et Notifs              | Ce sont les deux gestes du compte lui-même qui posent un succès ; un abonné ou un item validé viennent des autres                                                                                 |
-| **D14** | Pas de push sur Android pour la 2.0.0 sans la mise à jour (**à revoir** : faux au lot 6, voir §15)                      | Son canal n'existe pas encore : Android ne l'affiche pas, ce qui évite un tap qui ne mène nulle part                                                                                              |
+| **D14** | Sous Android, la 2.0.0 sans la mise à jour affiche le push d'un succès sur le canal de secours d'expo (« Miscellaneous ») | Mesuré au lot 6 (on croyait qu'Android ne l'afficherait pas) ; son tap ouvre l'app, comme sur iPhone ; 5 appareils Android en production au plus, le temps que la mise à jour arrive ; accepté le 8 décembre |
 
 ## 15. Livraisons
 
@@ -768,7 +768,8 @@ au simulateur, Pixel 8 à l'émulateur, contre la pile locale migrée.
   (« Miscellaneous », importance haute), qui reste ensuite dans les réglages
   du téléphone ; son tap rouvre l'app où elle était. Mesuré canal retiré
   (journal « Channel 'achievements' doesn't exists. Fallback… ») ; le code
-  du 42 recrée ensuite « Succès » au démarrage. À trancher avec Clément.
+  du 42 recrée ensuite « Succès » au démarrage. Accepté par Clément le
+  8 décembre, D14 réécrite : 5 appareils Android en production au plus.
 - **Vu en passant** : sous Android, un avertissement de développement
   d'expo-router au démarrage à froid (« Can't perform a React state update
   on a component that hasn't mounted yet », `useLinking.native.js`), deux
