@@ -12,12 +12,15 @@ export function PopyImage({
   mood,
   size,
   gray = false,
+  tint,
   style,
 }: {
   mood: Mood;
   size: number;
   /** Grisée : la Popy d'une médaille à débloquer (chantier 42). */
   gray?: boolean;
+  /** Une seule couleur sur la forme du dessin : la silhouette d'une vignette pas encore obtenue (43). */
+  tint?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const { x, y, side } = popyCrop(mood);
@@ -32,6 +35,7 @@ export function PopyImage({
           top: -y * scale,
           width: POPY_SOURCE_SIDE * scale,
           height: POPY_SOURCE_SIDE * scale,
+          tintColor: tint,
         }}
       />
     </View>

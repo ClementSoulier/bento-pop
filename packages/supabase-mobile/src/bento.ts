@@ -1519,15 +1519,51 @@ export function boxAccessibilityLabel(name: string, owned: number, size: number)
  * taille et non le réglage du texte : tout ce qu'il dit est ici.
  */
 export function vignetteAccessibilityLabel(
-  v: Pick<CatalogueVignette, 'name' | 'number' | 'rarity'>,
+  v: Pick<CatalogueVignette, 'name' | 'number' | 'rarity'> & { provenance?: string | null },
   series: Pick<CatalogueSeries, 'name' | 'size'>,
-  state: { copies: number; isNew?: boolean },
+  state: { copies: number; isNew?: boolean; serial?: VignetteSerial | null },
 ): string {
   const parts = [v.name, series.name, `${v.number} sur ${series.size}`, RARITY_LABELS[v.rarity].toLowerCase()];
-  if (state.copies <= 0) parts.push('pas encore obtenue');
-  else {
+  if (state.copies <= 0) {
+    parts.push('pas encore obtenue');
+    // Ce que la case vide imprime en taille M, et que la taille S tait.
+    if (v.provenance) parts.push(v.provenance);
+  } else {
+    if (state.serial) parts.push(`exemplaire ${state.serial.number} sur ${state.serial.total}`);
     if (state.copies > 1) parts.push(`${state.copies} exemplaires`);
     if (state.isNew) parts.push('nouvelle');
   }
   return parts.join(', ');
+}
+
+/** Le numéro d'une légendaire et son tirage, « 37/200 » (chantier 46). */
+export type VignetteSerial = { number: number; total: number };
+
+const QUOTE_MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+] as const;
+
+/**
+ * « Ép. 138 · 17 déc. 2026 », ce que la réplique imprime sous son texte :
+ * l'épisode tel que l'équipe l'a écrit, et la date de la base (« 2026-12-17 »)
+ * au mois court, comme `Intl` en français, sans dépendre de lui.
+ */
+export function vignetteQuoteMeta(episode: string | null, date: string | null): string | null {
+  const parts: string[] = [];
+  if (episode) parts.push(episode);
+  const day = date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(date) : null;
+  const month = day ? QUOTE_MONTHS[Number(day[2]) - 1] : undefined;
+  if (day && month) parts.push(`${Number(day[3])} ${month} ${day[1]}`);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }

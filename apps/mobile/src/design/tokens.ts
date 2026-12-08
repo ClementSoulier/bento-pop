@@ -1,7 +1,7 @@
 /**
  * Généré par `scripts/design-tokens.ts` depuis
- * `docs/design-v2/design-system/tokens.json` (chantier 30, D6) : ne pas
- * modifier à la main, relancer `pnpm design:tokens`.
+ * `docs/design-2-5/design-system/tokens.json` (chantiers 30 et 43) : ne
+ * pas modifier à la main, relancer `pnpm design:tokens`.
  */
 
 export type ColorToken =
@@ -61,7 +61,31 @@ export type ColorToken =
   | 'cat-crea'
   | 'cat-crea-deep'
   | 'cat-lieu'
-  | 'cat-lieu-deep';
+  | 'cat-lieu-deep'
+  | 'vignette-ink'
+  | 'vignette-paper'
+  | 'vignette-label'
+  | 'vignette-holo-1'
+  | 'vignette-holo-2'
+  | 'vignette-holo-3'
+  | 'vignette-holo-4'
+  | 'rarity-courante'
+  | 'rarity-rare'
+  | 'rarity-brillante'
+  | 'rarity-legendaire'
+  | 'rarity-pill-edge'
+  | 'case-empty-bg'
+  | 'case-empty-art'
+  | 'case-empty-border'
+  | 'case-empty-text'
+  | 'case-empty-silhouette'
+  | 'case-empty-number'
+  | 'count-bg'
+  | 'count-fg'
+  | 'coachmark-bg'
+  | 'coachmark-fg'
+  | 'hold-ring'
+  | 'hold-track';
 
 export type PaletteToken =
   | 'yolk-50'
@@ -173,6 +197,30 @@ export const colors: Record<'light' | 'dark', Record<ColorToken, string>> = {
     'cat-crea-deep': '#a85a0e',
     'cat-lieu': '#b5d88a',
     'cat-lieu-deep': '#55722f',
+    'vignette-ink': '#0e0e0e',
+    'vignette-paper': '#f5efe0',
+    'vignette-label': '#ffffff',
+    'vignette-holo-1': '#efe6ff',
+    'vignette-holo-2': '#dcf4f9',
+    'vignette-holo-3': '#ffe6ee',
+    'vignette-holo-4': '#fff3cc',
+    'rarity-courante': '#f5efe0',
+    'rarity-rare': '#7fdaeb',
+    'rarity-brillante': '#c3a8ff',
+    'rarity-legendaire': '#ffc845',
+    'rarity-pill-edge': 'transparent',
+    'case-empty-bg': '#ffffff',
+    'case-empty-art': '#f4efe5',
+    'case-empty-border': '#8a8273',
+    'case-empty-text': '#5e574b',
+    'case-empty-silhouette': '#d3caba',
+    'case-empty-number': '#716a5d',
+    'count-bg': '#0e0e0e',
+    'count-fg': '#ffc845',
+    'coachmark-bg': '#0e0e0e',
+    'coachmark-fg': '#f5efe0',
+    'hold-ring': '#0e0e0e',
+    'hold-track': 'rgba(14,14,14,0.14)',
   },
   dark: {
     'bg-app': '#0e0e0e',
@@ -232,6 +280,30 @@ export const colors: Record<'light' | 'dark', Record<ColorToken, string>> = {
     'cat-crea-deep': '#a85a0e',
     'cat-lieu': '#b5d88a',
     'cat-lieu-deep': '#55722f',
+    'vignette-ink': '#0e0e0e',
+    'vignette-paper': '#f5efe0',
+    'vignette-label': '#ffffff',
+    'vignette-holo-1': '#efe6ff',
+    'vignette-holo-2': '#dcf4f9',
+    'vignette-holo-3': '#ffe6ee',
+    'vignette-holo-4': '#fff3cc',
+    'rarity-courante': '#f5efe0',
+    'rarity-rare': '#7fdaeb',
+    'rarity-brillante': '#c3a8ff',
+    'rarity-legendaire': '#ffc845',
+    'rarity-pill-edge': '#5e574b',
+    'case-empty-bg': '#1a1a1a',
+    'case-empty-art': '#242220',
+    'case-empty-border': '#7d7567',
+    'case-empty-text': '#b5ad9d',
+    'case-empty-silhouette': '#3b3833',
+    'case-empty-number': '#9c9484',
+    'count-bg': '#ffc845',
+    'count-fg': '#0e0e0e',
+    'coachmark-bg': '#f5efe0',
+    'coachmark-fg': '#0e0e0e',
+    'hold-ring': '#0e0e0e',
+    'hold-track': 'rgba(14,14,14,0.14)',
   },
 };
 

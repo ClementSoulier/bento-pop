@@ -13,6 +13,7 @@ import {
   optimizedImageUrl,
   parseCollectionCatalogue,
   vignetteAccessibilityLabel,
+  vignetteQuoteMeta,
 } from '@bento-pop/supabase-mobile/bento';
 import type { CollectionCatalogueRow, MyCollectionRow } from '@/supabase/types';
 import {
@@ -222,6 +223,46 @@ describe('le catalogue de la collection (paquet partagé)', () => {
     assert.equal(
       vignetteAccessibilityLabel(v, s, { copies: 3, isNew: true }),
       'Popy intello, Les Popys, 6 sur 9, rare, 3 exemplaires, nouvelle',
+    );
+  });
+
+  it('ajoute la provenance d’une case vide et le numéro d’une légendaire (43, lot 4)', () => {
+    const s = { name: 'Les Popys', size: 9 };
+    const empty = { name: 'Popy Ninja', number: 9, rarity: 'rare' as const };
+    assert.equal(
+      vignetteAccessibilityLabel({ ...empty, provenance: 'Gagnée en terminant un défi' }, s, {
+        copies: 0,
+      }),
+      'Popy Ninja, Les Popys, 9 sur 9, rare, pas encore obtenue, Gagnée en terminant un défi',
+    );
+    const crown = { name: 'Popy couronné', number: 5, rarity: 'legendary' as const };
+    assert.equal(
+      vignetteAccessibilityLabel({ ...crown, provenance: 'ignorée une fois obtenue' }, s, {
+        copies: 1,
+        serial: { number: 37, total: 200 },
+      }),
+      'Popy couronné, Les Popys, 5 sur 9, légendaire, exemplaire 37 sur 200',
+    );
+  });
+
+  it('écrit la ligne de la réplique comme le back-office (43, lot 4)', () => {
+    assert.equal(vignetteQuoteMeta('Ép. 138', '2026-12-17'), 'Ép. 138 · 17 déc. 2026');
+    assert.equal(vignetteQuoteMeta(null, '2027-02-01'), '1 févr. 2027');
+    assert.equal(vignetteQuoteMeta('Ép. 12', null), 'Ép. 12');
+    assert.equal(vignetteQuoteMeta(null, 'pas une date'), null);
+    assert.equal(vignetteQuoteMeta(null, null), null);
+    const months = Array.from({ length: 12 }, (_, i) =>
+      vignetteQuoteMeta(null, `2026-${String(i + 1).padStart(2, '0')}-03`),
+    );
+    const intl = new Intl.DateTimeFormat('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    assert.deepEqual(
+      months,
+      Array.from({ length: 12 }, (_, i) => intl.format(new Date(Date.UTC(2026, i, 3)))),
     );
   });
 });

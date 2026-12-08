@@ -26,6 +26,7 @@ import {
   VIGNETTE_TEXT_MAX,
   isAchievementPopy,
   isAchievementTint,
+  vignetteQuoteMeta,
 } from '@bento-pop/supabase-mobile/bento';
 import type {
   AchievementPopy,
@@ -494,20 +495,8 @@ export function plural(n: number, one: string, many: string): string {
   return `${n.toLocaleString('fr-FR')} ${n > 1 ? many : one}`;
 }
 
-const QUOTE_DATE = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-/** « Ép. 138 · 17 déc. 2026 », ce que la réplique affiche sous son texte. */
-export function quoteMeta(episode: string | null, date: string | null): string | null {
-  const parts: string[] = [];
-  if (episode) parts.push(episode);
-  if (date) parts.push(QUOTE_DATE.format(new Date(`${date}T00:00:00Z`)));
-  return parts.length > 0 ? parts.join(' · ') : null;
-}
+/** « Ép. 138 · 17 déc. 2026 », ce que la réplique affiche sous son texte, comme dans l'app. */
+export const quoteMeta = vignetteQuoteMeta;
 
 /** Une vignette du back-office, dans les mots du dessin du design. */
 export function toCoreVignette(

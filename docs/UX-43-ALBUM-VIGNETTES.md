@@ -732,3 +732,61 @@ Sur `feat/ux-43-album-vignettes`, rien en production.
 - **Corrigé en route** : la cloche appelait un crochet sous condition
   (`useCollectionEnabled() && useNotificationsEnabled()`), séparé en deux
   appels.
+
+### Lot 4, le cadre (8 décembre 2026)
+
+Sur `feat/ux-43-album-vignettes`, rien en production.
+
+- **`Vignette`** (`src/design/collection/Vignette.tsx`, exporté par
+  `@/design`) : la carte au format 63 × 88, mesurée en part de sa largeur
+  comme le design (`vignette-geometry.ts`, sans React). Le recto dans les
+  quatre contenus (Popy, photo détourée bordée de blanc puis d'encre, image
+  16:9 penchée, réplique), le verso (v06 : texte du dos, provenance, marque),
+  le dos anonyme d'un tirage. Deux tailles : M, l'art et l'étiquette ; S,
+  l'art seul, le nom passe au lecteur d'écran. Chaque texte de la carte
+  s'imprime à sa taille, jamais à celle du système, par le `Text` du design
+  system (`fixed`).
+- **Les raretés** : courante, rare (anneau d'encre), brillante (anneau,
+  bandes holographiques, reflet), légendaire (anneau d'or, sceau
+  « 12 /200 » du numéro d'exemplaire quand il existe). La rareté se lit
+  toujours au pictogramme et au mot, jamais à la couleur seule (D5 du
+  design) ; les pictogrammes sont relus au caractère près dans le noyau du
+  design par un test.
+- **Le reflet** : deux lames qui traversent la brillante toutes les 4,2 s,
+  entre 52 et 84 % du cycle ; figé à 80 % quand les animations sont
+  réduites, et dans les planches (`still`).
+- **La case vide** (D19 du design) : tirets, silhouette de la Popy, du buste,
+  de l'image ou du guillemet, numéro, rareté, et en M la provenance
+  (« Gagnée en terminant un défi »), lue aussi par le lecteur d'écran.
+- **`RarityPill`** : la pastille de rareté hors du cadre (fiche, chances
+  d'une capsule), M et S, filet clair sur le fond sombre ; son texte suit
+  celui du système jusqu'à 130 %.
+- **Partagé avec le back-office** : la ligne de la réplique (« Ép. 138 ·
+  17 déc. 2026 ») et la phrase du lecteur d'écran vivent dans
+  `@bento-pop/supabase-mobile/bento` ; le back-office importe la première au
+  lieu de passer par `Intl`.
+- **Le catalogue de dev** : page « Collection » (planche v09, taille S, case
+  vide, verso, dos, reflet animé, en sombre, pastilles). Deux bustes
+  abstraits au dessin du design (`assets/dev/buste-*.png`,
+  `scripts/dev-vignette-busts.ts`) remplacent les photos, jamais de vraie
+  personne.
+- **Les contrôles** : tests de l'app 1 529, du back-office 474 ; typage de
+  l'app et du back-office ; lint sans nouvel avertissement.
+- **Recette sur simulateur** (iPhone 17 Pro, page Collection du catalogue) :
+  la planche v09 comparée au design série par série ; accents des capitales
+  entiers (« GÊNÉ », « LÉGENDAIRE ») ; bord du verso net au pixel ; reflet
+  filmé en huit images ; en sombre, la vignette garde ses couleurs, la case
+  vide et le filet de la pastille changent. Captures dans
+  `~/.cache/bento-recette/c43/lot4/captures`.
+- **Corrigé en route** : les accents des capitales rognés par une ligne
+  serrée (réserve des titres du bento, et 4 points de ligne de plus dans la
+  pastille) ; le reflet du verso qui débordait de 2 pixels sur le bord bas
+  (le trait du cadre passe en calque au-dessus du fond) ; le texte de la
+  carte passait par le `Text` de React Native, ce que le design system
+  interdit (test des tailles de police).
+- **Écarts laissés** : les badges « ÉP. 112 » et la durée de l'image 16:9 du
+  design n'ont pas de champ dans le catalogue ni au back-office ; le badge
+  d'événement attend le chantier 47. L'aperçu du back-office pose la Popy
+  en entier, plus petite que dans le design et l'app, qui la cadrent.
+  L'app n'a pas de thème sombre (choix du projet) : le spécimen sombre passe
+  par `ThemeProvider`.

@@ -68,7 +68,7 @@ export function Coachmark({
           paddingHorizontal: 16,
           paddingBottom: 14,
           borderRadius: 18,
-          backgroundColor: colors['bg-inverse'],
+          backgroundColor: colors['coachmark-bg'],
         }}
       >
         <View
@@ -80,14 +80,14 @@ export function Coachmark({
             width: 18,
             height: 18,
             borderRadius: 3,
-            backgroundColor: colors['bg-inverse'],
+            backgroundColor: colors['coachmark-bg'],
             transform: [{ rotate: '45deg' }],
           }}
         />
-        <Text variant="label-l" color="text-on-inverse">
+        <Text variant="label-l" color="coachmark-fg">
           {title}
         </Text>
-        <Text variant="subhead" color="text-on-inverse" style={{ lineHeight: messageLine }}>
+        <Text variant="subhead" color="coachmark-fg" style={{ lineHeight: messageLine }}>
           {message}
         </Text>
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 6 }}>

@@ -48,6 +48,11 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
     title: 'Lecteur',
     detail: 'Les pièces de l’écran d’un podcast, le mini-lecteur et le banc audio (chantier 37)',
   },
+  {
+    href: '/dev/catalogue/collection',
+    title: 'Collection',
+    detail: 'Vignette (planche v09, taille S, case vide, verso, dos), RarityPill (chantier 43)',
+  },
 ];
 
 /**

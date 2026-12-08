@@ -25,9 +25,23 @@ describe('tokens du design system v2', () => {
     assert.equal(colors.light.scrim, 'rgba(14,14,14,0.5)');
   });
 
-  it('donnent aux deux thèmes les mêmes 57 couleurs', () => {
-    assert.equal(Object.keys(colors.light).length, 57);
+  it('donnent aux deux thèmes les mêmes 81 couleurs, dont les 24 de la collection', () => {
+    assert.equal(Object.keys(colors.light).length, 81);
     assert.deepEqual(Object.keys(colors.dark), Object.keys(colors.light));
+  });
+
+  it('gardent à la vignette ses couleurs dans les deux thèmes, pas à la case vide (43)', () => {
+    for (const name of [
+      'vignette-ink',
+      'vignette-paper',
+      'vignette-label',
+      'rarity-rare',
+    ] as const) {
+      assert.equal(colors.dark[name], colors.light[name]);
+    }
+    assert.notEqual(colors.dark['case-empty-bg'], colors.light['case-empty-bg']);
+    assert.equal(colors.light['rarity-pill-edge'], 'transparent');
+    assert.equal(colors.light['hold-track'], 'rgba(14,14,14,0.14)');
   });
 
   it('portent 22 styles de texte en points, l’approche passée des em aux points', () => {

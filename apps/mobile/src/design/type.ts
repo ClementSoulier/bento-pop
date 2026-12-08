@@ -143,7 +143,7 @@ export function fittedTextStyle(
  * une graisse dans une famille chargée à la main (D7). `undefined` : la police
  * du système, qui prend sa graisse.
  */
-function fontFamilyOf(family: string, weight: number): string | undefined {
+export function fontFamilyOf(family: string, weight: number): string | undefined {
   switch (family) {
     case 'display':
       return 'GasoekOne';
