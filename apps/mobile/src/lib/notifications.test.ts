@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { NotificationRow } from '@/supabase/types';
+import type { NotificationRow, NotificationRowV2 } from '@/supabase/types';
 import {
   NOTIFICATION_PAGE,
   badgeText,
   notificationAccessibilityLabel,
   notificationCursor,
   notificationSections,
+  NOTIFICATION_KINDS,
+  isKnownNotification,
+  notificationsLabel,
   notificationsTabLabel,
   seenUntil,
   toNotification,
@@ -336,5 +339,46 @@ describe('la pastille et l\'onglet', () => {
     assert.equal(notificationsTabLabel(0, 4, 5), 'Notifications, onglet 4 sur 5');
     assert.equal(notificationsTabLabel(1, 4, 5), 'Notifications, 1 nouvelle, onglet 4 sur 5');
     assert.equal(notificationsTabLabel(12, 4, 5), 'Notifications, 12 nouvelles, onglet 4 sur 5');
+  });
+});
+
+describe('la collection dans Quoi de neuf ? (chantier 43)', () => {
+  const VIGNETTE = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+  const gift = (detail: string | null = VIGNETTE): NotificationRowV2 => ({
+    ...row(),
+    kind: 'vignette_gift',
+    group_key: `vignette_gift:${VIGNETTE}`,
+    bento_id: null,
+    bento_slug: null,
+    owner_pseudo: null,
+    detail,
+  });
+  const vignettes = (id: string) => (id === VIGNETTE ? { name: 'Popy intello' } : null);
+
+  it('le don d’une vignette la nomme en gras, comme un succès (D18)', () => {
+    const n = toNotification(gift(), viewer, undefined, vignettes);
+    assert.equal(n.text, "L'équipe t'a donné une vignette : Popy intello");
+    assert.deepEqual(n.parts[1], { text: 'Popy intello', strong: true });
+    assert.deepEqual(n.avatar, { kind: 'team' });
+    assert.deepEqual(n.target, { kind: 'collection', vignetteId: VIGNETTE });
+  });
+
+  it('sans le catalogue, la phrase seule ; sans vignette, nulle part où aller', () => {
+    assert.equal(toNotification(gift(), viewer).text, "L'équipe t'a donné une vignette");
+    assert.equal(toNotification(gift(null), viewer).target, null);
+  });
+
+  it('ne montre que les sortes que cette version sait dire', () => {
+    assert.equal(isKnownNotification(gift()), true);
+    assert.equal(isKnownNotification(row({ kind: 'achievement' })), true);
+    assert.equal(isKnownNotification({ kind: 'trade_offer' }), false);
+    assert.equal(isKnownNotification({ kind: null }), false);
+    assert.equal(NOTIFICATION_KINDS.length, new Set(NOTIFICATION_KINDS).size);
+  });
+
+  it('la cloche se dit comme l’onglet, sans sa place', () => {
+    assert.equal(notificationsLabel(0), 'Notifications');
+    assert.equal(notificationsLabel(2), 'Notifications, 2 nouvelles');
+    assert.equal(notificationsLabel(Number.NaN), 'Notifications');
   });
 });

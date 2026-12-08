@@ -18,6 +18,7 @@ import {
   tableSideInset,
 } from '@/components/feed';
 import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
+import { BellCoachmark, useTableBell } from '@/components/notifications/TableBell';
 import { PollBanner } from '@/components/poll/PollBanner';
 import { EmptyState, Screen, Skeleton, Spinner, Tabs, Text, TopBar, useTheme } from '@/design';
 import { articlesQueryOptions, type FeedArticle } from '@/lib/articles';
@@ -185,94 +186,103 @@ export default function TableTab() {
     setScrolled(event.nativeEvent.contentOffset.y > 0);
   }, []);
 
+  // Chantier 43 (A1) : la collection allumée, la cloche des notifications et
+  // sa bulle, une fois.
+  const bell = useTableBell();
+
   return (
     <Screen>
-      {/* Hors de la liste : la barre de marque et les onglets restent en haut au
+      {/* Un conteneur qui commence avec la barre : la bulle de la cloche s'y
+          pose par-dessus le fil, et y reçoit ses touchers. */}
+      <View style={{ flex: 1 }}>
+        {/* Hors de la liste : la barre de marque et les onglets restent en haut au
           défilement, comme `t02`. */}
-      <TopBar variant="brand" border={!showFilter && scrolled}>
-        {showFilter ? (
-          <Tabs
-            items={['Tout le monde', 'Abonnements']}
-            value={following ? 1 : 0}
-            onChange={(index) => {
-              // Une sélection légère au changement d'onglet, rien en retouchant
-              // le courant (le guide, comme la barre d'onglets au 31).
-              if (index !== (following ? 1 : 0)) selectionFeedback();
-              setFilter(index === 1 ? 'following' : 'all');
-            }}
-          />
-        ) : null}
-      </TopBar>
-      {/* Chantier 38 (D4) : le sondage de la semaine, sous les onglets, aux deux
+        <TopBar variant="brand" border={!showFilter && scrolled} actions={bell.actions}>
+          {showFilter ? (
+            <Tabs
+              items={['Tout le monde', 'Abonnements']}
+              value={following ? 1 : 0}
+              onChange={(index) => {
+                // Une sélection légère au changement d'onglet, rien en retouchant
+                // le courant (le guide, comme la barre d'onglets au 31).
+                if (index !== (following ? 1 : 0)) selectionFeedback();
+                setFilter(index === 1 ? 'following' : 'all');
+              }}
+            />
+          ) : null}
+        </TopBar>
+        {/* Chantier 38 (D4) : le sondage de la semaine, sous les onglets, aux deux
           onglets, hors de la liste comme eux. */}
-      <PollBanner sideInset={sideInset} />
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.key}
-        renderItem={renderItem}
-        ItemSeparatorComponent={PostGap}
-        // La barre d'onglets est un frère de l'écran, pas un calque par-dessus :
-        // la liste s'arrête déjà au-dessus d'elle. Il ne reste à réserver que de
-        // quoi ne pas coller le pied de liste au bord. Des marges et non une
-        // largeur, cf. `feedSideInset`.
-        contentContainerStyle={{
-          paddingTop: LIST_TOP,
-          paddingBottom: 32,
-          paddingHorizontal: sideInset,
-        }}
-        ListEmptyComponent={
-          isLoading || waitingForEpisodes ? (
-            <Loading />
-          ) : isError ? (
-            <EmptyState
-              mood="gene"
-              title="Oups, ça coince"
-              message="On n'arrive pas à charger les bentos. Vérifie ta connexion et réessaie."
-              action="Réessayer"
-              actionVariant="secondary"
-              onAction={() => void refetch()}
+        <PollBanner sideInset={sideInset} />
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.key}
+          renderItem={renderItem}
+          ItemSeparatorComponent={PostGap}
+          // La barre d'onglets est un frère de l'écran, pas un calque par-dessus :
+          // la liste s'arrête déjà au-dessus d'elle. Il ne reste à réserver que de
+          // quoi ne pas coller le pied de liste au bord. Des marges et non une
+          // largeur, cf. `feedSideInset`.
+          contentContainerStyle={{
+            paddingTop: LIST_TOP,
+            paddingBottom: 32,
+            paddingHorizontal: sideInset,
+          }}
+          ListEmptyComponent={
+            isLoading || waitingForEpisodes ? (
+              <Loading />
+            ) : isError ? (
+              <EmptyState
+                mood="gene"
+                title="Oups, ça coince"
+                message="On n'arrive pas à charger les bentos. Vérifie ta connexion et réessaie."
+                action="Réessayer"
+                actionVariant="secondary"
+                onAction={() => void refetch()}
+              />
+            ) : following ? (
+              <FollowingEmpty followsSomeone={(viewerSummary.data?.following ?? 0) > 0} />
+            ) : (
+              <EmptyState
+                title="La table est vide"
+                message="Sois le premier à dresser la tienne."
+                action="Composer mon bento"
+                onAction={() => router.replace('/(tabs)/compose')}
+              />
+            )
+          }
+          ListFooterComponent={
+            <Footer
+              loadingMore={isFetchingNextPage}
+              exhausted={!hasNextPage && bentos.length > PAGE_SIZE}
             />
-          ) : following ? (
-            <FollowingEmpty followsSomeone={(viewerSummary.data?.following ?? 0) > 0} />
-          ) : (
-            <EmptyState
-              title="La table est vide"
-              message="Sois le premier à dresser la tienne."
-              action="Composer mon bento"
-              onAction={() => router.replace('/(tabs)/compose')}
+          }
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.6}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
+          refreshControl={
+            <RefreshControl
+              // `isFetching` couvre aussi le chargement de page suivante :
+              // sans l'exclure, l'indicateur de rafraîchissement apparaîtrait
+              // en haut à chaque fois qu'on atteint le bas.
+              refreshing={isFetching && !isLoading && !isFetchingNextPage}
+              onRefresh={refresh}
+              tintColor={colors['text-primary']}
             />
-          )
-        }
-        ListFooterComponent={
-          <Footer
-            loadingMore={isFetchingNextPage}
-            exhausted={!hasNextPage && bentos.length > PAGE_SIZE}
-          />
-        }
-        onEndReached={onEndReached}
-        onEndReachedThreshold={0.6}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        refreshControl={
-          <RefreshControl
-            // `isFetching` couvre aussi le chargement de page suivante :
-            // sans l'exclure, l'indicateur de rafraîchissement apparaîtrait
-            // en haut à chaque fois qu'on atteint le bas.
-            refreshing={isFetching && !isLoading && !isFetchingNextPage}
-            onRefresh={refresh}
-            tintColor={colors['text-primary']}
-          />
-        }
-        // Un post occupe presque un écran : en monter deux d'avance suffit,
-        // et `windowSize` à 3 borne à environ quatre posts vivants.
-        initialNumToRender={2}
-        maxToRenderPerBatch={2}
-        windowSize={3}
-        // Android seulement : sur iOS, cette option laisse des cellules
-        // blanches sur les listes à cellules hautes, ce qui est exactement
-        // notre cas.
-        removeClippedSubviews={Platform.OS === 'android'}
-      />
+          }
+          // Un post occupe presque un écran : en monter deux d'avance suffit,
+          // et `windowSize` à 3 borne à environ quatre posts vivants.
+          initialNumToRender={2}
+          maxToRenderPerBatch={2}
+          windowSize={3}
+          // Android seulement : sur iOS, cette option laisse des cellules
+          // blanches sur les listes à cellules hautes, ce qui est exactement
+          // notre cas.
+          removeClippedSubviews={Platform.OS === 'android'}
+        />
+        {bell.coachmark ? <BellCoachmark onDismiss={bell.dismiss} /> : null}
+      </View>
     </Screen>
   );
 }

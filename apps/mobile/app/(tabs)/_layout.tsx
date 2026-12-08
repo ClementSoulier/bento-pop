@@ -11,12 +11,13 @@ import {
 } from 'expo-router/js-tabs';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
-import { TabBar, popyTint, tabBarHeight, visibleTabs } from '@/design';
+import { TabBar, popyTint, tabBarHeight, visibleTabs, type TabKey } from '@/design';
 import {
   useBadgeRefresh,
   useNotificationBadge,
   useNotificationsEnabled,
 } from '@/components/notifications/use-notifications';
+import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { UpdateNotice } from '@/components/UpdateNotice';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
 import { selectionFeedback } from '@/lib/haptics';
@@ -27,6 +28,9 @@ import { useSession } from '@/state/session';
  * La barre d'onglets du design system v2 (chantier 31) : La table, Trouver,
  * Compose au centre, Notifs, Profil.
  *
+ * - La collection allumée (chantier 43, A1), Collection prend la place de
+ *   Notifs, dont la cloche monte dans l'en-tête de La table ; éteinte, la
+ *   barre est exactement celle de la 2.0.0.
  * - L'app ouvre toujours Compose, et le retour d'Android y ramène (D1).
  * - La zone de notifications coupée depuis le back-office, Notifs sort de la
  *   barre et Compose devient le troisième de quatre onglets (D2).
@@ -43,6 +47,7 @@ import { useSession } from '@/state/session';
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const notifsOn = useNotificationsEnabled();
+  const collectionOn = useCollectionEnabled();
   const refreshBadge = useBadgeRefresh();
   return (
     <View style={{ flex: 1 }}>
@@ -59,14 +64,18 @@ export default function TabsLayout() {
           }}
           // Chaque changement d'onglet relit le nombre, s'il date (D9 du 24).
           screenListeners={{ focus: refreshBadge }}
-          tabBar={(props) => <AppTabBar {...props} notifsOn={notifsOn} />}
+          tabBar={(props) => <AppTabBar {...props} tabs={visibleTabs(notifsOn, collectionOn)} />}
         >
           <Tabs.Screen name="table" options={{ title: 'La table' }} />
           <Tabs.Screen name="search" options={{ title: 'Trouver' }} />
           <Tabs.Screen name="compose" options={{ title: 'Compose' }} />
           <Tabs.Screen
             name="notifications"
-            options={{ title: 'Notifs', href: notifsOn ? undefined : null }}
+            options={{ title: 'Notifs', href: notifsOn && !collectionOn ? undefined : null }}
+          />
+          <Tabs.Screen
+            name="collection"
+            options={{ title: 'Collection', href: collectionOn ? undefined : null }}
           />
           <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
         </Tabs>
@@ -80,7 +89,7 @@ export default function TabsLayout() {
  * `tabPress`, que les écrans écoutent pour remonter en haut, puis change
  * d'onglet ; la hauteur mesurée remonte à `useBottomTabBarHeight`.
  */
-function AppTabBar({ state, navigation, notifsOn }: BottomTabBarProps & { notifsOn: boolean }) {
+function AppTabBar({ state, navigation, tabs }: BottomTabBarProps & { tabs: readonly TabKey[] }) {
   const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
   const notifications = useNotificationBadge();
   const pseudo = useSession((s) => s.profile?.pseudo);
@@ -92,7 +101,7 @@ function AppTabBar({ state, navigation, notifsOn }: BottomTabBarProps & { notifs
       <MiniPlayer />
       <TabBar
         active={tabOfRoute(focused?.name)}
-        tabs={visibleTabs(notifsOn)}
+        tabs={tabs}
         notifs={notifications}
         mood={popy}
         color={popyTint(popy)}

@@ -7,9 +7,21 @@ describe('les onglets de la barre', () => {
   it('suivent l’ordre du design, Compose au centre', () => {
     assert.deepEqual(
       TABS.map((tab) => tab.label),
-      ['La table', 'Trouver', 'Compose', 'Notifs', 'Profil'],
+      ['La table', 'Trouver', 'Compose', 'Notifs', 'Collection', 'Profil'],
     );
     assert.deepEqual(visibleTabs(true), ['table', 'trouver', 'compose', 'notifs', 'profil']);
+  });
+
+  it('la collection éteinte, restent exactement ceux de la 2.0.0', () => {
+    assert.deepEqual(visibleTabs(true, false), visibleTabs(true));
+    assert.deepEqual(visibleTabs(false, false), visibleTabs(false));
+  });
+
+  it('la collection allumée, Collection prend la place de Notifs, coupé ou non (A1 du 43)', () => {
+    const five = ['table', 'trouver', 'compose', 'collection', 'profil'];
+    assert.deepEqual(visibleTabs(true, true), five);
+    assert.deepEqual(visibleTabs(false, true), five);
+    assert.equal(tabAccessibilityLabel('collection', 4, 5), 'Collection, onglet 4 sur 5');
   });
 
   it('passent à quatre quand la zone de notifications est coupée, Compose troisième', () => {

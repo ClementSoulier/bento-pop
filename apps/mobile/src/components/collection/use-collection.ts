@@ -1,0 +1,98 @@
+import { useEffect, useMemo } from 'react';
+import { AppState } from 'react-native';
+import * as Application from 'expo-application';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { COLLECTION_QUERY_ROOT, myAlbumKey } from '@/lib/collection-actions';
+import { fetchMyAlbum } from '@/lib/collection-store';
+import { buildAlbum, holdingsFromMine, isCollectionOn, type Album } from '@/lib/collection';
+import type { VignetteLookup } from '@/lib/notifications';
+import { useAppStatus } from '@/state/app-status';
+import { useSession } from '@/state/session';
+import { supabase } from '@/supabase/client';
+
+/**
+ * Les crochets de la collection, chantier 43 (§8 de
+ * `docs/UX-43-ALBUM-VIGNETTES.md`) : quand elle s'allume, et son album.
+ */
+
+/**
+ * L'option de développement du banc (D12) : une build de développement en
+ * 2.0.0 montre la collection, l'interrupteur décidant toujours. Lue sous sa
+ * forme statique, que Metro incruste ; jamais dans une build du store.
+ */
+const COLLECTION_DEV = __DEV__ && process.env.EXPO_PUBLIC_COLLECTION_DEV === '1';
+
+/**
+ * La collection est allumée (D12, D13) : son interrupteur, à sa dernière
+ * valeur connue hors connexion, éteint sans valeur ; et une version native
+ * 2.5.0 ou plus, que la mise à jour à distance ne change pas.
+ */
+export function useCollectionEnabled(): boolean {
+  const switchOn = useAppStatus((s) => s.config?.collectionEnabled ?? false);
+  return isCollectionOn({
+    switchOn,
+    nativeVersion: Application.nativeApplicationVersion,
+    devOverride: COLLECTION_DEV,
+  });
+}
+
+/** Un seul écouteur pour toute l'app : l'album se relit au retour au premier plan. */
+let listening: QueryClient | null = null;
+
+function refreshOnForeground(client: QueryClient): void {
+  if (listening === client) return;
+  listening = client;
+  AppState.addEventListener('change', (next) => {
+    if (next === 'active') void client.invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] });
+  });
+}
+
+/**
+ * Son album (§8.1) : de la base, ou sa copie gardée hors connexion (D21).
+ * `album` vaut `null` tant que rien n'est lu, collection éteinte ou sans
+ * compte ; `offline` dit que c'est la copie.
+ */
+export function useMyAlbum() {
+  const enabled = useCollectionEnabled();
+  const userId = useSession((s) => s.user?.id ?? null);
+  const client = useQueryClient();
+  useEffect(() => refreshOnForeground(client), [client]);
+  const query = useQuery({
+    queryKey: myAlbumKey(userId ?? ''),
+    queryFn: () => fetchMyAlbum(supabase, userId ?? ''),
+    enabled: enabled && userId !== null,
+    staleTime: 30_000,
+  });
+  const { data } = query;
+  const album = useMemo<Album | null>(
+    () => (data ? buildAlbum(data.catalogue, holdingsFromMine(data.mine)) : null),
+    [data],
+  );
+  return {
+    album,
+    offline: data?.offline ?? false,
+    savedAt: data?.savedAt ?? null,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
+  };
+}
+
+/**
+ * Le nom d'une vignette par son identifiant, pour « Quoi de neuf ? » (D18) :
+ * par le catalogue de son album, `null` tant qu'il n'est pas lu.
+ */
+export function useVignetteLookup(): VignetteLookup {
+  const { album } = useMyAlbum();
+  return useMemo(() => {
+    const names = new Map<string, string>();
+    for (const box of album?.boxes ?? []) {
+      for (const c of box.cases) names.set(c.vignette.id, c.vignette.name);
+    }
+    return (id: string) => {
+      const name = names.get(id);
+      return name ? { name } : null;
+    };
+  }, [album]);
+}

@@ -6,6 +6,7 @@ import {
   useNotificationBadge,
   useNotificationsEnabled,
 } from '@/components/notifications/use-notifications';
+import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
 import { selectionFeedback } from '@/lib/haptics';
 import { TAB_HREFS, originTab } from '@/lib/tab-routes';
@@ -18,10 +19,11 @@ import { useSession } from '@/state/session';
  * onglet referme les écrans poussés et l'ouvre, celui d'où l'on vient compris,
  * comme on revient à la racine d'un onglet. Les routes ne bougent pas : l'écran
  * porte sa barre, et le mini-lecteur des podcasts au-dessus d'elle (chantier
- * 37).
+ * 37). Les mêmes onglets que la barre des onglets, Collection compris (43).
  */
 export function RouteTabBar() {
   const notifsOn = useNotificationsEnabled();
+  const collectionOn = useCollectionEnabled();
   const notifications = useNotificationBadge();
   const pseudo = useSession((s) => s.profile?.pseudo);
   const avatar = useSession((s) => s.profile?.avatar);
@@ -32,7 +34,7 @@ export function RouteTabBar() {
       <MiniPlayer />
       <TabBar
         active={active}
-        tabs={visibleTabs(notifsOn)}
+        tabs={visibleTabs(notifsOn, collectionOn)}
         notifs={notifications}
         mood={popy}
         color={popyTint(popy)}

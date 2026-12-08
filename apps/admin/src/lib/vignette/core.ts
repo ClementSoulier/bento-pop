@@ -13,6 +13,7 @@
  * Rend du HTML, tout texte échappé par `esc` : le composant `VignetteFrame`
  * l'insère tel quel.
  */
+import { BOX_ROWS } from '@bento-pop/supabase-mobile/bento';
 
 /** Pictogrammes Phosphor (MIT), par « nom/graisse » : ceux du 43. */
 const PICTO = {
@@ -60,40 +61,9 @@ export type Teinte = (typeof TEINTES)[number];
 
 /**
  * Les dispositions E1 (D15) : des rangées de vignettes entières, `[nombre de
- * vignettes de la rangée, largeur en sixièmes]`.
+ * vignettes de la rangée, largeur en sixièmes]`, celles du paquet partagé.
  */
-export const DISPOSITIONS: Record<number, readonly (readonly [number, 2 | 3])[]> = {
-  1: [[1, 3]],
-  2: [[2, 3]],
-  3: [[3, 2]],
-  4: [
-    [2, 3],
-    [2, 3],
-  ],
-  5: [
-    [3, 2],
-    [2, 2],
-  ],
-  6: [
-    [3, 2],
-    [3, 2],
-  ],
-  7: [
-    [2, 2],
-    [3, 2],
-    [2, 2],
-  ],
-  8: [
-    [3, 2],
-    [2, 2],
-    [3, 2],
-  ],
-  9: [
-    [3, 2],
-    [3, 2],
-    [3, 2],
-  ],
-};
+export const DISPOSITIONS = BOX_ROWS;
 
 const r2 = (x: number) => Math.round(x * 1000) / 1000;
 const rarete = (r: string | undefined): Rarete => (r && r in RARETES ? (r as Rarete) : 'courante');

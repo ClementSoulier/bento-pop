@@ -1,4 +1,9 @@
-import type { AchievementPopy, AchievementTint, NotificationKind, NotificationRow } from '@/supabase/types';
+import type {
+  AchievementPopy,
+  AchievementTint,
+  NotificationKindV2,
+  NotificationRowV2,
+} from '@/supabase/types';
 import { codeAchievementLookup, type AchievementLookup } from './achievements';
 import { bentoRoute } from './bento-address';
 import type { PushTarget } from './push';
@@ -13,7 +18,38 @@ import { relativeDate } from './relative-date';
  * Un succès se nomme par le catalogue (chantier 42, §8.1), passé en
  * `achievements` : celui de la base nomme même un succès créé après la mise à
  * jour ; sans lui, celui du code, comme la 2.0.0.
+ *
+ * Depuis le chantier 43 (D14), les lignes de `list_notifications_v2` aussi :
+ * le don d'une vignette par l'équipe, nommée par le catalogue de la
+ * collection, passé en `vignettes`. Une sorte que cette version ne connaît pas
+ * ne se montre pas (`isKnownNotification`).
  */
+
+/** Les sortes que cette version sait dire, celles de la 2.0.0 et de la 2.5. */
+export const NOTIFICATION_KINDS: readonly NotificationKindV2[] = [
+  'like',
+  'comment',
+  'follow',
+  'follow_request',
+  'followed_bento',
+  'item_validated',
+  'item_rejected',
+  'bento_published',
+  'comment_hidden',
+  'why_hidden',
+  'achievement',
+  'vignette_gift',
+];
+
+/** Une ligne d'une sorte que cette version sait dire. */
+export function isKnownNotification(row: { kind: unknown }): row is NotificationRowV2 {
+  return typeof row.kind === 'string' && (NOTIFICATION_KINDS as readonly string[]).includes(row.kind);
+}
+
+/** Le nom d'une vignette par son identifiant ; `null` si le catalogue ne la connaît pas. */
+export type VignetteLookup = (id: string) => { name: string } | null;
+
+const noVignette: VignetteLookup = () => null;
 
 /** Lignes par page, comme `list_notifications` (D22). */
 export const NOTIFICATION_PAGE = 30;
@@ -45,6 +81,12 @@ export type NotificationAvatar =
   /** Un succès du chantier 27 (D14) : la Popy de sa médaille, sur sa teinte (chantier 42). */
   | { kind: 'achievement'; popy: AchievementPopy; tint: AchievementTint };
 
+/** Ce qu'il faut pour nommer les lignes : les succès et les vignettes. */
+export type NotificationLookups = {
+  achievements?: AchievementLookup;
+  vignettes?: VignetteLookup;
+};
+
 export type NotificationTarget =
   | { kind: 'page'; href: `/u/${string}` }
   | { kind: 'comments'; bentoId: string }
@@ -56,12 +98,14 @@ export type NotificationTarget =
    * La feuille du succès, sur place (D3 du retour de recette de la 2.0.0) : ce
    * qu'il récompense et quand il a été débloqué, comme sur sa page.
    */
-  | { kind: 'achievement'; key: string; unlockedAt: string };
+  | { kind: 'achievement'; key: string; unlockedAt: string }
+  /** L'onglet Collection, où attend la vignette donnée (chantier 43). */
+  | { kind: 'collection'; vignetteId: string };
 
 export type Notification = {
   /** Unique dans la liste : un sujet a au plus une moitié nouvelle et une plus tôt. */
   key: string;
-  kind: NotificationKind;
+  kind: NotificationKindV2;
   isNew: boolean;
   at: string;
   parts: NotificationPart[];
@@ -91,7 +135,7 @@ function quoted(title: string): string {
 }
 
 /** « ton bento », ou « ton bento « Le film de ta vie » » pour une édition (D24). */
-function bentoName(row: NotificationRow, possessive: 'ton' | 'son'): string {
+function bentoName(row: NotificationRowV2, possessive: 'ton' | 'son'): string {
   return row.edition_title ? `${possessive} bento ${quoted(row.edition_title)}` : `${possessive} bento`;
 }
 
@@ -112,7 +156,7 @@ function authors(pseudos: string[], actors: number): { parts: NotificationPart[]
   };
 }
 
-function itemTitles(row: NotificationRow): string {
+function itemTitles(row: NotificationRowV2): string {
   const [first, second] = row.item_titles;
   const shown = [first, second].filter((t): t is string => Boolean(t)).map(quoted);
   const rest = row.events - shown.length;
@@ -122,9 +166,10 @@ function itemTitles(row: NotificationRow): string {
 
 /** La phrase d'une ligne, en morceaux (§2 de la spécification). */
 export function notificationParts(
-  row: NotificationRow,
+  row: NotificationRowV2,
   viewer: NotificationViewer,
   achievements: AchievementLookup = codeAchievementLookup,
+  vignettes: VignetteLookup = noVignette,
 ): NotificationPart[] {
   switch (row.kind) {
     case 'like': {
@@ -182,6 +227,14 @@ export function notificationParts(
         ? [plain('Succès débloqué : '), { text: achievement.title, strong: true }]
         : [plain('Nouveau succès débloqué')];
     }
+    case 'vignette_gift': {
+      // Chantier 43 (D18) : la vignette en gras, comme un succès ; sans le
+      // catalogue, la phrase seule.
+      const vignette = row.detail ? vignettes(row.detail) : null;
+      return vignette
+        ? [plain("L'équipe t'a donné une vignette : "), { text: vignette.name, strong: true }]
+        : [plain("L'équipe t'a donné une vignette")];
+    }
   }
 }
 
@@ -190,7 +243,7 @@ export function notificationParts(
  * like, le cœur ; une validation, la coche ; une décision de l'équipe qui
  * retire, la croix, comme un refus ; un succès, sa Popy.
  */
-function avatarOf(row: NotificationRow, achievements: AchievementLookup): NotificationAvatar {
+function avatarOf(row: NotificationRowV2, achievements: AchievementLookup): NotificationAvatar {
   switch (row.kind) {
     case 'like':
       return { kind: 'like' };
@@ -212,17 +265,19 @@ function avatarOf(row: NotificationRow, achievements: AchievementLookup): Notifi
       const achievement = row.detail ? achievements(row.detail) : null;
       return achievement ? { kind: 'achievement', popy: achievement.popy, tint: achievement.tint } : { kind: 'team' };
     }
+    case 'vignette_gift':
+      return { kind: 'team' };
   }
 }
 
-function pageOf(row: NotificationRow): NotificationTarget | null {
+function pageOf(row: NotificationRowV2): NotificationTarget | null {
   if (!row.owner_pseudo) return null;
   return { kind: 'page', href: bentoRoute(row.owner_pseudo, row.bento_slug, row.bento_primary ?? true) };
 }
 
 /** Où mène le tap (§5) ; `null` quand la ligne ne porte pas de quoi y aller. */
 export function notificationTarget(
-  row: NotificationRow,
+  row: NotificationRowV2,
   viewer: NotificationViewer,
   achievements: AchievementLookup = codeAchievementLookup,
 ): NotificationTarget | null {
@@ -258,15 +313,18 @@ export function notificationTarget(
       return row.detail && achievements(row.detail)
         ? { kind: 'achievement', key: row.detail, unlockedAt: row.latest_at }
         : { kind: 'page', href: `/u/${viewer.pseudo}` };
+    case 'vignette_gift':
+      return row.detail ? { kind: 'collection', vignetteId: row.detail } : null;
   }
 }
 
 export function toNotification(
-  row: NotificationRow,
+  row: NotificationRowV2,
   viewer: NotificationViewer,
   achievements: AchievementLookup = codeAchievementLookup,
+  vignettes: VignetteLookup = noVignette,
 ): Notification {
-  const parts = notificationParts(row, viewer, achievements);
+  const parts = notificationParts(row, viewer, achievements, vignettes);
   return {
     key: `${row.group_key}|${row.is_new ? 'new' : 'old'}`,
     kind: row.kind,
@@ -296,7 +354,7 @@ export function notificationSections(items: Notification[]): { title: string; da
 }
 
 /** La page suivante, ou `null` quand celle-ci était la dernière. */
-export function notificationCursor(page: readonly NotificationRow[]): NotificationCursor {
+export function notificationCursor(page: readonly { latest_at: string; group_key: string }[]): NotificationCursor {
   if (page.length < NOTIFICATION_PAGE) return null;
   const last = page[page.length - 1];
   return last ? { before: last.latest_at, beforeKey: last.group_key } : null;
@@ -306,7 +364,7 @@ export function notificationCursor(page: readonly NotificationRow[]): Notificati
  * La date à poser comme lue (D8) : celle de la ligne la plus récente que
  * l'écran montre, la première. Ce qui arrive ensuite reste nouveau.
  */
-export function seenUntil(rows: readonly NotificationRow[]): string | null {
+export function seenUntil(rows: readonly { latest_at: string }[]): string | null {
   return rows[0]?.latest_at ?? null;
 }
 
@@ -316,9 +374,14 @@ export function badgeText(count: number): string | null {
   return count > BADGE_CAP ? `${BADGE_CAP}+` : String(Math.floor(count));
 }
 
-/** Le libellé de l'onglet pour le lecteur d'écran (D20). */
-export function notificationsTabLabel(count: number, position: number, total: number): string {
+/** « Notifications, 2 nouvelles » : la cloche de La table (chantier 43), et l'onglet. */
+export function notificationsLabel(count: number): string {
   const n = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
   const news = n === 0 ? '' : `, ${COUNT.format(n)} ${n > 1 ? 'nouvelles' : 'nouvelle'}`;
-  return `Notifications${news}, onglet ${position} sur ${total}`;
+  return `Notifications${news}`;
+}
+
+/** Le libellé de l'onglet pour le lecteur d'écran (D20). */
+export function notificationsTabLabel(count: number, position: number, total: number): string {
+  return `${notificationsLabel(count)}, onglet ${position} sur ${total}`;
 }

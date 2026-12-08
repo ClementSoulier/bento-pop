@@ -10,13 +10,13 @@ import { PopShadow } from '../PopShadow';
 import { Text } from '../Text';
 import { useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
-import { TABS, tabAccessibilityLabel, type TabKey } from './tab-items';
+import { TABS, tabAccessibilityLabel, visibleTabs, type TabKey } from './tab-items';
 
 export type { TabKey };
 
 export type TabBarProps = {
   active?: TabKey;
-  /** Les onglets montrés, dans l'ordre du design : les cinq par défaut. */
+  /** Les onglets montrés, dans l'ordre du design : les cinq de la 2.0.0 par défaut. */
   tabs?: readonly TabKey[];
   /** Le nombre de nouveautés, en pastille sur Notifs. */
   notifs?: number;
@@ -38,7 +38,7 @@ export type TabBarProps = {
  */
 export function TabBar({
   active = 'compose',
-  tabs = TABS.map((tab) => tab.key),
+  tabs = visibleTabs(true),
   notifs = 0,
   mood = 'content',
   color = 'yolk',

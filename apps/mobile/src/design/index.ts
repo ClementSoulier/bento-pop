@@ -74,6 +74,7 @@ export { ActionSheet, type ActionSheetAction, type ActionSheetProps } from './ov
 export { AskSheet, type AskSheetProps } from './overlays/AskSheet';
 export { Badge, type BadgeProps } from './overlays/Badge';
 export { Banner, type BannerProps } from './overlays/Banner';
+export { Coachmark, type CoachmarkProps } from './overlays/Coachmark';
 export { Confetti, type ConfettiProps } from './overlays/Confetti';
 export { Dialog, type DialogAction, type DialogProps } from './overlays/Dialog';
 export { EmptyState, type EmptyStateProps } from './overlays/EmptyState';

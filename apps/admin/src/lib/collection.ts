@@ -16,7 +16,17 @@
  * `scripts/check-collection-bo.ts`.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isAchievementPopy, isAchievementTint } from '@bento-pop/supabase-mobile/bento';
+import {
+  RARITY_LABELS,
+  SERIES_SIZE_MAX,
+  SERIES_TEXT_MAX,
+  VIGNETTE_CONTENTS,
+  VIGNETTE_RARITIES,
+  VIGNETTE_SERIES_KINDS,
+  VIGNETTE_TEXT_MAX,
+  isAchievementPopy,
+  isAchievementTint,
+} from '@bento-pop/supabase-mobile/bento';
 import type {
   AchievementPopy,
   AchievementTint,
@@ -36,12 +46,17 @@ export type Done<T = undefined> = Checked<T>;
 
 // ─── Les mots ────────────────────────────────────────────────────────────
 
-export const SERIES_KINDS: readonly VignetteSeriesKind[] = [
-  'permanent',
-  'edition',
-  'episode',
-  'event',
-];
+// Les listes fermées et les limites sont celles du paquet partagé (§8.1), que
+// l'app et le site lisent aussi.
+export {
+  RARITY_LABELS,
+  SERIES_SIZE_MAX,
+  SERIES_TEXT_MAX,
+  VIGNETTE_CONTENTS,
+  VIGNETTE_RARITIES,
+  VIGNETTE_TEXT_MAX,
+  VIGNETTE_SERIES_KINDS as SERIES_KINDS,
+};
 
 export const SERIES_KIND_LABELS: Record<VignetteSeriesKind, string> = {
   permanent: 'Permanente',
@@ -57,27 +72,11 @@ export const SERIES_STATUS_LABELS: Record<VignetteSeriesStatus, string> = {
   retired: 'Retirée',
 };
 
-export const VIGNETTE_CONTENTS: readonly VignetteContent[] = ['popy', 'cutout', 'wide', 'quote'];
-
 export const CONTENT_LABELS: Record<VignetteContent, string> = {
   popy: 'Une Popy',
   cutout: 'Une photo détourée',
   wide: 'Une image 16:9',
   quote: 'Une réplique',
-};
-
-export const VIGNETTE_RARITIES: readonly VignetteRarity[] = [
-  'common',
-  'rare',
-  'shiny',
-  'legendary',
-];
-
-export const RARITY_LABELS: Record<VignetteRarity, string> = {
-  common: 'Courante',
-  rare: 'Rare',
-  shiny: 'Brillante',
-  legendary: 'Légendaire',
 };
 
 const RARITY_TO_CORE: Record<VignetteRarity, Rarete> = {
@@ -96,21 +95,6 @@ export const SOURCE_LABELS: Record<VignetteCopySource, string> = {
 };
 
 // ─── Les règles, sans base ───────────────────────────────────────────────
-
-/** Les limites de la base, en caractères (`char_length`). */
-export const SERIES_TEXT_MAX = { name: 40, intro: 280 } as const;
-
-export const VIGNETTE_TEXT_MAX = {
-  name: 40,
-  quoteText: 120,
-  quoteEpisode: 40,
-  provenance: 60,
-  backText: 220,
-  guestConsentNote: 200,
-} as const;
-
-/** Le plus de cases d'une boîte (D5). */
-export const SERIES_SIZE_MAX = 9;
 
 /** En caractères, comme `char_length` : un emoji compte pour un. */
 export function charCount(text: string): number {
@@ -176,7 +160,7 @@ export function validateSeriesInput(input: SeriesInput): Checked<SeriesValues> {
   if (!name.ok) return name;
   const intro = optionalText(input.intro, SERIES_TEXT_MAX.intro, 'Présentation');
   if (!intro.ok) return intro;
-  if (!SERIES_KINDS.includes(input.kind as VignetteSeriesKind)) {
+  if (!VIGNETTE_SERIES_KINDS.includes(input.kind as VignetteSeriesKind)) {
     return { ok: false, error: 'Choisis un type de série.' };
   }
   if (!isAchievementTint(input.tint)) return { ok: false, error: 'Choisis une teinte.' };

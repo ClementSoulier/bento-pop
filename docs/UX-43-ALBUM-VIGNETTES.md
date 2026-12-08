@@ -667,3 +667,68 @@ fiche d'un compte attrapent l'absence des tables (`42P01`, `PGRST205`,
 rejoué contre une base non migrée, il l'est à la recette du lot 6. Le bucket
 `vignettes` (migration du site) doit être joué avant le premier envoi
 d'image.
+
+### Lot 3, les données et la navigation de l'app (8 décembre 2026)
+
+Sur `feat/ux-43-album-vignettes`, rien en production.
+
+- **Le catalogue partagé** : les listes fermées, les libellés de rareté, les
+  dispositions des boîtes, la lecture de `collection_catalogue` et les
+  phrases du lecteur d'écran (« 23 vignettes sur 42 », « 7/9 », « Les Popys,
+  7 vignettes sur 9 ») vivent dans `@bento-pop/supabase-mobile/bento` ; le
+  back-office les importe au lieu de les recopier.
+- **La bibliothèque de l'app** `src/lib/collection.ts`, sans React ni
+  réseau : la garde (D12), ce que possède un compte, l'album (boîtes, cases,
+  « ×3 », « Nouvelle », progression ; une série retirée n'y paraît que chez
+  qui en possède une vignette) et sa copie gardée par compte (D21), relue
+  par les mêmes contrôles que le réseau. `fetchMyAlbum` se replie sur elle
+  quand la base ne répond pas.
+- **La garde (D12)** : la collection s'allume si l'interrupteur est allumé et
+  que la version native est 2.5.0 ou plus. Une 2.0.0 qui reçoit ce code par
+  une mise à jour à distance reste éteinte. Pour le banc seulement,
+  `EXPO_PUBLIC_COLLECTION_DEV=1` en développement lève la garde de version ;
+  l'interrupteur décide toujours.
+- **La configuration gardée (D13)** : la dernière lue est gardée
+  (`bp_app_config_last`) et reprise au démarrage ; une lecture ratée ne
+  l'efface pas, et la maintenance comme la mise à jour forcée ne se décident
+  que sur une lecture réussie. `collection_enabled` se lit avec repli si la
+  colonne manque (`42703`).
+- **La barre (A1)** : collection allumée, Collection (icône `sticker`, trois
+  graisses) prend la place de Notifs, que Notifs soit coupé ou non ;
+  éteinte, la barre est exactement celle de la 2.0.0. L'onglet Collection
+  renvoie vers La table si la collection s'éteint pendant qu'il est ouvert.
+- **La cloche et la bulle** : sur La table, la cloche porte le compteur et
+  n'apparaît que collection et Notifs allumées. La bulle « Tes notifications
+  sont ici » paraît une fois par téléphone (`bento:bulle-cloche`) et part
+  avec « Compris » ou au premier toucher sur la cloche. Le composant
+  `Coachmark` (bulle, flèche, ombre, bouton `on-inverse`) est annoncé au
+  lecteur d'écran.
+- **« Quoi de neuf ? » poussé (D15)** : `/whats-new`, le même composant que
+  l'onglet, avec retour et la barre où La table est active ; l'onglet
+  Notifs de la 2.0.0 reste tel quel.
+- **Notifs en v2 (D14, D18)** : collection allumée, l'app lit
+  `list_notifications_v2` et `notification_badge_v2`, avec repli sur v1 si
+  la fonction manque ; les clés de cache portent la version ; une sorte
+  inconnue est écartée à l'affichage. Le don se lit « L'équipe t'a donné une
+  vignette : **Nom** », médaillon de l'équipe, et mène à la collection.
+- **L'onglet Collection, provisoire jusqu'au lot 5** : le compte en
+  sous-titre et une ligne par boîte avec sa progression, la mention hors
+  connexion, le squelette et l'état d'erreur.
+- **Les contrôles** : tests de l'app 1 517, du back-office 474 ; typage du
+  paquet, de l'app et du back-office ; lint sans nouvel avertissement.
+  `apps/mobile/scripts/check-collection-app.ts` : 30 contrôles verts contre
+  `bento-pop-c42` (catalogue, album, dons, Notifs v1 et v2, compteur), pile
+  remise comme trouvée.
+- **Recette sur simulateur** (iPhone 17 Pro, app de dev 2.0.0, Metro du banc
+  avec l'option de développement, pile `bento-pop-c42`, deux dons à
+  `popy_recette`) : t01-25 dans ses quatre états (cloche à compteur et
+  onglet Collection ; bulle à la première ouverture, alignée au dessin à
+  4 points près ; Notifs coupé, la cloche disparaît et la barre ne bouge
+  pas ; collection coupée, la barre de la 2.0.0 avec Notifs) et n04-25
+  (poussé depuis la cloche, deux lignes de don, retour vers La table, le
+  compteur remis à zéro). L'onglet Notifs de la 2.0.0, collection éteinte,
+  ne montre pas les dons. Captures dans
+  `~/.cache/bento-recette/c43/lot3/captures`, banc rejoué à l'envers ensuite.
+- **Corrigé en route** : la cloche appelait un crochet sous condition
+  (`useCollectionEnabled() && useNotificationsEnabled()`), séparé en deux
+  appels.
