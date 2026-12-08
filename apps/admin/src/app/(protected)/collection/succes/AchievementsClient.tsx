@@ -107,7 +107,7 @@ function Row({
       </td>
       <td className="px-2 py-2.5">
         <Link
-          href={`/succes/${row.key}`}
+          href={`/collection/succes/${row.key}`}
           className="text-[13px] font-semibold text-admin-ink hover:underline"
         >
           {row.title}

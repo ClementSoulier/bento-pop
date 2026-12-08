@@ -141,7 +141,7 @@ export function AchievementEditor({
       if (!row) {
         const res = await createAchievementAction(input);
         if (!res.ok) return setNotice({ tone: 'error', text: res.error, at: 'save' });
-        router.push(`/succes/${res.value}?cree=1`);
+        router.push(`/collection/succes/${res.value}?cree=1`);
         return;
       }
       const res = await updateAchievementAction(row.key, input);
@@ -163,7 +163,7 @@ export function AchievementEditor({
         const res = await deleteAchievementAction(row.key);
         setConfirm(null);
         if (!res.ok) return setNotice({ tone: 'error', text: res.error });
-        router.push('/succes');
+        router.push('/collection/succes');
         return;
       }
       const res =

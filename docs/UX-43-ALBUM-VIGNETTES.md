@@ -237,6 +237,7 @@ Table `vignette_series` :
 | `status`        | `draft`, `scheduled`, `published`, `retired`                        |
 | `publish_at`    | l'heure de sortie d'une série programmée                            |
 | `cover_url`     | l'illustration de boîte complète, facultative (D27)                 |
+| `tint`          | la teinte du couvercle d'une boîte complète sans illustration       |
 | `in_capsules`   | dans les capsules ou non, lu au 44                                  |
 
 - **Le nombre de cases est le nombre de vignettes**, de 1 à 9 (D5).
@@ -301,10 +302,11 @@ Table `vignette_copies` : `vignette_id`, `user_id`, `source` (`gift` au 43 ;
 
 ### 6.5 Les gestes du back-office
 
-`admin_give_vignette(p_user, p_vignette)` et `admin_revoke_copy(p_copy)`,
-réservées au rôle de service. Le don refuse un compte non gardé, un profil
-éditorial, une vignette d'une série non publiée. Il pose une ligne dans
-Notifs (D18).
+`admin_give_vignette(p_user, p_vignette)`, `admin_revoke_copy(p_copy)` et
+`admin_reorder_vignettes(p_series, p_order)`, réservées au rôle de service.
+Le don refuse un compte non gardé, un profil éditorial, une vignette d'une
+série non publiée. Il pose une ligne dans Notifs (D18). Le réordonnancement
+renumérote les cases d'une série en une fois, quel que soit son statut.
 
 ### 6.6 Les compteurs et Collectionneur
 
@@ -493,9 +495,10 @@ Chacun validé par Clément avant le suivant.
    couvercle, Collectionneur ; captures.
 6. **Le partage, le récap et la recette d'ensemble** : v13, le récap
    Discord ; 17 Pro, SE, Pixel 8, 130 et 200 %, VoiceOver et TalkBack ; la
-   2.0.0 contre la base migrée ; une série créée au back-office, publiée,
-   une vignette donnée, vue, une boîte complétée ; la CI rejouée en local ;
-   puis la mise en service du §10.
+   2.0.0 contre la base migrée, le back-office contre une base qui ne l'est
+   pas ; une série créée au back-office, publiée, une vignette donnée, vue,
+   une boîte complétée ; la CI rejouée en local ; puis la mise en service du
+   §10.
 
 ## 13. Définition de terminé
 
@@ -574,7 +577,8 @@ Sur `feat/ux-43-album-vignettes`, rien en production.
   128, réclamation des invités 85, Notifs 79, push sociaux 95).
 - **`check-collection.sql`**, pour la mise en service : la partie A avant la
   migration, le reste après, joué sur la pile locale ; empreinte des
-  fonctions du 43 : `6248c3bc5fad10abf51e532bb00f7011`. La partie A, lue en
+  fonctions du 43 : `6248c3bc5fad10abf51e532bb00f7011` (caduque depuis le
+  lot 2, voir plus bas). La partie A, lue en
   production le 8 décembre : 155 comptes, 99 profils, 87 bentos, 127 succès
   posés, 11 succès, pas encore de séries.
 - **Les types** du paquet partagé : `app_config.collection_enabled`, les
@@ -591,3 +595,75 @@ posé : au rallumage, `award_achievement_to_all('first_complete_box')`
 rattrape les boîtes déjà complètes. Vérifié sur la pile, dans une
 transaction annulée : aucune pose collection éteinte, aucune au rallumage
 seul, une après le rattrapage.
+
+### Lot 2, le back-office (8 décembre 2026)
+
+Sur `feat/ux-43-album-vignettes`, rien en production.
+
+- **La rubrique « Collection (mobile) »**, `/collection`, à trois onglets :
+  Séries, Succès (la page du 42, déplacée ; `/succes` et ses pages
+  redirigées, D17) et Suivi. L'interrupteur en tête (D16) ; à l'allumage,
+  Collectionneur est rattrapé pour les boîtes déjà complètes, et le nombre
+  rattrapé va au journal.
+- **Les séries** : liste réordonnable ; fiche avec nom, présentation, type,
+  teinte, illustration, statut et sortie programmée (D7) ; cases aux flèches
+  et au glisser-déposer ; aperçu de la boîte en quatre modes (complète,
+  ouverte, en cours, vide). La publication est refusée, raison affichée,
+  tant qu'une case est incomplète ou qu'un invité n'a pas d'accord écrit
+  daté ; hors brouillon, les cases ne s'ajoutent ni ne se retirent.
+- **Les vignettes** : les champs du §6.2, l'aperçu en direct (recto, dos,
+  petite, pas encore obtenue) et dans la boîte, la brillante avec son
+  reflet ; rareté figée dès le premier exemplaire, légendaire réservée aux
+  séries événement.
+- **D9 mesurée** : le nom est rendu caché à 158 px, la case la plus étroite
+  (iPhone SE), dans la police de l'app (Fredoka SemiCondensed, copiée dans
+  la marque) ; s'il passe sur une troisième ligne, il est refusé et
+  l'enregistrement grisé. La provenance d'une case vide est mesurée de même,
+  en simple avertissement.
+- **Les images (D8)** : `PhotoUploader` sort aussi du PNG. Une photo
+  détourée doit être un PNG (signature lue) avec au moins un pixel
+  transparent, vérifié dans le navigateur avant l'envoi ; recadrée à 50:54,
+  800 px, dans `vignettes/detourees/`. Une image 16:9 part en WebP 960 px
+  dans `vignettes/images/`.
+- **Le suivi** : séries sorties, exemplaires distribués et retirés, boîtes
+  complètes, collectionneurs, provenance des exemplaires, chiffres par série.
+- **La fiche d'un compte** `/utilisateurs/[id]` (D4), ouverte par « Fiche »
+  dans la liste : profil, bentos, album rangé par boîte. « Donner une
+  vignette » et « Retirer un exemplaire », motif en liste fermée plus une
+  précision, chacun au journal. Un profil invité ou un compte sans adresse
+  ne reçoit rien : bouton grisé, la raison écrite.
+- **La base, amendée** (migration du lot 1, jamais jouée ailleurs que sur les
+  piles) : `admin_reorder_vignettes` ; `vignette_series.tint` (jaune d'œuf
+  par défaut, Popys en sakura), rendue par `collection_catalogue` en
+  `series_tint` pour le couvercle d'une boîte complète sans illustration.
+  `check-collection.mjs` : 99 contrôles verts. Empreinte des fonctions du
+  43 : **`830d6b8490e2fae6d49220f346c6e953`** ; celle de la 2.0.0 ne bouge
+  pas.
+- **Les compteurs** : `AchievementCounter` s'élargit à `distinct_vignettes`
+  et `complete_boxes` (types, libellés du back-office) ; leur geste dans
+  l'app reste vide jusqu'au lot 5.
+- **Les règles** : `requireAdmin` sur chaque page et chaque action, 12
+  actions de plus dans `audit-coverage.test.ts` (57), les fonctions pures
+  testées (séries, motifs, recadrage). Tests verts : 474 au back-office, 392
+  au site, 1 476 à l'app ; typage et lint verts.
+  `apps/admin/scripts/check-collection-bo.ts` : 42 contrôles verts contre les
+  piles locales (il refuse toute autre cible et efface ce qu'il crée).
+- **Recette au navigateur**, back-office à session simulée contre les piles
+  `bento-pop-c42` et `bento-pop-c43site` : nom trop long refusé ; une série
+  « épisodes » en ramune ; JPEG et PNG opaque refusés avec leur message, PNG
+  transparent gardé transparent (800 × 864) ; image 16:9 ; réplique ; accord
+  d'invité qui bloque puis débloque la publication ; ordre persisté aux
+  flèches et au glisser ; publication ; interrupteur ; don avec motif, album,
+  retrait (la ligne reste, grisée, D10) ; suivi ; profil invité refusé ;
+  `/succes` redirigé ; onze lignes au journal, toutes justes. Corrigé en
+  route : deux accords du suivi (« 1 retiré », « sur 1 gardé »).
+- **Le banc** : sur `bento-pop-c42`, 44 comptes aux jetons NULL faisaient
+  échouer la lecture des comptes par GoTrue (« Database error finding
+  users ») ; jetons ramenés à une chaîne vide, sur cette pile seulement.
+
+**Pour la mise en service.** Sans la migration de l'app, la rubrique et la
+fiche d'un compte attrapent l'absence des tables (`42P01`, `PGRST205`,
+`42703`) et affichent un avis au lieu de casser ; ce chemin n'a pas été
+rejoué contre une base non migrée, il l'est à la recette du lot 6. Le bucket
+`vignettes` (migration du site) doit être joué avant le premier envoi
+d'image.

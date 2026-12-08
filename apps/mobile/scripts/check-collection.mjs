@@ -252,11 +252,11 @@ async function run() {
   console.log('« Les Popys »');
   {
     const row = psql(
-      "select s.status || '|' || s.kind || '|' || count(v.*) || '|' || string_agg(v.rarity, ',' order by v.number) || '|' || bool_and(public.vignette_complete(v)) from public.vignette_series s join public.vignettes v on v.series_id = s.id where s.name = 'Les Popys' group by s.status, s.kind",
+      "select s.status || '|' || s.kind || '|' || s.tint || '|' || count(v.*) || '|' || string_agg(v.rarity, ',' order by v.number) || '|' || bool_and(public.vignette_complete(v)) from public.vignette_series s join public.vignettes v on v.series_id = s.id where s.name = 'Les Popys' group by s.status, s.kind, s.tint",
     );
     check(
-      'en brouillon, neuf vignettes complètes, raretés du design',
-      row === 'draft|permanent|9|common,rare,common,common,common,rare,common,common,shiny|true',
+      'en brouillon, rose, neuf vignettes complètes, raretés du design',
+      row === 'draft|permanent|sakura|9|common,rare,common,common,common,rare,common,common,shiny|true',
       row,
     );
     const special = psql(
@@ -500,6 +500,11 @@ async function run() {
     check(
       'la taille de la boîte accompagne chaque case',
       mine.every((x) => x.series_size === 2),
+    );
+    check(
+      'la teinte de la série aussi, jaune par défaut',
+      mine.length > 0 && mine.every((x) => x.series_tint === 'yolk'),
+      JSON.stringify(mine.map((x) => x.series_tint)),
     );
     check(
       'ni brouillon ni programmée à venir',
@@ -751,6 +756,51 @@ async function run() {
     await admin.from('users').delete().eq('id', other.id);
     const left = psql(`select count(*) from public.vignette_copies where user_id = '${other.id}'`);
     check('supprimer un compte supprime ses exemplaires', left === '0', left);
+  }
+
+  // ─── 17. Réordonner les cases (§7.1) ────────────────────────────────────
+  console.log('Réordonner les cases');
+  {
+    const s = await series('Ordre');
+    const a = await vignette(s, 1, { name: 'Alpha' });
+    const b = await vignette(s, 2, { name: 'Bravo' });
+    const c = await vignette(s, 3, { name: 'Charlie' });
+    await setStatus(s, 'published');
+    const order = () =>
+      psql(
+        `select string_agg(name, ',' order by number) from public.vignettes where series_id = '${s}'`,
+      );
+
+    let r = await call(admin, 'admin_reorder_vignettes', { p_series: s, p_order: [c, a, b] });
+    check(
+      'publiée, trois cases changent de place en un geste',
+      r.error === null && r.data === 3 && order() === 'Charlie,Alpha,Bravo',
+      r.error ?? `${r.data} ${order()}`,
+    );
+    r = await call(admin, 'admin_reorder_vignettes', { p_series: s, p_order: [c, b, a] });
+    check(
+      'seules les cases qui bougent comptent',
+      r.error === null && r.data === 2 && order() === 'Charlie,Bravo,Alpha',
+      r.error ?? `${r.data} ${order()}`,
+    );
+    r = await call(admin, 'admin_reorder_vignettes', { p_series: s, p_order: [c, b] });
+    check(
+      'un ordre incomplet est refusé',
+      r.error !== null && /22023/.test(r.error),
+      r.error ?? 'accepté',
+    );
+    r = await call(admin, 'admin_reorder_vignettes', { p_series: s, p_order: [c, c, b] });
+    check('une case nommée deux fois est refusée', r.error !== null, r.error ?? 'acceptée');
+    const foreign = await vignette(await series('Ailleurs'), 1);
+    r = await call(admin, 'admin_reorder_vignettes', { p_series: s, p_order: [c, b, foreign] });
+    check("la case d'une autre série est refusée", r.error !== null, r.error ?? 'acceptée');
+    check('rien ne bouge après un refus', order() === 'Charlie,Bravo,Alpha', order());
+    r = await call(kept.client, 'admin_reorder_vignettes', { p_series: s, p_order: [a, b, c] });
+    check(
+      "un compte n'appelle pas le geste de l'équipe",
+      r.error !== null && /42501|PGRST202/.test(r.error),
+      r.error ?? 'appelé',
+    );
   }
 }
 

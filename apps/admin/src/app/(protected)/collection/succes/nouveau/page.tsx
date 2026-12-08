@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { requireAdmin } from '@/lib/auth';
+import { CollectionTabs } from '../../CollectionTabs';
 import { AchievementEditor } from '../AchievementEditor';
 
 export const dynamic = 'force-dynamic';
@@ -11,14 +12,15 @@ export default async function NewAchievementPage() {
   await requireAdmin();
   return (
     <PageShell
-      crumbs="Succès · nouveau"
+      crumbs="Collection · succès · nouveau"
       title="Nouveau succès"
       actions={
-        <Link href="/succes" className="admin-btn admin-btn-sm">
+        <Link href="/collection/succes" className="admin-btn admin-btn-sm">
           ← Succès
         </Link>
       }
     >
+      <CollectionTabs />
       <AchievementEditor />
     </PageShell>
   );

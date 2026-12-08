@@ -1020,9 +1020,9 @@ export function achievementLabel(key: AchievementKey): string {
 // ─── Chantier 42 : les succès en base ────────────────────────────────────
 
 /**
- * Les sept compteurs, dans l'ordre où le back-office les propose (§6.2 de la
- * spécification). La liste est tenue par la base : un compteur neuf demande
- * une migration et du code.
+ * Les neuf compteurs, dans l'ordre où le back-office les propose (§6.2 de la
+ * spécification ; les deux de la collection au 43, §6.6). La liste est tenue
+ * par la base : un compteur neuf demande une migration et du code.
  */
 export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'bentos_published',
@@ -1032,6 +1032,8 @@ export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'followers',
   'comments',
   'account_days',
+  'distinct_vignettes',
+  'complete_boxes',
 ];
 
 export type AchievementCounterMeta = {
@@ -1077,6 +1079,18 @@ export const ACHIEVEMENT_COUNTER_META: Readonly<Record<AchievementCounter, Achie
     action: 'Voir La table',
   },
   account_days: { label: 'Jours depuis la création du profil', one: '', many: '', action: null },
+  distinct_vignettes: {
+    label: 'Vignettes différentes, doubles non comptés (collection)',
+    one: 'vignette',
+    many: 'vignettes',
+    action: null,
+  },
+  complete_boxes: {
+    label: 'Boîtes de vignettes complètes (collection)',
+    one: 'boîte complète',
+    many: 'boîtes complètes',
+    action: null,
+  },
 };
 
 /** Les neuf Popys d'une médaille, les fichiers `popy-<nom>.png` de la marque. */

@@ -1,4 +1,9 @@
-import Image, { type StaticImageData } from 'next/image';
+/**
+ * Les Popys et les teintes, pour les médailles des succès (42) et les
+ * vignettes de la collection (43) : l'image de chaque Popy, et leurs noms du
+ * design.
+ */
+import type { StaticImageData } from 'next/image';
 import popyContent from '@bento-pop/brand/assets/mascot/popy-content.png';
 import popyDiable from '@bento-pop/brand/assets/mascot/popy-diable.png';
 import popyEnerve from '@bento-pop/brand/assets/mascot/popy-enerve.png';
@@ -8,7 +13,6 @@ import popyIntelloEnerve from '@bento-pop/brand/assets/mascot/popy-intello-enerv
 import popyIntello from '@bento-pop/brand/assets/mascot/popy-intello.png';
 import popyMalade from '@bento-pop/brand/assets/mascot/popy-malade.png';
 import popyNani from '@bento-pop/brand/assets/mascot/popy-nani.png';
-import { ACHIEVEMENT_TINT_HEX } from '@bento-pop/supabase-mobile/bento';
 import type { AchievementPopy, AchievementTint } from '@bento-pop/supabase-mobile/types';
 
 export const POPY_IMAGES: Record<AchievementPopy, StaticImageData> = {
@@ -46,43 +50,7 @@ export const TINT_LABELS: Record<AchievementTint, string> = {
   wasabi: 'Wasabi',
 };
 
-/**
- * La médaille telle que l'app la dessine (`MedalDisc`) : la Popy sur sa
- * teinte, un contour noir, une ombre franche. `dimmed` : un succès à
- * débloquer, ou inactif.
- */
-export function Medal({
-  popy,
-  tint,
-  size = 40,
-  dimmed = false,
-}: {
-  popy: AchievementPopy;
-  tint: AchievementTint;
-  size?: number;
-  dimmed?: boolean;
-}) {
-  const image = POPY_IMAGES[popy];
-  return (
-    <span
-      aria-hidden
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-bento-ink ${
-        dimmed ? 'opacity-45 grayscale' : ''
-      }`}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: ACHIEVEMENT_TINT_HEX[tint],
-        boxShadow: `${Math.max(2, Math.round(size / 20))}px ${Math.max(2, Math.round(size / 20))}px 0 var(--bento-ink)`,
-      }}
-    >
-      <Image
-        src={image}
-        alt=""
-        width={Math.round(size * 0.82)}
-        height={Math.round(size * 0.82)}
-        style={{ marginTop: size * 0.08 }}
-      />
-    </span>
-  );
+/** L'adresse de l'image d'une Popy, pour le dessin d'une vignette. */
+export function popySrc(mood: string): string {
+  return (POPY_IMAGES[mood as AchievementPopy] ?? POPY_IMAGES.content).src;
 }

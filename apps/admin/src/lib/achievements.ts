@@ -131,7 +131,7 @@ export function validateAchievementInput(input: AchievementInput): Checked<Achie
 /** Le format de la base : une lettre, puis lettres, chiffres, `_`, 3 à 40 signes. */
 export const ACHIEVEMENT_KEY_PATTERN = /^[a-z][a-z0-9_]{2,39}$/;
 
-/** `/succes/nouveau` est la page de création : aucune clé ne la masque. */
+/** `/collection/succes/nouveau` est la page de création : aucune clé ne la masque. */
 const RESERVED_KEYS = new Set(['nouveau']);
 
 /**

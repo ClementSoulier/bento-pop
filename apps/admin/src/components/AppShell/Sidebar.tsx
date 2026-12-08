@@ -12,12 +12,12 @@ import {
   LinkIcon,
   LogoutIcon,
   MailIcon,
-  MedalIcon,
   MicIcon,
   PlayIcon,
   PollIcon,
   SettingsIcon,
   ShopIcon,
+  StickerIcon,
   UsersIcon,
 } from '@/components/icons';
 import { signOut } from '@/lib/auth-actions';
@@ -52,7 +52,7 @@ const NAV = [
   { id: 'bentos',    href: '/bentos',   label: 'Bentos (mobile)', Icon: DashboardIcon },
   { id: 'editions',  href: '/editions', label: 'Éditions (mobile)', Icon: CalendarIcon },
   { id: 'catalogue', href: '/catalogue', label: 'Catalogue (mobile)', Icon: EyeIcon },
-  { id: 'succes',    href: '/succes',   label: 'Succès (mobile)', Icon: MedalIcon },
+  { id: 'collection', href: '/collection', label: 'Collection (mobile)', Icon: StickerIcon },
   { id: 'reports',   href: '/reports',  label: 'Modération',      Icon: PollIcon },
 ] as const;
 

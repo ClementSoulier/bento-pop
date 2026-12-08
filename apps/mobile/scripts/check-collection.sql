@@ -8,15 +8,16 @@
 --   2. `collection_catalogue` et `account_collection_of` exécutables par
 --      `anon` et `authenticated` ; `my_collection`, `mark_vignettes_seen`,
 --      `list_notifications_v2` et `notification_badge_v2` par
---      `authenticated` seulement ; `admin_give_vignette` et
---      `admin_revoke_copy` par `service_role` seulement ; les autres par
+--      `authenticated` seulement ; `admin_give_vignette`,
+--      `admin_revoke_copy` et `admin_reorder_vignettes` par `service_role`
+--      seulement ; les autres par
 --      personne côté client ; toutes avec `search_path=""` ;
 --   3. les quatre déclencheurs actifs (`O`) ;
 --   4. l'interrupteur éteint, `collection_open()` faux, le catalogue vide ;
 --   5. Collectionneur actif, en 120, son titre de push avec une espace
 --      insécable, absent du catalogue des succès tant que la collection est
 --      éteinte ; la liste des compteurs à neuf ;
---   6. « Les Popys » en brouillon, neuf vignettes, raretés
+--   6. « Les Popys » en brouillon, teinte sakura, neuf vignettes, raretés
 --      common,rare,common,common,common,rare,common,common,shiny ;
 --   7. les mêmes chiffres qu'en partie A, et la même empreinte des
 --      fonctions de la 2.0.0 : la migration ne change rien à ce qu'elle lit ;
@@ -69,6 +70,7 @@ where n.nspname = 'public'
     'collection_open', 'is_kept_member', 'vignette_complete', 'vignette_series_guard',
     'vignettes_guard', 'vignette_copies_guard', 'collection_catalogue', 'my_collection',
     'account_collection_of', 'mark_vignettes_seen', 'admin_give_vignette', 'admin_revoke_copy',
+    'admin_reorder_vignettes',
     'achievement_events', 'achievement_catalogue', 'achievements_on_vignette_copy',
     'notification_events_v2', 'list_notifications_v2', 'notification_badge_v2'
   )
@@ -96,12 +98,12 @@ from public.achievements a
 where a.key = 'first_complete_box';
 
 -- 6. Les Popys.
-select s.name, s.status, s.kind, count(v.*) as vignettes,
+select s.name, s.status, s.kind, s.tint, count(v.*) as vignettes,
        string_agg(v.rarity, ',' order by v.number) as raretes,
        bool_and(public.vignette_complete(v)) as completes
 from public.vignette_series s
 join public.vignettes v on v.series_id = s.id
-group by s.id, s.name, s.status, s.kind;
+group by s.id, s.name, s.status, s.kind, s.tint;
 
 -- 7. Les mêmes chiffres qu'en partie A (`succes` en compte un de plus :
 --    Collectionneur), et la même empreinte des fonctions de la 2.0.0.
@@ -131,6 +133,7 @@ where n.nspname = 'public'
     'collection_open', 'is_kept_member', 'vignette_complete', 'vignette_series_guard',
     'vignettes_guard', 'vignette_copies_guard', 'collection_catalogue', 'my_collection',
     'account_collection_of', 'mark_vignettes_seen', 'admin_give_vignette', 'admin_revoke_copy',
+    'admin_reorder_vignettes',
     'achievement_events', 'achievement_catalogue', 'achievements_on_vignette_copy',
     'notification_events_v2', 'list_notifications_v2', 'notification_badge_v2'
   );

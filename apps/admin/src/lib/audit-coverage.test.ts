@@ -69,17 +69,73 @@ const EXPECTED: Expected[] = [
   },
   { file: 'newsletter/actions.ts', fn: 'deleteSubscriber', action: 'newsletter.inscrit_supprime' },
   // Chantier 42 : les succès de l'app
-  { file: 'succes/actions.ts', fn: 'createAchievementAction', action: 'succes.cree' },
-  { file: 'succes/actions.ts', fn: 'updateAchievementAction', action: 'succes.modifie' },
-  { file: 'succes/actions.ts', fn: 'activateAchievementAction', action: 'succes.active' },
-  { file: 'succes/actions.ts', fn: 'deactivateAchievementAction', action: 'succes.desactive' },
-  { file: 'succes/actions.ts', fn: 'moveAchievementAction', action: 'succes.ordre' },
-  { file: 'succes/actions.ts', fn: 'setAchievementsSwitchAction', action: 'reglages.app' },
+  { file: 'collection/succes/actions.ts', fn: 'createAchievementAction', action: 'succes.cree' },
+  { file: 'collection/succes/actions.ts', fn: 'updateAchievementAction', action: 'succes.modifie' },
   {
-    file: 'succes/actions.ts',
+    file: 'collection/succes/actions.ts',
+    fn: 'activateAchievementAction',
+    action: 'succes.active',
+  },
+  {
+    file: 'collection/succes/actions.ts',
+    fn: 'deactivateAchievementAction',
+    action: 'succes.desactive',
+  },
+  { file: 'collection/succes/actions.ts', fn: 'moveAchievementAction', action: 'succes.ordre' },
+  {
+    file: 'collection/succes/actions.ts',
+    fn: 'setAchievementsSwitchAction',
+    action: 'reglages.app',
+  },
+  {
+    file: 'collection/succes/actions.ts',
     fn: 'deleteAchievementAction',
     action: 'contenu.supprime',
     type: 'succes',
+  },
+  // Chantier 43 : la collection de l'app, ses séries et ses vignettes
+  { file: 'collection/actions.ts', fn: 'setCollectionSwitchAction', action: 'reglages.app' },
+  { file: 'collection/actions.ts', fn: 'createSeriesAction', action: 'collection.serie_creee' },
+  { file: 'collection/actions.ts', fn: 'updateSeriesAction', action: 'collection.serie_modifiee' },
+  { file: 'collection/actions.ts', fn: 'setSeriesStatusAction', action: 'collection.serie_statut' },
+  { file: 'collection/actions.ts', fn: 'moveSeriesAction', action: 'collection.serie_ordre' },
+  {
+    file: 'collection/actions.ts',
+    fn: 'deleteSeriesAction',
+    action: 'contenu.supprime',
+    type: 'serie',
+  },
+  {
+    file: 'collection/actions.ts',
+    fn: 'createVignetteAction',
+    action: 'collection.vignette_creee',
+  },
+  {
+    file: 'collection/actions.ts',
+    fn: 'updateVignetteAction',
+    action: 'collection.vignette_modifiee',
+  },
+  {
+    file: 'collection/actions.ts',
+    fn: 'reorderVignettesAction',
+    action: 'collection.vignette_ordre',
+  },
+  {
+    file: 'collection/actions.ts',
+    fn: 'deleteVignetteAction',
+    action: 'contenu.supprime',
+    type: 'vignette',
+  },
+  // Chantier 43 (D4) : la fiche d'un compte, son album
+  {
+    file: 'utilisateurs/[id]/actions.ts',
+    fn: 'giveVignetteAction',
+    action: 'collection.vignette_donnee',
+  },
+  {
+    file: 'utilisateurs/[id]/actions.ts',
+    fn: 'revokeCopyAction',
+    action: 'collection.exemplaire_retire',
   },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
@@ -139,7 +195,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 45);
+  assert.equal(EXPECTED.length, 57);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

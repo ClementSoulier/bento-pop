@@ -4,6 +4,7 @@ import { PageShell } from '@/components/AppShell/PageShell';
 import { ACHIEVEMENT_KEY_PATTERN, loadAchievement } from '@/lib/achievements';
 import { requireAdmin } from '@/lib/auth';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { CollectionTabs } from '../../CollectionTabs';
 import { AchievementEditor } from '../AchievementEditor';
 
 export const dynamic = 'force-dynamic';
@@ -28,14 +29,15 @@ export default async function AchievementPage({
 
   return (
     <PageShell
-      crumbs={`Succès · ${row.key}`}
+      crumbs={`Collection · succès · ${row.key}`}
       title={row.title}
       actions={
-        <Link href="/succes" className="admin-btn admin-btn-sm">
+        <Link href="/collection/succes" className="admin-btn admin-btn-sm">
           ← Succès
         </Link>
       }
     >
+      <CollectionTabs />
       <AchievementEditor row={row} created={cree === '1'} />
     </PageShell>
   );

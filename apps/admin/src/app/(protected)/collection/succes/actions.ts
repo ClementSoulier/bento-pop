@@ -42,8 +42,8 @@ const inputSchema = z.object({
 });
 
 function refresh(key?: string) {
-  revalidatePath('/succes');
-  if (key) revalidatePath(`/succes/${key}`);
+  revalidatePath('/collection/succes');
+  if (key) revalidatePath(`/collection/succes/${key}`);
 }
 
 /** Crée un succès, inactif : rien ne se montre avant l'activation (D7). */

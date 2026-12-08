@@ -123,6 +123,14 @@ export const MedalIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+/** La collection : une vignette au coin replié (chantier 43). */
+export const StickerIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M15 21H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v7" />
+    <path d="M15 21c0-3.3 2.7-6 6-6M15 21c3.2-1.1 4.9-2.8 6-6" />
+  </Svg>
+);
+
 export const ChevronRightIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <path d="m9 18 6-6-6-6" />

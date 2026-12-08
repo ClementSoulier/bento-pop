@@ -346,6 +346,9 @@ const GESTURES: Readonly<Record<AchievementCounter, AchievementGesture | null>> 
   followers: 'share',
   comments: 'table',
   account_days: null,
+  // La collection : le geste vers l'onglet viendra avec ses écrans (43, lot 5).
+  distinct_vignettes: null,
+  complete_boxes: null,
 };
 
 /** Le bouton du geste, « Proposer un item », ou `null`. */

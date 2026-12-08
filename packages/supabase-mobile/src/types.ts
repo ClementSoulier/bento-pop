@@ -160,7 +160,9 @@ export type AchievementRow = {
 
 /**
  * Les compteurs des succès, chantier 42 (§6.2 de la spécification) : une
- * liste fermée, tenue par la base. Un nouveau compteur demande du code.
+ * liste fermée, tenue par la base. Un nouveau compteur demande du code. Les
+ * deux derniers sont ceux de la collection, chantier 43 (§6.6), muets tant
+ * qu'elle est éteinte.
  */
 export type AchievementCounter =
   | 'bentos_published'
@@ -169,7 +171,9 @@ export type AchievementCounter =
   | 'same_item_bentos'
   | 'followers'
   | 'comments'
-  | 'account_days';
+  | 'account_days'
+  | 'distinct_vignettes'
+  | 'complete_boxes';
 
 /** Les neuf Popys d'une médaille, les fichiers de `packages/brand/assets/mascot`. */
 export type AchievementPopy =
@@ -218,6 +222,8 @@ export type CollectionCatalogueRow = {
   /** Retirée : montrée seulement à qui en possède un exemplaire. */
   series_retired: boolean;
   series_cover_url: string | null;
+  /** La teinte du couvercle d'une boîte complète sans illustration. */
+  series_tint: AchievementTint;
   /** Le nombre de cases de la boîte, de 1 à 9. */
   series_size: number;
   vignette_id: string;
@@ -1172,6 +1178,8 @@ export type Database = {
           /** Requise pour une série programmée ; l'heure de sortie d'une publiée. */
           publish_at: string | null;
           cover_url: string | null;
+          /** Le couvercle d'une boîte complète sans illustration. */
+          tint: AchievementTint;
           in_capsules: boolean;
           created_at: string;
           updated_at: string;
@@ -1185,6 +1193,7 @@ export type Database = {
           status?: VignetteSeriesStatus;
           publish_at?: string | null;
           cover_url?: string | null;
+          tint?: AchievementTint;
           in_capsules?: boolean;
         };
         Update: Partial<Database['public']['Tables']['vignette_series']['Insert']>;
@@ -2001,6 +2010,15 @@ export type Database = {
       admin_revoke_copy: {
         Args: { p_copy: string };
         Returns: void;
+      };
+      /**
+       * Chantier 43 (§7.1) : réordonne les cases d'une série, quel que soit
+       * son statut ; `p_order` nomme chaque vignette une fois. Rend le nombre
+       * de cases qui changent de numéro. Service-role seulement.
+       */
+      admin_reorder_vignettes: {
+        Args: { p_series: string; p_order: string[] };
+        Returns: number;
       };
       /**
        * Chantier 12 (D2, D3, D5, D18) : écrit, remplace ou, vide, efface le

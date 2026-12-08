@@ -15,7 +15,7 @@
 --   3. les lectures : le catalogue, sa collection, celle d'un autre, et
 --      « Nouvelle » qu'on éteint (§6.4, D20) ;
 --   4. les gestes du back-office : donner une vignette, retirer un
---      exemplaire (§6.5) ;
+--      exemplaire, réordonner les cases d'une série (§6.5, §7.1) ;
 --   5. deux compteurs de succès et Collectionneur, caché tant que la
 --      collection est éteinte (§6.6, D11) ;
 --   6. Notifs : le don d'une vignette, par des fonctions nouvelles que seule
@@ -102,6 +102,8 @@ create table if not exists public.vignette_series (
   publish_at timestamptz,
   cover_url text
     check (cover_url is null or cover_url ~ '^https?://'),
+  tint text not null default 'yolk'
+    check (tint in ('yolk', 'ume', 'thon', 'sakura', 'shiso', 'ramune', 'wasabi')),
   in_capsules boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -392,6 +394,7 @@ returns table (
   series_position integer,
   series_retired boolean,
   series_cover_url text,
+  series_tint text,
   series_size integer,
   vignette_id uuid,
   number integer,
@@ -415,11 +418,11 @@ as $$
   with
   viewer as (select coalesce(p_owner, (select auth.uid())) as id),
   shown as (
-    select s.id, s.name, s.intro, s.kind, s.position, false as retired, s.cover_url
+    select s.id, s.name, s.intro, s.kind, s.position, false as retired, s.cover_url, s.tint
     from public.vignette_series s
     where s.status = 'published' or (s.status = 'scheduled' and s.publish_at <= now())
     union all
-    select s.id, s.name, s.intro, s.kind, s.position, true, s.cover_url
+    select s.id, s.name, s.intro, s.kind, s.position, true, s.cover_url, s.tint
     from public.vignette_series s
     where s.status = 'retired'
       and exists (
@@ -430,7 +433,7 @@ as $$
         where v.series_id = s.id and c.user_id = w.id and c.revoked_at is null
       )
   )
-  select s.id, s.name, s.intro, s.kind, s.position, s.retired, s.cover_url,
+  select s.id, s.name, s.intro, s.kind, s.position, s.retired, s.cover_url, s.tint,
          (count(*) over (partition by s.id))::integer,
          v.id, v.number::integer, v.name, v.content, v.popy, v.image_url,
          v.quote_text, v.quote_episode, v.quote_date, v.tint, v.rarity,
@@ -550,6 +553,41 @@ begin
     raise exception 'vignette_copies : exemplaire introuvable ou déjà retiré'
       using errcode = '22023';
   end if;
+end;
+$$;
+
+-- Réordonner les cases d'une série, au glisser-déposer du back-office : un
+-- seul UPDATE, la contrainte d'unicité différée le permet. L'ordre reste libre
+-- quel que soit le statut ; `p_order` doit nommer chaque vignette de la série,
+-- une fois. Rend le nombre de cases dont le numéro change.
+create or replace function public.admin_reorder_vignettes(p_series uuid, p_order uuid[])
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+  v_changed integer;
+begin
+  select count(*)::integer into v_count from public.vignettes v where v.series_id = p_series;
+  if v_count = 0
+     or coalesce(cardinality(p_order), 0) <> v_count
+     or (select count(distinct x) from unnest(p_order) x) <> v_count
+     or exists (
+       select 1 from unnest(p_order) x
+       where not exists (select 1 from public.vignettes v where v.id = x and v.series_id = p_series)
+     ) then
+    raise exception 'vignettes : l''ordre doit nommer chaque case de la série, une fois'
+      using errcode = '22023';
+  end if;
+  update public.vignettes v
+  set number = array_position(p_order, v.id)
+  where v.series_id = p_series
+    and v.number is distinct from array_position(p_order, v.id);
+  get diagnostics v_changed = row_count;
+  return v_changed;
 end;
 $$;
 
@@ -867,8 +905,8 @@ begin
   if exists (select 1 from public.vignette_series s where s.name = 'Les Popys') then
     return;
   end if;
-  insert into public.vignette_series (name, intro, kind, position, status)
-  values ('Les Popys', 'Les neuf humeurs de Popy, la mascotte de Bento Pop.', 'permanent', 10, 'draft')
+  insert into public.vignette_series (name, intro, kind, position, status, tint)
+  values ('Les Popys', 'Les neuf humeurs de Popy, la mascotte de Bento Pop.', 'permanent', 10, 'draft', 'sakura')
   returning id into v_series;
 
   insert into public.vignettes (series_id, number, name, content, popy, tint, rarity, provenance, back_text)
@@ -913,6 +951,7 @@ revoke all on function public.account_collection_of(uuid) from public, anon, aut
 revoke all on function public.mark_vignettes_seen(uuid) from public, anon, authenticated;
 revoke all on function public.admin_give_vignette(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.admin_revoke_copy(uuid) from public, anon, authenticated;
+revoke all on function public.admin_reorder_vignettes(uuid, uuid[]) from public, anon, authenticated;
 revoke all on function public.achievement_events(uuid) from public, anon, authenticated;
 revoke all on function public.achievement_catalogue() from public, anon, authenticated;
 revoke all on function public.achievements_on_vignette_copy() from public, anon, authenticated;
@@ -929,6 +968,7 @@ grant execute on function public.notification_badge_v2() to authenticated;
 grant execute on function public.achievement_catalogue() to anon, authenticated;
 grant execute on function public.admin_give_vignette(uuid, uuid) to service_role;
 grant execute on function public.admin_revoke_copy(uuid) to service_role;
+grant execute on function public.admin_reorder_vignettes(uuid, uuid[]) to service_role;
 
 comment on table public.vignette_series is
   'Chantier 43 (§6.1) : une série de vignettes, une boîte de l''album. '
@@ -941,6 +981,8 @@ comment on table public.vignette_copies is
   'la ligne (D10). Sans droit client.';
 comment on column public.vignette_series.publish_at is
   'L''heure de sortie : une série programmée est sortie dès qu''elle est passée (D7).';
+comment on column public.vignette_series.tint is
+  'La teinte du couvercle d''une boîte complète sans illustration (§6.1).';
 comment on column public.vignette_series.in_capsules is
   'Dans les capsules ou non (§12.3 de la roadmap), lu par le chantier 44.';
 comment on column public.vignettes.image_url is
@@ -967,6 +1009,8 @@ comment on function public.admin_give_vignette(uuid, uuid) is
   'Chantier 43 (§6.5) : donne une vignette à un membre gardé. Back-office seulement.';
 comment on function public.admin_revoke_copy(uuid) is
   'Chantier 43 (D10) : retire un exemplaire, sans le supprimer. Back-office seulement.';
+comment on function public.admin_reorder_vignettes(uuid, uuid[]) is
+  'Chantier 43 (§7.1) : réordonne les cases d''une série. Back-office seulement.';
 comment on function public.achievement_events(uuid) is
   'Chantiers 42 et 43 (D6) : les évènements datés de chaque compteur d''un '
   'compte, ceux de la collection muets tant qu''elle est éteinte. Interne.';

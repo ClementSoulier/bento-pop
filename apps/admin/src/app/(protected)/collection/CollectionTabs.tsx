@@ -1,0 +1,53 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { clsx } from '@/lib/clsx';
+
+const TABS = [
+  {
+    href: '/collection',
+    label: 'Séries',
+    match: (p: string) => p === '/collection' || p.startsWith('/collection/series'),
+  },
+  {
+    href: '/collection/succes',
+    label: 'Succès',
+    match: (p: string) => p.startsWith('/collection/succes'),
+  },
+  {
+    href: '/collection/suivi',
+    label: 'Suivi',
+    match: (p: string) => p.startsWith('/collection/suivi'),
+  },
+] as const;
+
+/**
+ * Les trois onglets de la rubrique « Collection (mobile) », chantier 43
+ * (§7.1) : les séries, les succès du 42 (D17), le suivi.
+ */
+export function CollectionTabs() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Collection" className="mb-6 flex gap-1 border-b border-admin-border">
+      {TABS.map((tab) => {
+        const active = tab.match(pathname);
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={active ? 'page' : undefined}
+            className={clsx(
+              '-mb-px border-b-2 px-4 py-2 text-[13px] font-semibold',
+              active
+                ? 'border-admin-ink text-admin-ink'
+                : 'border-transparent text-admin-muted hover:text-admin-ink',
+            )}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
