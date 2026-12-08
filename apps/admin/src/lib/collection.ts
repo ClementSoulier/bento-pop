@@ -26,6 +26,7 @@ import {
   VIGNETTE_TEXT_MAX,
   isAchievementPopy,
   isAchievementTint,
+  isImageContent,
   vignetteQuoteMeta,
 } from '@bento-pop/supabase-mobile/bento';
 import type {
@@ -57,6 +58,7 @@ export {
   VIGNETTE_RARITIES,
   VIGNETTE_TEXT_MAX,
   VIGNETTE_SERIES_KINDS as SERIES_KINDS,
+  isImageContent,
 };
 
 export const SERIES_KIND_LABELS: Record<VignetteSeriesKind, string> = {
@@ -76,6 +78,7 @@ export const SERIES_STATUS_LABELS: Record<VignetteSeriesStatus, string> = {
 export const CONTENT_LABELS: Record<VignetteContent, string> = {
   popy: 'Une Popy',
   cutout: 'Une photo détourée',
+  full: 'Une photo pleine',
   wide: 'Une image 16:9',
   quote: 'Une réplique',
 };
@@ -245,7 +248,7 @@ export function validateVignetteInput(
     popy = input.popy;
   }
   let imageUrl: string | null = null;
-  if (content === 'cutout' || content === 'wide') {
+  if (isImageContent(content)) {
     const url = clean(input.imageUrl);
     if (url && !IMAGE_URL.test(url)) return { ok: false, error: 'Image : une adresse.' };
     imageUrl = url || null;
@@ -323,7 +326,7 @@ export function vignetteMissing(
 ): string[] {
   const missing: string[] = [];
   if (v.content === 'popy' && !v.popy) missing.push('la Popy');
-  if ((v.content === 'cutout' || v.content === 'wide') && !v.imageUrl) missing.push('l’image');
+  if (isImageContent(v.content) && !v.imageUrl) missing.push('l’image');
   if (v.content === 'quote' && !v.quoteText) missing.push('la réplique');
   if (v.isGuest && (!v.guestConsentAt || !v.guestConsentNote)) {
     missing.push('l’accord écrit de l’invité');
@@ -519,11 +522,13 @@ export function toCoreVignette(
   const kind =
     v.content === 'cutout'
       ? 'photo'
-      : v.content === 'wide'
-        ? 'image'
-        : v.content === 'quote'
-          ? 'quote'
-          : 'popy';
+      : v.content === 'full'
+        ? 'full'
+        : v.content === 'wide'
+          ? 'image'
+          : v.content === 'quote'
+            ? 'quote'
+            : 'popy';
   return {
     kind,
     mood: v.popy,
@@ -553,8 +558,10 @@ export const NAME_PROBE_WIDTH = 158;
 
 /**
  * Les images d'une vignette, recadrées à la fenêtre du cadre (D8) : la photo
- * détourée en PNG transparent, 50 sur 54 ; l'image en écran 16:9. Rangées
- * dans le bucket `vignettes` du Supabase du site, lues par l'optimiseur.
+ * détourée en PNG transparent, 50 sur 54 ; la photo pleine en 5:7, la
+ * fenêtre de la petite vignette (la grande, presque carrée, en rogne un
+ * huitième en haut et en bas) ; l'image en écran 16:9. Rangées dans le
+ * bucket `vignettes` du Supabase du site, lues par l'optimiseur.
  */
 export const IMAGE_SPECS = {
   cutout: {
@@ -564,6 +571,14 @@ export const IMAGE_SPECS = {
     prefix: 'detourees/',
     transparent: true,
     label: 'Photo détourée · PNG transparent · 50:54',
+  },
+  full: {
+    format: 'webp',
+    aspect: 5 / 7,
+    targetSize: 800,
+    prefix: 'photos/',
+    transparent: false,
+    label: 'Photo pleine · 5:7',
   },
   wide: {
     format: 'webp',

@@ -117,8 +117,10 @@ create table if not exists public.vignettes (
   number smallint not null check (number between 1 and 9),
   name text not null
     check (name = btrim(name) and char_length(name) between 1 and 40),
+  -- Une Popy, une photo détourée, une photo pleine (qui remplit la fenêtre),
+  -- une image 16:9 ou une réplique.
   content text not null default 'popy'
-    check (content in ('popy', 'cutout', 'wide', 'quote')),
+    check (content in ('popy', 'cutout', 'full', 'wide', 'quote')),
   popy text
     check (popy is null or popy in (
       'content', 'intello', 'fille', 'gene', 'nani', 'diable', 'enerve', 'intello-enerve', 'malade'
@@ -189,6 +191,7 @@ as $$
     and case v.content
       when 'popy' then v.popy is not null
       when 'cutout' then v.image_url is not null
+      when 'full' then v.image_url is not null
       when 'wide' then v.image_url is not null
       when 'quote' then v.quote_text is not null
       else false

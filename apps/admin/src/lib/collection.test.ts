@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  IMAGE_SPECS,
   NAME_PROBE_WIDTH,
   charCount,
   checkScheduleDate,
@@ -32,7 +33,7 @@ import {
   type VignetteInput,
   type VignetteRow,
 } from './collection';
-import { boxGeometry } from './vignette/core';
+import { boxGeometry, vignetteHTML } from './vignette/core';
 
 const SERIES: SeriesInput = {
   name: 'Les épisodes cultes',
@@ -160,6 +161,17 @@ describe('validateVignetteInput', () => {
     assert.equal(res.value.quoteDate, '2026-12-17');
   });
 
+  it('garde l’image d’une photo pleine (lot 4 bis)', () => {
+    const res = validateVignetteInput(
+      { ...VIGNETTE, content: 'full', imageUrl: 'https://x.test/photos/a.webp' },
+      'permanent',
+    );
+    assert.ok(res.ok);
+    assert.equal(res.value.content, 'full');
+    assert.equal(res.value.popy, null);
+    assert.equal(res.value.imageUrl, 'https://x.test/photos/a.webp');
+  });
+
   it('refuse une date de réplique qui n’en est pas une', () => {
     const res = validateVignetteInput(
       { ...VIGNETTE, content: 'quote', quoteText: 'Oui.', quoteDate: '17/12/2026' },
@@ -197,6 +209,7 @@ describe('vignetteMissing et publishBlockers', () => {
   it('dit ce qui manque à chaque contenu', () => {
     assert.deepEqual(vignetteMissing({ ...vignetteRow(), popy: null }), ['la Popy']);
     assert.deepEqual(vignetteMissing({ ...vignetteRow(), content: 'cutout' }), ['l’image']);
+    assert.deepEqual(vignetteMissing({ ...vignetteRow(), content: 'full' }), ['l’image']);
     assert.deepEqual(vignetteMissing({ ...vignetteRow(), content: 'quote' }), ['la réplique']);
     assert.deepEqual(
       vignetteMissing({ ...vignetteRow(), isGuest: true, guestConsentAt: '2026-12-01' }),
@@ -399,6 +412,22 @@ describe('la fiche d’une vignette', () => {
     assert.equal(v.kind, 'photo');
     assert.equal(v.src, 'https://x.test/a.png');
     assert.equal(v.rarity, 'brillante');
+  });
+
+  it('remplit la fenêtre d’une photo pleine, un paysage sans elle (lot 4 bis)', () => {
+    const row = vignetteRow({ content: 'full', imageUrl: 'https://x.test/photos/a.webp' });
+    const v = toCoreVignette(row, { name: 'Le plateau', size: 6 });
+    assert.equal(v.kind, 'full');
+    const popySrc = (mood: string) => `/popy/${mood}.png`;
+    assert.match(
+      vignetteHTML(v, { popySrc }),
+      /mbp-vg__full"><img src="https:\/\/x\.test\/photos\/a\.webp"/,
+    );
+    assert.match(vignetteHTML(v, { popySrc, empty: true }), /mbp-vg__scene/);
+    assert.match(vignetteHTML({ ...v, src: null }, { popySrc }), /mbp-vg__scene/);
+    // La fenêtre de la petite vignette, presque 5:7 ; la grande en rogne un huitième en haut et en bas.
+    assert.equal(IMAGE_SPECS.full.aspect, 5 / 7);
+    assert.equal(IMAGE_SPECS.full.transparent, false);
   });
 });
 

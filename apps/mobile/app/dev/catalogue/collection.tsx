@@ -1,4 +1,5 @@
 import plateau from '@bento-pop/brand/assets/plateau/plateau-02.jpg';
+import comptoir from '@bento-pop/brand/assets/plateau/plateau-04.jpg';
 import type { VignetteRarity } from '@bento-pop/supabase-mobile/types';
 import type { ReactNode } from 'react';
 import { View, useWindowDimensions } from 'react-native';
@@ -30,7 +31,10 @@ type Sample = {
   image?: number;
 };
 
-/** Les cinq séries de la planche v09 du design, une par contenu. */
+/**
+ * Les cinq séries de la planche v09 du design, une par contenu, et la photo
+ * pleine ajoutée au lot 4 bis.
+ */
 const SAMPLES: Sample[] = [
   {
     title: 'Les Popys',
@@ -106,7 +110,25 @@ const SAMPLES: Sample[] = [
       provenance: 'En écoutant l’épisode',
     },
   },
+  {
+    title: 'Le plateau',
+    detail: 'Une photo pleine (lot 4 bis, hors design)',
+    series: { name: 'Le plateau', size: 6 },
+    vignette: {
+      ...BLANK,
+      name: 'Le comptoir',
+      number: 4,
+      content: 'full',
+      tint: 'thon',
+      provenance: 'Sur un événement',
+    },
+    image: comptoir,
+  },
 ];
+
+/** Les cases vides : les quatre raretés en M, trois en S, la photo pleine dans les deux. */
+const EMPTY_M = ['La bande', 'Les épisodes cultes', 'Les répliques', 'Le plateau'];
+const EMPTY_S = ['Les Popys', 'Les invités', 'Le plateau'];
 
 function sampleOf(title: string): Sample {
   const sample = SAMPLES.find((s) => s.title === title);
@@ -164,19 +186,11 @@ export default function Collection() {
               />
             );
           })}
-          <Vignette
-            vignette={{ ...sampleOf('Les Popys').vignette, rarity: 'legendary' }}
-            series={sampleOf('Les Popys').series}
-            width={third}
-            size="s"
-            serial={SERIAL}
-            still
-          />
         </Grid>
       </Specimen>
       <Specimen name="Pas encore obtenue">
         <Grid gap={16}>
-          {SAMPLES.slice(1).map((sample, i) => (
+          {EMPTY_M.map(sampleOf).map((sample, i) => (
             <Vignette
               key={sample.title}
               vignette={{ ...sample.vignette, rarity: RARITIES[i] ?? 'common' }}
@@ -188,7 +202,7 @@ export default function Collection() {
           ))}
         </Grid>
         <Grid gap={14}>
-          {SAMPLES.slice(0, 3).map((sample, i) => (
+          {EMPTY_S.map(sampleOf).map((sample, i) => (
             <Vignette
               key={sample.title}
               vignette={{ ...sample.vignette, rarity: RARITIES[i + 1] ?? 'common' }}

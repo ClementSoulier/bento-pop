@@ -10,12 +10,14 @@ import {
   GLINT,
   RARITY_COLORS,
   RARITY_PICTOS,
+  SCENE,
   VG,
   glintSchedule,
   hasGlint,
   hasRing,
   rarityLabel,
   ringColor,
+  sceneHills,
   tintTones,
   vignetteHeight,
   vignetteLine,
@@ -127,6 +129,20 @@ describe('le cadre de la vignette (43, lot 4)', () => {
       .sort((a, b) => a - b);
     for (let i = 1; i < top.length; i += 1)
       assert.ok((top[i] ?? 0) - (top[i - 1] ?? 0) <= 0.7 + 1e-9);
+  });
+
+  it('dessine le paysage de la photo pleine comme le back-office (lot 4 bis)', () => {
+    const core = readFileSync(
+      resolve(__dirname, '../../../../admin/src/lib/vignette/core.ts'),
+      'utf8',
+    );
+    const hills = /const SCENE_HILLS = '([^']+)'/.exec(core)?.[1];
+    assert.equal(sceneHills(100, 100), hills);
+    assert.equal(sceneHills(10, 20), 'M0,20 L0,15.6 L3.4,10 L5.2,13.2 L7,10.8 L10,16 L10,20 Z');
+    // Le soleil au-dessus des collines, dans la fenêtre.
+    const { x, y, r } = SCENE.sun;
+    assert.ok(y + r < 0.54 && x - r >= 0 && x + r <= 1);
+    assert.equal(VG.full.aspect, 5 / 7);
   });
 
   it('écrit les lignes imprimées comme le noyau du design', () => {

@@ -72,11 +72,14 @@ const teinte = (t: string | undefined): Teinte =>
 
 /** Une vignette, dans les mots du design. */
 export type CoreVignette = {
-  /** Une Popy, une photo détourée, une image 16:9, une réplique. */
-  kind: 'popy' | 'photo' | 'image' | 'quote';
+  /**
+   * Une Popy, une photo détourée, une photo pleine (qui remplit la fenêtre,
+   * ajoutée au design au lot 4 bis), une image 16:9, une réplique.
+   */
+  kind: 'popy' | 'photo' | 'full' | 'image' | 'quote';
   /** La Popy, son fichier : `content`, `diable`… */
   mood?: string | null;
-  /** L'image : la photo détourée ou l'image 16:9. */
+  /** L'image : la photo détourée, la photo pleine ou l'image 16:9. */
   src?: string | null;
   quote?: string | null;
   /** « Ép. 138 · 17 déc. 2026 ». */
@@ -140,7 +143,14 @@ export function vignetteLabel(
   return parts.join(', ');
 }
 
-/** Le contenu de la fenêtre : une Popy, une photo détourée, une image 16:9 ou une réplique (§12.2). */
+/**
+ * Les collines du paysage d'une photo pleine absente, en part de la fenêtre
+ * (100 × 100, étiré) : les mêmes que dans l'app (`SCENE` de
+ * `vignette-geometry.ts`).
+ */
+const SCENE_HILLS = 'M0,100 L0,78 L34,50 L52,66 L70,54 L100,80 L100,100 Z';
+
+/** Le contenu de la fenêtre : une Popy, une photo détourée ou pleine, une image 16:9 ou une réplique (§12.2). */
 function contentHTML(v: CoreVignette, o: VignetteOptions, empty: boolean): string {
   const mask = (src: string) =>
     `-webkit-mask-image: url(&quot;${esc(src)}&quot;); mask-image: url(&quot;${esc(src)}&quot;);`;
@@ -156,6 +166,16 @@ function contentHTML(v: CoreVignette, o: VignetteOptions, empty: boolean): strin
     }
     // Sans photo encore : le buste en silhouette du design.
     return '<span class="mbp-vg__bust"><i class="b"></i><i class="h"></i></span>';
+  }
+  if (v.kind === 'full') {
+    // Sans photo, ou pas encore obtenue : un paysage en silhouette.
+    if (v.src && !empty) {
+      return `<span class="mbp-vg__full"><img src="${esc(v.src)}" alt="" draggable="false"></span>`;
+    }
+    return (
+      '<span class="mbp-vg__scene" aria-hidden="true"><i class="sun"></i>' +
+      `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${SCENE_HILLS}"/></svg></span>`
+    );
   }
   if (v.kind === 'image') {
     const img = v.src && !empty ? `<img src="${esc(v.src)}" alt="" draggable="false">` : '';

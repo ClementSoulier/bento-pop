@@ -1272,8 +1272,16 @@ export function tallyAccessibilityLabel(tally: { unlocked: number; total: number
 /** Les types d'une série, dans l'ordre du back-office. */
 export const VIGNETTE_SERIES_KINDS: readonly VignetteSeriesKind[] = ['permanent', 'edition', 'episode', 'event'];
 
-/** Une Popy, une photo détourée, une image 16:9, une réplique. */
-export const VIGNETTE_CONTENTS: readonly VignetteContent[] = ['popy', 'cutout', 'wide', 'quote'];
+/** Une Popy, une photo détourée, une photo pleine, une image 16:9, une réplique. */
+export const VIGNETTE_CONTENTS: readonly VignetteContent[] = ['popy', 'cutout', 'full', 'wide', 'quote'];
+
+/** Les contenus faits d'une image envoyée au back-office. */
+export type VignetteImageContent = Extract<VignetteContent, 'cutout' | 'full' | 'wide'>;
+
+/** Le contenu se compose-t-il d'une image (photo détourée, photo pleine, image 16:9) ? */
+export function isImageContent(content: string): content is VignetteImageContent {
+  return content === 'cutout' || content === 'full' || content === 'wide';
+}
 
 /** Les quatre raretés, de la plus courante à la plus rare. */
 export const VIGNETTE_RARITIES: readonly VignetteRarity[] = ['common', 'rare', 'shiny', 'legendary'];

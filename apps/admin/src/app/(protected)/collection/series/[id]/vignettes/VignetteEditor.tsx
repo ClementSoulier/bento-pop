@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
-import { ACHIEVEMENT_POPYS } from '@bento-pop/supabase-mobile/bento';
+import { ACHIEVEMENT_POPYS, type VignetteImageContent } from '@bento-pop/supabase-mobile/bento';
 import type { VignetteContent, VignetteRarity } from '@bento-pop/supabase-mobile/types';
 import { Modal } from '@/components/Modal';
 import { PhotoUploader } from '@/components/PhotoUploader';
@@ -19,6 +19,7 @@ import {
   VIGNETTE_RARITIES,
   VIGNETTE_TEXT_MAX,
   frenchList,
+  isImageContent,
   previewBoxItems,
   previewVignette,
   provenanceSuggestion,
@@ -43,6 +44,7 @@ const RARITY_HINTS: Record<VignetteRarity, string> = {
 const CONTENT_HINTS: Record<VignetteContent, string> = {
   popy: 'Une des neuf humeurs de la mascotte.',
   cutout: 'Une personne détourée, en PNG transparent.',
+  full: 'Une photo qui remplit toute la fenêtre.',
   wide: 'Une image d’épisode, posée comme un écran.',
   quote: 'Une phrase culte, sans image.',
 };
@@ -237,7 +239,7 @@ export function VignetteEditor({
             </fieldset>
           ) : null}
 
-          {content === 'cutout' || content === 'wide' ? (
+          {isImageContent(content) ? (
             <ImageField
               kind={content}
               url={values.imageUrl}
@@ -511,25 +513,36 @@ export function VignetteEditor({
   );
 }
 
-/** L'envoi de l'image d'une case : détourée en PNG transparent, ou 16:9. */
+const IMAGE_FIELDS: Record<VignetteImageContent, { title: string; hint: string }> = {
+  cutout: {
+    title: 'Photo détourée',
+    hint: 'Un PNG transparent, détouré avant l’envoi : un fond plein est refusé. Recadré à la fenêtre de la vignette, le bas du sujet posé sur son bord.',
+  },
+  full: {
+    title: 'Photo pleine',
+    hint: 'Recadrée en 5:7, elle remplit la fenêtre : la petite vignette la montre entière, la grande en rogne un peu le haut et le bas. Garde le sujet au milieu.',
+  },
+  wide: {
+    title: 'Image 16:9',
+    hint: 'Recadrée en 16:9, posée comme un écran dans la fenêtre.',
+  },
+};
+
+/** L'envoi de l'image d'une case : détourée en PNG transparent, pleine en 5:7, ou 16:9. */
 function ImageField({
   kind,
   url,
   onChange,
 }: {
-  kind: 'cutout' | 'wide';
+  kind: VignetteImageContent;
   url: string;
   onChange: (url: string) => void;
 }) {
   const spec = IMAGE_SPECS[kind];
   return (
     <div className="flex flex-col gap-1.5 text-[12px] font-medium">
-      <span>{kind === 'cutout' ? 'Photo détourée' : 'Image 16:9'}</span>
-      <span className="font-normal text-admin-muted">
-        {kind === 'cutout'
-          ? 'Un PNG transparent, détouré avant l’envoi : un fond plein est refusé. Recadré à la fenêtre de la vignette, le bas du sujet posé sur son bord.'
-          : 'Recadrée en 16:9, posée comme un écran dans la fenêtre.'}
-      </span>
+      <span>{IMAGE_FIELDS[kind].title}</span>
+      <span className="font-normal text-admin-muted">{IMAGE_FIELDS[kind].hint}</span>
       <div className="flex items-center gap-3">
         <PhotoUploader
           currentUrl={url || null}

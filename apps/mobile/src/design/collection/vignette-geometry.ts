@@ -47,6 +47,11 @@ export const VG = {
   popy: { side: 46, x: 0.5, y: 0.53 },
   /** La photo détourée, posée en bas, et son contour blanc puis encre. */
   cutout: { width: 50, height: 54 },
+  /**
+   * La photo pleine (lot 4 bis, hors design) : elle remplit la fenêtre,
+   * envoyée en 5:7 (la fenêtre S), centrée et rognée en M.
+   */
+  full: { aspect: 5 / 7 },
   /** L'image 16:9, posée comme un écran. */
   wide: { width: 48, height: 27, y: 0.52, rotate: -3, radius: 1.8, shadow: 0.9 },
   quote: {
@@ -178,6 +183,36 @@ export function glintSchedule(): { wait: number; cross: number; rest: number } {
  * de son étendue, à 0,7 u au plus les uns des autres. Rien vers le bas : la
  * photo est posée sur le bord de la fenêtre.
  */
+/**
+ * Le paysage en silhouette d'une photo pleine pas encore obtenue, ou sans
+ * photo : un soleil et des collines, en part de la fenêtre. Le même au
+ * back-office (`SCENE_HILLS` de `lib/vignette/core.ts`). Sans photo, il prend
+ * la couleur des pois à 35 %.
+ */
+export const SCENE = {
+  sun: { x: 0.7, y: 0.3, r: 0.1 },
+  hills: [
+    [0, 1],
+    [0, 0.78],
+    [0.34, 0.5],
+    [0.52, 0.66],
+    [0.7, 0.54],
+    [1, 0.8],
+    [1, 1],
+  ] as const,
+  placeholderOpacity: 0.35,
+};
+
+/** Les collines du paysage dans une fenêtre de `width` sur `height`. */
+export function sceneHills(width: number, height: number): string {
+  const r = (n: number) => Math.round(n * 100) / 100;
+  const points = SCENE.hills.map(([x, y]) => `${r(x * width)},${r(y * height)}`);
+  return `M${points[0]} ${points
+    .slice(1)
+    .map((p) => `L${p}`)
+    .join(' ')} Z`;
+}
+
 export const CUTOUT_OUTLINE: { white: [number, number][]; ink: [number, number][] } = {
   white: [
     [-0.9, 0],

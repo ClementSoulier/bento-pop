@@ -199,8 +199,11 @@ export type VignetteSeriesKind = 'permanent' | 'edition' | 'episode' | 'event';
 /** Chantier 43 (§6.1, D7) : programmée, elle sort à son heure. */
 export type VignetteSeriesStatus = 'draft' | 'scheduled' | 'published' | 'retired';
 
-/** Chantier 43 (§6.2) : une Popy, une photo détourée, une image 16:9, une réplique. */
-export type VignetteContent = 'popy' | 'cutout' | 'wide' | 'quote';
+/**
+ * Chantier 43 (§6.2) : une Popy, une photo détourée, une photo pleine (qui
+ * remplit la fenêtre, lot 4 bis), une image 16:9, une réplique.
+ */
+export type VignetteContent = 'popy' | 'cutout' | 'full' | 'wide' | 'quote';
 
 /** Chantier 43 (§6.2) : courante, rare, brillante, légendaire (événements). */
 export type VignetteRarity = 'common' | 'rare' | 'shiny' | 'legendary';

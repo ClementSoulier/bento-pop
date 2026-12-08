@@ -51,7 +51,8 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
   {
     href: '/dev/catalogue/collection',
     title: 'Collection',
-    detail: 'Vignette (planche v09, taille S, case vide, verso, dos), RarityPill (chantier 43)',
+    detail:
+      'Vignette (planche v09 et photo pleine, taille S, case vide, verso, dos), RarityPill (chantier 43)',
   },
 ];
 

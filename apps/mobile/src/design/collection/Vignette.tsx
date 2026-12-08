@@ -46,12 +46,14 @@ import {
   PICTO_VIEWBOX,
   RARITY_COLORS,
   RARITY_PICTOS,
+  SCENE,
   VG,
   glintSchedule,
   hasGlint,
   hasRing,
   rarityLabel,
   ringColor,
+  sceneHills,
   tintTones,
   vignetteHeight,
   vignetteLine,
@@ -749,7 +751,10 @@ function Recto({
   );
 }
 
-/** Le contenu de la fenêtre : une Popy, une photo détourée, une image 16:9 ou une réplique. */
+/**
+ * Le contenu de la fenêtre : une Popy, une photo détourée, une photo pleine,
+ * une image 16:9 ou une réplique.
+ */
 function Content({
   vignette,
   u,
@@ -873,6 +878,32 @@ function Content({
     );
   }
 
+  if (vignette.content === 'full') {
+    // Elle remplit la fenêtre, centrée : envoyée en 5:7, la fenêtre de la
+    // taille S ; la M, presque carrée, en rogne le haut et le bas.
+    const photo =
+      imageSource ?? remoteSource(vignette.imageUrl, Math.max(width, height * VG.full.aspect));
+    if (!empty && photo) {
+      return (
+        <ExpoImage
+          source={photo}
+          contentFit="cover"
+          contentPosition="center"
+          transition={0}
+          style={{ position: 'absolute', left: 0, top: 0, width, height }}
+        />
+      );
+    }
+    return (
+      <Scene
+        width={width}
+        height={height}
+        color={empty ? silhouette : deep}
+        opacity={empty ? 1 : SCENE.placeholderOpacity}
+      />
+    );
+  }
+
   const source =
     imageSource ??
     remoteSource(
@@ -959,6 +990,29 @@ function Content({
           <ExpoImage source={source} contentFit="cover" transition={0} style={{ flex: 1 }} />
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Le paysage d'une photo pleine pas encore obtenue, ou pas encore envoyée. */
+function Scene({
+  width,
+  height,
+  color,
+  opacity,
+}: {
+  width: number;
+  height: number;
+  color: string;
+  opacity: number;
+}) {
+  const { x, y, r } = SCENE.sun;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, opacity }}>
+      <Svg width={width} height={height}>
+        <Circle cx={x * width} cy={y * height} r={r * width} fill={color} />
+        <Path d={sceneHills(width, height)} fill={color} />
+      </Svg>
     </View>
   );
 }

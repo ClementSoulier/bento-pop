@@ -150,6 +150,12 @@ button.mbp-vg { appearance: none; -webkit-appearance: none; font: inherit; curso
 .mbp-vg__bust i { position: absolute; }
 .mbp-vg__bust .h { left: 25%; top: 3%; width: 50%; height: 42%; border-radius: 50%; }
 .mbp-vg__bust .b { left: 0; right: 0; bottom: -4%; height: 56%; border-radius: 50% 50% 8% 8% / 74% 74% 6% 6%; }
+/* Contenu 2 bis (lot 4 bis, hors design) : une photo pleine, qui remplit la fenêtre ; sans photo, un paysage en silhouette */
+.mbp-vg__full { position: absolute; inset: 0; }
+.mbp-vg__full img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.mbp-vg__scene { position: absolute; inset: 0; color: var(--deep); opacity: .35; }
+.mbp-vg__scene svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
+.mbp-vg__scene .sun { position: absolute; left: 60%; top: 30%; width: 20%; aspect-ratio: 1; border-radius: 50%; transform: translateY(-50%); background: currentColor; }
 /* Contenu 3 : une image 16:9, posée comme un écran */
 .mbp-vg__screen { position: absolute; left: 50%; top: 52%; width: calc(48 * var(--u)); height: calc(27 * var(--u)); transform: translate(-50%, -50%) rotate(-3deg);
   border: var(--line) solid var(--ink); border-radius: calc(1.8 * var(--u)); box-shadow: calc(.9 * var(--u)) calc(.9 * var(--u)) 0 0 var(--ink); overflow: hidden; background: var(--neutral-800); }
@@ -235,6 +241,7 @@ button.mbp-vg { appearance: none; -webkit-appearance: none; font: inherit; curso
 .mbp-vg[data-empty] .mbp-vg__bust i { background: var(--case-empty-silhouette); }
 .mbp-vg[data-empty] .mbp-vg__screen { box-shadow: none; border-style: dashed; border-color: var(--case-empty-border); background: transparent; }
 .mbp-vg[data-empty] .mbp-vg__qmark { color: var(--case-empty-silhouette); opacity: 1; }
+.mbp-vg[data-empty] .mbp-vg__scene { color: var(--case-empty-silhouette); opacity: 1; }
 .mbp-vg[data-empty] .mbp-vg__pill { background: var(--case-empty-text); color: var(--case-empty-bg); }
 .mbp-vg[data-empty] .mbp-vg__pill svg { color: var(--case-empty-bg); }
 .mbp-vg__ghost { position: absolute; z-index: 6; left: 50%; bottom: calc(3.5 * var(--u)); transform: translateX(-50%); font: 400 calc(9 * var(--u))/1 var(--font-display); color: var(--case-empty-number); }

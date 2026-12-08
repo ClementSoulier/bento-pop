@@ -306,6 +306,29 @@ async function run() {
         guest_consent_note: 'Courriel rangé dans le dossier Invités.',
       })
       .eq('id', v2);
+
+    // La photo pleine (lot 4 bis) : une image, comme la détourée ; la série
+    // se publie plus bas avec elle, complète.
+    const image = 'https://supabase.bento-pop.com/storage/v1/object/public/vignettes/photos/x.webp';
+    const full = await admin
+      .from('vignettes')
+      .update({ content: 'full', image_url: null })
+      .eq('id', v2);
+    check('la photo pleine est un contenu', full.error === null, full.error?.message ?? '');
+    r = await setStatus(box, 'published');
+    check(
+      'une photo pleine sans image bloque la publication',
+      /incomplète/.test(r.error?.message ?? ''),
+      r.error?.message ?? 'publiée',
+    );
+    await admin.from('vignettes').update({ image_url: image }).eq('id', v2);
+    const unknown = await admin.from('vignettes').update({ content: 'plein' }).eq('id', v2);
+    check(
+      'un contenu inconnu est refusé',
+      unknown.error !== null,
+      unknown.error?.code ?? 'accepté',
+    );
+
     await admin.from('vignettes').update({ number: 3 }).eq('id', v2);
     r = await setStatus(box, 'published');
     check(
