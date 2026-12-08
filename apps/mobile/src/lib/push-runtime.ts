@@ -38,6 +38,7 @@ import {
   type PushRegistrationOutcome,
   type PushTarget,
 } from './push';
+import { markCelebrated, wasCelebrated } from './achievement-celebrated-store';
 import { selectDeviceSettings } from './push-settings';
 import {
   DRAFT_REMINDER_KEY,
@@ -63,7 +64,13 @@ const REMINDER_CHANNEL = 'reminders';
  * chantier 40 (D6), et les succès du 42 (§8.1), canal `achievements` où le
  * back-office les envoie.
  */
-const LINE_CHANNELS: readonly NotificationLine[] = ['followers', 'likes', 'comments', 'following', 'achievements'];
+const LINE_CHANNELS: readonly NotificationLine[] = [
+  'followers',
+  'likes',
+  'comments',
+  'following',
+  'achievements',
+];
 
 /**
  * Notifications push, le branchement sur `expo-notifications` et Supabase.
@@ -178,7 +185,10 @@ const refresh = coalescePushRefresh(async (force) => {
   if (result.outcome.state === 'failed') {
     // Journal seulement : l'app fonctionne exactement pareil sans
     // notification (§2, critère 7), rien ne s'affiche.
-    console.warn(`[push] enregistrement impossible, étape ${result.outcome.step}`, result.outcome.error);
+    console.warn(
+      `[push] enregistrement impossible, étape ${result.outcome.step}`,
+      result.outcome.error,
+    );
   }
   return result.outcome;
 });
@@ -281,6 +291,16 @@ function handleForegroundNotifications(): void {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const { title, body, data } = notification.request.content;
+      // Chantier 42 (b05) : le push d'un succès déjà fêté sur ce téléphone,
+      // après le geste qui l'a posé, ne se montre pas une deuxième fois ; il
+      // reste au centre de notifications. Montré, il est noté fêté : le
+      // geste suivant ne le fête pas après lui.
+      const target = pushTargetFromData(data);
+      const userId = useSession.getState().user?.id;
+      if (target?.kind === 'achievement' && userId) {
+        if (await wasCelebrated(userId, target.key)) return foregroundBehavior(true);
+        void markCelebrated(userId, [target.key]);
+      }
       const inApp = showsInApp(
         { title, body },
         { routeCovered: useInAppNotice.getState().routeCovered, layers: coveringLayers() },
@@ -393,7 +413,7 @@ export async function readDeviceSettings(): Promise<DeviceSettings | null> {
   let token = memory?.token ?? null;
   if (!token) {
     const outcome = await refreshPush();
-    token = outcome.state === 'registered' ? outcome.token : memory?.token ?? null;
+    token = outcome.state === 'registered' ? outcome.token : (memory?.token ?? null);
   }
   if (!token) return null;
   return selectDeviceSettings(supabase, token);
@@ -403,7 +423,10 @@ export async function readDeviceSettings(): Promise<DeviceSettings | null> {
  * Règle un type sur cet appareil. La base ne laisse écrire que ces colonnes,
  * six depuis le 40, sept depuis le 42, et seulement sur ses propres appareils.
  */
-export async function writeDeviceSetting(setting: keyof DeviceSettings, on: boolean): Promise<void> {
+export async function writeDeviceSetting(
+  setting: keyof DeviceSettings,
+  on: boolean,
+): Promise<void> {
   const token = memory?.token;
   if (!token) throw new Error('Cet appareil n’est pas enregistré.');
   const patch: Partial<Record<keyof DeviceSettings, boolean>> = { [setting]: on };
@@ -523,11 +546,15 @@ export type ReminderTarget = {
 const REMINDER_ANSWERED_PREFIX = 'bp_ready_reminder_answered:';
 
 async function reminderAnswered(key: string): Promise<boolean> {
-  return (await AsyncStorage.getItem(`${REMINDER_ANSWERED_PREFIX}${key}`).catch(() => null)) !== null;
+  return (
+    (await AsyncStorage.getItem(`${REMINDER_ANSWERED_PREFIX}${key}`).catch(() => null)) !== null
+  );
 }
 
 async function rememberReminderAnswer(key: string): Promise<void> {
-  await AsyncStorage.setItem(`${REMINDER_ANSWERED_PREFIX}${key}`, new Date().toISOString()).catch(() => {});
+  await AsyncStorage.setItem(`${REMINDER_ANSWERED_PREFIX}${key}`, new Date().toISOString()).catch(
+    () => {},
+  );
 }
 
 /**
@@ -539,7 +566,11 @@ export async function readyReminderOffered(key: string | null): Promise<boolean>
   if (key === null || Platform.OS === 'web') return false;
   try {
     const [answered, permission] = await Promise.all([reminderAnswered(key), readPermission()]);
-    return shouldOfferReminder({ readyKey: key, answered, permission: permission as ReminderPermission });
+    return shouldOfferReminder({
+      readyKey: key,
+      answered,
+      permission: permission as ReminderPermission,
+    });
   } catch {
     return false;
   }
@@ -556,7 +587,10 @@ export async function readyReminderOffered(key: string | null): Promise<boolean>
  * guide, la maquette ne dessinant que son toast (`c08`). Fermée sans choisir,
  * elle ne répond pas : le lien reste, et la question reviendra.
  */
-export async function offerReadyReminder(target: ReminderTarget, onAnswer?: () => void): Promise<void> {
+export async function offerReadyReminder(
+  target: ReminderTarget,
+  onAnswer?: () => void,
+): Promise<void> {
   if (!(await readyReminderOffered(target.key))) return;
   const answer = await ask({
     key: `reminder:${target.key}`,
@@ -654,7 +688,9 @@ export async function forgetReadyReminders(): Promise<void> {
       const key = reminderKeyFromIdentifier(n.identifier);
       if (key) await cancelReadyReminder(key);
     }
-    const answered = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(REMINDER_ANSWERED_PREFIX));
+    const answered = (await AsyncStorage.getAllKeys()).filter((k) =>
+      k.startsWith(REMINDER_ANSWERED_PREFIX),
+    );
     if (answered.length > 0) await AsyncStorage.multiRemove(answered);
   } catch (err) {
     console.warn('[rappel] oubli', err);

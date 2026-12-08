@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { isAchievementCounter, isAchievementPopy, isAchievementTint } from '@bento-pop/supabase-mobile/bento';
+import {
+  isAchievementCounter,
+  isAchievementPopy,
+  isAchievementTint,
+} from '@bento-pop/supabase-mobile/bento';
 import { popyTint } from '@/design/brand/popy-tint';
 import type { AchievementProgressRow, AchievementRow, NotificationRow } from '@/supabase/types';
 import {
@@ -11,6 +15,13 @@ import {
   CODE_CATALOGUE,
   PROFILE_MEDAL_CAP,
   achievementAccessibilityLabel,
+  achievementGesture,
+  achievementProgress,
+  achievementProgressText,
+  achievementSection,
+  achievementSpokenProgress,
+  allAchievementGroups,
+  tallyAccessibilityLabel,
   achievementLookup,
   achievementTally,
   achievementViews,
@@ -25,6 +36,12 @@ import {
   type AchievementView,
   type CatalogueAchievement,
 } from './achievements';
+import {
+  CELEBRATION_WINDOW_MS,
+  celebratedStorageKey,
+  freshUnlocks,
+  parseCelebrated,
+} from './achievement-celebration';
 import { toNotification } from './notifications';
 
 /**
@@ -39,7 +56,14 @@ import { toNotification } from './notifications';
  * base ne laisse pas les tests sur une copie périmée.
  */
 
-const MIGRATION = join(__dirname, '..', '..', 'supabase', 'migrations', '20261207200000_succes_en_base.sql');
+const MIGRATION = join(
+  __dirname,
+  '..',
+  '..',
+  'supabase',
+  'migrations',
+  '20261207200000_succes_en_base.sql',
+);
 
 /** Les onze lignes semées par la migration : clé, compteur, seuil, titre, Popy, teinte, place. */
 function seededRows(): Record<string, unknown>[] {
@@ -72,8 +96,11 @@ const byKey = (key: string): CatalogueAchievement => {
 };
 
 const at = (day: number) => `2026-11-${String(day).padStart(2, '0')}T12:00:00.000Z`;
-const got = (...keys: string[]): AchievementRow[] => keys.map((key, i) => ({ key, unlocked_at: at(i + 1) }));
-const progress = (values: Partial<Record<AchievementProgressRow['counter'], number>>): AchievementProgressRow[] =>
+const got = (...keys: string[]): AchievementRow[] =>
+  keys.map((key, i) => ({ key, unlocked_at: at(i + 1) }));
+const progress = (
+  values: Partial<Record<AchievementProgressRow['counter'], number>>,
+): AchievementProgressRow[] =>
   Object.entries(values).map(([counter, value]) => ({ counter, value }) as AchievementProgressRow);
 
 describe('les onze de la migration', () => {
@@ -132,12 +159,21 @@ describe('le catalogue du code, le repli de la 2.0.0 (D12)', () => {
 });
 
 describe('parseCatalogue : ce qui vient du réseau', () => {
-  const good = { key: 'bavard', counter: 'comments', threshold: 3, title: 'Bavard', popy: 'nani', tint: 'ramune', position: 5 };
+  const good = {
+    key: 'bavard',
+    counter: 'comments',
+    threshold: 3,
+    title: 'Bavard',
+    popy: 'nani',
+    tint: 'ramune',
+    position: 5,
+  };
 
   it('garde une ligne juste telle quelle', () => {
-    assert.deepEqual(parseCatalogue([{ ...good, rule: 'r', reward: 'w', tip: 't', active: false }]), [
-      { ...good, rule: 'r', reward: 'w', tip: 't', active: false },
-    ]);
+    assert.deepEqual(
+      parseCatalogue([{ ...good, rule: 'r', reward: 'w', tip: 't', active: false }]),
+      [{ ...good, rule: 'r', reward: 'w', tip: 't', active: false }],
+    );
   });
 
   it('saute une ligne sans clé, sans titre ou sans seuil entier, et une clé en double', () => {
@@ -152,11 +188,16 @@ describe('parseCatalogue : ce qui vient du réseau', () => {
       good,
       { ...good, title: 'Doublon' },
     ]);
-    assert.deepEqual(rows.map((r) => [r.key, r.title]), [['bavard', 'Bavard']]);
+    assert.deepEqual(
+      rows.map((r) => [r.key, r.title]),
+      [['bavard', 'Bavard']],
+    );
   });
 
   it('un compteur inconnu devient `null` ; une Popy ou une teinte inconnues, celles de Premier bento', () => {
-    const [row] = parseCatalogue([{ ...good, counter: 'boxes_completed', popy: 'licorne', tint: 'matcha' }]);
+    const [row] = parseCatalogue([
+      { ...good, counter: 'boxes_completed', popy: 'licorne', tint: 'matcha' },
+    ]);
     assert.equal(row?.counter, null);
     assert.equal(row?.popy, 'content');
     assert.equal(row?.tint, 'yolk');
@@ -168,7 +209,10 @@ describe('parseCatalogue : ce qui vient du réseau', () => {
       { ...good, key: 'b', position: 10 },
       { ...good, key: 'a', position: 20 },
     ]);
-    assert.deepEqual(rows.map((r) => r.key), ['b', 'a', 'c']);
+    assert.deepEqual(
+      rows.map((r) => r.key),
+      ['b', 'a', 'c'],
+    );
     for (const data of [null, undefined, {}, 'x', 3]) assert.deepEqual(parseCatalogue(data), []);
   });
 });
@@ -184,7 +228,10 @@ describe('achievementLookup : nommer un succès par sa clé', () => {
 
   it('celui du code en attendant, ou pour une clé que la base ne rend plus', () => {
     assert.equal(achievementLookup(null)('five_items')?.popy, 'nani');
-    assert.equal(achievementLookup({ source: 'base', items: [] })('first_bento')?.title, 'Premier bento');
+    assert.equal(
+      achievementLookup({ source: 'base', items: [] })('first_bento')?.title,
+      'Premier bento',
+    );
     assert.equal(codeAchievementLookup('ten_comments'), null);
     assert.equal(achievementLookup(BASE)('inconnu'), null);
   });
@@ -199,7 +246,10 @@ describe('achievementViews : les médailles d’un compte', () => {
       isOwn: true,
     });
     assert.equal(views.length, 11);
-    assert.deepEqual(views.slice(0, 3).map((v) => v.key), ['first_bento', 'first_follower', 'three_bentos']);
+    assert.deepEqual(
+      views.slice(0, 3).map((v) => v.key),
+      ['first_bento', 'first_follower', 'three_bentos'],
+    );
     assert.equal(views[0]?.unlockedAt, at(2));
     assert.equal(views[2]?.unlockedAt, null);
     const value = (key: string) => views.find((v) => v.key === key)?.value;
@@ -224,10 +274,13 @@ describe('achievementViews : les médailles d’un compte', () => {
       progress: progress({ comments: 10 }),
       isOwn: false,
     });
-    assert.deepEqual(views.map((v) => [v.key, v.value]), [
-      ['first_bento', null],
-      ['ten_comments', null],
-    ]);
+    assert.deepEqual(
+      views.map((v) => [v.key, v.value]),
+      [
+        ['first_bento', null],
+        ['ten_comments', null],
+      ],
+    );
   });
 
   it('un succès désactivé : montré à qui l’a, à personne d’autre (D8)', () => {
@@ -249,11 +302,18 @@ describe('achievementViews : les médailles d’un compte', () => {
       progress: null,
       isOwn: true,
     });
-    assert.deepEqual(views.map((v) => v.key), ['five_items']);
+    assert.deepEqual(
+      views.map((v) => v.key),
+      ['five_items'],
+    );
   });
 
   it('interrupteur éteint, le catalogue est vide : rien, même obtenu', () => {
-    const views = achievementViews({ catalogue: { source: 'base', items: [] }, unlocked: got('first_bento'), isOwn: true });
+    const views = achievementViews({
+      catalogue: { source: 'base', items: [] },
+      unlocked: got('first_bento'),
+      isOwn: true,
+    });
     assert.deepEqual(views, []);
   });
 
@@ -266,7 +326,10 @@ describe('achievementViews : les médailles d’un compte', () => {
       ],
       isOwn: false,
     });
-    assert.deepEqual(views.map((v) => v.unlockedAt), [at(3)]);
+    assert.deepEqual(
+      views.map((v) => v.unlockedAt),
+      [at(3)],
+    );
   });
 });
 
@@ -278,7 +341,10 @@ describe('« N sur M » (b04, D8)', () => {
         a.key === 'ten_comments' || a.key === 'one_year' ? { ...a, active: false } : a,
       ),
     };
-    const tally = achievementTally(catalogue, got('first_bento', 'ten_comments', 'first_item', 'first_follower'));
+    const tally = achievementTally(
+      catalogue,
+      got('first_bento', 'ten_comments', 'first_item', 'first_follower'),
+    );
     assert.deepEqual(tally, { unlocked: 4, total: 10 });
     assert.equal(tally && tallyLabel(tally), '4 sur 10');
   });
@@ -290,7 +356,12 @@ describe('« N sur M » (b04, D8)', () => {
 });
 
 /** Une médaille à débloquer, pour les tests de l'ordre. */
-const locked = (key: string, threshold: number, value: number | null, position: number): AchievementView => ({
+const locked = (
+  key: string,
+  threshold: number,
+  value: number | null,
+  position: number,
+): AchievementView => ({
   key,
   counter: 'items_validated',
   threshold,
@@ -332,18 +403,30 @@ describe('les trois plus proches (b10)', () => {
       locked('quatre', 5, 4, 4),
       locked('sans', 5, null, 5),
     ];
-    assert.deepEqual(nearestLocked(views, 5).map((v) => v.key), ['quatre', 'huit', 'vingt_trois', 'premier', 'sans']);
-    assert.deepEqual(nearestLocked(views).map((v) => v.key), ['quatre', 'huit', 'vingt_trois']);
+    assert.deepEqual(
+      nearestLocked(views, 5).map((v) => v.key),
+      ['quatre', 'huit', 'vingt_trois', 'premier', 'sans'],
+    );
+    assert.deepEqual(
+      nearestLocked(views).map((v) => v.key),
+      ['quatre', 'huit', 'vingt_trois'],
+    );
   });
 
   it('à part égale, le moins qui reste ; à égalité encore, l’ordre du back-office', () => {
     const views = [locked('b', 10, 5, 2), locked('a', 2, 1, 3), locked('c', 2, 1, 1)];
-    assert.deepEqual(nearestLocked(views).map((v) => v.key), ['c', 'a', 'b']);
+    assert.deepEqual(
+      nearestLocked(views).map((v) => v.key),
+      ['c', 'a', 'b'],
+    );
   });
 
   it('jamais un obtenu', () => {
     const views = [{ ...locked('fait', 5, 5, 1), unlockedAt: at(1) }, locked('reste', 5, 1, 2)];
-    assert.deepEqual(nearestLocked(views).map((v) => v.key), ['reste']);
+    assert.deepEqual(
+      nearestLocked(views).map((v) => v.key),
+      ['reste'],
+    );
   });
 });
 
@@ -365,14 +448,20 @@ describe('son profil, resserré au-delà de 15 (b10, D23 de la roadmap)', () => 
     const { medals, total, collapsed } = profileMedals(many(18, 4));
     assert.equal(total, 18);
     assert.equal(collapsed, true);
-    assert.deepEqual(medals.map((v) => v.key), ['s0', 's1', 's2', 's3', 's9', 's8', 's7']);
+    assert.deepEqual(
+      medals.map((v) => v.key),
+      ['s0', 's1', 's2', 's3', 's9', 's8', 's7'],
+    );
   });
 });
 
 describe('le lecteur d’écran (D9, §5)', () => {
   it('« Éclaireur, à débloquer, 3 sur 5 items validés »', () => {
     const view: AchievementView = { ...byKey('five_items'), unlockedAt: null, value: 3 };
-    assert.equal(achievementAccessibilityLabel(view), 'Éclaireur, à débloquer, 3 sur 5 items validés');
+    assert.equal(
+      achievementAccessibilityLabel(view),
+      'Éclaireur, à débloquer, 3 sur 5 items validés',
+    );
   });
 
   it('l’ancienneté en jours, une valeur au-delà du seuil bornée', () => {
@@ -387,9 +476,18 @@ describe('le lecteur d’écran (D9, §5)', () => {
   });
 
   it('un obtenu ; un succès qui ne se compte pas, ou sans progression lue', () => {
-    assert.equal(achievementAccessibilityLabel({ ...byKey('first_bento'), unlockedAt: at(1), value: 1 }), 'Premier bento, obtenu');
-    assert.equal(achievementAccessibilityLabel({ ...byKey('first_bento'), unlockedAt: null, value: 0 }), 'Premier bento, à débloquer');
-    assert.equal(achievementAccessibilityLabel({ ...byKey('five_items'), unlockedAt: null, value: null }), 'Éclaireur, à débloquer');
+    assert.equal(
+      achievementAccessibilityLabel({ ...byKey('first_bento'), unlockedAt: at(1), value: 1 }),
+      'Premier bento, obtenu',
+    );
+    assert.equal(
+      achievementAccessibilityLabel({ ...byKey('first_bento'), unlockedAt: null, value: 0 }),
+      'Premier bento, à débloquer',
+    );
+    assert.equal(
+      achievementAccessibilityLabel({ ...byKey('five_items'), unlockedAt: null, value: null }),
+      'Éclaireur, à débloquer',
+    );
   });
 });
 
@@ -421,12 +519,25 @@ describe('Notifs nomme tout succès du catalogue (§8.1)', () => {
     const n = toNotification(row('ten_comments'), viewer, lookup);
     assert.equal(n.text, 'Succès débloqué : Commentateur');
     assert.deepEqual(n.avatar, { kind: 'achievement', popy: 'nani', tint: 'ramune' });
-    assert.deepEqual(n.target, { kind: 'achievement', key: 'ten_comments', unlockedAt: '2026-12-07T10:00:00.000Z' });
+    assert.deepEqual(n.target, {
+      kind: 'achievement',
+      key: 'ten_comments',
+      unlockedAt: '2026-12-07T10:00:00.000Z',
+    });
   });
 
   it('un succès créé au back-office, que le code ne connaît pas', () => {
-    const bavard: CatalogueAchievement = { ...byKey('ten_comments'), key: 'bavard', title: 'Bavard', threshold: 3 };
-    const n = toNotification(row('bavard'), viewer, achievementLookup({ source: 'base', items: [bavard] }));
+    const bavard: CatalogueAchievement = {
+      ...byKey('ten_comments'),
+      key: 'bavard',
+      title: 'Bavard',
+      threshold: 3,
+    };
+    const n = toNotification(
+      row('bavard'),
+      viewer,
+      achievementLookup({ source: 'base', items: [bavard] }),
+    );
     assert.equal(n.text, 'Succès débloqué : Bavard');
     assert.equal(n.target?.kind, 'achievement');
   });
@@ -444,5 +555,292 @@ describe('Notifs nomme tout succès du catalogue (§8.1)', () => {
     assert.equal(n.text, 'Nouveau succès débloqué');
     assert.deepEqual(n.avatar, { kind: 'team' });
     assert.deepEqual(n.target, { kind: 'page', href: '/u/alice' });
+  });
+});
+
+// ─── Lot 4 : les écrans (§8.2) ───────────────────────────────────────────
+
+/** Ses médailles, comme son profil les reçoit : ses obtenus, sa progression. */
+const ownViews = (keys: string[], values: Parameters<typeof progress>[0] = {}): AchievementView[] =>
+  achievementViews({
+    catalogue: BASE,
+    unlocked: got(...keys),
+    progress: progress(values),
+    isOwn: true,
+  });
+
+describe('la section « Succès » de son profil (b01, b09, b10)', () => {
+  it('b01 : « Obtenus », puis « À débloquer », et « 5 sur 11 »', () => {
+    const views = ownViews(
+      ['first_bento', 'three_bentos', 'first_item', 'first_follower', 'ten_comments'],
+      {
+        items_validated: 3,
+      },
+    );
+    const model = achievementSection({
+      views,
+      tally: achievementTally(
+        BASE,
+        got('first_bento', 'three_bentos', 'first_item', 'first_follower', 'ten_comments'),
+      ),
+      isOwn: true,
+      source: 'base',
+    });
+    assert.ok(model);
+    assert.deepEqual(model.tally, { unlocked: 5, total: 11 });
+    assert.equal(model.hint, null);
+    assert.equal(model.seeAll, null);
+    assert.deepEqual(
+      model.groups.map((g) => [g.title, g.items.length]),
+      [
+        ['Obtenus', 5],
+        ['À débloquer', 6],
+      ],
+    );
+  });
+
+  it('b09 : rien d’obtenu, une phrase pour le premier, la liste sans intitulé', () => {
+    const model = achievementSection({
+      views: ownViews([]),
+      tally: { unlocked: 0, total: 11 },
+      isOwn: true,
+      source: 'base',
+    });
+    assert.ok(model);
+    assert.equal(model.hint, 'Publie ton bento pour débloquer le premier.');
+    assert.deepEqual(
+      model.groups.map((g) => [g.title, g.items.length]),
+      [[null, 11]],
+    );
+    assert.equal(model.groups[0]?.items[0]?.key, 'first_bento');
+  });
+
+  it('b10 : au-delà de 15, ses obtenus sans intitulé, « Les plus proches », « Voir les 18 succès »', () => {
+    const extra = Array.from({ length: 7 }, (_, i) => ({
+      ...byKey('ten_comments'),
+      key: `extra_${i}`,
+      position: 200 + i,
+    }));
+    const catalogue: AchievementCatalogue = { source: 'base', items: [...BASE.items, ...extra] };
+    const views = achievementViews({
+      catalogue,
+      unlocked: got('first_bento', 'first_item'),
+      progress: progress({ items_validated: 4, followers: 8, comments: 2 }),
+      isOwn: true,
+    });
+    const model = achievementSection({
+      views,
+      tally: { unlocked: 2, total: 18 },
+      isOwn: true,
+      source: 'base',
+    });
+    assert.ok(model);
+    assert.equal(model.seeAll, 18);
+    assert.deepEqual(
+      model.groups.map((g) => [g.title, g.items.map((v) => v.key)]),
+      [
+        [null, ['first_bento', 'first_item']],
+        ['Les plus proches', ['five_items', 'ten_followers', 'ten_items']],
+      ],
+    );
+  });
+
+  it('l’écran poussé montre tout : « Obtenus », puis « À débloquer »', () => {
+    const groups = allAchievementGroups(ownViews(['first_bento']));
+    assert.deepEqual(
+      groups.map((g) => [g.title, g.items.length]),
+      [
+        ['Obtenus', 1],
+        ['À débloquer', 10],
+      ],
+    );
+    assert.deepEqual(
+      allAchievementGroups(ownViews([])).map((g) => g.title),
+      ['À débloquer'],
+    );
+  });
+
+  it('interrupteur éteint, catalogue vide : pas de section', () => {
+    assert.equal(
+      achievementSection({
+        views: [],
+        tally: { unlocked: 0, total: 0 },
+        isOwn: true,
+        source: 'base',
+      }),
+      null,
+    );
+  });
+});
+
+describe('la section sur le profil d’un autre (b04) et sans la base migrée (D12)', () => {
+  it('b04 : ses obtenus sous « Obtenus », et « 4 sur 11 »', () => {
+    const rows = got('first_bento', 'three_bentos', 'first_follower', 'ten_followers');
+    const views = achievementViews({ catalogue: BASE, unlocked: rows, isOwn: false });
+    const model = achievementSection({
+      views,
+      tally: achievementTally(BASE, rows),
+      isOwn: false,
+      source: 'base',
+    });
+    assert.ok(model);
+    assert.deepEqual(
+      model.groups.map((g) => [g.title, g.items.length]),
+      [['Obtenus', 4]],
+    );
+    assert.equal(model.tally && tallyLabel(model.tally), '4 sur 11');
+    assert.equal(model.tally && tallyAccessibilityLabel(model.tally), '4 sur 11 obtenus');
+  });
+
+  it('rien d’obtenu chez un autre : pas de section (D11 du 27)', () => {
+    const views = achievementViews({ catalogue: BASE, unlocked: [], isOwn: false });
+    assert.equal(
+      achievementSection({
+        views,
+        tally: { unlocked: 0, total: 11 },
+        isOwn: false,
+        source: 'base',
+      }),
+      null,
+    );
+  });
+
+  it('le catalogue du code : ses obtenus, sans intitulé ni compte, sur son profil aussi', () => {
+    const views = achievementViews({
+      catalogue: CODE_CATALOGUE,
+      unlocked: got('first_bento'),
+      isOwn: true,
+    });
+    const model = achievementSection({ views, tally: null, isOwn: true, source: 'code' });
+    assert.ok(model);
+    assert.deepEqual(
+      model.groups.map((g) => [g.title, g.items.length]),
+      [[null, 1]],
+    );
+    assert.equal(model.tally, null);
+    assert.equal(model.hint, null);
+    const none = achievementViews({ catalogue: CODE_CATALOGUE, unlocked: [], isOwn: true });
+    assert.equal(
+      achievementSection({ views: none, tally: null, isOwn: true, source: 'code' }),
+      null,
+    );
+  });
+});
+
+describe('une médaille à débloquer et sa feuille (b01, b03)', () => {
+  it('la progression « 3/5 », bornée ; rien pour un obtenu, un succès d’un seul geste, ou sans valeur', () => {
+    assert.deepEqual(achievementProgress({ ...byKey('five_items'), unlockedAt: null, value: 3 }), {
+      value: 3,
+      total: 5,
+    });
+    assert.deepEqual(
+      achievementProgress({ ...byKey('ten_comments'), unlockedAt: null, value: 14 }),
+      { value: 10, total: 10 },
+    );
+    assert.equal(
+      achievementProgress({ ...byKey('five_items'), unlockedAt: at(1), value: 5 }),
+      null,
+    );
+    assert.equal(
+      achievementProgress({ ...byKey('first_bento'), unlockedAt: null, value: 0 }),
+      null,
+    );
+    assert.equal(
+      achievementProgress({ ...byKey('five_items'), unlockedAt: null, value: null }),
+      null,
+    );
+  });
+
+  it('« 3 / 5 items validés » dans la feuille, « 41/365 » pour l’ancienneté', () => {
+    assert.equal(
+      achievementProgressText({ ...byKey('five_items'), unlockedAt: null, value: 3 }),
+      '3 / 5 items validés',
+    );
+    assert.equal(
+      achievementProgressText({ ...byKey('one_year'), unlockedAt: null, value: 41 }),
+      '41/365',
+    );
+    assert.equal(
+      achievementSpokenProgress({ ...byKey('one_year'), unlockedAt: null, value: 41 }),
+      '41 sur 365 jours',
+    );
+  });
+
+  it('le bouton suit le compteur ; aucun pour l’ancienneté ni un compteur inconnu (§8.2)', () => {
+    assert.deepEqual(achievementGesture('bentos_published'), {
+      kind: 'compose',
+      label: 'Composer un bento',
+    });
+    assert.deepEqual(achievementGesture('edition_bentos_published'), {
+      kind: 'compose',
+      label: 'Composer un bento',
+    });
+    assert.deepEqual(achievementGesture('same_item_bentos'), {
+      kind: 'compose',
+      label: 'Composer un bento',
+    });
+    assert.deepEqual(achievementGesture('items_validated'), {
+      kind: 'propose',
+      label: 'Proposer un item',
+    });
+    assert.deepEqual(achievementGesture('followers'), {
+      kind: 'share',
+      label: 'Partager mon bento',
+    });
+    assert.deepEqual(achievementGesture('comments'), { kind: 'table', label: 'Voir La table' });
+    assert.equal(achievementGesture('account_days'), null);
+    assert.equal(achievementGesture(null), null);
+  });
+});
+
+describe('la fête d’un succès (b05)', () => {
+  const NOW = Date.parse('2026-12-08T10:00:00.000Z');
+  const ago = (ms: number) => new Date(NOW - ms).toISOString();
+  const lookup = achievementLookup(BASE);
+
+  it('ce qui vient d’arriver et n’est pas encore fêté, dans l’ordre du back-office', () => {
+    const fresh = freshUnlocks({
+      rows: [
+        { key: 'ten_comments', unlocked_at: ago(5_000) },
+        { key: 'first_bento', unlocked_at: ago(10_000) },
+        { key: 'first_item', unlocked_at: ago(CELEBRATION_WINDOW_MS) },
+        { key: 'three_bentos', unlocked_at: ago(1_000) },
+      ],
+      celebrated: new Set(['three_bentos']),
+      now: NOW,
+      lookup,
+    });
+    assert.deepEqual(
+      fresh.map((a) => a.key),
+      ['first_bento', 'ten_comments'],
+    );
+  });
+
+  it('une date à venir compte, une date illisible ou une clé inconnue jamais', () => {
+    const fresh = freshUnlocks({
+      rows: [
+        { key: 'first_bento', unlocked_at: new Date(NOW + 30_000).toISOString() },
+        { key: 'five_items', unlocked_at: 'nawak' },
+        { key: 'inconnu', unlocked_at: ago(1_000) },
+      ],
+      celebrated: new Set(),
+      now: NOW,
+      lookup,
+    });
+    assert.deepEqual(
+      fresh.map((a) => a.key),
+      ['first_bento'],
+    );
+  });
+
+  it('ce que ce téléphone a fêté se relit, même abîmé', () => {
+    assert.deepEqual(
+      [...parseCelebrated('["first_bento","ten_comments",3]')],
+      ['first_bento', 'ten_comments'],
+    );
+    assert.deepEqual([...parseCelebrated('nawak')], []);
+    assert.deepEqual([...parseCelebrated('{"a":1}')], []);
+    assert.deepEqual([...parseCelebrated(null)], []);
+    assert.equal(celebratedStorageKey('u1'), 'bento:succes-fetes:u1');
   });
 });

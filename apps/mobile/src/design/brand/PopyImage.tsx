@@ -11,10 +11,13 @@ import { popyCrop, popyImage, type Mood } from './popy-images';
 export function PopyImage({
   mood,
   size,
+  gray = false,
   style,
 }: {
   mood: Mood;
   size: number;
+  /** Grisée : la Popy d'une médaille à débloquer (chantier 42). */
+  gray?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { x, y, side } = popyCrop(mood);
@@ -22,7 +25,7 @@ export function PopyImage({
   return (
     <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
       <Image
-        source={popyImage(mood)}
+        source={popyImage(mood, gray)}
         style={{
           position: 'absolute',
           left: -x * scale,

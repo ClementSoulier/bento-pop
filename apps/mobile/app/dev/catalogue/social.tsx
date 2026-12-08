@@ -333,6 +333,54 @@ export default function SocialCatalogue() {
           ]}
         />
       </Specimen>
+      {/* Chantier 42 (b01, b09) : à débloquer, en retrait, avec la progression
+          de ceux qui se comptent ; rien pour un succès d'un seul geste. */}
+      <Specimen name="Achievements, à débloquer">
+        <Achievements
+          items={[
+            { key: 'comments', label: 'Commentateur', mood: 'nani', color: 'ramune' },
+            {
+              key: 'unconditional',
+              label: 'Inconditionnel',
+              mood: 'fille',
+              color: 'ume',
+              locked: true,
+              progress: { value: 4, total: 10 },
+            },
+            {
+              key: 'scout5',
+              label: 'Éclaireur',
+              mood: 'intello',
+              color: 'wasabi',
+              locked: true,
+              progress: { value: 3, total: 5 },
+            },
+            {
+              key: 'first-locked',
+              label: 'Premier bento',
+              mood: 'content',
+              color: 'yolk',
+              locked: true,
+            },
+            {
+              key: 'editions',
+              label: 'Habitué des éditions',
+              mood: 'gene',
+              color: 'sakura',
+              locked: true,
+              progress: { value: 2, total: 5 },
+            },
+            {
+              key: 'year',
+              label: 'Ancien',
+              mood: 'intello-enerve',
+              color: 'shiso',
+              locked: true,
+              progress: { value: 41, total: 365 },
+            },
+          ]}
+        />
+      </Specimen>
       <Specimen name="WhyEntry">
         <View>
           <WhyEntry

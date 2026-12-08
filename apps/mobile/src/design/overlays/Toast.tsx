@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { toastAnnouncement } from '@/lib/announce';
+import { pantryTone, type PantryColor } from '../brand/Avatar';
+import type { Mood } from '../brand/popy-images';
+import { PopyImage } from '../brand/PopyImage';
 import { Icon } from '../Icon';
 import type { IconName } from '../icons';
 import { Text } from '../Text';
@@ -31,7 +34,16 @@ export type ToastProps = {
   offset?: number;
   /** Pour le catalogue : il reste, comme dans l'aperçu, jusqu'à ce qu'on le touche. */
   inline?: boolean;
+  /** Le sur-titre d'un succès débloqué, « Succès débloqué » (chantier 42) ; `message` dit alors son nom. */
+  title?: string;
+  /** La médaille d'un succès, à la place de l'icône : sa Popy… */
+  mood?: Mood;
+  /** … et sa teinte. */
+  color?: PantryColor;
 };
+
+/** La médaille d'un succès dans le toast, `.mbp-toast__medal`. */
+const TOAST_MEDAL = 46;
 
 /**
  * Le message bref qui confirme une action (chantier 30, famille des calques
@@ -54,6 +66,9 @@ export function Toast({
   tabBar = true,
   offset,
   inline,
+  title,
+  mood,
+  color,
 }: ToastProps) {
   const { colors, palette, radius } = useTheme();
   const insets = useSafeAreaInsets();
@@ -71,20 +86,26 @@ export function Toast({
       if (finished) scheduleOnRN(done);
     });
   };
+  // Le toast d'un succès arrive avec un petit rebond, 320 ms sur `pop` ; un
+  // fondu de 120 ms quand les animations sont réduites (chantier 42).
+  const medal = mood !== undefined;
   useEffect(() => {
-    shown.value = withTiming(1, timingConfig(latest.current.motion.enter('base')));
+    shown.value = withTiming(1, timingConfig(latest.current.motion.enter(medal ? 'slow' : 'base')));
     if (inline) return;
     const timer = setTimeout(hide, toastDuration(Boolean(action), duration));
     return () => clearTimeout(timer);
     // Un toast par montage : un nouveau message est un nouveau toast.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useAnnouncement(toastAnnouncement(message, action));
+  useAnnouncement(toastAnnouncement(title ? `${title} : ${message}` : message, action));
 
   const moves = !motion.reduced;
   const appear = useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.max(0, shown.value)),
-    transform: [{ translateY: moves ? 16 * (1 - shown.value) : 0 }],
+    transform: [
+      { translateY: moves ? 16 * (1 - shown.value) : 0 },
+      { scale: moves && medal ? 0.96 + 0.04 * shown.value : 1 },
+    ],
   }));
   return (
     <Animated.View
@@ -99,21 +120,66 @@ export function Toast({
           flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
-          minHeight: 52,
+          minHeight: medal ? 64 : 52,
           paddingTop: 8,
           paddingRight: 6,
           paddingBottom: 8,
-          paddingLeft: 14,
+          paddingLeft: medal ? 6 : 14,
           borderRadius: radius.md,
           backgroundColor: colors['toast-bg'],
         },
         appear,
       ]}
     >
-      {icon ? <Icon name={icon} size={22} weight="fill" tint={palette['yolk-300']} /> : null}
-      <Text variant="subhead" weight={500} style={{ flex: 1, color: palette['rice-100'] }}>
-        {message}
-      </Text>
+      {mood ? (
+        // Le rond de sa teinte cerclé d'encre, puis d'un filet de riz, comme
+        // les deux ombres incrustées de `.mbp-toast__medal`.
+        <View
+          style={{
+            width: TOAST_MEDAL + 4,
+            height: TOAST_MEDAL + 4,
+            borderRadius: TOAST_MEDAL / 2 + 2,
+            padding: 2,
+            backgroundColor: palette['rice-100'],
+          }}
+        >
+          <View
+            style={{
+              width: TOAST_MEDAL,
+              height: TOAST_MEDAL,
+              borderRadius: TOAST_MEDAL / 2,
+              borderWidth: 2,
+              borderColor: palette['nori-900'],
+              backgroundColor: palette[pantryTone(color ?? 'yolk')],
+              overflow: 'hidden',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <PopyImage
+              mood={mood}
+              size={TOAST_MEDAL * 0.84}
+              style={{ marginTop: TOAST_MEDAL * 0.08 }}
+            />
+          </View>
+        </View>
+      ) : icon ? (
+        <Icon name={icon} size={22} weight="fill" tint={palette['yolk-300']} />
+      ) : null}
+      {title ? (
+        <View style={{ flex: 1 }}>
+          <Text variant="eyebrow" style={{ color: palette['yolk-300'] }}>
+            {title}
+          </Text>
+          <Text variant="label-l" style={{ color: palette['rice-100'] }}>
+            {message}
+          </Text>
+        </View>
+      ) : (
+        <Text variant="subhead" weight={500} style={{ flex: 1, color: palette['rice-100'] }}>
+          {message}
+        </Text>
+      )}
       {action ? (
         <Pressable
           accessibilityRole="button"

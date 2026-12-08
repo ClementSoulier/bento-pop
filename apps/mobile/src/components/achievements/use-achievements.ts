@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import {
   ACHIEVEMENTS_QUERY_ROOT,
   ACHIEVEMENT_CATALOGUE_KEY,
+  ACHIEVEMENT_CATALOGUE_STALE_MS,
   achievementProgressKey,
   achievementsKey,
   fetchAchievementCatalogue,
@@ -32,9 +33,6 @@ import { publicSupabase, supabase } from '@/supabase/client';
  * les médailles d'un compte qui en sortent. Tout se relit au retour au
  * premier plan, et quand un push de succès arrive app ouverte.
  */
-
-/** Le catalogue change rarement : l'équipe crée un succès de loin en loin. */
-const CATALOGUE_STALE_MS = 5 * 60_000;
 
 /** L'interrupteur (D18), allumé tant que la configuration n'a pas répondu. */
 export function useAchievementsEnabled(): boolean {
@@ -80,7 +78,7 @@ export function useAchievementCatalogue() {
     queryKey: ACHIEVEMENT_CATALOGUE_KEY,
     queryFn: () => fetchAchievementCatalogue(publicSupabase),
     enabled,
-    staleTime: CATALOGUE_STALE_MS,
+    staleTime: ACHIEVEMENT_CATALOGUE_STALE_MS,
   });
 }
 
@@ -142,12 +140,24 @@ export function useAccountAchievements(userId: string | null, isOwn: boolean): A
     const refetch = () =>
       Promise.all([refetchCatalogue(), refetchUnlocked(), progressOn ? refetchProgress() : null]);
     if (!enabled || !cat || !unlocked.data) {
-      return { ready: false, source: cat?.source ?? 'base', views: [], tally: null, fetching, refetch };
+      return {
+        ready: false,
+        source: cat?.source ?? 'base',
+        views: [],
+        tally: null,
+        fetching,
+        refetch,
+      };
     }
     return {
       ready: true,
       source: cat.source,
-      views: achievementViews({ catalogue: cat, unlocked: unlocked.data, progress: progress.data, isOwn }),
+      views: achievementViews({
+        catalogue: cat,
+        unlocked: unlocked.data,
+        progress: progress.data,
+        isOwn,
+      }),
       tally: achievementTally(cat, unlocked.data),
       fetching,
       refetch,

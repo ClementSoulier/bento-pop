@@ -18,6 +18,7 @@ import { useDraft } from '@/state/draft';
 import { publishFirstBento } from '@/lib/bento-actions';
 import { keptEmail } from '@/lib/account';
 import { offerKeepAccount } from '@/lib/keep-offer';
+import { celebrateNewAchievements } from '@/components/achievements/celebrate';
 
 /** Popy de la maquette, 104 de haut, posée 36 au-dessus du bouton. */
 const POPY_SIZE = 104;
@@ -125,6 +126,8 @@ export default function PseudoOnboarding() {
       // d'abord ; l'accord suit sa fermeture. Chantier 32, D13 : la publication
       // célèbre, sur la feuille (`u02`), ou sur la page quand elle ne se propose pas.
       void offerKeepAccount({ userId: accountId, kept, thenEditorial: true, celebration: true });
+      // Chantier 42 (D13) : Premier bento, fêté une fois les feuilles parties.
+      void celebrateNewAchievements();
     } catch (e) {
       console.warn('[publication] premier bento', e);
       errorFeedback();

@@ -103,7 +103,10 @@ export default function NotificationsTab() {
   // Chantier 42 : un succès se nomme par le catalogue, même créé après la mise à jour.
   const achievements = useAchievementLookup();
   const items = useMemo(
-    () => (viewerId && pseudo ? rows.map((r) => toNotification(r, { id: viewerId, pseudo }, achievements)) : []),
+    () =>
+      viewerId && pseudo
+        ? rows.map((r) => toNotification(r, { id: viewerId, pseudo }, achievements))
+        : [],
     [rows, viewerId, pseudo, achievements],
   );
   const sections = useMemo(() => notificationSections(items), [items]);
@@ -236,7 +239,6 @@ export default function NotificationsTab() {
         medal={medal}
         visible={medalOpen}
         isOwn
-        pseudo={pseudo ?? ''}
         onClose={() => setMedalOpen(false)}
       />
     </Screen>
@@ -247,7 +249,7 @@ export default function NotificationsTab() {
 function openTarget(target: NotificationTarget, onAchievement: (medal: ShownMedal) => void): void {
   switch (target.kind) {
     case 'achievement':
-      onAchievement({ key: target.key, unlockedAt: target.unlockedAt });
+      onAchievement({ key: target.key, unlockedAt: target.unlockedAt, value: null });
       return;
     case 'page':
       router.push(target.href);
@@ -347,7 +349,8 @@ function Line({
       : part,
   );
   const label = parts.reduce(
-    (said, part) => (part.guest ? said.replace(part.text, `${part.text}, ${GUEST_BADGE_LABEL},`) : said),
+    (said, part) =>
+      part.guest ? said.replace(part.text, `${part.text}, ${GUEST_BADGE_LABEL},`) : said,
     notificationAccessibilityLabel(item),
   );
   return (

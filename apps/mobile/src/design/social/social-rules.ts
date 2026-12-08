@@ -122,6 +122,20 @@ export function achievementColumns(width: number, widestWord: number, gap = 8): 
   return 1;
 }
 
+/**
+ * Deux médailles par rangée au plus dès 150 % de texte (chantier 42, « Texte à
+ * 200 % » du design), trois sinon : les titres y tiennent sur trois lignes.
+ */
+export function achievementColumnsCap(fontScale: number): number {
+  return fontScale >= 1.5 ? 2 : 3;
+}
+
+/** La part faite d'une médaille à débloquer, de 0 à 1 ; `null` sans pas à faire. */
+export function medalProgressShare(progress: { value: number; total: number }): number | null {
+  if (!(progress.total > 0) || !Number.isFinite(progress.value)) return null;
+  return Math.min(1, Math.max(0, progress.value / progress.total));
+}
+
 /** Ce qu'un bouton `md` prend de large autour de son libellé : 18 de chaque côté, son contour. */
 export const BUTTON_MD_FRAME = 2 * 18 + 2 * 2;
 
@@ -169,13 +183,14 @@ export type MedallionIcon = {
   weight: 'bold' | 'fill';
 };
 
-const MEDALLION_ICONS: Readonly<Record<'like' | 'validated' | 'refused' | 'edition', MedallionIcon>> =
-  {
-    like: { icon: 'heart', background: 'ume-300', weight: 'fill' },
-    validated: { icon: 'check', background: 'wasabi-300', weight: 'bold' },
-    refused: { icon: 'x', background: 'neutral-100', weight: 'bold' },
-    edition: { icon: 'sparkle', background: 'yolk-300', weight: 'bold' },
-  };
+const MEDALLION_ICONS: Readonly<
+  Record<'like' | 'validated' | 'refused' | 'edition', MedallionIcon>
+> = {
+  like: { icon: 'heart', background: 'ume-300', weight: 'fill' },
+  validated: { icon: 'check', background: 'wasabi-300', weight: 'bold' },
+  refused: { icon: 'x', background: 'neutral-100', weight: 'bold' },
+  edition: { icon: 'sparkle', background: 'yolk-300', weight: 'bold' },
+};
 
 export type MedallionDrawing =
   | { kind: 'icon'; icon: MedallionIcon }

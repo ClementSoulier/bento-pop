@@ -19,6 +19,7 @@ import {
   reachesWrapScale,
   useTheme,
 } from '@/design';
+import { celebrateNewAchievements } from '@/components/achievements/celebrate';
 import { errorFeedback, successFeedback } from '@/lib/haptics';
 import { useBento } from '@/state/bento';
 import { useOwnWhys } from '@/state/own-whys';
@@ -117,7 +118,9 @@ export default function ComposeTab() {
       let vivant = true;
       const charger = () => {
         void loadReleasedEditions()
-          .then((liste) => { if (vivant) setEditions(liste); })
+          .then((liste) => {
+            if (vivant) setEditions(liste);
+          })
           .catch(() => {});
       };
       charger();
@@ -255,7 +258,8 @@ export default function ComposeTab() {
     ? {
         key: readyKey,
         // Le brouillon, sans profil, n'a pas de nom à porter.
-        bento: profile && current ? { isPrimary: current.isPrimary, name: bentoName(current) } : null,
+        bento:
+          profile && current ? { isPrimary: current.isPrimary, name: bentoName(current) } : null,
       }
     : null;
   // Lu au moment du départ, que les écouteurs ci-dessous voient après coup.
@@ -336,7 +340,11 @@ export default function ComposeTab() {
         ? `On te le rappelle ${reminderWhenLabel(new Date(), date)}.`
         : 'Sans les notifications, le rappel ne peut pas arriver.',
       // La cloche de la maquette `c08` (chantier 31).
-      { variant: date ? 'success' : 'neutral', icon: date ? 'bell-ringing' : undefined, durationMs: 3500 },
+      {
+        variant: date ? 'success' : 'neutral',
+        icon: date ? 'bell-ringing' : undefined,
+        durationMs: 3500,
+      },
     );
   };
 
@@ -404,6 +412,9 @@ export default function ComposeTab() {
       // Le premier des deux moments de l'accord éditorial (D20) : on est
       // désormais dans le fil, l'édition de jeudi a un sens.
       void offerEditorialConsent();
+      // Chantier 42 (D13) : publier pose Premier bento, Trois bentos… Leur
+      // toast suit celui de la publication, et la feuille de l'accord.
+      void celebrateNewAchievements();
     } catch (e) {
       errorFeedback();
       console.warn('[compose] publication', e);
@@ -415,7 +426,6 @@ export default function ComposeTab() {
       setPublishing(false);
     }
   };
-
 
   /**
    * Les éditions sorties que ce compte peut composer, **calculées une fois**.
@@ -576,7 +586,13 @@ function ComposeStatus({
     <View
       accessible
       accessibilityLabel={accessibilityLabel ?? `${label} : ${hint}`}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: -6 }}
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 8,
+        marginTop: -6,
+      }}
     >
       <StatusPill label={label} tone={tone} />
       <Text variant="footnote" color="text-secondary" style={{ flexShrink: 1 }}>

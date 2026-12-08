@@ -6,6 +6,8 @@ import {
   BUTTON_MD_FRAME,
   accountRowLabel,
   achievementColumns,
+  achievementColumnsCap,
+  medalProgressShare,
   buttonsStack,
   composerStacks,
   actionTexts,
@@ -123,6 +125,20 @@ describe('rien ne se coupe au milieu d’un mot, aux grandes tailles', () => {
     assert.equal(achievementColumns(343, 200), 1);
   });
 
+  it('deux médailles par rangée au plus dès 150 % (chantier 42)', () => {
+    assert.equal(achievementColumnsCap(1), 3);
+    assert.equal(achievementColumnsCap(1.35), 3);
+    assert.equal(achievementColumnsCap(1.5), 2);
+    assert.equal(achievementColumnsCap(2), 2);
+  });
+
+  it('la barre d’une médaille à débloquer, bornée de 0 à 1', () => {
+    assert.equal(medalProgressShare({ value: 3, total: 5 }), 0.6);
+    assert.equal(medalProgressShare({ value: 9, total: 5 }), 1);
+    assert.equal(medalProgressShare({ value: -1, total: 5 }), 0);
+    assert.equal(medalProgressShare({ value: 1, total: 0 }), null);
+  });
+
   it('empile les deux boutons d’un profil quand l’un déborde de sa moitié', () => {
     const partager = (label: number) => label + BUTTON_MD_FRAME + BUTTON_ICON_ROOM;
     // 15 pt à 100 % : « Partager » vaut 64 ; 30 pt à 200 % : 128.
@@ -204,7 +220,13 @@ describe('une ligne de « Quoi de neuf ? » (chantier 34)', () => {
   });
 
   it('sans heure, la phrase seule', () => {
-    assert.equal(notificationRowLabel([{ text: 'Succès débloqué : Premier bento' }]), 'Succès débloqué : Premier bento');
-    assert.equal(notificationRowLabel([{ text: '4 personnes ont aimé ton bento ' }], '  '), '4 personnes ont aimé ton bento');
+    assert.equal(
+      notificationRowLabel([{ text: 'Succès débloqué : Premier bento' }]),
+      'Succès débloqué : Premier bento',
+    );
+    assert.equal(
+      notificationRowLabel([{ text: '4 personnes ont aimé ton bento ' }], '  '),
+      '4 personnes ont aimé ton bento',
+    );
   });
 });

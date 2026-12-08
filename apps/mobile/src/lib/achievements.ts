@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_COUNTER_META,
+  achievementProgressLabel,
   ACHIEVEMENT_KEYS,
   achievementLabel,
   isAchievementCounter,
@@ -79,7 +80,9 @@ export type AchievementCatalogue = {
 };
 
 /** Le compteur et le seuil des huit de la 2.0.0, ceux que la migration du 42 leur donne. */
-const CODE_RULES: Readonly<Record<AchievementKey, { counter: AchievementCounter; threshold: number }>> = {
+const CODE_RULES: Readonly<
+  Record<AchievementKey, { counter: AchievementCounter; threshold: number }>
+> = {
   first_bento: { counter: 'bentos_published', threshold: 1 },
   three_bentos: { counter: 'bentos_published', threshold: 3 },
   same_item_ten: { counter: 'same_item_bentos', threshold: 10 },
@@ -156,7 +159,9 @@ export function parseCatalogue(data: unknown): CatalogueAchievement[] {
       active: r.active !== false,
     });
   });
-  return items.sort((a, b) => a.position - b.position || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  return items.sort(
+    (a, b) => a.position - b.position || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
+  );
 }
 
 /** De quoi nommer un succès par sa clé, ou `null` s'il n'est nulle part. */
@@ -169,7 +174,9 @@ const CODE_BY_KEY = new Map(CODE_CATALOGUE.items.map((a) => [a.key, a]));
  * la base, même pour un succès créé après la mise à jour ; tant qu'il n'a
  * pas répondu, ou pour une clé qu'il ne rend plus, celui du code.
  */
-export function achievementLookup(catalogue: AchievementCatalogue | null | undefined): AchievementLookup {
+export function achievementLookup(
+  catalogue: AchievementCatalogue | null | undefined,
+): AchievementLookup {
   const byKey = new Map((catalogue?.items ?? []).map((a) => [a.key, a]));
   return (key) => byKey.get(key) ?? CODE_BY_KEY.get(key) ?? null;
 }
@@ -222,10 +229,15 @@ export function achievementViews(input: {
     const unlockedAt = unlocked.get(a.key) ?? null;
     if (unlockedAt === null && !(withLocked && a.active)) continue;
     const value =
-      input.isOwn && input.progress && a.counter !== null ? Math.max(0, values.get(a.counter) ?? 0) : null;
+      input.isOwn && input.progress && a.counter !== null
+        ? Math.max(0, values.get(a.counter) ?? 0)
+        : null;
     views.push({ ...a, unlockedAt, value });
   }
-  return [...views.filter((v) => v.unlockedAt !== null), ...views.filter((v) => v.unlockedAt === null)];
+  return [
+    ...views.filter((v) => v.unlockedAt !== null),
+    ...views.filter((v) => v.unlockedAt === null),
+  ];
 }
 
 /**
@@ -286,7 +298,10 @@ export function nearestLocked(views: readonly AchievementView[], count = 3): Ach
     .map((v) => ({ v, r: rank(v) }))
     .sort(
       (a, b) =>
-        b.r.counted - a.r.counted || b.r.share - a.r.share || a.r.left - b.r.left || a.v.position - b.v.position,
+        b.r.counted - a.r.counted ||
+        b.r.share - a.r.share ||
+        a.r.left - b.r.left ||
+        a.v.position - b.v.position,
     )
     .slice(0, Math.max(0, count))
     .map(({ v }) => v);
@@ -308,9 +323,13 @@ export function profileMedals(views: readonly AchievementView[]): {
   total: number;
   collapsed: boolean;
 } {
-  if (views.length <= PROFILE_MEDAL_CAP) return { medals: [...views], total: views.length, collapsed: false };
+  if (views.length <= PROFILE_MEDAL_CAP)
+    return { medals: [...views], total: views.length, collapsed: false };
   return {
-    medals: [...views.filter((v) => v.unlockedAt !== null), ...nearestLocked(views, PROFILE_NEAREST)],
+    medals: [
+      ...views.filter((v) => v.unlockedAt !== null),
+      ...nearestLocked(views, PROFILE_NEAREST),
+    ],
     total: views.length,
     collapsed: true,
   };
@@ -330,34 +349,176 @@ function spokenProgress(counter: AchievementCounter, value: number, threshold: n
  */
 export function achievementAccessibilityLabel(view: AchievementView): string {
   if (view.unlockedAt !== null) return `${view.title}, obtenu`;
-  if (isCounted(view) && view.counter !== null && view.value !== null) {
-    return `${view.title}, à débloquer, ${spokenProgress(view.counter, view.value, view.threshold)}`;
-  }
-  return `${view.title}, à débloquer`;
+  const spoken = achievementSpokenProgress(view);
+  return spoken ? `${view.title}, à débloquer, ${spoken}` : `${view.title}, à débloquer`;
+}
+
+/** « 3 sur 5 items validés » : la progression d'un succès qui se compte, en toutes lettres. */
+export function achievementSpokenProgress(view: AchievementView): string | null {
+  if (!isCounted(view) || view.counter === null || view.value === null) return null;
+  return spokenProgress(view.counter, view.value, view.threshold);
+}
+
+/** Les mois, comme les écrit le design : « 3 nov. 2026 ». */
+const SHORT_MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+] as const;
+
+/**
+ * La pastille d'un succès obtenu, dans sa feuille (b02) : « Obtenu le 3 nov.
+ * 2026 », à l'heure du téléphone, le premier du mois en « 1er ». Sans date
+ * lisible, « Obtenu ».
+ */
+export function unlockedOnLabel(unlockedAt: string): string {
+  const date = new Date(unlockedAt);
+  if (Number.isNaN(date.getTime())) return 'Obtenu';
+  const day = date.getDate();
+  return `Obtenu le ${day === 1 ? '1er' : day} ${SHORT_MONTHS[date.getMonth()] ?? ''} ${date.getFullYear()}`;
+}
+
+/** La progression d'une médaille à débloquer qui se compte, « 3/5 » ; `null` sinon. */
+export function achievementProgress(
+  view: AchievementView,
+): { value: number; total: number } | null {
+  if (view.unlockedAt !== null || !isCounted(view) || view.value === null) return null;
+  return { value: Math.min(view.value, view.threshold), total: view.threshold };
 }
 
 /**
- * Quand un succès a été débloqué, dans la feuille de sa médaille (retour de
- * recette de la 2.0.0, 1er décembre 2026, D3) : « Tu l'as débloqué le 28 mai
- * 2026. » sur sa page, « @bensys l'a débloqué le 28 mai 2026. » sur celle d'un
- * autre, à l'heure du téléphone, le premier du mois en « 1er ». Sans date
- * lisible, rien : la feuille dit alors la règle seule.
+ * Où mène le bouton de la feuille d'un succès à débloquer (§8.2) : il suit le
+ * compteur, fixé dans le code. Aucun pour l'ancienneté, ni pour un compteur
+ * que cette version ne connaît pas.
  */
-export function achievementUnlockLine({
-  unlockedAt,
+export type AchievementGesture = 'compose' | 'propose' | 'share' | 'table';
+
+const GESTURES: Readonly<Record<AchievementCounter, AchievementGesture | null>> = {
+  bentos_published: 'compose',
+  edition_bentos_published: 'compose',
+  same_item_bentos: 'compose',
+  items_validated: 'propose',
+  followers: 'share',
+  comments: 'table',
+  account_days: null,
+};
+
+/** Le bouton du geste, « Proposer un item », ou `null`. */
+export function achievementGesture(
+  counter: AchievementCounter | null,
+): { kind: AchievementGesture; label: string } | null {
+  if (counter === null) return null;
+  const kind = GESTURES[counter];
+  const label = ACHIEVEMENT_COUNTER_META[counter].action;
+  return kind && label ? { kind, label } : null;
+}
+
+/** « 3 / 5 items validés », « 41/365 » : la progression écrite dans la feuille (b03). */
+export function achievementProgressText(view: AchievementView): string | null {
+  const progress = achievementProgress(view);
+  if (!progress || view.counter === null) return null;
+  return achievementProgressLabel(view.counter, progress.value, progress.total);
+}
+
+/** Un groupe de médailles de la section : son intitulé en capitales, ou aucun. */
+export type AchievementGroup = { title: string | null; items: AchievementView[] };
+
+export type AchievementSectionModel = {
+  /** « 5 sur 11 », à droite de « Succès » ; `null` avec le catalogue du code. */
+  tally: { unlocked: number; total: number } | null;
+  /** Rien d'obtenu encore, sur son profil : comment obtenir le premier (b09). */
+  hint: string | null;
+  groups: AchievementGroup[];
+  /** Au-delà de 15 : « Voir les 18 succès », qui pousse l'écran « Succès » (b10). */
+  seeAll: number | null;
+};
+
+/** La phrase de b09, quand rien n'est encore obtenu : le premier de la liste, et son geste. */
+function firstHint(first: AchievementView | undefined): string | null {
+  if (!first) return null;
+  const counter = first.counter;
+  if (
+    counter === 'bentos_published' ||
+    counter === 'edition_bentos_published' ||
+    counter === 'same_item_bentos'
+  ) {
+    return 'Publie ton bento pour débloquer le premier.';
+  }
+  return first.rule || null;
+}
+
+/**
+ * La section « Succès » d'un profil (§8.2) :
+ *
+ * - **son profil** (b01) : « Obtenus », puis « À débloquer », avec la
+ *   progression ; rien d'obtenu (b09), la liste à débloquer seule, sans
+ *   intitulé, sous une phrase pour le premier ; au-delà de 15 (b10), ses
+ *   obtenus sans intitulé, « Les plus proches », et « Voir les N succès » ;
+ * - **le profil d'un autre** (b04) : « Obtenus » ; rien sans obtenu (D11 du 27) ;
+ * - **sans la base migrée** (D12) : ses obtenus sans intitulé ni compte, comme
+ *   la 2.0.0 ; rien sans obtenu.
+ *
+ * `null` : la section ne s'affiche pas.
+ */
+export function achievementSection({
+  views,
+  tally,
   isOwn,
-  pseudo,
+  source,
 }: {
-  unlockedAt: string;
+  views: readonly AchievementView[];
+  tally: { unlocked: number; total: number } | null;
   isOwn: boolean;
-  pseudo: string;
-}): string | null {
-  const date = new Date(unlockedAt);
-  if (Number.isNaN(date.getTime())) return null;
-  const rest = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  const day = date.getDate();
-  const when = `${day === 1 ? '1er' : day} ${rest}`;
-  return isOwn ? `Tu l'as débloqué le ${when}.` : `@${pseudo} l'a débloqué le ${when}.`;
+  source: AchievementCatalogue['source'];
+}): AchievementSectionModel | null {
+  const unlocked = views.filter((v) => v.unlockedAt !== null);
+  if (source !== 'base') {
+    return unlocked.length > 0
+      ? { tally: null, hint: null, groups: [{ title: null, items: unlocked }], seeAll: null }
+      : null;
+  }
+  if (!isOwn) {
+    return unlocked.length > 0
+      ? { tally, hint: null, groups: [{ title: 'Obtenus', items: unlocked }], seeAll: null }
+      : null;
+  }
+  if (views.length === 0) return null;
+  const hint = unlocked.length === 0 ? firstHint(views.find((v) => v.unlockedAt === null)) : null;
+  const { medals, total, collapsed } = profileMedals(views);
+  const locked = medals.filter((v) => v.unlockedAt === null);
+  const groups: AchievementGroup[] = [];
+  if (unlocked.length > 0) groups.push({ title: collapsed ? null : 'Obtenus', items: unlocked });
+  if (locked.length > 0) {
+    groups.push({
+      title: collapsed ? 'Les plus proches' : unlocked.length > 0 ? 'À débloquer' : null,
+      items: locked,
+    });
+  }
+  return { tally, hint, groups, seeAll: collapsed ? total : null };
+}
+
+/** L'écran poussé « Succès » (b10) : tout, « Obtenus » puis « À débloquer ». */
+export function allAchievementGroups(views: readonly AchievementView[]): AchievementGroup[] {
+  const unlocked = views.filter((v) => v.unlockedAt !== null);
+  const locked = views.filter((v) => v.unlockedAt === null);
+  return [
+    ...(unlocked.length > 0 ? [{ title: 'Obtenus', items: unlocked }] : []),
+    ...(locked.length > 0 ? [{ title: 'À débloquer', items: locked }] : []),
+  ];
+}
+
+/** « Succès, 5 sur 11 obtenus » : ce que lit le lecteur d'écran du compte. */
+export function tallyAccessibilityLabel(tally: { unlocked: number; total: number }): string {
+  return `${tally.unlocked} sur ${tally.total} obtenus`;
 }
 
 /** L'écart entre deux médailles, en largeur comme en hauteur. */
@@ -382,7 +543,10 @@ const MEDAL_MIN_WIDTH = LONGEST_WORD_WIDTH + 4;
  * deux au moins, moins quand le texte agrandi ne tiendrait plus (D12). Les
  * médailles se partagent la rangée, au point près.
  */
-export function medalGrid(width: number, textScale: number): { columns: number; medalWidth: number } {
+export function medalGrid(
+  width: number,
+  textScale: number,
+): { columns: number; medalWidth: number } {
   const scale = Math.max(textScale, 1);
   const fits = Math.floor((width + MEDAL_GAP) / (MEDAL_MIN_WIDTH * scale + MEDAL_GAP));
   const columns = Math.min(4, Math.max(2, fits));

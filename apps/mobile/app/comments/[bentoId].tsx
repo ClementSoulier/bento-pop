@@ -34,6 +34,7 @@ import {
   socialErrorMessage,
 } from '@/lib/social';
 import { COMMENTS_PAGE, deleteComment, fetchComments, postComment } from '@/lib/social-actions';
+import { celebrateNewAchievements } from '@/components/achievements/celebrate';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useOpenAccount } from '@/lib/use-open-account';
 import { useAppStatus } from '@/state/app-status';
@@ -189,6 +190,9 @@ export default function CommentsScreen() {
       bumpComments(bentoId, 1);
       setText('');
       requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+      // Chantier 42 (D13) : un commentaire pose Commentateur ; il se fête ici,
+      // sur la feuille, là où le geste a eu lieu (b05).
+      void celebrateNewAchievements();
     } catch (e) {
       // Un refus attendu (filtre, rythme, droits) se dit à l'écran ; seul
       // l'inattendu se journalise.

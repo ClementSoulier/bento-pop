@@ -27,8 +27,12 @@ export const achievementsKey = (userId: string) => [ACHIEVEMENTS_QUERY_ROOT, use
 /** Le catalogue, le même pour tous ; sous la racine, relu avec le reste. */
 export const ACHIEVEMENT_CATALOGUE_KEY = [ACHIEVEMENTS_QUERY_ROOT, 'catalogue'] as const;
 
+/** Le catalogue change rarement : l'équipe crée un succès de loin en loin. */
+export const ACHIEVEMENT_CATALOGUE_STALE_MS = 5 * 60_000;
+
 /** Sa progression, par compte : un autre compte sur le téléphone a la sienne. */
-export const achievementProgressKey = (userId: string) => [ACHIEVEMENTS_QUERY_ROOT, 'progress', userId] as const;
+export const achievementProgressKey = (userId: string) =>
+  [ACHIEVEMENTS_QUERY_ROOT, 'progress', userId] as const;
 
 /**
  * La fonction n'existe pas : PostgREST le dit `PGRST202` (relevé sur la pile
@@ -40,7 +44,10 @@ export function isMissingFunction(error: { code?: string | null } | null | undef
 }
 
 /** Les succès d'un compte, du plus ancien au plus récent ; vide interrupteur éteint. */
-export async function fetchAchievements(client: AchievementsClient, userId: string): Promise<AchievementRow[]> {
+export async function fetchAchievements(
+  client: AchievementsClient,
+  userId: string,
+): Promise<AchievementRow[]> {
   const { data, error } = await client.rpc('account_achievements_of', { p_user: userId });
   if (error) throw new Error(error.message);
   return Array.isArray(data) ? data : [];
@@ -50,7 +57,9 @@ export async function fetchAchievements(client: AchievementsClient, userId: stri
  * Le catalogue (§6.1) : les succès actifs, plus les inactifs que quelqu'un
  * possède ; vide interrupteur éteint. Sans la fonction, celui du code.
  */
-export async function fetchAchievementCatalogue(client: AchievementsClient): Promise<AchievementCatalogue> {
+export async function fetchAchievementCatalogue(
+  client: AchievementsClient,
+): Promise<AchievementCatalogue> {
   const { data, error } = await client.rpc('achievement_catalogue');
   if (error) {
     if (isMissingFunction(error)) return CODE_CATALOGUE;
@@ -65,7 +74,9 @@ export async function fetchAchievementCatalogue(client: AchievementsClient): Pro
  * progression, comme la 2.0.0. Un compteur que cette version ne connaît pas
  * se saute.
  */
-export async function fetchAchievementProgress(client: AchievementsClient): Promise<AchievementProgressRow[] | null> {
+export async function fetchAchievementProgress(
+  client: AchievementsClient,
+): Promise<AchievementProgressRow[] | null> {
   const { data, error } = await client.rpc('my_achievement_progress');
   if (error) {
     if (isMissingFunction(error)) return null;
@@ -74,6 +85,8 @@ export async function fetchAchievementProgress(client: AchievementsClient): Prom
   if (!Array.isArray(data)) return [];
   return data.filter(
     (row): row is AchievementProgressRow =>
-      isAchievementCounter(row?.counter) && typeof row.value === 'number' && Number.isFinite(row.value),
+      isAchievementCounter(row?.counter) &&
+      typeof row.value === 'number' &&
+      Number.isFinite(row.value),
   );
 }

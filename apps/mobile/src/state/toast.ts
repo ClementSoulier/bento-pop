@@ -1,10 +1,19 @@
 import { create } from 'zustand';
+import type { PantryColor } from '@/design/brand/Avatar';
+import type { Mood } from '@/design/brand/popy-images';
 import type { IconName } from '@/design/icons';
 import type { ToastTone } from '@/design/overlays/toast-rules';
 
 export type ToastVariant = ToastTone;
 
 type ToastAction = { label: string; onPress: () => void };
+
+/**
+ * Un succès débloqué (chantier 42, b05) : sa médaille à la place de l'icône,
+ * « Succès débloqué » en sur-titre, son nom pour message ; l'hôte joue avec
+ * lui les confettis et le retour de succès, une fois.
+ */
+export type ToastMedal = { title: string; mood: Mood; color: PantryColor };
 
 type ToastState = {
   message: string | null;
@@ -14,11 +23,19 @@ type ToastState = {
   action: ToastAction | null;
   /** La durée que l'appel demande ; le guide en fixe le plancher (`toastDuration`). */
   durationMs: number | null;
+  /** Le toast d'un succès débloqué, ou `null`. */
+  medal: ToastMedal | null;
   /** Incrémenté à chaque toast : un nouveau message est un nouveau toast. */
   seq: number;
   show: (
     message: string,
-    opts?: { variant?: ToastVariant; icon?: IconName; action?: ToastAction; durationMs?: number },
+    opts?: {
+      variant?: ToastVariant;
+      icon?: IconName;
+      action?: ToastAction;
+      durationMs?: number;
+      medal?: ToastMedal;
+    },
   ) => void;
   hide: () => void;
   /** Retire le toast `seq`, s'il est encore celui qu'on montre. */
@@ -39,6 +56,7 @@ export const useToast = create<ToastState>((set, get) => ({
   icon: null,
   action: null,
   durationMs: null,
+  medal: null,
   seq: 0,
   show: (message, opts) =>
     set({
@@ -47,10 +65,11 @@ export const useToast = create<ToastState>((set, get) => ({
       icon: opts?.icon ?? null,
       action: opts?.action ?? null,
       durationMs: opts?.durationMs ?? null,
+      medal: opts?.medal ?? null,
       seq: get().seq + 1,
     }),
-  hide: () => set({ message: null, action: null }),
+  hide: () => set({ message: null, action: null, medal: null }),
   dismiss: (seq) => {
-    if (get().seq === seq) set({ message: null, action: null });
+    if (get().seq === seq) set({ message: null, action: null, medal: null });
   },
 }));

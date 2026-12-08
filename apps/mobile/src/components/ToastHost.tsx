@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Toast } from '@/design';
+import { Confetti, Toast } from '@/design';
 import { toastBottom, toastIcon } from '@/design/overlays/toast-rules';
 import { useFontScale } from '@/design/Text';
 import { miniPlayerHeight, miniPlayerShown } from '@/lib/mini-player';
+import { successFeedback } from '@/lib/haptics';
 import { showsTabBar } from '@/lib/tab-routes';
 import { useAsk } from '@/state/ask';
 import { usePlayer } from '@/state/player';
@@ -53,6 +54,7 @@ export function ToastHost({
   const icon = useToast((s) => s.icon);
   const action = useToast((s) => s.action);
   const durationMs = useToast((s) => s.durationMs);
+  const medal = useToast((s) => s.medal);
   const seq = useToast((s) => s.seq);
   const dismiss = useToast((s) => s.dismiss);
   const since = useRef(useToast.getState().seq).current;
@@ -73,11 +75,22 @@ export function ToastHost({
         : scope === 'root'
           ? !ownHostInFront
           : ownHostInFront && seq > since;
+  const shown = Boolean(message) && mine;
+  // Le toast d'un succès (chantier 42, b05) : le retour de succès quand il
+  // paraît, une fois, même si l'hôte qui le montre change en route.
+  useEffect(() => {
+    if (!shown || !medal || celebratedSeq === seq) return;
+    celebratedSeq = seq;
+    successFeedback();
+  }, [shown, medal, seq]);
   if (!message || !mine) return null;
-  return (
+  const toast = (
     <Toast
       key={seq}
       message={message}
+      title={medal?.title}
+      mood={medal?.mood}
+      color={medal?.color}
       icon={icon ?? toastIcon(variant)}
       action={action?.label}
       onAction={action?.onPress}
@@ -100,7 +113,19 @@ export function ToastHost({
       }
     />
   );
+  if (!medal) return toast;
+  // Les confettis tombent avec lui, sur tout ce que couvre l'hôte : l'écran, ou
+  // la feuille des commentaires ; rien quand les animations sont réduites.
+  return (
+    <>
+      <Confetti key={`confettis-${seq}`} />
+      {toast}
+    </>
+  );
 }
+
+/** Le dernier toast de succès dont le retour haptique a joué. */
+let celebratedSeq = -1;
 
 /** La hauteur du clavier à l'écran, 0 quand il est fermé. */
 function useKeyboardHeight(): number {
