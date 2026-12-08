@@ -372,8 +372,10 @@ Android `achievements` « Succès ». Données : `{type: 'achievement', key}`.
   `account_achievements_of` ne change pas ; les huit médailles avec leurs
   anciennes Popys, les nouvelles clés sautées ; dans Notifs, « Nouveau succès
   débloqué », qui mène à la page. Un push de succès : affiché sur iPhone,
-  son tap ouvre l'app ; sur Android, son canal n'existe pas encore et il ne
-  s'affiche pas. À prouver à la recette.
+  son tap ouvre l'app ; sur Android, son canal n'existe pas encore, mais
+  expo-notifications le pose alors sur son canal de secours
+  (« Miscellaneous ») : il s'affiche aussi, et son tap ouvre l'app (mesuré
+  au lot 6, D14 à revoir).
 - **Le site d'avant** : les huit, anciennes couleurs ; les nouvelles clés
   sautées.
 
@@ -462,7 +464,7 @@ Chacun validé par Clément avant le suivant.
 | **D11** | La page s'appelle « Succès (mobile) » au 42 et rejoint « Collection (mobile) » au 43                                    | Une rubrique Collection sans collection tromperait                                                                                                                                                |
 | **D12** | Sans la base migrée, l'app et le site se comportent comme la 2.0.0                                                      | La mise à jour à distance et la landing peuvent partir dans n'importe quel ordre sans rien casser                                                                                                 |
 | **D13** | La fête suit la publication et le commentaire ; les succès gagnés app fermée passent par le push et Notifs              | Ce sont les deux gestes du compte lui-même qui posent un succès ; un abonné ou un item validé viennent des autres                                                                                 |
-| **D14** | Pas de push sur Android pour la 2.0.0 sans la mise à jour                                                               | Son canal n'existe pas encore : Android ne l'affiche pas, ce qui évite un tap qui ne mène nulle part                                                                                              |
+| **D14** | Pas de push sur Android pour la 2.0.0 sans la mise à jour (**à revoir** : faux au lot 6, voir §15)                      | Son canal n'existe pas encore : Android ne l'affiche pas, ce qui évite un tap qui ne mène nulle part                                                                                              |
 
 ## 15. Livraisons
 
@@ -711,3 +713,67 @@ Sur `feat/ux-42-succes-visibles`, rien en production.
   téléphone comme w01 ; `/u/av42_2/bento-2`, la page d'un bento, « 8 sur
   11 », la Popy `gene` d'« Habitué des éditions » comprise. Captures dans
   `~/.cache/bento-recette/c42/captures-lot5/`.
+
+### Lot 6, la recette d'ensemble (8 décembre 2026)
+
+Sur `feat/ux-42-succes-visibles`, rien en production. Banc c42 : 17 Pro et SE
+au simulateur, Pixel 8 à l'émulateur, contre la pile locale migrée.
+
+- **Un succès créé au back-office, de bout en bout** : « Bavard » (13
+  commentaires, Popy énervée, teinte ume, position 120) créé éteint ;
+  allumé, accordé au seul `av42_19`, daté de son 13e commentaire, sans push ;
+  gagné dans l'app par `popy_recette` à son 13e commentaire, toast et
+  confettis ; le push reçu par le faux Expo 1,07 s plus tard (titre, texte,
+  données, canal `achievements`) ; sur le site, « 7 sur 12 » et Bavard sur sa
+  teinte.
+- **La fête après une publication** : le premier bento republié dans l'app,
+  confettis, toast « Premier bento » et push `first_bento`.
+- **Le push sur iPhone** : app ouverte, un succès déjà fêté reste muet, un
+  succès jamais fêté s'affiche ; app fermée, la bannière, et son tap ouvre
+  Profil et la feuille du succès.
+- **Le push sur Android** (Pixel 8) : le canal « Succès » parmi les huit de
+  l'app ; une notification du même contenu sur ce canal s'affiche, et son tap
+  ouvre Profil et la feuille de Bavard. Posée par l'app elle-même (pas de
+  FCM au banc), par le même module qui présente les push.
+- **Réglages** : la ligne « Succès » après « Comptes suivis » ; son
+  interrupteur n'écrit que `push_tokens.achievements` de cet appareil.
+- **VoiceOver et TalkBack** : « Succès, 7 sur 12 obtenus » ; chaque médaille
+  avec son état (« Bavard, obtenu ») et sa progression (« Ancien, à
+  débloquer, 48 sur 365 jours »). TalkBack, sa parole affichée à l'écran :
+  « Premier abonné, obtenu. Button. Dit ce que récompense ce succès, et quand
+  il a été débloqué » ; chaque médaille est un seul élément.
+- **Les tailles** : 17 Pro à 130 % (obtenus sur deux colonnes, à débloquer
+  sur trois : le plus long mot de chaque grille, voulu au lot 4) et au plus
+  grand réglage ; SE à 100 % et au plus grand (une colonne sur l'écran
+  poussé) ; Pixel 8 à 200 % (deux colonnes, barres et feuille lisibles).
+- **Deux défauts trouvés et corrigés** :
+  - au plus grand réglage, « 48/365 » écrasait la barre d'Ancien en un
+    point : la ligne « barre et 3/5 » grandit avec son texte
+    (`medalProgressWidth`), et sous 24 de barre, « 3/5 » passe dessous
+    (`MEDAL_BAR_MIN`) ; rien ne change à 100 % ;
+  - sous Android à 100 %, « Commentateur » se coupait en « Commentateu / r » :
+    les 12 caractères de Fredoka y mesurent moins que le mot. Le nom d'une
+    médaille ne descend plus sous son plus long mot, mesuré par la grille
+    (`achievementLabelWidth`, `lineWidths`) ; sur iPhone, où le mot tenait,
+    les lignes tombent comme avant.
+- **La 2.0.0 sans la mise à jour**, contre la base migrée (le JavaScript en
+  service, `ac5a21a`, servi par un second Metro aux mêmes builds) : ses cinq
+  succès obtenus parmi les huit d'avant, sur leurs anciennes Popys,
+  Commentateur et Bavard sautés, sans « N sur M » ; Notifs nomme les nouveaux
+  « Nouveau succès débloqué » ; sur iPhone, le push s'affiche et son tap
+  ouvre l'app, sans erreur.
+- **D14 est faux** : sous Android, la 2.0.0 sans le canal `achievements`
+  affiche quand même le push. expo-notifications le pose sur son canal de
+  secours `expo_notifications_fallback_notification_channel`
+  (« Miscellaneous », importance haute), qui reste ensuite dans les réglages
+  du téléphone ; son tap rouvre l'app où elle était. Mesuré canal retiré
+  (journal « Channel 'achievements' doesn't exists. Fallback… ») ; le code
+  du 42 recrée ensuite « Succès » au démarrage. À trancher avec Clément.
+- **Vu en passant** : sous Android, un avertissement de développement
+  d'expo-router au démarrage à froid (« Can't perform a React state update
+  on a component that hasn't mounted yet », `useLinking.native.js`), deux
+  démarrages sur cinq avec le code du 42, aucun des fichiers du 42 dans sa
+  pile ; rien à l'écran.
+- **La CI rejouée en local**, sans cache : lint, typage, tests (app 1 476,
+  site 392, back-office 434) et builds verts ; l'e2e de la landing, 95 sur 95.
+- Captures dans `~/.cache/bento-recette/c42/captures-lot6/`.

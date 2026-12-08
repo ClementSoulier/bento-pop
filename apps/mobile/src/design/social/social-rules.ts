@@ -130,10 +130,37 @@ export function achievementColumnsCap(fontScale: number): number {
   return fontScale >= 1.5 ? 2 : 3;
 }
 
+/** La largeur du « 0 » de Fredoka SemiBold, en em : l'unité `ch` du CSS. */
+export const ACHIEVEMENT_CH = 0.572;
+
+/**
+ * La largeur du nom d'une médaille : 12 caractères au plus par ligne
+ * (`max-width: 12ch`), mais jamais moins que son plus long mot, mesuré à
+ * l'écran (`widestWord`, 0 avant la mesure). Le CSS laisse un mot dépasser ;
+ * React Native le couperait : sous Android, « Commentateur » passait à
+ * « Commentateu / r » (lot 6 du 42).
+ */
+export function achievementLabelWidth(fontSize: number, widestWord: number): number {
+  const ch = fontSize * ACHIEVEMENT_CH * 12;
+  return widestWord > 0 ? Math.max(ch, Math.ceil(widestWord) + 1) : ch;
+}
+
 /** La part faite d'une médaille à débloquer, de 0 à 1 ; `null` sans pas à faire. */
 export function medalProgressShare(progress: { value: number; total: number }): number | null {
   if (!(progress.total > 0) || !Number.isFinite(progress.value)) return null;
   return Math.min(1, Math.max(0, progress.value / progress.total));
+}
+
+/** La barre d'une médaille à débloquer ne descend pas sous 24 : en deçà, « 3/5 » passe dessous. */
+export const MEDAL_BAR_MIN = 24;
+
+/**
+ * La largeur de la ligne « barre et 3/5 » : 96 au design, grandie comme son
+ * texte (`scale`, la taille rendue de la légende sur sa taille de base). À
+ * 200 %, « 48/365 » n'écrase plus la barre d'Ancien en un point (lot 6 du 42).
+ */
+export function medalProgressWidth(scale: number): number {
+  return Math.round(96 * Math.max(1, Number.isFinite(scale) ? scale : 1));
 }
 
 /** Ce qu'un bouton `md` prend de large autour de son libellé : 18 de chaque côté, son contour. */

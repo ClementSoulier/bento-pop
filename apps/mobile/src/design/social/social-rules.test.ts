@@ -6,8 +6,11 @@ import {
   BUTTON_MD_FRAME,
   accountRowLabel,
   achievementColumns,
+  achievementLabelWidth,
   achievementColumnsCap,
+  MEDAL_BAR_MIN,
   medalProgressShare,
+  medalProgressWidth,
   buttonsStack,
   composerStacks,
   actionTexts,
@@ -137,6 +140,26 @@ describe('rien ne se coupe au milieu d’un mot, aux grandes tailles', () => {
     assert.equal(medalProgressShare({ value: 9, total: 5 }), 1);
     assert.equal(medalProgressShare({ value: -1, total: 5 }), 0);
     assert.equal(medalProgressShare({ value: 1, total: 0 }), null);
+  });
+
+  it('le nom d’une médaille garde 12 caractères, jamais moins que son plus long mot', () => {
+    // 13 pt : 12 « 0 » de 0,572 em, 89,232.
+    assert.equal(achievementLabelWidth(13, 0), 13 * 0.572 * 12);
+    assert.equal(achievementLabelWidth(13, 60), 13 * 0.572 * 12);
+    // « Commentateur » plus large que 12ch sous Android : sa largeur, arrondie au-dessus, plus 1.
+    assert.equal(achievementLabelWidth(13, 92.4), 94);
+    // À 200 %, les 12 caractères doublent ; un mot plus large garde la sienne.
+    assert.equal(achievementLabelWidth(26, 170), 26 * 0.572 * 12);
+    assert.equal(achievementLabelWidth(26, 184.8), 186);
+  });
+
+  it('la ligne de progression grandit avec le texte, jamais sous 96', () => {
+    assert.equal(medalProgressWidth(1), 96);
+    assert.equal(medalProgressWidth(0.8), 96);
+    assert.equal(medalProgressWidth(1.35), 130);
+    assert.equal(medalProgressWidth(2), 192);
+    assert.equal(medalProgressWidth(Number.NaN), 96);
+    assert.equal(MEDAL_BAR_MIN, 24);
   });
 
   it('empile les deux boutons d’un profil quand l’un déborde de sa moitié', () => {

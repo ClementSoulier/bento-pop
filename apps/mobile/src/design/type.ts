@@ -201,3 +201,28 @@ export function textStyle(
   if ('textTransform' in style) result.textTransform = style.textTransform;
   return result;
 }
+
+/**
+ * La largeur de chaque ligne de la copie invisible, par son texte : un texte
+ * par ligne, ses espaces et son retour à la ligne retirés.
+ */
+export function lineWidths(
+  lines: readonly { text: string; width: number }[],
+): ReadonlyMap<string, number> {
+  const widths = new Map<string, number>();
+  for (const line of lines) {
+    const text = line.text.trim();
+    if (text) widths.set(text, Math.max(widths.get(text) ?? 0, line.width));
+  }
+  return widths;
+}
+
+/** Deux relevés de `lineWidths` égaux, texte pour texte. */
+export function sameWidths(
+  a: ReadonlyMap<string, number>,
+  b: ReadonlyMap<string, number>,
+): boolean {
+  if (a.size !== b.size) return false;
+  for (const [text, width] of a) if (b.get(text) !== width) return false;
+  return true;
+}

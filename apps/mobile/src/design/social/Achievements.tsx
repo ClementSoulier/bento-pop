@@ -11,15 +11,19 @@ import { Text, useFontScale } from '../Text';
 import { useTheme } from '../theme';
 import { textStyle } from '../type';
 import { useWidest, wordsOf } from '../useWidest';
-import { achievementColumns, achievementColumnsCap, medalProgressShare } from './social-rules';
+import {
+  MEDAL_BAR_MIN,
+  achievementColumns,
+  achievementColumnsCap,
+  achievementLabelWidth,
+  medalProgressShare,
+  medalProgressWidth,
+} from './social-rules';
 
 const MEDAL = 68;
 
 /** La médaille en tête de la feuille d'un succès, `.mbp-achievement--l`. */
 export const MEDAL_LARGE = 128;
-
-/** La largeur du « 0 » de Fredoka SemiBold, en em : l'unité `ch` du CSS. */
-const ACHIEVEMENT_CH = 0.572;
 
 /** Le cadenas d'une médaille à débloquer : son rond, et son pictogramme. */
 const LOCK = {
@@ -127,6 +131,11 @@ export type AchievementProps = {
   onPress?: () => void;
   /** Ce que fait le toucher, lu après le libellé. */
   accessibilityHint?: string;
+  /**
+   * Le plus long mot du nom, mesuré par la grille : le nom ne se resserre
+   * jamais en deçà, un mot ne se coupe pas (lot 6 du 42).
+   */
+  labelWidest?: number;
 };
 
 /**
@@ -138,7 +147,8 @@ export type AchievementProps = {
  *
  * À débloquer (chantier 42) : le rond en retrait, le nom en `text-secondary`,
  * et pour un succès qui se compte, une barre de 4 et « 3/5 » en chiffres
- * tabulaires, 96 de large au plus.
+ * tabulaires, 96 de large au plus, grandis avec le texte ; sous 24 de barre,
+ * « 3/5 » passe à la ligne.
  */
 export function Achievement({
   label,
@@ -149,13 +159,19 @@ export function Achievement({
   accessibilityLabel,
   onPress,
   accessibilityHint,
+  labelWidest = 0,
 }: AchievementProps) {
   const { colors, radius } = useTheme();
   const { pressed, onPressIn, onPressOut } = usePress();
   const scale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.06 * pressed.value }] }));
   // 12 caractères au plus par ligne (`max-width: 12ch`), le « 0 » de Fredoka SemiBold
-  // valant 0,572 em : « Premier bento » (83,7) tient, « Premier abonné » (93) passe à la ligne.
-  const { fontSize } = textStyle('label-s', useFontScale());
+  // valant 0,572 em : « Premier bento » (83,7) tient, « Premier abonné » (93) passe à la
+  // ligne ; jamais moins que le plus long mot.
+  const fontScale = useFontScale();
+  const { fontSize } = textStyle('label-s', fontScale);
+  const progressWidth = medalProgressWidth(
+    textStyle('caption', fontScale).fontSize / textStyle('caption', 1).fontSize,
+  );
   const share = locked && progress ? medalProgressShare(progress) : null;
   const content = (
     <>
@@ -164,7 +180,7 @@ export function Achievement({
         variant="label-s"
         color={locked ? 'text-secondary' : undefined}
         numberOfLines={3}
-        style={{ textAlign: 'center', maxWidth: fontSize * ACHIEVEMENT_CH * 12 }}
+        style={{ textAlign: 'center', maxWidth: achievementLabelWidth(fontSize, labelWidest) }}
       >
         {label}
       </Text>
@@ -172,16 +188,21 @@ export function Achievement({
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 6,
+            justifyContent: 'center',
+            columnGap: 6,
+            rowGap: 4,
             width: '100%',
-            maxWidth: 96,
+            maxWidth: progressWidth,
             marginTop: -2,
           }}
         >
           <View
             style={{
-              flex: 1,
+              flexGrow: 1,
+              flexBasis: MEDAL_BAR_MIN,
+              minWidth: MEDAL_BAR_MIN,
               height: 4,
               borderRadius: radius.full,
               backgroundColor: colors['border-default'],
@@ -280,6 +301,10 @@ export function Achievements({ items }: AchievementsProps) {
                     accessibilityLabel={item.accessibilityLabel}
                     onPress={item.onPress}
                     accessibilityHint={item.accessibilityHint}
+                    labelWidest={Math.max(
+                      0,
+                      ...wordsOf(item.label).map((word) => words.widths.get(word) ?? 0),
+                    )}
                   />
                 ) : null}
               </View>
