@@ -45,13 +45,13 @@ mon-bento-pop-design-v2/
 
 | Usage | Police | Fichiers dans `design-system/fonts/` |
 | --- | --- | --- |
-| Moments de marque : accueil, mise à jour, maintenance, image partagée | Extenda 100 Yotta | `extenda-100-yotta.otf` (PostScript `Extenda-100Yotta`) |
+| Moments de marque : accueil, mise à jour, maintenance, image partagée | Gasoek One, rendue à 86,2 % de la taille des styles | `gasoek-one-latin.woff2` pour le web ; le TTF complet (PostScript `GasoekOne-Regular`) est dans `packages/brand/assets/fonts/google/` |
 | Titres, boutons, onglets, sur-titres | Fredoka 500 et 600 | `Fredoka-Medium.ttf`, `Fredoka-SemiBold.ttf` ; aussi `Fredoka-Bold.ttf` et `Fredoka-Variable.ttf` |
 | Titres des cases du bento | Fredoka SemiCondensed Bold | `FredokaSemiCondensed-Bold.ttf` (PostScript `Fredoka-BoldSemiCondensed`) ; `fredoka-semicondensed-bold.woff2` pour le web |
 | Texte courant | police du système | SF Pro sur iOS, Roboto sur Android : rien à embarquer |
 
 - Fredoka est sous licence OFL (`Fredoka-OFL.txt`).
-- Extenda est la police de la marque Bento Pop : **vérifier que sa licence couvre une app mobile** avant de l'embarquer.
+- Gasoek One remplace Extenda 100 Yotta depuis le 1er décembre 2026 : la licence de bureau d'Extenda ne couvrait ni l'app ni le site (D25 du chantier 30, `docs/UX-30-SOCLE-DESIGN-SYSTEM.md`). Elle est sous licence OFL (`gasoek-one-OFL.txt`). Les tailles des styles restent celles dessinées en Extenda : rendue à 86,2 % (`size-adjust` dans `tokens.css`), Gasoek One en garde la hauteur de capitales. Les aperçus des composants et les PNG des écrans sont encore rendus en Extenda.
 - Les PNG des écrans ont été rendus avec Inter à la place de la police système. L'app réelle utilise SF Pro ou Roboto.
 
 ## Icônes
@@ -102,7 +102,6 @@ Les tokens ont leurs valeurs sombres (thème `dark`), avec les mêmes exigences 
 
 - Rôle des boutons « Recherche » (en-tête de Trouver) et « Notifications » (en-tête de « Quoi de neuf ? ») : gardés tels quels, à préciser.
 - Popy « diable » : `popy-diable.webp` est provisoire (découpe d'une capture), fichier d'origine à retrouver.
-- Licence d'Extenda pour une app mobile.
 - Le message de blocage renvoie à « tes réglages », mais aucune capture ne montre d'écran de comptes bloqués.
 
 ## En ligne
