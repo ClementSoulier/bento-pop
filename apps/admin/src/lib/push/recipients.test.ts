@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { type PushTokenRow, selectRecipients, staleCutoff } from './recipients';
+import {
+  type PushTokenRow,
+  isCollectionAppVersion,
+  selectRecipients,
+  staleCutoff,
+} from './recipients';
 
 const maintenant = new Date('2026-09-23T12:00:00Z');
 const hier = '2026-09-22T12:00:00Z';
@@ -180,5 +185,50 @@ describe('qui reçoit le push d’un succès (chantier 42, D2)', () => {
       appareil('perime', { last_seen_at: '2026-06-01T00:00:00Z' }),
     ];
     assert.deepEqual(selectRecipients(audience, rows, maintenant), []);
+  });
+});
+
+describe('qui reçoit l’annonce d’une série (chantier 44, §6.9)', () => {
+  const versions = new Map<string, string | null>([
+    ['a25', '2.5.0'],
+    ['a26', '2.6.1'],
+    ['a3', '3.0'],
+    ['a20', '2.0.0'],
+    ['a24', '2.4.9'],
+    ['vide', null],
+  ]);
+  const audience = { kind: 'collection_series', appVersions: versions } as const;
+
+  it('les appareils qui acceptent les nouveautés, d’une app 2.5 ou plus', () => {
+    const rows = [
+      appareil('ok-25', { user_id: 'a25', editorial: true }),
+      appareil('ok-26', { user_id: 'a26', editorial: true }),
+      appareil('ok-3', { user_id: 'a3', editorial: true }),
+      appareil('vieille', { user_id: 'a20', editorial: true }),
+      appareil('presque', { user_id: 'a24', editorial: true }),
+      appareil('sans-version', { user_id: 'vide', editorial: true }),
+      appareil('inconnu', { user_id: 'jamais-vu', editorial: true }),
+      appareil('refuse', { user_id: 'a25', editorial: false }),
+    ];
+    assert.deepEqual(ids(selectRecipients(audience, rows, maintenant)), ['ok-25', 'ok-26', 'ok-3']);
+  });
+
+  it('ni révoqué, ni périmé', () => {
+    const rows = [
+      appareil('revoque', { user_id: 'a25', editorial: true, revoked_at: hier }),
+      appareil('perime', { user_id: 'a25', editorial: true, last_seen_at: '2026-06-01T00:00:00Z' }),
+    ];
+    assert.deepEqual(selectRecipients(audience, rows, maintenant), []);
+  });
+
+  it('une version se compare nombre par nombre', () => {
+    assert.equal(isCollectionAppVersion('2.5.0'), true);
+    assert.equal(isCollectionAppVersion('2.10.0'), true);
+    assert.equal(isCollectionAppVersion(' 2.5 '), true);
+    assert.equal(isCollectionAppVersion('2.4.99'), false);
+    assert.equal(isCollectionAppVersion('1.9'), false);
+    assert.equal(isCollectionAppVersion('2.5.0-beta'), false);
+    assert.equal(isCollectionAppVersion(''), false);
+    assert.equal(isCollectionAppVersion(undefined), false);
   });
 });

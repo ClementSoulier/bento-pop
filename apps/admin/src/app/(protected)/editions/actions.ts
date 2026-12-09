@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
+import { createEditionVignette, setEditionVignette } from '@/lib/capsules';
 import {
   type EditionCase,
   createEdition,
@@ -117,4 +118,87 @@ export async function deleteEditionAction(id: number): Promise<ActionResult> {
     details: { type: 'edition' },
   });
   return { ok: true };
+}
+
+// ─── Chantier 44 : la vignette d'une édition (§7.3) ──────────────────────
+
+export type VignetteActionResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const editionIdSchema = z.number().int().positive().max(32767);
+
+function refreshVignette(editionId: number, seriesId?: string) {
+  refresh(editionId);
+  revalidatePath('/collection');
+  revalidatePath('/collection/capsules');
+  if (seriesId) revalidatePath(`/collection/series/${seriesId}`, 'layout');
+}
+
+/**
+ * Choisit la vignette d'une édition parmi celles des boîtes d'éditions, ou la
+ * lui retire (`null`). Ceux qui ont publié son bento à temps reçoivent sa
+ * capsule dès que la boîte est sortie (D2) ; rend le nombre posé tout de suite.
+ */
+export async function setEditionVignetteAction(
+  editionId: number,
+  vignetteId: string | null,
+): Promise<VignetteActionResult<number>> {
+  const admin = await requireAdmin();
+  const parsedEdition = editionIdSchema.safeParse(editionId);
+  const parsedVignette = z.string().uuid().nullable().safeParse(vignetteId);
+  if (!parsedEdition.success || !parsedVignette.success) {
+    return { ok: false, error: 'Geste invalide.' };
+  }
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: 'Supabase mobile non configuré.' };
+
+  const res = await setEditionVignette(mobile, parsedEdition.data, parsedVignette.data);
+  if (!res.ok) return res;
+  refreshVignette(parsedEdition.data);
+  await logAdminAction(admin, {
+    action: 'collection.vignette_edition',
+    target: String(parsedEdition.data),
+    details: {
+      edition: parsedEdition.data,
+      vignette: parsedVignette.data,
+      capsules_donnees: res.value,
+    },
+  });
+  return res;
+}
+
+/**
+ * Crée la vignette d'une édition dans la boîte de son mois, née en brouillon
+ * à la première vignette du mois ; la case est à compléter dans sa fiche.
+ */
+export async function createEditionVignetteAction(
+  editionId: number,
+): Promise<VignetteActionResult<{ vignetteId: string; seriesId: string }>> {
+  const admin = await requireAdmin();
+  const parsedEdition = editionIdSchema.safeParse(editionId);
+  if (!parsedEdition.success) return { ok: false, error: 'Édition invalide.' };
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: 'Supabase mobile non configuré.' };
+
+  const res = await createEditionVignette(mobile, parsedEdition.data);
+  if (!res.ok) return res;
+  refreshVignette(parsedEdition.data, res.value.seriesId);
+  if (res.value.boxCreated) {
+    await logAdminAction(admin, {
+      action: 'collection.serie_creee',
+      target: res.value.boxName,
+      details: { serie: res.value.seriesId, type: 'edition', boite_du_mois: true },
+    });
+  }
+  await logAdminAction(admin, {
+    action: 'collection.vignette_edition',
+    target: String(parsedEdition.data),
+    details: {
+      edition: parsedEdition.data,
+      vignette: res.value.vignetteId,
+      serie: res.value.seriesId,
+      creee: true,
+      capsules_donnees: res.value.granted,
+    },
+  });
+  return { ok: true, value: { vignetteId: res.value.vignetteId, seriesId: res.value.seriesId } };
 }

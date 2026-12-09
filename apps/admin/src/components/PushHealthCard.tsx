@@ -25,6 +25,7 @@ const KIND_LABEL = {
   edition_released: 'édition annoncée',
   social: 'push social',
   achievement: 'succès',
+  collection_series: 'série annoncée',
 } as const;
 
 export async function PushHealthCard() {

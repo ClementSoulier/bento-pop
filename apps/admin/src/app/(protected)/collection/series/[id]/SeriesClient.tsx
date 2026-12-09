@@ -20,19 +20,37 @@ import {
   type SeriesRow,
   type VignetteRow,
 } from '@/lib/collection';
+import type { PushText } from '@/lib/push/content';
 import type { BoxItem } from '@/lib/vignette/core';
-import { deleteSeriesAction, reorderVignettesAction, setSeriesStatusAction } from '../../actions';
-import { SeriesStatusBadge } from '../../SeriesStatusBadge';
+import {
+  announceSeriesAction,
+  deleteSeriesAction,
+  reorderVignettesAction,
+  setSeriesInCapsulesAction,
+  setSeriesStatusAction,
+} from '../../actions';
+import { SeriesStatusBadge, parisDateTime } from '../../SeriesStatusBadge';
 import { SeriesForm } from '../SeriesForm';
+
+/** L'annonce par push, chantier 44 (§6.9) : son texte, et ce qu'elle toucherait. */
+export type AnnounceInfo = {
+  text: PushText;
+  collectionOn: boolean;
+  /** Les appareils qu'elle toucherait, ou `null` quand on ne l'a pas compté. */
+  audience: number | null;
+};
 
 export function SeriesClient({
   series,
   vignettes,
+  announce,
 }: {
   series: SeriesRow;
   vignettes: VignetteRow[];
+  announce: AnnounceInfo;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const hasLegendary = vignettes.some((v) => v.rarity === 'legendary');
 
   return (
@@ -46,7 +64,25 @@ export function SeriesClient({
             {error}
           </div>
         ) : null}
-        <StatusCard series={series} vignettes={vignettes} setError={setError} />
+        {notice ? (
+          <div role="status" className="admin-card px-4 py-3 text-[13px]">
+            {notice}
+          </div>
+        ) : null}
+        <StatusCard
+          series={series}
+          vignettes={vignettes}
+          announce={announce}
+          setError={setError}
+          setNotice={setNotice}
+        />
+        <CapsulesCard series={series} setError={setError} />
+        <AnnounceCard
+          series={series}
+          announce={announce}
+          setError={setError}
+          setNotice={setNotice}
+        />
         <VignetteList series={series} vignettes={vignettes} setError={setError} />
         <section className="flex flex-col gap-3">
           <h2 className="text-[14px] font-semibold">La série</h2>
@@ -91,15 +127,23 @@ function toLocalInput(iso: string | null): string {
 function StatusCard({
   series,
   vignettes,
+  announce,
   setError,
+  setNotice,
 }: {
   series: SeriesRow;
   vignettes: VignetteRow[];
+  announce: AnnounceInfo;
   setError: (e: string | null) => void;
+  setNotice: (n: string | null) => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<SeriesAction | 'delete' | null>(null);
+  // Chantier 44 (§6.9) : l'annonce à la publication, décochée par défaut.
+  const [announceToo, setAnnounceToo] = useState(false);
+  const canAnnounceOnPublish =
+    announce.collectionOn && series.announcedAt === null && announce.audience !== 0;
   const [scheduleAt, setScheduleAt] = useState(() => toLocalInput(series.publishAt));
   const copies = vignettes.reduce((n, v) => n + v.copies, 0);
   const actions = seriesActions(series, copies);
@@ -109,11 +153,20 @@ function StatusCard({
 
   const run = (action: SeriesAction) => {
     setError(null);
+    setNotice(null);
+    const thenAnnounce =
+      announceToo && canAnnounceOnPublish && (action === 'publish' || action === 'republish');
     startTransition(async () => {
       const at = action === 'schedule' ? new Date(scheduleAt).toISOString() : undefined;
       const res = await setSeriesStatusAction(series.id, action, at);
       if (!res.ok) setError(res.error);
+      else if (thenAnnounce) {
+        const sent = await announceSeriesAction(series.id);
+        if (!sent.ok) setError(`Publiée, mais pas annoncée : ${sent.error}`);
+        else setNotice(announcedText(sent.value));
+      }
       setConfirm(null);
+      setAnnounceToo(false);
       router.refresh();
     });
   };
@@ -212,9 +265,6 @@ function StatusCard({
           </button>
         ) : null}
       </div>
-      <p className="text-[12px] text-admin-muted">
-        « Annoncer par push » arrive avec les push de la collection, au chantier 44.
-      </p>
 
       <Modal
         open={confirm !== null}
@@ -257,6 +307,191 @@ function StatusCard({
             : confirm
               ? explain[confirm]
               : null}
+        </p>
+        {(confirm === 'publish' || confirm === 'republish') && canAnnounceOnPublish ? (
+          <label className="mt-4 flex items-start gap-2 text-[13px]">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={announceToo}
+              onChange={(e) => setAnnounceToo(e.target.checked)}
+            />
+            <span className="flex flex-col gap-2">
+              <span>
+                Annoncer par push, une seule fois
+                {announce.audience === null
+                  ? ''
+                  : `, vers ${plural(announce.audience, 'appareil', 'appareils')}`}{' '}
+                : ceux qui acceptent les nouveautés, d’une app 2.5 ou plus.
+              </span>
+              <span className="rounded-admin-input border border-admin-border bg-admin-surface-2 px-3 py-2">
+                <span className="block font-semibold">{announce.text.title}</span>
+                <span className="block">{announce.text.body}</span>
+              </span>
+            </span>
+          </label>
+        ) : null}
+      </Modal>
+    </section>
+  );
+}
+
+/** « Annoncée à 12 appareils, 12 acceptés par Expo. » */
+function announcedText(v: { recipients: number; accepted: number }): string {
+  return `Annoncée à ${plural(v.recipients, 'appareil', 'appareils')}, ${v.accepted.toLocaleString('fr-FR')} accepté${v.accepted > 1 ? 's' : ''} par Expo.`;
+}
+
+/**
+ * « Dans les capsules », chantier 44 (§7.2) : une série permanente cochée
+ * entre dans le tirage dès qu'elle sort. Grisée pour les autres types.
+ */
+function CapsulesCard({
+  series,
+  setError,
+}: {
+  series: SeriesRow;
+  setError: (e: string | null) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const permanent = series.kind === 'permanent';
+
+  const toggle = (next: boolean) => {
+    setError(null);
+    startTransition(async () => {
+      const res = await setSeriesInCapsulesAction(series.id, next);
+      if (!res.ok) setError(res.error);
+      router.refresh();
+    });
+  };
+
+  return (
+    <section className="admin-card flex flex-col gap-2 p-5">
+      <label className="flex items-center gap-2 text-[14px] font-semibold">
+        <input
+          type="checkbox"
+          checked={permanent && series.inCapsules}
+          disabled={!permanent || pending}
+          onChange={(e) => toggle(e.target.checked)}
+        />
+        Dans les capsules
+      </label>
+      <p className="text-[12px] text-admin-muted">
+        {permanent
+          ? series.inCapsules
+            ? 'Ses vignettes entrent dans le tirage dès que la série est sortie, à la chance de leur rareté. Décochée, elle en sort ; personne ne perd ce qu’il a.'
+            : 'Cochée, ses vignettes entreront dans le tirage des capsules dès que la série sera sortie.'
+          : 'Seules les séries permanentes entrent dans les capsules : une série d’édition, d’épisode ou d’événement se gagne autrement.'}{' '}
+        <Link href="/collection/capsules" className="underline">
+          Les chances et les séries en jeu
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * L'annonce par push, chantier 44 (§6.9) : une fois par série, une fois
+ * sortie, la collection allumée. Le texte et le nombre d'appareils se voient
+ * avant l'envoi, qui se confirme.
+ */
+function AnnounceCard({
+  series,
+  announce,
+  setError,
+  setNotice,
+}: {
+  series: SeriesRow;
+  announce: AnnounceInfo;
+  setError: (e: string | null) => void;
+  setNotice: (n: string | null) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const out = effectiveStatus(series) === 'published';
+
+  const send = () => {
+    setError(null);
+    setNotice(null);
+    startTransition(async () => {
+      const res = await announceSeriesAction(series.id);
+      if (!res.ok) setError(res.error);
+      else setNotice(announcedText(res.value));
+      setConfirming(false);
+      router.refresh();
+    });
+  };
+
+  let state: string | null = null;
+  if (series.announcedAt)
+    state = `Annoncée le ${parisDateTime(series.announcedAt)} : une série s’annonce une fois.`;
+  else if (!announce.collectionOn)
+    state =
+      'La collection est éteinte : l’annonce mènerait à un écran que l’app ne montre pas encore.';
+  else if (!out) state = 'Elle s’annonce une fois sortie, une seule fois.';
+  else if (announce.audience === null) state = 'Le nombre d’appareils n’a pas pu être lu.';
+  else if (announce.audience === 0)
+    state =
+      'Aucun appareil d’une app 2.5 ou plus n’accepte les nouveautés pour l’instant : l’annonce ne partirait vers personne. Elle reste possible plus tard.';
+
+  const ready = state === null;
+
+  return (
+    <section className="admin-card flex flex-col gap-3 p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-[14px] font-semibold">Annoncer par push</h2>
+        {series.announcedAt ? (
+          <span className="admin-badge admin-badge-success">annoncée</span>
+        ) : null}
+        {ready ? (
+          <button
+            type="button"
+            className="admin-btn admin-btn-sm ml-auto"
+            disabled={pending}
+            onClick={() => setConfirming(true)}
+          >
+            Annoncer…
+          </button>
+        ) : null}
+      </div>
+      <div className="rounded-admin-input border border-admin-border bg-admin-surface-2 px-3 py-2.5 text-[13px]">
+        <p className="font-semibold">{announce.text.title}</p>
+        <p>{announce.text.body}</p>
+      </div>
+      <p className="text-[12px] text-admin-muted">
+        {state ??
+          `Elle partirait vers ${plural(announce.audience ?? 0, 'appareil', 'appareils')} : ceux qui acceptent les nouveautés, d’une app 2.5 ou plus. Une seule fois par série.`}
+      </p>
+
+      <Modal
+        open={confirming}
+        onOpenChange={setConfirming}
+        crumbs={`Collection · ${series.name}`}
+        title="Annoncer cette série ?"
+        footer={
+          <>
+            <button
+              type="button"
+              className="admin-btn admin-btn-sm"
+              onClick={() => setConfirming(false)}
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary admin-btn-sm"
+              disabled={pending}
+              onClick={send}
+            >
+              {pending ? 'Envoi…' : 'Envoyer'}
+            </button>
+          </>
+        }
+      >
+        <p className="text-[14px]">
+          Le push part tout de suite vers {plural(announce.audience ?? 0, 'appareil', 'appareils')},
+          et ne se renvoie pas.
         </p>
       </Modal>
     </section>

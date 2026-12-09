@@ -13,7 +13,8 @@
 --   4. l'interrupteur des capsules allumé, mais `capsules_open()` faux tant
 --      que la collection est éteinte ; aucune capsule posée ;
 --   5. les chances 85 / 12 / 3, aucune vignette en jeu ;
---   6. la colonne `vignettes.edition_id` vide, les deux types de push élargis ;
+--   6. la colonne `vignettes.edition_id` vide, les deux types de push élargis,
+--      la colonne `vignette_series.announced_at` vide et fermée aux clients ;
 --   7. les mêmes chiffres qu'en partie A, et la même empreinte des
 --      fonctions de la 2.0.0 : la migration ne change rien à ce qu'elle lit ;
 --   8. l'empreinte des fonctions du 44, la même que sur la pile locale.
@@ -94,7 +95,10 @@ select (select count(*) from public.vignettes where edition_id is not null) as v
         where conname in ('push_tickets_kind_check', 'push_health_last_sent_kind_check')
           and pg_get_constraintdef(oid) like '%collection_series%') as types_de_push_elargis,
        (select pg_get_constraintdef(oid) from pg_constraint
-        where conname = 'vignette_series_capsules_permanent') as seules_les_permanentes;
+        where conname = 'vignette_series_capsules_permanent') as seules_les_permanentes,
+       (select count(*) from public.vignette_series where announced_at is not null) as series_annoncees,
+       has_column_privilege('authenticated', 'public.vignette_series', 'announced_at', 'UPDATE')
+         as annonce_ecrite_par_un_client;
 
 -- 7. Les mêmes chiffres qu'en partie A, et la même empreinte des fonctions
 --    de la 2.0.0.

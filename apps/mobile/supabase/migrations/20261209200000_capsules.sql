@@ -24,7 +24,8 @@
 --   7. Notifs : la sorte `capsule`, par les fonctions de la 2.5 (§6.8, D17) ;
 --   8. les gestes du back-office : offrir une capsule, choisir la vignette
 --      d'une édition (§6.10) ;
---   9. le type de push de l'annonce d'une série (§6.9).
+--   9. l'annonce d'une série : son type de push, et l'heure de l'annonce,
+--      une seule par série (§6.9).
 --
 -- ─── Compatible avec les versions publiées ───────────────────────────────
 --
@@ -42,7 +43,7 @@
 --
 -- ─── Des écritures de données ────────────────────────────────────────────
 --
--- Aucune : une table vide, une colonne vide, un interrupteur.
+-- Aucune : une table vide, deux colonnes vides, un interrupteur.
 --
 -- ─── Appliquée par ───────────────────────────────────────────────────────
 --
@@ -912,6 +913,10 @@ $$;
 
 -- ─── 9. Le push de l'annonce d'une série (§6.9) ──────────────────────────
 
+-- Une série s'annonce une fois : le back-office pose l'heure avant l'envoi,
+-- seulement si personne ne l'a fait, et l'efface si Expo était injoignable.
+alter table public.vignette_series add column if not exists announced_at timestamptz;
+
 alter table public.push_tickets drop constraint if exists push_tickets_kind_check;
 alter table public.push_tickets
   add constraint push_tickets_kind_check
@@ -966,6 +971,9 @@ comment on column public.capsules.gift_reason is
   'Le motif d''une capsule offerte par l''équipe ; jamais montré au compte.';
 comment on column public.capsules.copy_id is
   'L''exemplaire donné à l''ouverture ; posé avec `opened_at`, une seule fois (D10).';
+comment on column public.vignette_series.announced_at is
+  'Chantier 44 (§6.9) : quand la série a été annoncée par push, une seule fois. '
+  'Posée par le back-office.';
 comment on column public.vignettes.edition_id is
   'Chantier 44 (§6.6) : l''édition dont c''est la vignette, dans une série '
   'd''édition ; masquée au catalogue avant la sortie de l''édition (D3).';

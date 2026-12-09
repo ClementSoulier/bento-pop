@@ -177,6 +177,59 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
       return editions.map((e) => ({ ...e, cases: parEdition.get(e.id) ?? 0 }));
     },
 
+    async series(id) {
+      const [series, config] = await Promise.all([
+        db
+          .from('vignette_series')
+          .select('id, name, status, publish_at, in_capsules, announced_at')
+          .eq('id', id)
+          .maybeSingle(),
+        db.from('app_config').select('collection_enabled').eq('id', 1).maybeSingle(),
+      ]);
+      fail('lecture de la série à annoncer', series.error);
+      fail('lecture de l’interrupteur de la collection', config.error);
+      if (!series.data) return null;
+      return {
+        id: series.data.id,
+        name: series.data.name,
+        status: series.data.status,
+        publishAt: series.data.publish_at,
+        inCapsules: series.data.in_capsules,
+        announcedAt: series.data.announced_at,
+        collectionEnabled: config.data?.collection_enabled ?? false,
+      };
+    },
+
+    async claimSeries(id, at) {
+      // Comme une édition : une seule écriture conditionnelle, un seul gagnant.
+      const { data, error } = await db
+        .from('vignette_series')
+        .update({ announced_at: at.toISOString() })
+        .eq('id', id)
+        .is('announced_at', null)
+        .select('id');
+      fail('réservation de la série', error);
+      return (data ?? []).length === 1;
+    },
+
+    async releaseSeries(id) {
+      const { error } = await db.from('vignette_series').update({ announced_at: null }).eq('id', id);
+      fail('libération de la série', error);
+    },
+
+    async appVersions(userIds) {
+      const versions = new Map<string, string | null>();
+      for (const part of batches([...new Set(userIds)])) {
+        const { data, error } = await db
+          .from('user_telemetry')
+          .select('user_id, app_version')
+          .in('user_id', part);
+        fail('lecture des versions de l’app', error);
+        for (const row of data ?? []) versions.set(row.user_id, row.app_version);
+      }
+      return versions;
+    },
+
     async claimEdition(id, at) {
       // Une seule écriture conditionnelle : si deux battements se croisent,
       // un seul trouve `announced_at` vide. N'appelle pas la landing :

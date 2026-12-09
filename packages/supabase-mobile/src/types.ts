@@ -1259,6 +1259,8 @@ export type Database = {
           /** Le couvercle d'une boîte complète sans illustration. */
           tint: AchievementTint;
           in_capsules: boolean;
+          /** Chantier 44 (§6.9) : l'annonce par push, une seule fois. */
+          announced_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1273,6 +1275,7 @@ export type Database = {
           cover_url?: string | null;
           tint?: AchievementTint;
           in_capsules?: boolean;
+          announced_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['vignette_series']['Insert']>;
         Relationships: [];
@@ -1537,7 +1540,7 @@ export type Database = {
           id: string;
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement';
+          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | 'collection_series';
           /** L'item proposé dont la modération a été notifiée. */
           item_id: string | null;
           /** L'édition annoncée. */
@@ -1552,7 +1555,7 @@ export type Database = {
         Insert: {
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement';
+          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | 'collection_series';
           item_id?: string | null;
           edition_id?: number | null;
           social_event_id?: string | null;
@@ -1573,7 +1576,13 @@ export type Database = {
           last_tick_at: string | null;
           /** Le dernier envoi accepté par Expo, et ce qu'il portait. */
           last_sent_at: string | null;
-          last_sent_kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | null;
+          last_sent_kind:
+            | 'item_moderated'
+            | 'edition_released'
+            | 'social'
+            | 'achievement'
+            | 'collection_series'
+            | null;
           last_error_at: string | null;
           last_error: string | null;
         };
@@ -1581,7 +1590,13 @@ export type Database = {
           id?: boolean;
           last_tick_at?: string | null;
           last_sent_at?: string | null;
-          last_sent_kind?: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | null;
+          last_sent_kind?:
+            | 'item_moderated'
+            | 'edition_released'
+            | 'social'
+            | 'achievement'
+            | 'collection_series'
+            | null;
           last_error_at?: string | null;
           last_error?: string | null;
         };

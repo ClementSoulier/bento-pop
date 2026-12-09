@@ -744,7 +744,7 @@ function isMissingTable(error: { code?: string; message: string }): boolean {
   return error.code === '42P01' || error.code === 'PGRST205' || error.code === '42703';
 }
 
-function fail(what: string, error: { code?: string; message: string }): never {
+export function fail(what: string, error: { code?: string; message: string }): never {
   if (isMissingTable(error)) throw new CollectionNotMigrated();
   throw new Error(`${what} : ${error.message}`);
 }
@@ -762,7 +762,7 @@ export function dbError(error: { message: string; code?: string }): string {
 const PAGE = 1000;
 
 /** Lit toutes les lignes, mille par mille (la limite de l'API). */
-async function readAll<T>(
+export async function readAll<T>(
   page: (
     from: number,
     to: number,
@@ -790,6 +790,10 @@ export type SeriesRow = {
   coverUrl: string | null;
   tint: AchievementTint;
   updatedAt: string;
+  /** Chantier 44 : une série permanente cochée entre dans le tirage des capsules. */
+  inCapsules: boolean;
+  /** Chantier 44 : l'heure de son annonce par push, une seule fois. */
+  announcedAt: string | null;
 };
 
 export type VignetteRow = VignetteValues & {
@@ -810,7 +814,7 @@ export type SeriesListRow = SeriesRow & {
 };
 
 const SERIES_COLUMNS =
-  'id, name, intro, kind, position, status, publish_at, cover_url, tint, updated_at';
+  'id, name, intro, kind, position, status, publish_at, cover_url, tint, updated_at, in_capsules, announced_at';
 const VIGNETTE_COLUMNS =
   'id, series_id, number, name, content, popy, image_url, quote_text, quote_episode, quote_date, tint, rarity, provenance, back_text, is_guest, guest_consent_at, guest_consent_note';
 
@@ -826,6 +830,8 @@ type DbSeries = Pick<
   | 'cover_url'
   | 'tint'
   | 'updated_at'
+  | 'in_capsules'
+  | 'announced_at'
 >;
 type DbVignette = Pick<
   Database['public']['Tables']['vignettes']['Row'],
@@ -860,6 +866,8 @@ function seriesFromDb(row: DbSeries): SeriesRow {
     coverUrl: row.cover_url,
     tint: row.tint,
     updatedAt: row.updated_at,
+    inCapsules: row.in_capsules,
+    announcedAt: row.announced_at,
   };
 }
 
@@ -1119,6 +1127,13 @@ export async function updateSeries(
   const before = current.series;
   if (v.kind !== 'event' && current.vignettes.some((x) => x.rarity === 'legendary')) {
     return { ok: false, error: 'Elle a une légendaire : elle reste une série d’événement.' };
+  }
+  if (v.kind !== 'permanent' && before.inCapsules) {
+    return {
+      ok: false,
+      error:
+        'Elle est dans les capsules : décoche « Dans les capsules » avant de changer son type.',
+    };
   }
   const changed = (
     [

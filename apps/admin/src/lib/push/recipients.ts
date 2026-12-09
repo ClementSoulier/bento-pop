@@ -1,3 +1,4 @@
+import { COLLECTION_MIN_NATIVE_VERSION } from '@bento-pop/supabase-mobile/bento';
 import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
 
 /**
@@ -41,6 +42,28 @@ export const SOCIAL_SETTING: Record<
   followed_bento: 'social_following',
 };
 
+/** Compare deux versions « X.Y.Z », comme `version.ts` de l'app. */
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((s) => Number.parseInt(s, 10) || 0);
+  const pb = b.split('.').map((s) => Number.parseInt(s, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * Une app qui montre la collection, 2.5.0 ou plus (chantier 44, §6.9) : la
+ * dernière version vue pour le compte, `user_telemetry.app_version`. Une
+ * version absente ou illisible ne reçoit rien.
+ */
+export function isCollectionAppVersion(version: string | null | undefined): boolean {
+  const v = version?.trim();
+  if (!v || !/^\d+(\.\d+){0,3}$/.test(v)) return false;
+  return compareVersions(v, COLLECTION_MIN_NATIVE_VERSION) >= 0;
+}
+
 export function staleCutoff(now: Date): Date {
   return new Date(now.getTime() - PUSH_TOKEN_STALE_DAYS * DAY_MS);
 }
@@ -57,7 +80,12 @@ export type PushAudience =
    */
   | { kind: 'social'; sort: PushSocialSort; recipientId: string }
   /** Les appareils de celui qui vient de débloquer un succès, où « Succès » est allumé (D2 du 42). */
-  | { kind: 'achievement'; userId: string };
+  | { kind: 'achievement'; userId: string }
+  /**
+   * L'annonce d'une série (§6.9 du 44) : les appareils qui acceptent les
+   * nouveautés, d'un compte dont l'app montre la collection.
+   */
+  | { kind: 'collection_series'; appVersions: ReadonlyMap<string, string | null> };
 
 export function selectRecipients(
   audience: PushAudience,
@@ -78,6 +106,9 @@ export function selectRecipients(
       if (t.user_id !== audience.recipientId || !t[SOCIAL_SETTING[audience.sort]]) return false;
     } else if (audience.kind === 'achievement') {
       if (t.user_id !== audience.userId || !t.achievements) return false;
+    } else if (audience.kind === 'collection_series') {
+      if (!t.editorial || !isCollectionAppVersion(audience.appVersions.get(t.user_id)))
+        return false;
     } else if (!t.editorial) {
       return false;
     }

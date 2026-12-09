@@ -1,4 +1,5 @@
 import {
+  COLLECTION_MIN_NATIVE_VERSION,
   boxAccessibilityLabel,
   boxProgressLabel,
   collectionCountLabel,
@@ -25,11 +26,12 @@ import { compareVersions } from './version';
 // ─── Quand la collection s'allume (D12) ─────────────────────────────────
 
 /**
- * La première version native qui montre la collection. Une 2.0.0 qui reçoit
- * le code du 43 par une mise à jour à distance reste éteinte, interrupteur
- * allumé ou non : sa barre et ses écrans n'ont pas été recettés avec.
+ * La première version native qui montre la collection, dans le paquet partagé
+ * depuis le 44. Une 2.0.0 qui reçoit le code du 43 par une mise à jour à
+ * distance reste éteinte, interrupteur allumé ou non : sa barre et ses écrans
+ * n'ont pas été recettés avec.
  */
-export const COLLECTION_MIN_NATIVE_VERSION = '2.5.0';
+export { COLLECTION_MIN_NATIVE_VERSION };
 
 /** Vrai pour une version native lisible, 2.5.0 ou plus. */
 export function isCollectionNativeVersion(version: string | null | undefined): boolean {

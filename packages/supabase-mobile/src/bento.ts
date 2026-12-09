@@ -1579,6 +1579,13 @@ export function vignetteQuoteMeta(episode: string | null, date: string | null): 
 
 // ─── Chantier 44 : les capsules ────────────────────────────────────────
 
+/**
+ * La première version native qui montre la collection (D12 du 43). L'app s'en
+ * sert pour s'allumer ; le back-office, pour n'annoncer une série par push
+ * qu'aux comptes qui la verront (§6.9 du 44).
+ */
+export const COLLECTION_MIN_NATIVE_VERSION = '2.5.0';
+
 /*
  * Les chances d'une capsule et la règle du report, les mêmes pour l'app (« Les
  * chances », k11) et le back-office (« 1 000 capsules », D23). La base tire

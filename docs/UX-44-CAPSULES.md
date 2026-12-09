@@ -359,10 +359,12 @@ design :
   ou plus (`users.app_version`) et la collection allumée ; sinon, son texte
   du 42 (D14).
 - **L'annonce d'une série**, depuis le back-office, à sa publication : une
-  fois, case décochée par défaut, aperçu avant l'envoi. Elle ne part qu'aux
-  comptes d'une app 2.5 ou plus, sur les appareils qui acceptent les
-  nouveautés (`push_tokens.editorial`). Type `collection_series` dans
-  `push_tickets` et `push_health`.
+  fois, case décochée par défaut, aperçu avant l'envoi (D25). Elle ne part
+  qu'aux comptes d'une app 2.5 ou plus (`user_telemetry.app_version`, la
+  dernière version vue), sur les appareils qui acceptent les nouveautés
+  (`push_tokens.editorial`), par le canal Android des éditions. Type
+  `collection_series` dans `push_tickets` et `push_health` ;
+  `vignette_series.announced_at` la garde unique.
 
 ### 6.10 Les gestes du back-office
 
@@ -394,7 +396,9 @@ Un quatrième onglet de « Collection (mobile) », `/collection/capsules` :
 - **« Dans les capsules »**, pour une série permanente ; décoché et
   grisé pour une série d'édition, d'épisode ou d'événement.
 - **« Annoncer par push »** à la publication (§6.9) : décochée par défaut,
-  l'aperçu du texte, une seule fois par série ; journalisée.
+  l'aperçu du texte et le nombre d'appareils, une seule fois par série ;
+  journalisée. Une série déjà sortie s'annonce par un bouton de sa fiche
+  (D25).
 
 ### 7.3 La fiche d'une édition
 
@@ -402,7 +406,8 @@ Un quatrième onglet de « Collection (mobile) », `/collection/capsules` :
 
 - choisir une vignette de la boîte du mois, ou en créer une (nom proposé
   d'après le titre de l'édition, provenance « Édition du lundi 18 janvier ») ;
-- la boîte du mois est créée à la première vignette, en brouillon ;
+- la boîte du mois est créée à la première vignette, en brouillon, et
+  retrouvée ensuite par ses vignettes, même renommée (D26) ;
 - un rappel quand la boîte du mois n'est pas publiée : ses vignettes ne
   donnent rien tant qu'elle ne l'est pas.
 
@@ -563,32 +568,35 @@ Chacun validé par Clément avant le suivant.
 
 ## 14. Décisions
 
-| #       | Décision                                                                                                                                                                                                               |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **D1**  | Les succès déjà gagnés et les bentos d'édition déjà publiés (si l'édition a une vignette) donnent chacun leur capsule, à l'allumage ou quand un compte anonyme est gardé plus tard ; arbitré par Clément le 9 décembre |
-| **D2**  | Un bento d'édition donne sa capsule s'il est publié avant la sortie de l'édition suivante ; l'édition reste composable ensuite, sans capsule ; arbitré par Clément le 9 décembre                                       |
-| **D3**  | Dans la boîte du mois, la case d'une édition pas encore sortie est une silhouette datée, « Édition du lundi 18 janvier », sans nom ni image ; arbitré par Clément le 9 décembre                                        |
-| **D4**  | Le 44 est fusionné éteint, comme le 43 : base et back-office en service, la collection éteinte, l'app dans la build 2.5                                                                                                |
-| **D5**  | Les trois emballages sont codés d'après le design (SVG et Reanimated) ; Rob les valide sur captures et films, en un passage, et peut les retoucher plus tard, comme le cadre (D1 du 43)                                |
-| **D6**  | La semaine va du lundi 0 h au dimanche 24 h, heure de Paris ; les gestes qui comptent : publier un bento, en changer une case une fois publié, commenter, proposer un item                                             |
-| **D7**  | Un geste fait avant de garder son compte compte pour la semaine en cours ; une semaine passée ne se rattrape pas                                                                                                       |
-| **D8**  | La capsule se tire à l'ouverture, pas à son arrivée : une série publiée entre-temps entre dans le tirage                                                                                                               |
-| **D9**  | Une rareté sans vignette reporte sa part sur celle du dessous, sinon sur celle du dessus ; sans aucune vignette en jeu, la capsule reste fermée                                                                        |
-| **D10** | L'ouverture se rejoue sans tirer deux fois                                                                                                                                                                             |
-| **D11** | L'emballage se tire d'après l'identifiant de la capsule : le même à chaque retour sur l'écran, sans rien garder en base                                                                                                |
-| **D12** | Une vignette d'édition par édition, dans la boîte de son mois, créée par le back-office ; une série d'édition n'entre jamais dans les capsules                                                                         |
-| **D13** | Tous les succès donnent une capsule : Collectionneur, Ancien, et un succès accordé à tous par le back-office                                                                                                           |
-| **D14** | Pas de push propre à une capsule ; celui d'un succès dit « Une capsule t'attend » pour une app 2.5 ou plus ; l'annonce d'une série ne part qu'aux apps 2.5 ou plus                                                     |
-| **D15** | `capsules_enabled`, allumé par défaut, ne compte que la collection allumée ; fermé, les capsules reçues attendent                                                                                                      |
-| **D16** | La capsule offerte se tire comme celle de la semaine ; son autocollant dit OFFERTE, à faire valider avec les emballages                                                                                                |
-| **D17** | Notifs gagne la sorte `capsule` par les fonctions de la 2.5 ; la ligne d'un succès y ajoute « Une capsule t'attend. »                                                                                                  |
-| **D18** | Une capsule donnée reste, même si le geste est défait                                                                                                                                                                  |
-| **D19** | Le tirage se fait dans la base ; l'app n'envoie que l'identifiant de la capsule                                                                                                                                        |
-| **D20** | La vignette d'une édition pas encore sortie est masquée par la base, dans le catalogue ouvert aux visiteurs                                                                                                            |
-| **D21** | Une capsule ne s'efface jamais et le nombre en attente n'est pas plafonné                                                                                                                                              |
-| **D22** | Les chances sont écrites deux fois, dans la fonction SQL et dans `bento.ts`, relues par un test qui compare les deux                                                                                                   |
-| **D23** | « 1 000 capsules » au back-office est un calcul exact d'après la règle du tirage, pas un tirage au hasard                                                                                                              |
-| **D24** | Le toast et le point viennent de `my_capsules()`, relu après chaque geste qui peut donner une capsule                                                                                                                  |
+| #       | Décision                                                                                                                                                                                                                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **D1**  | Les succès déjà gagnés et les bentos d'édition déjà publiés (si l'édition a une vignette) donnent chacun leur capsule, à l'allumage ou quand un compte anonyme est gardé plus tard ; arbitré par Clément le 9 décembre                                                                                  |
+| **D2**  | Un bento d'édition donne sa capsule s'il est publié avant la sortie de l'édition suivante ; l'édition reste composable ensuite, sans capsule ; arbitré par Clément le 9 décembre                                                                                                                        |
+| **D3**  | Dans la boîte du mois, la case d'une édition pas encore sortie est une silhouette datée, « Édition du lundi 18 janvier », sans nom ni image ; arbitré par Clément le 9 décembre                                                                                                                         |
+| **D4**  | Le 44 est fusionné éteint, comme le 43 : base et back-office en service, la collection éteinte, l'app dans la build 2.5                                                                                                                                                                                 |
+| **D5**  | Les trois emballages sont codés d'après le design (SVG et Reanimated) ; Rob les valide sur captures et films, en un passage, et peut les retoucher plus tard, comme le cadre (D1 du 43)                                                                                                                 |
+| **D6**  | La semaine va du lundi 0 h au dimanche 24 h, heure de Paris ; les gestes qui comptent : publier un bento, en changer une case une fois publié, commenter, proposer un item                                                                                                                              |
+| **D7**  | Un geste fait avant de garder son compte compte pour la semaine en cours ; une semaine passée ne se rattrape pas                                                                                                                                                                                        |
+| **D8**  | La capsule se tire à l'ouverture, pas à son arrivée : une série publiée entre-temps entre dans le tirage                                                                                                                                                                                                |
+| **D9**  | Une rareté sans vignette reporte sa part sur celle du dessous, sinon sur celle du dessus ; sans aucune vignette en jeu, la capsule reste fermée                                                                                                                                                         |
+| **D10** | L'ouverture se rejoue sans tirer deux fois                                                                                                                                                                                                                                                              |
+| **D11** | L'emballage se tire d'après l'identifiant de la capsule : le même à chaque retour sur l'écran, sans rien garder en base                                                                                                                                                                                 |
+| **D12** | Une vignette d'édition par édition, dans la boîte de son mois, créée par le back-office ; une série d'édition n'entre jamais dans les capsules                                                                                                                                                          |
+| **D13** | Tous les succès donnent une capsule : Collectionneur, Ancien, et un succès accordé à tous par le back-office                                                                                                                                                                                            |
+| **D14** | Pas de push propre à une capsule ; celui d'un succès dit « Une capsule t'attend » pour une app 2.5 ou plus ; l'annonce d'une série ne part qu'aux apps 2.5 ou plus                                                                                                                                      |
+| **D15** | `capsules_enabled`, allumé par défaut, ne compte que la collection allumée ; fermé, les capsules reçues attendent                                                                                                                                                                                       |
+| **D16** | La capsule offerte se tire comme celle de la semaine ; son autocollant dit OFFERTE, à faire valider avec les emballages                                                                                                                                                                                 |
+| **D17** | Notifs gagne la sorte `capsule` par les fonctions de la 2.5 ; la ligne d'un succès y ajoute « Une capsule t'attend. »                                                                                                                                                                                   |
+| **D18** | Une capsule donnée reste, même si le geste est défait                                                                                                                                                                                                                                                   |
+| **D19** | Le tirage se fait dans la base ; l'app n'envoie que l'identifiant de la capsule                                                                                                                                                                                                                         |
+| **D20** | La vignette d'une édition pas encore sortie est masquée par la base, dans le catalogue ouvert aux visiteurs                                                                                                                                                                                             |
+| **D21** | Une capsule ne s'efface jamais et le nombre en attente n'est pas plafonné                                                                                                                                                                                                                               |
+| **D22** | Les chances sont écrites deux fois, dans la fonction SQL et dans `bento.ts`, relues par un test qui compare les deux                                                                                                                                                                                    |
+| **D23** | « 1 000 capsules » au back-office est un calcul exact d'après la règle du tirage, pas un tirage au hasard                                                                                                                                                                                               |
+| **D24** | Le toast et le point viennent de `my_capsules()`, relu après chaque geste qui peut donner une capsule                                                                                                                                                                                                   |
+| **D25** | L'annonce d'une série part du back-office, une fois : une case de la confirmation de publication, décochée par défaut, ou un bouton de la fiche une fois la série sortie ; une série programmée s'annonce ainsi après sa sortie. Elle prend le canal Android des éditions, présent dans toutes les apps |
+| **D26** | La boîte du mois se retrouve par les vignettes de ses éditions, même renommée, sinon par son nom (« Éditions de janvier 2027 », « Éditions d’avril 2027 ») ; sinon le back-office la crée en brouillon à la première vignette                                                                           |
+| **D27** | Le geste sur la vignette d'une édition ne compte que les capsules de cette édition : la base pose au passage celles de la semaine ou d'un succès que les mêmes comptes n'avaient pas encore reçues                                                                                                      |
 
 ## 15. Livraisons
 
@@ -645,3 +653,46 @@ avec toutes ses éditions avant de la publier, la silhouette cachant celles à
 venir. L'analyseur du catalogue de l'app (`parseCollectionCatalogue`) saute
 encore une boîte qui contient une silhouette : c'est le lot 5. Une édition
 qui a une vignette ou des capsules ne se supprime plus (`restrict`).
+
+### Lot 2, le back-office (9 décembre 2026)
+
+Sur `feat/ux-44-capsules`, rien en production.
+
+- **L'onglet Capsules** (`/collection/capsules`) : l'interrupteur, les
+  chances et leur report, les séries permanentes et ce qui les garde hors du
+  tirage, les alertes, « sur 1 000 capsules » vignette par vignette, les
+  capsules données et ouvertes par provenance, cette semaine et la
+  précédente, et celles en attente.
+- **La fiche d'une série** : « Dans les capsules », grisée hors des séries
+  permanentes ; une série cochée ne change plus de type. L'annonce : une case
+  dans la confirmation de publication, ou un bouton une fois sortie, avec le
+  texte et le nombre d'appareils ; refusée collection éteinte, pas sortie,
+  déjà annoncée ou sans appareil ; rendue si Expo est injoignable. Colonne
+  `vignette_series.announced_at`, ajoutée à la migration du lot 1 (§9).
+- **La fiche d'une édition** : choisir, créer ou retirer sa vignette ; la
+  boîte du mois naît en brouillon, se retrouve même renommée ; un rappel
+  tant qu'elle n'est pas sortie.
+- **La fiche d'un compte** : ses capsules, en attente ou ouvertes avec ce
+  qu'elles ont donné, et « Offrir une capsule », motif en liste fermée et
+  précision, bornés ensemble à 200 caractères comme la base.
+- **Le journal** : `collection.serie_capsules`, `collection.serie_annoncee`,
+  `collection.vignette_edition`, `collection.capsule_offerte`, et
+  `reglages.app` pour l'interrupteur ; `audit-coverage.test.ts` en compte 63.
+- **Les contrôles** : `capsules.test.ts` et les tests des push (le texte,
+  le canal, les destinataires d'une app 2.5 ou plus, l'envoi unique, la
+  panne d'Expo), 506 tests verts au back-office ; `check-capsules-bo.ts`,
+  41 contrôles verts contre la pile `bento-pop-c42` ; `check-capsules.mjs`
+  passe à 132 avec la colonne de l'annonce, et `check-capsules.sql` la lit.
+  App (1 563 tests) et paquet partagé typés et verts.
+- **La recette au navigateur**, session simulée contre la pile locale et
+  faux Expo : chaque geste joué et relu en base et au journal. Elle a
+  trouvé quatre défauts, corrigés : des guillemets imbriqués et pas de
+  nombre d'appareils dans la confirmation de publication ; un rappel orange
+  sur blanc trop peu lisible ; le geste sur une édition comptait les
+  capsules de la semaine et des succès comme celles de l'édition (D27) ; le
+  compteur de la précision ignorait la longueur du motif.
+
+**À retenir pour la suite.** Le push d'annonce porte `data.type =
+collection_series` et `seriesId` : l'app ne l'ouvre sur la série qu'au lot 5.
+Une capsule d'édition arrive au compte à sa prochaine lecture une fois la
+boîte sortie ; le back-office ne la pose qu'au choix de la vignette.

@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/AppShell/PageShell';
+import { type EditionVignetteState, loadEditionVignetteState } from '@/lib/capsules';
+import { CollectionNotMigrated } from '@/lib/collection';
 import { EDITION_STATUS_LABELS, loadEdition } from '@/lib/editions';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { EditionEditor, type TypeOption } from './EditionEditor';
+import { EditionVignette } from './EditionVignette';
 import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -60,6 +63,14 @@ export default async function EditionPage({ params }: { params: Params }) {
    * ce type ouvrirait une recherche vide. L'écran les propose en le disant,
    * plutôt que de les cacher et de laisser croire qu'ils n'existent pas.
    */
+  // Chantier 44 (§7.3) : sa vignette, tant que la base connaît les capsules.
+  let vignette: EditionVignetteState | null = null;
+  try {
+    vignette = await loadEditionVignetteState(mobile, id);
+  } catch (error) {
+    if (!(error instanceof CollectionNotMigrated)) throw error;
+  }
+
   const options: TypeOption[] = (types.data ?? []).map((t) => ({
     id: t.id as number,
     label: t.label_fr as string,
@@ -76,7 +87,10 @@ export default async function EditionPage({ params }: { params: Params }) {
         </Link>
       }
     >
-      <EditionEditor detail={detail.value} types={options} />
+      <div className="flex flex-col gap-6">
+        <EditionEditor detail={detail.value} types={options} />
+        {vignette ? <EditionVignette state={vignette} /> : null}
+      </div>
     </PageShell>
   );
 }

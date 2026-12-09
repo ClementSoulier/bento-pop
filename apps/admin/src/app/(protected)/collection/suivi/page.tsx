@@ -25,8 +25,9 @@ const n = (value: number) => value.toLocaleString('fr-FR');
 
 /**
  * Le suivi de la collection (§7.1) : séries sorties, exemplaires distribués,
- * boîtes complètes, comptes qui collectionnent. Capsules, codes et échanges
- * s'y ajouteront avec leurs chantiers (§12.9 de la roadmap).
+ * boîtes complètes, comptes qui collectionnent. Les capsules ont leur onglet
+ * (chantier 44) ; codes et échanges s'y ajouteront avec leurs chantiers
+ * (§12.9 de la roadmap).
  */
 export default async function CollectionStatsPage() {
   await requireAdmin();
@@ -115,9 +116,15 @@ export default async function CollectionStatsPage() {
                     {n(stats.bySource[source])}
                   </td>
                   <td className="px-4 py-2.5 text-[11px] text-admin-muted">
-                    {source === 'gift'
-                      ? 'depuis la fiche d’un compte'
-                      : 'avec son chantier, plus tard'}
+                    {source === 'gift' ? (
+                      'depuis la fiche d’un compte'
+                    ) : source === 'capsule' ? (
+                      <Link href="/collection/capsules" className="underline">
+                        ouvertes dans l’app, voir Capsules
+                      </Link>
+                    ) : (
+                      'avec son chantier, plus tard'
+                    )}
                   </td>
                 </tr>
               ))}

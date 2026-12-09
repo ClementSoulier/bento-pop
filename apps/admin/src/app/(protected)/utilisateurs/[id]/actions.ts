@@ -4,8 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
+import { giveCapsule } from '@/lib/capsules';
 import { giveVignette, revokeCopy } from '@/lib/collection';
-import { GIFT_REASONS, REVOKE_REASONS, composeMotif } from '@/lib/collection-reasons';
+import {
+  GIFT_REASONS,
+  REVOKE_REASONS,
+  composeCapsuleMotif,
+  composeMotif,
+} from '@/lib/collection-reasons';
 import { createMobileClient } from '@/lib/supabase/mobile';
 
 /**
@@ -25,6 +31,7 @@ function refresh(userId: string) {
   revalidatePath(`/utilisateurs/${userId}`);
   revalidatePath('/collection');
   revalidatePath('/collection/suivi');
+  revalidatePath('/collection/capsules');
 }
 
 /** Donne une vignette à un compte gardé ; rend l'exemplaire créé. */
@@ -82,4 +89,33 @@ export async function revokeCopyAction(
     details: { vignette: res.value.vignette, exemplaire: parsedCopy.data, motif: motif.motif },
   });
   return { ok: true, value: undefined };
+}
+
+/**
+ * Offre une capsule à un compte gardé, chantier 44 (§7.4) : elle se tire
+ * comme celle de la semaine (D16) et fait sa ligne dans Notifs. Le motif
+ * reste dans la base et au journal ; le compte ne le voit pas.
+ */
+export async function giveCapsuleAction(
+  userId: string,
+  reasonId: string,
+  detail: string,
+): Promise<ActionResult<string>> {
+  const admin = await requireAdmin();
+  const parsedUser = idSchema.safeParse(userId);
+  if (!parsedUser.success) return { ok: false, error: 'Compte invalide.' };
+  const motif = composeCapsuleMotif(reasonId, String(detail ?? ''));
+  if (!motif.ok) return motif;
+  const mobile = createMobileClient();
+  if (!mobile) return NOT_CONFIGURED;
+
+  const res = await giveCapsule(mobile, parsedUser.data, motif.motif);
+  if (!res.ok) return res;
+  refresh(parsedUser.data);
+  await logAdminAction(admin, {
+    action: 'collection.capsule_offerte',
+    target: parsedUser.data,
+    details: { capsule: res.value, motif: motif.motif },
+  });
+  return { ok: true, value: res.value };
 }

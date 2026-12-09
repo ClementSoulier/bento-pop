@@ -1231,6 +1231,22 @@ rollback;`);
       kinds === 'push_health_last_sent_kind_check,push_tickets_kind_check',
       kinds,
     );
+    const announced = psql(
+      "select data_type || ':' || is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'vignette_series' and column_name = 'announced_at'",
+    );
+    check(
+      "l'heure de l'annonce d'une série, vide au départ",
+      announced === 'timestamp with time zone:YES',
+      announced,
+    );
+    const announceRights = psql(
+      "select has_column_privilege('authenticated', 'public.vignette_series', 'announced_at', 'UPDATE')::text || has_column_privilege('anon', 'public.vignette_series', 'announced_at', 'UPDATE')::text",
+    );
+    check(
+      "seul le back-office pose l'heure de l'annonce",
+      announceRights === 'falsefalse',
+      announceRights,
+    );
     const print = psql(
       "select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('list_notifications', 'notification_badge', 'notification_events', 'account_achievements_of', 'my_achievement_progress', 'achievement_candidates', 'award_achievements', 'award_achievement_to_all')",
     );

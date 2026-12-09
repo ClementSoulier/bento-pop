@@ -13,9 +13,17 @@
 
 import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
 
-/** Ce que retiennent les tickets et le contrôle de santé. `achievement` : chantier 42. */
-export type PushKind = 'item_moderated' | 'edition_released' | 'social' | 'achievement';
-/** Les deux sortes du chantier 17, une par canal. */
+/**
+ * Ce que retiennent les tickets et le contrôle de santé. `achievement` :
+ * chantier 42 ; `collection_series`, l'annonce d'une série : chantier 44.
+ */
+export type PushKind =
+  | 'item_moderated'
+  | 'edition_released'
+  | 'social'
+  | 'achievement'
+  | 'collection_series';
+/** Les sortes à un seul canal : les deux du chantier 17, et l'annonce d'une série. */
 export type PlainPushKind = Exclude<PushKind, 'social' | 'achievement'>;
 export type ModerationStatus = 'validated' | 'merged' | 'rejected';
 export type { PushSocialSort };
@@ -28,6 +36,9 @@ export type { PushSocialSort };
 export const PUSH_CHANNEL: Record<PlainPushKind, string> = {
   item_moderated: 'items',
   edition_released: 'editions',
+  // Chantier 44 (§6.9) : l'annonce d'une série suit le réglage des nouveautés,
+  // celui des éditions, et prend leur canal, qui existe sur toutes les apps.
+  collection_series: 'editions',
 };
 
 /**
@@ -127,6 +138,21 @@ export function editionReleasedText(title: string): PushText {
   return {
     title: 'Nouvelle édition',
     body: name ? `${name} est sortie. ${next}` : next,
+  };
+}
+
+/**
+ * Une série entre dans la collection, annoncée depuis le back-office
+ * (chantier 44, §6.9). Une série des capsules le dit.
+ */
+export function collectionSeriesText(name: string, inCapsules: boolean): PushText {
+  const title = quoted(name);
+  const next = inCapsules ? 'Ses vignettes sortent des capsules.' : 'Va voir ses vignettes.';
+  return {
+    title: 'Nouvelle série',
+    body: title
+      ? `${title} arrive dans ta collection. ${next}`
+      : `Une série arrive dans ta collection. ${next}`,
   };
 }
 

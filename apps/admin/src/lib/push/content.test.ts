@@ -7,6 +7,7 @@ import {
   type SocialTextInput,
   buildMessage,
   buildSocialMessage,
+  collectionSeriesText,
   editionReleasedText,
   itemModeratedText,
   shorten,
@@ -201,9 +202,50 @@ describe('le message Expo d’un appareil', () => {
     assert.equal(message.ttl, 3600);
   });
 
-  it('les deux canaux sont ceux que l’app crée', () => {
-    // `apps/mobile/src/lib/push-runtime.ts`, `ensureAndroidChannels`.
-    assert.deepEqual(PUSH_CHANNEL, { item_moderated: 'items', edition_released: 'editions' });
+  it('les canaux sont ceux que l’app crée', () => {
+    // `apps/mobile/src/lib/push-runtime.ts`, `ensureAndroidChannels`. L'annonce
+    // d'une série (chantier 44) prend celui des éditions, qui existe partout.
+    assert.deepEqual(PUSH_CHANNEL, {
+      item_moderated: 'items',
+      edition_released: 'editions',
+      collection_series: 'editions',
+    });
+  });
+});
+
+describe('ce que dit l’annonce d’une série (chantier 44, §6.9)', () => {
+  it('une série des capsules le dit', () => {
+    assert.deepEqual(collectionSeriesText('Les mascottes', true), {
+      title: 'Nouvelle série',
+      body: '« Les mascottes » arrive dans ta collection. Ses vignettes sortent des capsules.',
+    });
+  });
+
+  it('une autre invite à aller voir', () => {
+    assert.deepEqual(collectionSeriesText('Éditions de janvier 2027', false), {
+      title: 'Nouvelle série',
+      body: '« Éditions de janvier 2027 » arrive dans ta collection. Va voir ses vignettes.',
+    });
+  });
+
+  it('sans nom lisible, une phrase entière', () => {
+    assert.equal(
+      collectionSeriesText('   ', false).body,
+      'Une série arrive dans ta collection. Va voir ses vignettes.',
+    );
+  });
+
+  it('elle passe par le canal des éditions, avec sa série', () => {
+    const message = buildMessage(
+      't',
+      'collection_series',
+      collectionSeriesText('X', true),
+      { seriesId: 's-1' },
+      86400,
+    );
+    assert.equal(message.channelId, 'editions');
+    assert.deepEqual(message.data, { type: 'collection_series', seriesId: 's-1' });
+    assert.equal(message.ttl, 86400);
   });
 });
 
