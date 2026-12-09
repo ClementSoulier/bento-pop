@@ -65,6 +65,12 @@ export type AppConfig = {
    * reste. Faux sur une base d'avant la migration : rien à réclamer.
    */
   guestClaimsEnabled: boolean;
+  /**
+   * Chantier 43 (§6.7) : allumé, une 2.5 montre l'onglet Collection à la place
+   * de Notifs (D12 : jamais une 2.0.0). La base ne rend rien de la collection
+   * éteinte. Faux sur une base d'avant la migration.
+   */
+  collectionEnabled: boolean;
 };
 
 /**
@@ -87,17 +93,25 @@ export type AppStatus = 'ok' | 'maintenance' | 'force_update';
 const CONFIG_COLUMNS =
   'maintenance_mode, maintenance_title, maintenance_message, ios_min_version, ios_latest_version, android_min_version, android_latest_version, comments_enabled, whys_enabled, follows_enabled, notifications_enabled, social_links_enabled, achievements_enabled';
 
+/**
+ * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
+ * du chantier 35, puis du 43.
+ */
+const LATER_COLUMNS = ['guest_claims_enabled', 'collection_enabled'] as const;
+
 export async function fetchAppConfig(): Promise<AppConfig | null> {
   const fetcher = async (columns: string) =>
     supabase.from('app_config').select(columns).eq('id', 1).maybeSingle();
 
-  // L'interrupteur du chantier 35 d'abord. Sur une base d'avant sa
-  // migration, la colonne manque et toute la lecture échouerait (`42703`) :
-  // la maintenance et la mise à jour forcée ne se liraient plus. On relit
-  // alors sans elle.
-  let result = await withTimeout(fetcher(`${CONFIG_COLUMNS}, guest_claims_enabled`), FETCH_TIMEOUT_MS, null);
-  if (result?.error?.code === '42703') {
-    result = await withTimeout(fetcher(CONFIG_COLUMNS), FETCH_TIMEOUT_MS, null);
+  // Les interrupteurs récents d'abord. Sur une base d'avant leur migration,
+  // une colonne manque et toute la lecture échouerait (`42703`) : la
+  // maintenance et la mise à jour forcée ne se liraient plus. On relit alors
+  // sans la plus récente, puis sans la suivante.
+  let later: readonly string[] = LATER_COLUMNS;
+  let result = await withTimeout(fetcher([CONFIG_COLUMNS, ...later].join(', ')), FETCH_TIMEOUT_MS, null);
+  while (result?.error?.code === '42703' && later.length > 0) {
+    later = later.slice(0, -1);
+    result = await withTimeout(fetcher([CONFIG_COLUMNS, ...later].join(', ')), FETCH_TIMEOUT_MS, null);
   }
   if (!result || result.error || !result.data) return null;
 
@@ -117,6 +131,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     socialLinksEnabled: r.social_links_enabled,
     achievementsEnabled: r.achievements_enabled,
     guestClaimsEnabled: r.guest_claims_enabled ?? false,
+    collectionEnabled: r.collection_enabled ?? false,
   };
 }
 

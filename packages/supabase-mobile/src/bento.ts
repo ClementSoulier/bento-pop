@@ -4,6 +4,10 @@ import type {
   AchievementPopy,
   AchievementTint,
   CategoryKey,
+  VignetteContent,
+  VignetteCopySource,
+  VignetteRarity,
+  VignetteSeriesKind,
 } from './types';
 
 /**
@@ -1020,9 +1024,9 @@ export function achievementLabel(key: AchievementKey): string {
 // ─── Chantier 42 : les succès en base ────────────────────────────────────
 
 /**
- * Les sept compteurs, dans l'ordre où le back-office les propose (§6.2 de la
- * spécification). La liste est tenue par la base : un compteur neuf demande
- * une migration et du code.
+ * Les neuf compteurs, dans l'ordre où le back-office les propose (§6.2 de la
+ * spécification ; les deux de la collection au 43, §6.6). La liste est tenue
+ * par la base : un compteur neuf demande une migration et du code.
  */
 export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'bentos_published',
@@ -1032,6 +1036,8 @@ export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'followers',
   'comments',
   'account_days',
+  'distinct_vignettes',
+  'complete_boxes',
 ];
 
 export type AchievementCounterMeta = {
@@ -1077,6 +1083,18 @@ export const ACHIEVEMENT_COUNTER_META: Readonly<Record<AchievementCounter, Achie
     action: 'Voir La table',
   },
   account_days: { label: 'Jours depuis la création du profil', one: '', many: '', action: null },
+  distinct_vignettes: {
+    label: 'Vignettes différentes, doubles non comptés (collection)',
+    one: 'vignette',
+    many: 'vignettes',
+    action: null,
+  },
+  complete_boxes: {
+    label: 'Boîtes de vignettes complètes (collection)',
+    one: 'boîte complète',
+    many: 'boîtes complètes',
+    action: null,
+  },
 };
 
 /** Les neuf Popys d'une médaille, les fichiers `popy-<nom>.png` de la marque. */
@@ -1240,4 +1258,320 @@ export function tallyLabel(tally: { unlocked: number; total: number }): string {
 /** \u00ab 4 sur 11 obtenus \u00bb : ce que lit le lecteur d'\u00e9cran. */
 export function tallyAccessibilityLabel(tally: { unlocked: number; total: number }): string {
   return `${tally.unlocked} sur ${tally.total} obtenus`;
+}
+
+// ─── Chantier 43 : la collection ───────────────────────────────────────
+
+/*
+ * Les mots, les limites, le catalogue et la géométrie des boîtes de
+ * vignettes, les mêmes pour l'app, le back-office et le site (§8.1 de
+ * `docs/UX-43-ALBUM-VIGNETTES.md`). La base garde les règles ; ces listes
+ * fermées disent ce que cette version sait montrer.
+ */
+
+/** Les types d'une série, dans l'ordre du back-office. */
+export const VIGNETTE_SERIES_KINDS: readonly VignetteSeriesKind[] = ['permanent', 'edition', 'episode', 'event'];
+
+/** Une Popy, une photo détourée, une photo pleine, une image 16:9, une réplique. */
+export const VIGNETTE_CONTENTS: readonly VignetteContent[] = ['popy', 'cutout', 'full', 'wide', 'quote'];
+
+/** Les contenus faits d'une image envoyée au back-office. */
+export type VignetteImageContent = Extract<VignetteContent, 'cutout' | 'full' | 'wide'>;
+
+/** Le contenu se compose-t-il d'une image (photo détourée, photo pleine, image 16:9) ? */
+export function isImageContent(content: string): content is VignetteImageContent {
+  return content === 'cutout' || content === 'full' || content === 'wide';
+}
+
+/** Les quatre raretés, de la plus courante à la plus rare. */
+export const VIGNETTE_RARITIES: readonly VignetteRarity[] = ['common', 'rare', 'shiny', 'legendary'];
+
+/** D'où vient un exemplaire : le don de l'équipe seul au 43. */
+export const VIGNETTE_COPY_SOURCES: readonly VignetteCopySource[] = ['gift', 'capsule', 'code', 'event', 'trade'];
+
+/** Le nom d'une rareté, sur la pastille et dans les fiches. */
+export const RARITY_LABELS: Readonly<Record<VignetteRarity, string>> = {
+  common: 'Courante',
+  rare: 'Rare',
+  shiny: 'Brillante',
+  legendary: 'Légendaire',
+};
+
+/** Les limites de la base, en caractères (`char_length`). */
+export const SERIES_TEXT_MAX = { name: 40, intro: 280 } as const;
+
+export const VIGNETTE_TEXT_MAX = {
+  name: 40,
+  quoteText: 120,
+  quoteEpisode: 40,
+  provenance: 60,
+  backText: 220,
+  guestConsentNote: 200,
+} as const;
+
+/** Le plus de cases d'une boîte (D5) ; une boîte en a au moins une. */
+export const SERIES_SIZE_MAX = 9;
+
+export function isVignetteSeriesKind(value: unknown): value is VignetteSeriesKind {
+  return typeof value === 'string' && (VIGNETTE_SERIES_KINDS as readonly string[]).includes(value);
+}
+
+export function isVignetteContent(value: unknown): value is VignetteContent {
+  return typeof value === 'string' && (VIGNETTE_CONTENTS as readonly string[]).includes(value);
+}
+
+export function isVignetteRarity(value: unknown): value is VignetteRarity {
+  return typeof value === 'string' && (VIGNETTE_RARITIES as readonly string[]).includes(value);
+}
+
+export function isVignetteCopySource(value: unknown): value is VignetteCopySource {
+  return typeof value === 'string' && (VIGNETTE_COPY_SOURCES as readonly string[]).includes(value);
+}
+
+/**
+ * Les rangées d'une boîte (E1, D15 du design) : `[vignettes de la rangée,
+ * largeur de chacune en sixièmes du plateau]`, pour 1 à 9 cases. Des rangées
+ * de deux portent le nom, celles de trois non.
+ */
+export const BOX_ROWS: Readonly<Record<number, readonly (readonly [number, 2 | 3])[]>> = {
+  1: [[1, 3]],
+  2: [[2, 3]],
+  3: [[3, 2]],
+  4: [
+    [2, 3],
+    [2, 3],
+  ],
+  5: [
+    [3, 2],
+    [2, 2],
+  ],
+  6: [
+    [3, 2],
+    [3, 2],
+  ],
+  7: [
+    [2, 2],
+    [3, 2],
+    [2, 2],
+  ],
+  8: [
+    [3, 2],
+    [2, 2],
+    [3, 2],
+  ],
+  9: [
+    [3, 2],
+    [3, 2],
+    [3, 2],
+  ],
+};
+
+/** Les rangées d'une boîte de `size` cases ; vide hors de 1 à 9. */
+export function boxRows(size: number): readonly (readonly [number, 2 | 3])[] {
+  return BOX_ROWS[size] ?? [];
+}
+
+/** Une vignette du catalogue, telle que l'app, le back-office et le site la montrent. */
+export type CatalogueVignette = {
+  id: string;
+  /** La case, de 1 à la taille de la boîte. */
+  number: number;
+  name: string;
+  content: VignetteContent;
+  popy: AchievementPopy | null;
+  /** L'adresse brute du Supabase du site, à lire par l'optimiseur (D8). */
+  imageUrl: string | null;
+  quoteText: string | null;
+  quoteEpisode: string | null;
+  quoteDate: string | null;
+  tint: AchievementTint;
+  rarity: VignetteRarity;
+  provenance: string | null;
+  backText: string | null;
+};
+
+/** Une série du catalogue et ses vignettes, dans l'ordre des cases. */
+export type CatalogueSeries = {
+  id: string;
+  name: string;
+  intro: string | null;
+  kind: VignetteSeriesKind;
+  position: number;
+  /** Retirée : seulement dans l'album de qui en possède un exemplaire. */
+  retired: boolean;
+  coverUrl: string | null;
+  tint: AchievementTint;
+  /** Le nombre de cases, de 1 à 9 : celui de ses vignettes. */
+  size: number;
+  vignettes: CatalogueVignette[];
+};
+
+const optionalText = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value : null;
+
+const isCase = (value: unknown, size: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= size;
+
+/**
+ * Le catalogue tel que `collection_catalogue` le rend, une ligne par vignette,
+ * vérifié ligne à ligne : ce qui vient du réseau ne fait jamais tomber un
+ * écran. Une ligne sans identifiant, sans nom ou d'un contenu, d'une rareté
+ * ou d'un type de série que cette version ne connaît pas se saute ; une série
+ * dont une case manque alors, ou qui n'a pas exactement les cases annoncées,
+ * se saute entière, car sa boîte ne se dessinerait pas juste. Une teinte
+ * inconnue prend le jaune, une Popy inconnue « content ». Séries dans l'ordre
+ * de l'album, vignettes dans l'ordre des cases.
+ */
+export function parseCollectionCatalogue(data: unknown): CatalogueSeries[] {
+  if (!Array.isArray(data)) return [];
+  const series = new Map<string, CatalogueSeries>();
+  const broken = new Set<string>();
+  for (const row of data) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const seriesId = optionalText(r.series_id);
+    const size = r.series_size;
+    if (!seriesId || typeof size !== 'number' || !Number.isInteger(size) || size < 1 || size > SERIES_SIZE_MAX) continue;
+    let s = series.get(seriesId);
+    if (!s) {
+      const name = optionalText(r.series_name);
+      const kind = r.series_kind;
+      s = {
+        id: seriesId,
+        name: name ?? '',
+        intro: optionalText(r.series_intro),
+        kind: isVignetteSeriesKind(kind) ? kind : 'permanent',
+        position: typeof r.series_position === 'number' && Number.isFinite(r.series_position) ? r.series_position : 0,
+        retired: r.series_retired === true,
+        coverUrl: optionalText(r.series_cover_url),
+        tint: isAchievementTint(r.series_tint) ? r.series_tint : 'yolk',
+        size,
+        vignettes: [],
+      };
+      series.set(seriesId, s);
+      if (!name || !isVignetteSeriesKind(kind)) broken.add(seriesId);
+    }
+    const id = optionalText(r.vignette_id);
+    const name = optionalText(r.name);
+    if (
+      !id ||
+      !name ||
+      !isCase(r.number, s.size) ||
+      !isVignetteContent(r.content) ||
+      !isVignetteRarity(r.rarity) ||
+      s.vignettes.some((v) => v.id === id || v.number === r.number)
+    ) {
+      broken.add(seriesId);
+      continue;
+    }
+    s.vignettes.push({
+      id,
+      number: r.number,
+      name,
+      content: r.content,
+      popy: isAchievementPopy(r.popy) ? r.popy : r.content === 'popy' ? 'content' : null,
+      imageUrl: optionalText(r.image_url),
+      quoteText: optionalText(r.quote_text),
+      quoteEpisode: optionalText(r.quote_episode),
+      quoteDate: optionalText(r.quote_date),
+      tint: isAchievementTint(r.tint) ? r.tint : 'yolk',
+      rarity: r.rarity,
+      provenance: optionalText(r.provenance),
+      backText: optionalText(r.back_text),
+    });
+  }
+  return [...series.values()]
+    .filter((s) => !broken.has(s.id) && s.vignettes.length === s.size)
+    .map((s) => ({ ...s, vignettes: [...s.vignettes].sort((a, b) => a.number - b.number) }))
+    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'fr') || (a.id < b.id ? -1 : 1));
+}
+
+/**
+ * Les largeurs que l'optimiseur de bento-pop.com accepte, celles de Next.js
+ * par défaut : une autre lui fait répondre 400.
+ */
+export const OPTIMIZER_WIDTHS: readonly number[] = [16, 32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840];
+
+/**
+ * L'image d'une vignette par l'optimiseur du site (D8 du 43, comme les
+ * pochettes des podcasts au 37) : convertie, à la bonne taille, un an en
+ * cache. `pixels` est la largeur affichée en pixels, points fois densité ;
+ * la plus petite largeur permise qui la couvre est demandée.
+ */
+export function optimizedImageUrl(siteUrl: string, raw: string, pixels: number): string {
+  const wanted = Number.isFinite(pixels) && pixels > 0 ? Math.ceil(pixels) : 640;
+  const width = OPTIMIZER_WIDTHS.find((w) => w >= wanted) ?? OPTIMIZER_WIDTHS[OPTIMIZER_WIDTHS.length - 1];
+  const base = siteUrl.replace(/\/+$/, '');
+  return `${base}/_next/image?url=${encodeURIComponent(raw)}&w=${width}&q=75`;
+}
+
+/** « 23 vignettes sur 42 », « 1 vignette sur 9 » : zéro et un au singulier. */
+export function collectionCountLabel(owned: number, total: number): string {
+  return `${owned}\u00a0vignette${owned > 1 ? 's' : ''} sur ${total}`;
+}
+
+/** « 7/9 », la progression d'une boîte sur l'étagère. */
+export function boxProgressLabel(owned: number, size: number): string {
+  return `${owned}/${size}`;
+}
+
+/** « Les Popys, 7 vignettes sur 9 » : ce que lit le lecteur d'écran d'une boîte. */
+export function boxAccessibilityLabel(name: string, owned: number, size: number): string {
+  return `${name}, ${collectionCountLabel(owned, size).replace(' ', ' ')}`;
+}
+
+/**
+ * Ce que lit le lecteur d'écran d'une case (§9 du design) : « Popy intello,
+ * Les Popys, 6 sur 9, rare, pas encore obtenue » ; obtenue, « 3 exemplaires »
+ * et « nouvelle » quand il y a lieu. Le texte imprimé sur la vignette suit sa
+ * taille et non le réglage du texte : tout ce qu'il dit est ici.
+ */
+export function vignetteAccessibilityLabel(
+  v: Pick<CatalogueVignette, 'name' | 'number' | 'rarity'> & { provenance?: string | null },
+  series: Pick<CatalogueSeries, 'name' | 'size'>,
+  state: { copies: number; isNew?: boolean; serial?: VignetteSerial | null },
+): string {
+  const parts = [v.name, series.name, `${v.number} sur ${series.size}`, RARITY_LABELS[v.rarity].toLowerCase()];
+  if (state.copies <= 0) {
+    parts.push('pas encore obtenue');
+    // Ce que la case vide imprime en taille M, et que la taille S tait.
+    if (v.provenance) parts.push(v.provenance);
+  } else {
+    if (state.serial) parts.push(`exemplaire ${state.serial.number} sur ${state.serial.total}`);
+    if (state.copies > 1) parts.push(`${state.copies} exemplaires`);
+    if (state.isNew) parts.push('nouvelle');
+  }
+  return parts.join(', ');
+}
+
+/** Le numéro d'une légendaire et son tirage, « 37/200 » (chantier 46). */
+export type VignetteSerial = { number: number; total: number };
+
+const QUOTE_MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+] as const;
+
+/**
+ * « Ép. 138 · 17 déc. 2026 », ce que la réplique imprime sous son texte :
+ * l'épisode tel que l'équipe l'a écrit, et la date de la base (« 2026-12-17 »)
+ * au mois court, comme `Intl` en français, sans dépendre de lui.
+ */
+export function vignetteQuoteMeta(episode: string | null, date: string | null): string | null {
+  const parts: string[] = [];
+  if (episode) parts.push(episode);
+  const day = date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(date) : null;
+  const month = day ? QUOTE_MONTHS[Number(day[2]) - 1] : undefined;
+  if (day && month) parts.push(`${Number(day[3])} ${month} ${day[1]}`);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }

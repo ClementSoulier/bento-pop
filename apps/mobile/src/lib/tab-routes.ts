@@ -11,6 +11,7 @@ export const TAB_ROUTES = {
   trouver: 'search',
   compose: 'compose',
   notifs: 'notifications',
+  collection: 'collection',
   profil: 'profile',
 } as const satisfies Record<TabKey, string>;
 
@@ -20,14 +21,23 @@ export const TAB_HREFS = {
   trouver: '/(tabs)/search',
   compose: '/(tabs)/compose',
   notifs: '/(tabs)/notifications',
+  collection: '/(tabs)/collection',
   profil: '/(tabs)/profile',
 } as const satisfies Record<TabKey, `/(tabs)/${string}`>;
 
 /**
  * Les routes poussées qui portent la barre d'onglets elles-mêmes : la page d'un
- * compte (D22 du 33), l'article (D34 du 37) et l'écran « Succès » (b10 du 42).
+ * compte (D22 du 33), l'article (D34 du 37), l'écran « Succès » (b10 du 42),
+ * « Quoi de neuf ? » ouvert par la cloche (n04-25 du 43) et l'album : une
+ * série, une vignette, la collection d'un autre (lot 5 du 43).
  */
-const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set(['u', 'article', 'achievements']);
+const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set([
+  'u',
+  'article',
+  'achievements',
+  'whats-new',
+  'album',
+]);
 
 /**
  * La barre d'onglets est-elle au bas de l'écran, d'après le premier segment de

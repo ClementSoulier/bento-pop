@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import Cropper, { type Area } from 'react-easy-crop';
 import { createClient } from '@/lib/supabase/browser';
-import { cropToBlob_v2, type CropOptions } from '@/lib/image-crop';
+import { checkTransparentPng, cropToBlob_v2, type CropOptions } from '@/lib/image-crop';
 import { STORAGE_CACHE_CONTROL } from '@/lib/storage';
 import { clsx } from '@/lib/clsx';
 
@@ -20,8 +20,12 @@ type PhotoUploaderProps = {
   /** Callback quand un upload réussit, avec l'URL publique. */
   onUploaded: (url: string) => void;
   /** Format de sortie. Default 'jpeg' pour préserver le comportement Team
-      historique. Passer 'webp' pour les nouveaux usages (≈ 30 % plus léger). */
-  outputFormat?: 'jpeg' | 'webp';
+      historique. Passer 'webp' pour les nouveaux usages (≈ 30 % plus léger),
+      'png' pour garder la transparence (photo détourée d'une vignette). */
+  outputFormat?: 'jpeg' | 'webp' | 'png';
+  /** N'accepte qu'un PNG qui a de la transparence, vérifié dans le navigateur
+      avant le recadrage (D8 du chantier 43). */
+  requireTransparency?: boolean;
   /** Plus grande dimension finale en pixels. Default 600 (webp) ou 800 (jpeg). */
   targetSize?: number;
   /** Ratio largeur/hauteur du crop. Default 1 (carré). Ex: 16/9 pour paysage. */
@@ -66,6 +70,7 @@ export function PhotoUploader({
   buttonLabel,
   showPreview = true,
   disabled = false,
+  requireTransparency = false,
 }: PhotoUploaderProps) {
   const previewHeight = PREVIEW_HEIGHT[size];
   const previewStyle = { height: previewHeight, width: Math.round(previewHeight * aspect) };
@@ -89,7 +94,7 @@ export function PhotoUploader({
     };
   }, [imageSrc]);
 
-  const onFilePicked = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const onFilePicked = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = ''; // permet de re-piquer le même fichier
     if (!file) return;
@@ -105,6 +110,15 @@ export function PhotoUploader({
     if (file.size > 30 * 1024 * 1024) {
       setError('Image trop lourde pour être traitée par le navigateur (max 30 Mo). Compresse-la côté téléphone avant.');
       return;
+    }
+    if (requireTransparency) {
+      const refused = await checkTransparentPng(file).catch(
+        () => 'Le navigateur ne sait pas lire cette image.',
+      );
+      if (refused) {
+        setError(refused);
+        return;
+      }
     }
     setError(null);
     setImageSrc(URL.createObjectURL(file));
@@ -153,9 +167,9 @@ export function PhotoUploader({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept={requireTransparency ? 'image/png' : 'image/*'}
         className="sr-only"
-        onChange={onFilePicked}
+        onChange={(event) => void onFilePicked(event)}
       />
       <div className="flex items-center gap-3">
         {!showPreview ? null : currentUrl ? (
@@ -163,8 +177,20 @@ export function PhotoUploader({
           <img
             src={currentUrl}
             alt="Aperçu photo"
-            style={previewStyle}
-            className="rounded-admin-input border border-admin-border object-cover"
+            style={
+              outputFormat === 'png'
+                ? {
+                    ...previewStyle,
+                    // Un damier sous un PNG transparent, pour voir le détourage.
+                    background:
+                      'repeating-conic-gradient(#e5e5e5 0% 25%, #fff 0% 50%) 0 0 / 12px 12px',
+                  }
+                : previewStyle
+            }
+            className={clsx(
+              'rounded-admin-input border border-admin-border',
+              outputFormat === 'png' ? 'object-contain' : 'object-cover',
+            )}
           />
         ) : (
           <div
@@ -255,7 +281,7 @@ export function PhotoUploader({
               </button>
             </div>
             <Dialog.Description className="sr-only">
-              Sélectionne la zone carrée à utiliser comme photo.
+              Sélectionne la zone de l’image à garder.
             </Dialog.Description>
           </Dialog.Content>
         </Dialog.Portal>

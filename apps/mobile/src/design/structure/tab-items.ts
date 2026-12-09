@@ -2,28 +2,36 @@ import { notificationsTabLabel } from '@/lib/notifications';
 import type { IconName } from '../icons';
 import { border, size } from '../tokens';
 
-export type TabKey = 'table' | 'trouver' | 'compose' | 'notifs' | 'profil';
+export type TabKey = 'table' | 'trouver' | 'compose' | 'notifs' | 'collection' | 'profil';
 
 /**
- * Les cinq onglets du design, dans leur ordre (chantier 31) : La table,
- * Trouver, Compose au centre, Notifs, Profil. Compose et Profil n'ont pas
- * d'icône : la pastille jaune pour l'un, l'avatar de la personne pour l'autre.
+ * Les onglets du design, dans leur ordre (chantier 31) : La table, Trouver,
+ * Compose au centre, Notifs, Profil. Compose et Profil n'ont pas d'icône : la
+ * pastille jaune pour l'un, l'avatar de la personne pour l'autre. Collection
+ * (chantier 43, A1) prend la place de Notifs quand la collection est allumée.
  */
 export const TABS: readonly { key: TabKey; label: string; icon?: IconName }[] = [
   { key: 'table', label: 'La table', icon: 'bowl-steam' },
   { key: 'trouver', label: 'Trouver', icon: 'magnifying-glass' },
   { key: 'compose', label: 'Compose' },
   { key: 'notifs', label: 'Notifs', icon: 'bell' },
+  { key: 'collection', label: 'Collection', icon: 'sticker' },
   { key: 'profil', label: 'Profil' },
 ];
 
 /**
- * Les onglets que la barre montre : les cinq, ou quatre quand la zone de
- * notifications est coupée depuis le back-office, Compose devenant le
- * troisième (D2 du 31).
+ * Les onglets que la barre montre : les cinq de la 2.0.0, ou quatre quand la
+ * zone de notifications est coupée depuis le back-office, Compose devenant le
+ * troisième (D2 du 31). La collection allumée (chantier 43, A1), Collection
+ * prend la place de Notifs, dont la cloche monte dans l'en-tête de La table :
+ * la barre garde ses cinq onglets, Notifs coupé ou non.
  */
-export function visibleTabs(notificationsOn: boolean): TabKey[] {
-  return TABS.map((tab) => tab.key).filter((key) => notificationsOn || key !== 'notifs');
+export function visibleTabs(notificationsOn: boolean, collectionOn = false): TabKey[] {
+  return TABS.map((tab) => tab.key).filter((key) => {
+    if (key === 'collection') return collectionOn;
+    if (key === 'notifs') return notificationsOn && !collectionOn;
+    return true;
+  });
 }
 
 /**

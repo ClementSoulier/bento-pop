@@ -1,0 +1,85 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { logAdminAction } from '@/lib/audit';
+import { requireAdmin } from '@/lib/auth';
+import { giveVignette, revokeCopy } from '@/lib/collection';
+import { GIFT_REASONS, REVOKE_REASONS, composeMotif } from '@/lib/collection-reasons';
+import { createMobileClient } from '@/lib/supabase/mobile';
+
+/**
+ * Les gestes de la fiche d'un compte sur sa collection, chantier 43 (§7.2) :
+ * donner une vignette, retirer un exemplaire. Toujours avec un motif, écrit
+ * au journal en clair. La base refuse un compte non gardé, une série pas
+ * sortie, une légendaire.
+ */
+
+export type ActionResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
+
+const NOT_CONFIGURED = { ok: false, error: 'Supabase mobile non configuré.' } as const;
+
+const idSchema = z.string().uuid();
+
+function refresh(userId: string) {
+  revalidatePath(`/utilisateurs/${userId}`);
+  revalidatePath('/collection');
+  revalidatePath('/collection/suivi');
+}
+
+/** Donne une vignette à un compte gardé ; rend l'exemplaire créé. */
+export async function giveVignetteAction(
+  userId: string,
+  vignetteId: string,
+  reasonId: string,
+  detail: string,
+): Promise<ActionResult<string>> {
+  const admin = await requireAdmin();
+  const parsedUser = idSchema.safeParse(userId);
+  const parsedVignette = idSchema.safeParse(vignetteId);
+  if (!parsedUser.success || !parsedVignette.success) return { ok: false, error: 'Don invalide.' };
+  const motif = composeMotif(GIFT_REASONS, reasonId, String(detail ?? ''));
+  if (!motif.ok) return motif;
+  const mobile = createMobileClient();
+  if (!mobile) return NOT_CONFIGURED;
+
+  const res = await giveVignette(mobile, parsedUser.data, parsedVignette.data);
+  if (!res.ok) return res;
+  refresh(parsedUser.data);
+  await logAdminAction(admin, {
+    action: 'collection.vignette_donnee',
+    target: parsedUser.data,
+    details: {
+      vignette: res.value.vignette,
+      serie: res.value.series,
+      exemplaire: res.value.copyId,
+      motif: motif.motif,
+    },
+  });
+  return { ok: true, value: res.value.copyId };
+}
+
+/** Retire un exemplaire : sa ligne reste, il ne compte plus nulle part (D10). */
+export async function revokeCopyAction(
+  copyId: string,
+  reasonId: string,
+  detail: string,
+): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsedCopy = idSchema.safeParse(copyId);
+  if (!parsedCopy.success) return { ok: false, error: 'Exemplaire invalide.' };
+  const motif = composeMotif(REVOKE_REASONS, reasonId, String(detail ?? ''));
+  if (!motif.ok) return motif;
+  const mobile = createMobileClient();
+  if (!mobile) return NOT_CONFIGURED;
+
+  const res = await revokeCopy(mobile, parsedCopy.data);
+  if (!res.ok) return res;
+  refresh(res.value.userId);
+  await logAdminAction(admin, {
+    action: 'collection.exemplaire_retire',
+    target: res.value.userId,
+    details: { vignette: res.value.vignette, exemplaire: parsedCopy.data, motif: motif.motif },
+  });
+  return { ok: true, value: undefined };
+}

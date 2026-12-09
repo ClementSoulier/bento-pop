@@ -7,7 +7,8 @@
  * pages du catalogue : `structure/`, `actions/`, `brand/`, `inputs/` pour
  * les listes et la saisie, `overlays/` pour les calques et les retours, et
  * `bento/` pour le plateau, vide au 31, complété au 32 en `compose` et `share`,
- * `feed` et `mini` venant au 33.
+ * `feed` et `mini` venant au 33 ; `collection/` pour la vignette et sa
+ * rareté (chantier 43, lot 4).
  */
 export { Button, type ButtonProps, type ButtonVariant } from './actions/Button';
 export { Bento, BentoSkeleton, type BentoProps, type BentoSlot } from './bento/Bento';
@@ -52,6 +53,44 @@ export { GuestStamp, type GuestMark, type GuestStampProps } from './brand/GuestS
 export { Icon, type IconProps, type IconWeight } from './Icon';
 export type { IconName } from './icons';
 export { Checkbox, type CheckboxProps } from './inputs/Checkbox';
+export { RarityPill, type RarityPillProps } from './collection/RarityPill';
+export {
+  RarityPicto,
+  Vignette,
+  vignetteImageSource,
+  type VignetteArt,
+  type VignetteProps,
+} from './collection/Vignette';
+export {
+  VignetteBox,
+  type BoxCase,
+  type BoxMotion,
+  type VignetteBoxProps,
+} from './collection/VignetteBox';
+export { BoxShelf, type BoxShelfProps, type ShelfBox } from './collection/BoxShelf';
+export {
+  ShareCollectionCard,
+  type ShareCollectionCardProps,
+} from './collection/ShareCollectionCard';
+export {
+  CollectionSummary,
+  completeBoxesLabel,
+  type CollectionSummaryProps,
+} from './collection/CollectionSummary';
+export {
+  CollectionCard,
+  collectionCardMeta,
+  type CollectionCardItem,
+  type CollectionCardProps,
+} from './collection/CollectionCard';
+export { SHELF, boxLayout, shelfCellWidth } from './collection/box-geometry';
+export {
+  VIGNETTE_HEIGHT_U,
+  VIGNETTE_WIDTH_U,
+  vignetteHeight,
+  type VignetteSide,
+  type VignetteSize,
+} from './collection/vignette-geometry';
 export { CodeField, type CodeFieldProps } from './inputs/CodeField';
 export { List, type ListProps } from './inputs/List';
 export { ListRow, type ListRowProps, type ListRowTrailing } from './inputs/ListRow';
@@ -74,6 +113,7 @@ export { ActionSheet, type ActionSheetAction, type ActionSheetProps } from './ov
 export { AskSheet, type AskSheetProps } from './overlays/AskSheet';
 export { Badge, type BadgeProps } from './overlays/Badge';
 export { Banner, type BannerProps } from './overlays/Banner';
+export { Coachmark, type CoachmarkProps } from './overlays/Coachmark';
 export { Confetti, type ConfettiProps } from './overlays/Confetti';
 export { Dialog, type DialogAction, type DialogProps } from './overlays/Dialog';
 export { EmptyState, type EmptyStateProps } from './overlays/EmptyState';

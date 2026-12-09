@@ -50,6 +50,16 @@ export type AuditAction =
   | 'succes.active'
   | 'succes.desactive'
   | 'succes.ordre'
+  // Chantier 43 : la collection de l'app
+  | 'collection.serie_creee'
+  | 'collection.serie_modifiee'
+  | 'collection.serie_statut'
+  | 'collection.serie_ordre'
+  | 'collection.vignette_creee'
+  | 'collection.vignette_modifiee'
+  | 'collection.vignette_ordre'
+  | 'collection.vignette_donnee'
+  | 'collection.exemplaire_retire'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'

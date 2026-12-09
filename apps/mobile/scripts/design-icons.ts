@@ -1,5 +1,5 @@
 /**
- * Écrit `src/design/icons.ts` depuis les icônes du dossier de la refonte (72, plus le thermomètre du 38 et les trois du 37),
+ * Écrit `src/design/icons.ts` depuis les icônes du dossier de la refonte (72, plus le thermomètre du 38, les trois du 37 et la vignette du 43),
  * `docs/design-v2/design-system/icones/` (chantier 30, D3).
  *
  * Chaque icône y est un SVG Phosphor de 256 de côté, un seul tracé en

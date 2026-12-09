@@ -64,8 +64,32 @@ export async function shareBentoImage(
   slug?: string | null,
   isPrimary = true,
 ): Promise<ShareOutcome> {
+  return captureAndShare(ref, imageUrls, `@${pseudo} · Bento Pop`, () =>
+    shareBento(pseudo, slug, isPrimary),
+  );
+}
+
+/**
+ * Partage une vignette ou une boîte complète (chantier 43, v13) : l'image
+ * de `ShareCollectionCard`, capturée comme celle du bento. Son repli partage
+ * l'adresse du profil, où se voit la collection.
+ */
+export async function shareCollectionImage(
+  pseudo: string,
+  ref: RefObject<View | null>,
+  imageUrls: string[] = [],
+): Promise<ShareOutcome> {
+  return captureAndShare(ref, imageUrls, `@${pseudo} · Bento Pop`, () => shareBento(pseudo));
+}
+
+async function captureAndShare(
+  ref: RefObject<View | null>,
+  imageUrls: string[],
+  dialogTitle: string,
+  fallback: () => Promise<ShareOutcome>,
+): Promise<ShareOutcome> {
   if (Platform.OS === 'web' || !ref.current) {
-    return shareBento(pseudo, slug, isPrimary);
+    return fallback();
   }
 
   try {
@@ -105,14 +129,14 @@ export async function shareBentoImage(
       await Sharing.shareAsync(uri, {
         mimeType: 'image/jpeg',
         UTI: 'public.jpeg',
-        dialogTitle: `@${pseudo} · Bento Pop`,
+        dialogTitle,
       });
       return 'shared';
     }
     // Pas de sheet de partage dispo (rare : Android sans aucune app de share)
-    return shareBento(pseudo, slug, isPrimary);
+    return fallback();
   } catch {
     // Capture échouée → fallback URL share, l'utilisateur n'est jamais bloqué
-    return shareBento(pseudo, slug, isPrimary);
+    return fallback();
   }
 }

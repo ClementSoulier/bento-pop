@@ -1,6 +1,8 @@
 /**
- * Écrit `src/design/tokens.ts` depuis le dossier de la refonte,
- * `docs/design-v2/design-system/tokens.json` (chantier 30, D6).
+ * Écrit `src/design/tokens.ts` depuis le dossier du design,
+ * `docs/design-2-5/design-system/tokens.json` : celui de la refonte
+ * (`docs/design-v2`, chantier 30, D6), plus les 24 couleurs de la collection
+ * (chantier 43, lot 4), sans rien changer aux autres.
  *
  * Le dossier fait foi : les couleurs se résolvent thème par thème, chaque
  * sémantique remplacée par la valeur de la primitive qu'elle nomme ; les
@@ -22,7 +24,7 @@ export const TOKENS_JSON = join(
   '..',
   '..',
   'docs',
-  'design-v2',
+  'design-2-5',
   'design-system',
   'tokens.json',
 );
@@ -77,9 +79,12 @@ function resolveColor(
   if (seen.includes(name)) throw new Error(`Référence circulaire : ${[...seen, name].join(' → ')}`);
   const token = tokens.get(name);
   if (!token) throw new Error(`Couleur inconnue : « ${name} »`);
-  const value = typeof token.value === 'string' ? token.value : token.value[theme];
-  const reference = /^\{([a-z0-9-]+)\}$/.exec(value);
+  const written = typeof token.value === 'string' ? token.value : token.value[theme];
+  const reference = /^\{([a-z0-9-]+)\}$/.exec(written);
   if (reference) return resolveColor(tokens, reference[1] ?? '', theme, [...seen, name]);
+  // « rgba(14, 14, 14, 0.14) » du dossier de la 2.5, écrit comme ceux de la refonte.
+  const value = written.replace(/\s+/g, '');
+  if (value === 'transparent') return value;
   if (!/^#[0-9a-f]{6}$/.test(value) && !/^rgba\(\d+,\d+,\d+,(?:0|1|0?\.\d+)\)$/.test(value)) {
     throw new Error(`Couleur illisible pour ${name} : « ${value} »`);
   }
@@ -142,8 +147,8 @@ export function tokensSource(design: DesignTokens): string {
   const lines = [
     '/**',
     ' * Généré par `scripts/design-tokens.ts` depuis',
-    ' * `docs/design-v2/design-system/tokens.json` (chantier 30, D6) : ne pas',
-    ' * modifier à la main, relancer `pnpm design:tokens`.',
+    ' * `docs/design-2-5/design-system/tokens.json` (chantiers 30 et 43) : ne',
+    ' * pas modifier à la main, relancer `pnpm design:tokens`.',
     ' */',
     '',
     `export type ColorToken =\n${semantics.map((t) => `  | ${literal(t.name)}`).join('\n')};`,

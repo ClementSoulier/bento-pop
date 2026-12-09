@@ -464,6 +464,10 @@ function ProfilesTable({
               </td>
               <td className="px-4 py-3 text-right">
                 <span className="inline-flex gap-2">
+                  {/* Chantier 43 (D4) : la fiche du compte, son album. */}
+                  <Link href={`/utilisateurs/${r.id}`} className="admin-btn admin-btn-sm admin-btn-ghost">
+                    Fiche
+                  </Link>
                   {r.kind === 'editorial' ? (
                     <button type="button" className="admin-btn admin-btn-sm admin-btn-ghost" onClick={() => onCode(r)}>
                       Code

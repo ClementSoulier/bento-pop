@@ -27,6 +27,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  // Chantier 43 (D17) : les succès deviennent un onglet de la rubrique
+  // « Collection (mobile) ». Les anciennes adresses y mènent.
+  async redirects() {
+    return [
+      { source: '/succes', destination: '/collection/succes', permanent: true },
+      { source: '/succes/:path*', destination: '/collection/succes/:path*', permanent: true },
+    ];
+  },
   transpilePackages: ['@bento-pop/brand', '@bento-pop/ui'],
   // Le SDK d'Expo 6.1.0 relit son `package.json` à chaque envoi, par un
   // `createRequire` que webpack ne suit pas : empaqueté, il le cherche à un

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import './vignette.css';
 
 /**
  * Gasoek One, la police d'affiche depuis le 1er décembre 2026, à la place
@@ -31,6 +32,18 @@ const fredoka = localFont({
   display: 'swap',
 });
 
+/**
+ * Fredoka SemiCondensed, la police des noms de vignettes dans l'app : l'aperçu
+ * de la collection la prend pour mesurer comme elle si un nom tient en deux
+ * lignes (D9 du chantier 43). Le fichier de l'app, copié dans la marque.
+ */
+const fredokaSemiCondensed = localFont({
+  src: '../../../../packages/brand/assets/fonts/google/fredoka-semicondensed-bold.ttf',
+  weight: '700',
+  variable: '--font-fredoka-sc',
+  display: 'swap',
+});
+
 const jetbrains = localFont({
   src: '../../../../packages/brand/assets/fonts/google/jetbrains-mono-latin.woff2',
   weight: '400 600',
@@ -57,7 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="fr"
-      className={`${gasoek.variable} ${fredoka.variable} ${jetbrains.variable}`}
+      className={`${gasoek.variable} ${fredoka.variable} ${fredokaSemiCondensed.variable} ${jetbrains.variable}`}
     >
       <body suppressHydrationWarning>{children}</body>
     </html>

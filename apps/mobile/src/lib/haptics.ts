@@ -42,7 +42,12 @@ export function selectionFeedback() {
   safely(() => Haptics.selectionAsync());
 }
 
-/** Le cœur, à l'appui. */
+/** Une vignette arrive dans sa case (chantier 43, v08). */
+export function lightFeedback() {
+  safely(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+}
+
+/** Le cœur, à l'appui ; le couvercle d'une boîte complète qui se pose (43). */
 export function likeFeedback() {
   safely(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
 }

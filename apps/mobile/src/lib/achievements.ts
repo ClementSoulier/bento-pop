@@ -317,10 +317,19 @@ const SHORT_MONTHS = [
  * lisible, « Obtenu ».
  */
 export function unlockedOnLabel(unlockedAt: string): string {
-  const date = new Date(unlockedAt);
-  if (Number.isNaN(date.getTime())) return 'Obtenu';
+  const day = shortDateLabel(unlockedAt);
+  return day ? `Obtenu le ${day}` : 'Obtenu';
+}
+
+/**
+ * « 3 nov. 2026 », à l'heure du téléphone, le premier du mois en « 1er » ;
+ * `null` pour une date illisible. Aussi la fiche d'une vignette (43).
+ */
+export function shortDateLabel(at: string): string | null {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return null;
   const day = date.getDate();
-  return `Obtenu le ${day === 1 ? '1er' : day} ${SHORT_MONTHS[date.getMonth()] ?? ''} ${date.getFullYear()}`;
+  return `${day === 1 ? '1er' : day} ${SHORT_MONTHS[date.getMonth()] ?? ''} ${date.getFullYear()}`;
 }
 
 /** La progression d'une médaille à débloquer qui se compte, « 3/5 » ; `null` sinon. */
@@ -346,6 +355,9 @@ const GESTURES: Readonly<Record<AchievementCounter, AchievementGesture | null>> 
   followers: 'share',
   comments: 'table',
   account_days: null,
+  // La collection : le geste vers l'onglet viendra avec ses écrans (43, lot 5).
+  distinct_vignettes: null,
+  complete_boxes: null,
 };
 
 /** Le bouton du geste, « Proposer un item », ou `null`. */

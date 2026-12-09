@@ -31,8 +31,13 @@
 --   6. avec le secret, un envoi met exactement une requête en file, au bon
 --      webhook, avec le texte attendu et aucune mention possible ;
 --   7. le texte : jour et mois en français, « 1er », milliers séparés ;
---   8. aucune des trois fonctions n'est ouverte aux clients ;
---   9. `pg_cron` programme le récap à 6 h et 7 h UTC, une seule fois.
+--   8. aucune des fonctions du récap n'est ouverte aux clients ;
+--   9. `pg_cron` programme le récap à 6 h et 7 h UTC, une seule fois ;
+--  10. chantier 43 : les succès débloqués dans les 24 h, pas ceux d'un
+--      rattrapage ; collection allumée, les vignettes offertes par l'équipe
+--      (ni un code, ni un exemplaire retiré) et les boîtes complétées dans
+--      les 24 h ; collection éteinte, leurs lignes disparaissent ; le texte
+--      complet, dans l'ordre.
 
 begin;
 
@@ -57,6 +62,15 @@ declare
   v_req      record;
   v_hook     text := 'https://discord.com/api/webhooks/123456789/controle-recap_discord';
   v_secret   uuid;
+  v_more0    record;
+  v_more1    record;
+  v_series   uuid;
+  v_va       uuid;
+  v_vb       uuid;
+  v_vc       uuid;
+  v_copy     uuid;
+  v_figures  jsonb;
+  v_early    bigint;
 begin
   select * into v_before from public.daily_recap_counts(v_now);
 
@@ -228,9 +242,8 @@ begin
   v_text := public.daily_recap_send(true, v_now);
   select count(*) into v_n from net.http_request_queue where url = v_hook;
   select * into v_req from net.http_request_queue where url = v_hook order by id desc limit 1;
-  v_expected := public.daily_recap_message(
-    v_now, v_after.kept_accounts, v_after.comments, v_after.to_validate, v_after.without_image
-  );
+  -- Tous les chiffres, ceux du chantier 43 compris (`daily_recap_figures`).
+  v_expected := public.daily_recap_text(v_now, public.daily_recap_figures(v_now));
   if v_text = format('Envoyé : requête pg_net %s.', v_req.id)
      and v_n = 1
      and v_req.method = 'POST'
@@ -299,11 +312,15 @@ begin
        unnest(array[
          'public.daily_recap_counts(timestamptz)',
          'public.daily_recap_message(timestamptz, bigint, bigint, bigint, bigint)',
-         'public.daily_recap_send(boolean, timestamptz)'
+         'public.daily_recap_send(boolean, timestamptz)',
+         'public.daily_recap_collection_counts(timestamptz)',
+         'public.daily_recap_figures(timestamptz)',
+         'public.daily_recap_figure(jsonb)',
+         'public.daily_recap_text(timestamptz, jsonb)'
        ]) as f
   where has_function_privilege(r, f, 'execute');
   if v_n = 0 then
-    raise notice 'ok  8a aucune des trois fonctions n''est exécutable par anon ou authenticated';
+    raise notice 'ok  8a aucune des sept fonctions n''est exécutable par anon ou authenticated';
     v_ok := v_ok + 1;
   else
     raise warning 'KO  8a % droits d''exécution ouverts aux clients', v_n;
@@ -340,6 +357,140 @@ begin
   else
     raise warning 'KO  9 travaux : %',
       (select array_agg(jobname || ' ' || schedule) from cron.job);
+    v_ko := v_ko + 1;
+  end if;
+
+  -- ── 10. Les succès et la collection (chantier 43) ───────────────────
+  -- La collection allumée le temps du contrôle, une série de trois. k1
+  -- reçoit A il y a 30 h, C il y a 3 h et B il y a 2 h : sa boîte est
+  -- complète il y a 2 h, Collectionneur daté d'alors. k4 reçoit A par un
+  -- code il y a 1 h, et B offert il y a 1 h puis retiré : ni l'un ni l'autre
+  -- n'est une vignette donnée, et sa boîte n'est jamais complète. k1 gagne
+  -- aussi Premier abonné il y a 1 h, et un rattrapage lui accorde Dix
+  -- abonnés daté d'il y a 25 h.
+  update public.app_config set collection_enabled = true where id = 1;
+  select * into v_more0 from public.daily_recap_collection_counts(v_now);
+  select boxes_completed into v_early
+  from public.daily_recap_collection_counts(v_now - interval '150 minutes');
+
+  insert into public.users (id, pseudo, terms_accepted_at)
+  values (v_k4, 'controle.recap4', v_now);
+  insert into public.vignette_series (name, tint)
+  values ('Contrôle récap', 'ume') returning id into v_series;
+  insert into public.vignettes (series_id, number, name, content, popy)
+  values (v_series, 1, 'Contrôle A', 'popy', 'content') returning id into v_va;
+  insert into public.vignettes (series_id, number, name, content, popy)
+  values (v_series, 2, 'Contrôle B', 'popy', 'nani') returning id into v_vb;
+  insert into public.vignettes (series_id, number, name, content, popy)
+  values (v_series, 3, 'Contrôle C', 'popy', 'gene') returning id into v_vc;
+  update public.vignette_series set status = 'published' where id = v_series;
+
+  insert into public.vignette_copies (vignette_id, user_id, source, obtained_at)
+  values
+    (v_va, v_k1, 'gift', v_now - interval '30 hours'),
+    (v_vc, v_k1, 'gift', v_now - interval '3 hours'),
+    (v_vb, v_k1, 'gift', v_now - interval '2 hours'),
+    (v_va, v_k4, 'code', v_now - interval '1 hour');
+  insert into public.vignette_copies (vignette_id, user_id, source, obtained_at)
+  values (v_vb, v_k4, 'gift', v_now - interval '1 hour') returning id into v_copy;
+  update public.vignette_copies set revoked_at = v_now where id = v_copy;
+
+  insert into public.account_achievements (user_id, key, unlocked_at)
+  values
+    (v_k1, 'first_follower', v_now - interval '1 hour'),
+    (v_k1, 'ten_followers', v_now - interval '25 hours')
+  on conflict do nothing;
+
+  select * into v_more1 from public.daily_recap_collection_counts(v_now);
+
+  if v_more1.achievements - v_more0.achievements = 2
+     and exists (
+       select 1 from public.account_achievements
+       where user_id = v_k1 and key = 'first_complete_box'
+         and unlocked_at = v_now - interval '2 hours'
+     ) then
+    raise notice 'ok  10a succès : Premier abonné et Collectionneur, pas le rattrapage de la veille';
+    v_ok := v_ok + 1;
+  else
+    raise warning 'KO  10a succès : % de plus au lieu de 2 (%)',
+      v_more1.achievements - v_more0.achievements,
+      (select array_agg(key || ' ' || unlocked_at) from public.account_achievements
+        where user_id in (v_k1, v_k4));
+    v_ko := v_ko + 1;
+  end if;
+
+  if v_more1.vignettes_given - v_more0.vignettes_given = 2 then
+    raise notice 'ok  10b vignettes données : B et C à k1, ni A de la veille, ni le code, ni l''exemplaire retiré';
+    v_ok := v_ok + 1;
+  else
+    raise warning 'KO  10b vignettes données : % de plus au lieu de 2',
+      v_more1.vignettes_given - v_more0.vignettes_given;
+    v_ko := v_ko + 1;
+  end if;
+
+  -- Une fenêtre qui finit il y a 2 h 30 ne voit pas encore la boîte de k1.
+  if v_more1.boxes_completed - v_more0.boxes_completed = 1
+     and (select boxes_completed
+            from public.daily_recap_collection_counts(v_now - interval '150 minutes'))
+       = v_early then
+    raise notice 'ok  10c boîtes complétées : celle de k1, datée de sa dernière vignette ; pas celle de k4';
+    v_ok := v_ok + 1;
+  else
+    raise warning 'KO  10c boîtes complétées : % de plus au lieu de 1',
+      v_more1.boxes_completed - v_more0.boxes_completed;
+    v_ko := v_ko + 1;
+  end if;
+
+  v_figures := public.daily_recap_figures(v_now);
+  if v_figures ?& array['kept_accounts', 'comments', 'achievements', 'vignettes_given',
+                        'boxes_completed', 'to_validate', 'without_image']
+     and v_more1.collection_open then
+    update public.app_config set collection_enabled = false where id = 1;
+    v_figures := public.daily_recap_figures(v_now);
+    if not (v_figures ? 'vignettes_given') and not (v_figures ? 'boxes_completed')
+       and v_figures ? 'achievements'
+       and public.daily_recap_text(v_now, v_figures) not like '%Vignettes%'
+       and public.daily_recap_text(v_now, v_figures) not like '%Boîtes%'
+       and public.daily_recap_text(v_now, v_figures) like '%Succès débloqués%' then
+      raise notice 'ok  10d collection éteinte : ni vignettes ni boîtes dans le texte, les succès restent';
+      v_ok := v_ok + 1;
+    else
+      raise warning 'KO  10d collection éteinte : %', v_figures;
+      v_ko := v_ko + 1;
+    end if;
+  else
+    raise warning 'KO  10d chiffres de la collection allumée : %', v_figures;
+    v_ko := v_ko + 1;
+  end if;
+
+  v_expected := concat_ws(E'\n',
+    '☀️ **Récap App Mon Bento Pop du lundi 7 décembre**',
+    'Sur les dernières 24 h :',
+    '• 👤 Nouveaux comptes gardés : **2**',
+    '• 💬 Commentaires postés : **15**',
+    '• 🏅 Succès débloqués : **9**',
+    '• 🎴 Vignettes données : **1' || chr(8239) || '204**',
+    '• 🍱 Boîtes complétées : **3**',
+    'Catalogue en ce moment :',
+    '• 🗂️ À valider : **0**',
+    '• 🖼️ Sans illustration : **17**');
+  v_text := public.daily_recap_text('2026-12-07 07:00+00', jsonb_build_object(
+    'without_image', 17, 'to_validate', 0, 'boxes_completed', 3, 'vignettes_given', 1204,
+    'achievements', 9, 'comments', 15, 'kept_accounts', 2));
+  if v_text = v_expected
+     and public.daily_recap_message('2026-12-07 07:00+00', 2, 15, 0, 17)
+       = concat_ws(E'\n',
+           '☀️ **Récap App Mon Bento Pop du lundi 7 décembre**',
+           'Sur les dernières 24 h :',
+           '• 👤 Nouveaux comptes gardés : **2**',
+           '• 💬 Commentaires postés : **15**',
+           'Catalogue en ce moment :',
+           '• 🗂️ À valider : **0**',
+           '• 🖼️ Sans illustration : **17**') then
+    raise notice 'ok  10e le texte complet dans l''ordre, et l''ancien texte inchangé';
+    v_ok := v_ok + 1;
+  else
+    raise warning 'KO  10e texte : %', v_text;
     v_ko := v_ko + 1;
   end if;
 

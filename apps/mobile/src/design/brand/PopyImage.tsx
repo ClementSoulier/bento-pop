@@ -12,12 +12,15 @@ export function PopyImage({
   mood,
   size,
   gray = false,
+  tint,
   style,
 }: {
   mood: Mood;
   size: number;
   /** Grisée : la Popy d'une médaille à débloquer (chantier 42). */
   gray?: boolean;
+  /** Une seule couleur sur la forme du dessin : la silhouette d'une vignette pas encore obtenue (43). */
+  tint?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const { x, y, side } = popyCrop(mood);
@@ -25,6 +28,10 @@ export function PopyImage({
   return (
     <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
       <Image
+        // Sur iOS, une teinte posée ou retirée sur une image déjà chargée ne
+        // s'applique pas : une case qui perd sa vignette gardait ses couleurs
+        // (recette du lot 5 du 43). Une image neuve à chaque changement.
+        key={tint === undefined ? 'dessin' : 'teinte'}
         source={popyImage(mood, gray)}
         style={{
           position: 'absolute',
@@ -32,6 +39,7 @@ export function PopyImage({
           top: -y * scale,
           width: POPY_SOURCE_SIDE * scale,
           height: POPY_SOURCE_SIDE * scale,
+          tintColor: tint,
         }}
       />
     </View>

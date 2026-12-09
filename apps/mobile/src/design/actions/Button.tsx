@@ -27,6 +27,7 @@ export type ButtonVariant =
   | 'tertiary-danger'
   | 'danger'
   | 'inverse'
+  | 'on-inverse'
   | 'on-brand';
 
 export type ButtonProps = {
@@ -114,6 +115,8 @@ export function Button({
     'tertiary-danger': { bg: 'transparent', fg: colors['text-danger'] },
     danger: { bg: colors.danger, fg: colors['on-danger'] },
     inverse: { bg: colors['bg-inverse'], fg: colors['text-on-inverse'] },
+    // Sur un fond inverse, la bulle de la cloche (chantier 43) : ses couleurs retournées.
+    'on-inverse': { bg: colors['text-on-inverse'], fg: colors['bg-inverse'] },
     'on-brand': { bg: palette['nori-900'], fg: palette['rice-100'] },
   };
   const look = dimmed
@@ -126,7 +129,8 @@ export function Button({
   const level = size === 'sm' ? 'pop-sm' : 'pop';
   const sinkX = shadowed ? PixelRatio.roundToNearestPixel(shadow[level].x) : 0;
   const sinkY = shadowed ? PixelRatio.roundToNearestPixel(shadow[level].y) : 0;
-  const shrinks = (variant === 'secondary' || variant === 'inverse') && !dimmed;
+  const shrinks =
+    (variant === 'secondary' || variant === 'inverse' || variant === 'on-inverse') && !dimmed;
 
   const animated = useAnimatedStyle(() => ({
     transform: [
