@@ -3,13 +3,19 @@ import {
   CAPSULE_ORIGINS,
   CAPSULE_RARITIES,
   CAPSULE_REPORT,
+  RARITY_LABELS,
   capsuleShares,
   type CapsuleRarity,
   type CapsuleWeek,
   type CatalogueSeries,
+  type CatalogueVignette,
   type MyCapsule,
 } from '@bento-pop/supabase-mobile/bento';
-import type { CapsuleOrigin, CapsuleWeekTrigger } from '@bento-pop/supabase-mobile/types';
+import type {
+  CapsuleOrigin,
+  CapsuleWeekTrigger,
+  VignetteRarity,
+} from '@bento-pop/supabase-mobile/types';
 import { calendarDayLabel, parisDayMonth, parisDayNumber, parisWeekday } from './paris-time';
 
 /**
@@ -565,4 +571,143 @@ export function openCapsuleError(message: string | null | undefined): string {
     return 'Les capsules sont fermées pour l’instant : la tienne t’attend.';
   }
   return 'L’ouverture n’a pas marché. Réessaie.';
+}
+
+// ─── L'écran d'ouverture (lot 4) ────────────────────────────────────────
+
+/**
+ * La vignette qu'une capsule vient de donner, et sa série, lues dans le
+ * catalogue de l'album ; `null` s'il ne la connaît pas encore.
+ */
+export function drawnVignette(
+  catalogue: readonly CatalogueSeries[],
+  vignetteId: string,
+): { vignette: CatalogueVignette; series: CatalogueSeries } | null {
+  for (const series of catalogue) {
+    const vignette = series.vignettes.find((v) => v.id === vignetteId);
+    if (vignette) return { vignette, series };
+  }
+  return null;
+}
+
+/** Les trois emballages d'une capsule (D14 du design), tirés au hasard. */
+export const CAPSULE_WRAPS = ['capsule', 'furoshiki', 'onigiri'] as const;
+export type CapsuleWrapKind = (typeof CAPSULE_WRAPS)[number];
+
+/** Leur nom, pour le lecteur d'écran (`EMBALLAGES` du design). */
+const WRAP_NAMES: Readonly<Record<CapsuleWrapKind, string>> = {
+  capsule: 'capsule de distributeur',
+  furoshiki: 'furoshiki',
+  onigiri: 'onigiri',
+};
+
+/**
+ * L'emballage d'une capsule, tiré d'après son identifiant (D11) : au hasard
+ * pour l'œil, le même à chaque retour sur l'écran, sans rien garder. FNV-1a
+ * sur 32 bits, puis le reste de la division par trois.
+ */
+export function capsuleWrap(capsuleId: string): CapsuleWrapKind {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < capsuleId.length; i += 1) {
+    hash ^= capsuleId.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return CAPSULE_WRAPS[hash % CAPSULE_WRAPS.length] ?? 'capsule';
+}
+
+/** L'emballage décrit : « Capsule de la semaine, emballage furoshiki » (§8.3). */
+export function wrapAccessibilityLabel(origin: CapsuleOrigin, wrap: CapsuleWrapKind): string {
+  return `${CAPSULE_LOOKS[origin].title}, emballage ${WRAP_NAMES[wrap]}`;
+}
+
+/**
+ * Le haut de l'écran d'ouverture (k03) : la provenance en sur-titre, la
+ * raison en titre. L'objet n'y est pas nommé : devant un furoshiki,
+ * « capsule » sonnerait faux. Sous l'emballage, une capsule d'édition dit ce
+ * qu'elle contient, à la place des chances.
+ */
+export function openingHeading(
+  capsule: MyCapsule,
+  now: number = Date.now(),
+): { eyebrow: string; title: string; contains: string | null } {
+  switch (capsule.origin) {
+    case 'week':
+      return { eyebrow: 'Cette semaine', title: capsuleReason(capsule, now), contains: null };
+    case 'achievement':
+      return {
+        eyebrow: 'Succès débloqué',
+        title: capsule.achievementTitle ?? 'Un succès',
+        contains: null,
+      };
+    case 'edition':
+      return {
+        eyebrow: 'Édition',
+        title: 'Pour ton bento d’édition',
+        contains: capsule.editionTitle
+          ? `Contient la vignette de l’édition : ${capsule.editionTitle}.`
+          : 'Contient la vignette de l’édition.',
+      };
+    case 'gift':
+      return { eyebrow: 'Offerte', title: 'L’équipe te l’a offerte', contains: null };
+  }
+}
+
+/** Sous l'emballage, au repos et pendant l'appui (k03, k04). */
+export const HOLD_HINT = { idle: 'Maintiens pour ouvrir', holding: 'Continue d’appuyer…' } as const;
+
+/** Ce que dit la révélation (k06). */
+export type CapsuleReveal = {
+  /** L'étiquette au-dessus : « Nouvelle », « Double · ×4 ». */
+  badge: string;
+  /** Une nouvelle s'imprime en encre, un double sur le riz. */
+  badgeTone: 'ink' | 'rice';
+  name: string;
+  /** « Les Popys · n° 6 sur 9 ». */
+  seriesLine: string;
+  /** Un double, ou une brillante nouvelle tirée au hasard ; sinon rien. */
+  note: string | null;
+  /** Ce que lit le lecteur d'écran en arrivant. */
+  announcement: string;
+  /** Les confettis : une brillante nouvelle seulement. */
+  confetti: boolean;
+};
+
+/**
+ * La révélation d'une ouverture (k06) : nouvelle, double (« ×4 »), ou
+ * brillante, avec sa part des capsules quand le hasard l'a donnée.
+ */
+export function capsuleReveal({
+  vignette,
+  series,
+  isNew,
+  copies,
+  origin,
+  odds,
+}: {
+  vignette: { name: string; number: number; rarity: VignetteRarity };
+  series: { name: string; size: number };
+  isNew: boolean;
+  copies: number;
+  origin: CapsuleOrigin;
+  odds: readonly CapsuleOdd[];
+}): CapsuleReveal {
+  const count = Math.max(1, Math.floor(copies));
+  const rarity = RARITY_LABELS[vignette.rarity];
+  const shiny = vignette.rarity === 'shiny';
+  const shinyPart = odds.find((o) => o.rarity === 'shiny')?.percent;
+  let note: string | null = null;
+  if (!isNew) note = `Tu l’avais déjà : elle rejoint sa case, ×${count}.`;
+  else if (shiny && isRandomCapsule(origin) && shinyPart !== undefined) {
+    note = `Brillante : ${percentText(shinyPart)} des capsules en donnent une.`;
+  }
+  const what = `${vignette.name}, ${series.name}, ${rarity.toLowerCase()}`;
+  return {
+    badge: isNew ? 'Nouvelle' : `Double · ×${count}`,
+    badgeTone: isNew ? 'ink' : 'rice',
+    name: vignette.name,
+    seriesLine: `${series.name} · n° ${vignette.number} sur ${series.size}`,
+    note,
+    announcement: isNew ? `Nouvelle vignette : ${what}` : `Double : ${what}, ×${count}`,
+    confetti: isNew && shiny,
+  };
 }

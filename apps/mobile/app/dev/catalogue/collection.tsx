@@ -27,7 +27,8 @@ import {
   type VignetteArt,
 } from '@/design';
 import { CAPSULE_ORIGINS } from '@bento-pop/supabase-mobile/bento';
-import { capsuleOdds } from '@/lib/capsules';
+import { CARD_SPOT } from '@/design/collection/capsule-geometry';
+import { CAPSULE_WRAPS, capsuleOdds } from '@/lib/capsules';
 import busteBande from '../../../assets/dev/buste-bande.png';
 import busteInvite from '../../../assets/dev/buste-invite.png';
 
@@ -500,6 +501,39 @@ export default function Collection() {
           ))}
           <CapsuleWrap origin="week" state="open2" size={92} />
         </Grid>
+        {CAPSULE_WRAPS.map((wrap) => (
+          <View key={wrap} style={{ gap: 6 }}>
+            <Text variant="label-s" color="text-secondary">
+              {`Emballage ${wrap} : fermé, appui, temps 1, ouvert`}
+            </Text>
+            <Grid gap={6}>
+              {(['closed', 'hold', 'open1', 'open2'] as const).map((state) => (
+                <CapsuleWrap
+                  key={state}
+                  wrap={wrap}
+                  origin={
+                    wrap === 'furoshiki' ? 'achievement' : wrap === 'onigiri' ? 'gift' : 'week'
+                  }
+                  state={state}
+                  progress={0.6}
+                  size={(screen - 32 - 18) / 4}
+                  card={
+                    state === 'open2' ? (
+                      <Vignette
+                        vignette={{ ...sampleOf('Les invités').vignette, rarity: 'common' }}
+                        series={sampleOf('Les invités').series}
+                        width={(((screen - 32 - 18) / 4) * CARD_SPOT[wrap].width) / 240}
+                        side="dos"
+                        hidden
+                        still
+                      />
+                    ) : undefined
+                  }
+                />
+              ))}
+            </Grid>
+          </View>
+        ))}
         <CapsuleCard
           origin="week"
           eyebrow="Capsule de la semaine"

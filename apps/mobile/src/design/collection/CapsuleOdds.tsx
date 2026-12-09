@@ -17,6 +17,8 @@ export type CapsuleOddsProps = {
   variant?: 'inline' | 'table';
   /** `s` dans une ligne de « Tes capsules », 13/18 au lieu de 15/20. */
   size?: 'm' | 's';
+  /** Centrées sous l'emballage (k03). */
+  align?: 'start' | 'center';
   style?: StyleProp<ViewStyle>;
 };
 
@@ -26,14 +28,21 @@ export type CapsuleOddsProps = {
  * d'écran les lit en une phrase, « Chances : courante 85 %, rare 12 %,
  * brillante 3 % » ; le tableau, rangée par rangée.
  */
-export function CapsuleOdds({ odds, variant = 'inline', size = 'm', style }: CapsuleOddsProps) {
+export function CapsuleOdds({
+  odds,
+  variant = 'inline',
+  size = 'm',
+  align = 'start',
+  style,
+}: CapsuleOddsProps) {
   if (variant === 'table') return <OddsTable odds={odds} style={style} />;
   const small = size === 's';
+  const centered = align === 'center';
   return (
     <View
       accessible
       accessibilityLabel={oddsAccessibilityLabel(odds)}
-      style={[{ gap: small ? 2 : 3 }, style]}
+      style={[{ gap: small ? 2 : 3, alignItems: centered ? 'center' : undefined }, style]}
     >
       <Text variant="eyebrow" color="text-secondary">
         Chances
@@ -43,6 +52,7 @@ export function CapsuleOdds({ odds, variant = 'inline', size = 'm', style }: Cap
           flexDirection: 'row',
           flexWrap: 'wrap',
           alignItems: 'center',
+          justifyContent: centered ? 'center' : undefined,
           columnGap: small ? 10 : 12,
           rowGap: 2,
         }}

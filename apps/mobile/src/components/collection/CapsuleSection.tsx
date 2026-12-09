@@ -22,7 +22,7 @@ import {
 import type { Album } from '@/lib/collection';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useIsOffline } from '@/lib/use-is-offline';
-import { markCapsulesSeen, useMyCapsules, useOpenCapsule } from './use-capsules';
+import { markCapsulesSeen, openCapsuleScreen, useMyCapsules } from './use-capsules';
 import { useCapsulesOpen } from './use-collection';
 
 /**
@@ -31,14 +31,14 @@ import { useCapsulesOpen } from './use-collection';
  * capsules »), celle de la semaine déjà ouverte (k09) ou pas encore reçue,
  * ou rien encore pour un compte neuf (v02). Rien, capsules fermées.
  *
- * Au lot 3, « Ouvrir » ouvre la boîte de la vignette tirée ; l'écran
- * d'ouverture vient au lot 4.
+ * « Ouvrir », et une ligne de « Tes capsules », mènent à l'écran
+ * d'ouverture (k03) : la capsule ne s'ouvre que là, par l'appui maintenu ou
+ * son bouton.
  */
 export function CapsuleSection({ album }: { album: Album }) {
   const capsulesOpen = useCapsulesOpen();
   const { capsules, week } = useMyCapsules();
   const offline = useIsOffline();
-  const { open, opening } = useOpenCapsule();
   const [sheet, setSheet] = useState<'list' | 'odds' | null>(null);
   // La ligne touchée dans « Tes capsules » s'ouvre une fois la feuille partie :
   // une route poussée pendant qu'une modale se ferme se perd sous iOS.
@@ -73,7 +73,7 @@ export function CapsuleSection({ album }: { album: Album }) {
           setSheet(null);
         }}
         onHidden={() => {
-          if (pending) void open(pending);
+          if (pending) openCapsuleScreen(pending.id);
           setPending(null);
         }}
       />
@@ -115,11 +115,7 @@ export function CapsuleSection({ album }: { album: Album }) {
           action={
             model.offline
               ? undefined
-              : {
-                  label: 'Ouvrir',
-                  loading: opening === capsule.id,
-                  onPress: () => void open(capsule),
-                }
+              : { label: 'Ouvrir', onPress: () => openCapsuleScreen(capsule.id) }
           }
         />
         {sheets}
@@ -142,9 +138,7 @@ export function CapsuleSection({ album }: { album: Album }) {
             ) : null
           }
           action={
-            model.offline
-              ? undefined
-              : { label: 'Les voir', loading: opening !== null, onPress: () => setSheet('list') }
+            model.offline ? undefined : { label: 'Les voir', onPress: () => setSheet('list') }
           }
         />
         {sheets}

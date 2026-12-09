@@ -763,3 +763,81 @@ Sur `feat/ux-44-capsules`, rien en production.
 capsules », juste après la croix, a ouvert une capsule pendant que la
 feuille se fermait ; à revoir avec l'écran d'ouverture du lot 4, qui
 remplacera le passage direct à la boîte.
+
+### Lot 4, les emballages et l'ouverture (9 décembre 2026)
+
+Sur `feat/ux-44-capsules`, rien en production.
+
+- **Les emballages** : `CapsuleWrap` (fixe : l'album, Notifs, le catalogue)
+  et `AnimatedCapsuleWrap` (l'écran d'ouverture), menés par une seule
+  valeur de 0 à 2 dont les états du design (fermé, temps 1, ouvert) sont
+  les points fixes. La capsule se dévisse puis son dôme saute ; le
+  furoshiki se dénoue puis s'ouvre à plat ; sur l'onigiri, la languette 1
+  descend, puis les deux moitiés du film tombent. Le dessin dans
+  `capsule-geometry.ts`, les temps dans `capsule-motion.ts`, 6 tests.
+- **L'écran d'ouverture** (`app/capsule/[id].tsx`, k03 à k07) : il monte
+  par le bas. En-tête selon la provenance, l'emballage, « Maintiens pour
+  ouvrir », les chances (la phrase de l'édition pour une capsule
+  d'édition), « Ce que contient une capsule », « Ouvrir ». L'appui
+  maintenu remplit l'anneau en 600 ms, avec trois tics ; l'emballage
+  penche et tremble. Relâché avant, tout revient ; un toucher bref fait
+  gigoter l'emballage et clignoter l'indice. Le tirage part dès le premier
+  temps ; le dos monte, vole vers sa place, attend 500 ms (« Touche pour
+  passer ») et se retourne. La révélation : l'autocollant (« Nouvelle »,
+  « Double · ×N »), le nom, la série, la phrase, « Voir dans l'album » qui
+  ouvre la boîte de la série ; confettis pour une brillante nouvelle.
+- **Les chemins vers l'écran** : « Ouvrir » sur la carte de l'album, une
+  ligne de « Tes capsules » (la feuille se ferme d'abord), le toast quand
+  une seule capsule arrive, le lien `bentopop://capsule/<id>`. Une capsule
+  déjà ouverte ou inconnue donne « Cette capsule n'est plus là ». Rien ne
+  s'ouvre sans l'appui ou le bouton : le toucher trop rapide du lot 3 ne
+  fait plus qu'ouvrir l'écran.
+- **Sans animation** (k07) : rien ne bouge ni ne tremble ; l'anneau se
+  remplit, puis la vignette arrive en fondu, avec sa pastille de rareté.
+- **Accessibilité** : l'emballage est une image décrite (« Capsule offerte,
+  emballage furoshiki ») ; « Ouvrir » est le geste du lecteur d'écran, qui
+  ne lit pas l'indice de l'appui ; pendant l'ouverture, « Passer
+  l'ouverture » ; la révélation est annoncée, le nom est un titre.
+- **Le catalogue de développement** : chaque emballage dans ses quatre
+  états.
+- **Les contrôles** : 1 608 tests verts dans l'app, typage du dépôt vert,
+  lint sans erreur (deux avertissements anciens, hors du lot).
+- **La recette au simulateur** (iPhone 17 Pro et iPhone SE, pile
+  `bento-pop-c42`, compte gardé de recette) : les trois emballages filmés
+  de bout en bout ; les quatre provenances ; nouvelle, double, la vignette
+  d'une édition ; une brillante (chances forcées sur le banc le temps d'un
+  tirage, puis remises) ; le toucher bref ; « Passer » ; l'erreur (droit
+  d'ouvrir retiré le temps du test : la capsule reste fermée, un second
+  essai l'ouvre) ; le mode réduit ; l'iPhone SE (emballage de 236 points,
+  vignette de 196) ; l'arbre d'accessibilité ; le catalogue. Films et
+  captures dans `~/.cache/bento-recette/c44/lot4/captures`. Défauts
+  trouvés et corrigés :
+  - l'écran restait au temps 1 en développement : le double montage
+    croyait l'écran démonté ;
+  - un lien direct concluait « plus là » sur une liste en cache : l'écran
+    relit la liste avant l'état vide ;
+  - « Chances » écrit deux fois ;
+  - le dos dans l'emballage, à la taille de la grande vignette ;
+  - la pastille du mode réduit, calée à gauche.
+
+**Choix à faire valider.**
+
+- Capsule d'édition : sur-titre « Édition », titre « Pour ton bento
+  d'édition », et la phrase nomme l'édition ; la maquette met le nom de
+  l'édition en sur-titre.
+- Capsule offerte : « Offerte », « L'équipe te l'a offerte ».
+- Sur l'onigiri, la vignette sort de derrière le riz.
+- Les retours au doigt : le tic de l'appui est celui d'un sélecteur, le
+  temps qui ouvre un choc moyen, la révélation un succès.
+- L'écran se ferme par la croix seule, sans glisser vers le bas, pour ne
+  pas le fermer pendant l'appui.
+- Le dos montre la série et la rareté avant le retournement (dos du
+  chantier 43).
+- Le toast « Ouvrir » mène droit à l'écran quand une seule capsule arrive,
+  à Collection sinon.
+- En cas d'erreur, le message couvre « Ouvrir » 5 secondes, comme ailleurs
+  dans l'app ; un toucher le ferme, et l'appui reste possible.
+
+**À retenir pour la suite.** Rob voit les films en un passage (D5). Les
+avertissements « onAnimatedValueUpdate with no listeners » de Metro ne
+viennent pas de ce lot.

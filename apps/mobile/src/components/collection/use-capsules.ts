@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import type { MyCapsule } from '@bento-pop/supabase-mobile/bento';
+import type {
+  CatalogueSeries,
+  CatalogueVignette,
+  OpenedCapsule,
+} from '@bento-pop/supabase-mobile/bento';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { enqueueToast } from '@/components/achievements/celebrate';
 import { keptEmail } from '@/lib/account';
@@ -15,19 +19,22 @@ import {
 import {
   announcedCapsulesKey,
   capsuleToast,
+  drawnVignette,
   freshCapsules,
+  openCapsuleError,
   parseAnnounced,
   serializeAnnounced,
 } from '@/lib/capsules';
-import { COLLECTION_QUERY_ROOT } from '@/lib/collection-actions';
-import { errorFeedback, successFeedback } from '@/lib/haptics';
+import type { MyAlbumData } from '@/lib/collection';
+import { COLLECTION_QUERY_ROOT, myAlbumKey } from '@/lib/collection-actions';
+import { fetchMyAlbum } from '@/lib/collection-store';
 import { queryClient } from '@/lib/query-client';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useInAppNotice } from '@/state/in-app-notice';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 import { supabase } from '@/supabase/client';
-import { capsulesOpenNow, useCapsulesOpen, useMyAlbum } from './use-collection';
+import { capsulesOpenNow, useCapsulesOpen } from './use-collection';
 
 /**
  * Les capsules dans l'app, chantier 44 (§8 de `docs/UX-44-CAPSULES.md`) :
@@ -72,63 +79,59 @@ export function openCollectionTab(): void {
   router.navigate(TAB_HREFS.collection);
 }
 
+/** Ce qu'une capsule a donné : la réponse de la base, la vignette et sa série. */
+export type CapsuleDraw = {
+  opened: OpenedCapsule;
+  /** `null` si le catalogue relu ne la connaît pas : elle est quand même dans l'album. */
+  found: { vignette: CatalogueVignette; series: CatalogueSeries } | null;
+  /** L'album relu : « Voir dans l'album » l'attend, pour ouvrir la boîte sur la vignette arrivée. */
+  refreshed: Promise<void>;
+};
+
 /**
- * Ouvrir une capsule, au lot 3 sans l'écran d'ouverture (lot 4) : la base
- * tire la vignette, l'album se relit, et la boîte de la vignette s'ouvre, où
- * elle est « Nouvelle » ; un toast la nomme.
+ * Tirer la vignette d'une capsule (lot 4, k05) : la base l'ouvre, la
+ * capsule quitte la liste, et la vignette se lit dans le catalogue gardé,
+ * relu d'abord s'il ne la connaît pas (une série toute neuve). L'album se
+ * relit derrière. Lève `OpenCapsuleError` avec la phrase à montrer.
  */
-export function useOpenCapsule() {
+export function useCapsuleDraw() {
   const client = useQueryClient();
   const userId = useSession((s) => s.user?.id ?? null);
-  const { album } = useMyAlbum();
-  const [opening, setOpening] = useState<string | null>(null);
-
-  const open = async (capsule: MyCapsule, after?: () => void) => {
-    if (opening || !userId) return;
-    setOpening(capsule.id);
-    try {
-      const opened = await openCapsule(supabase, capsule.id);
+  return useCallback(
+    async (capsuleId: string): Promise<CapsuleDraw> => {
+      if (!userId) throw new OpenCapsuleError(openCapsuleError(null));
+      const opened = await openCapsule(supabase, capsuleId);
       client.setQueryData<MyCapsules>(myCapsulesKey(userId), (data) =>
-        data ? { ...data, capsules: data.capsules.filter((c) => c.id !== capsule.id) } : data,
+        data ? { ...data, capsules: data.capsules.filter((c) => c.id !== capsuleId) } : data,
       );
-      // La boîte lit en s'ouvrant ce qui vient d'arriver (« Nouvelle », l'arrivée
-      // animée, puis « vue ») : elle s'ouvre sur l'album relu, pas sur l'ancien.
-      await client.invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] });
-      successFeedback();
-      after?.();
-      const box = album?.boxes.find((b) =>
-        b.cases.some((c) => c.vignette.id === opened.vignetteId),
-      );
-      const name = box?.cases.find((c) => c.vignette.id === opened.vignetteId)?.vignette.name;
-      if (box) router.push({ pathname: '/album/[seriesId]', params: { seriesId: box.series.id } });
-      useToast
-        .getState()
-        .show(
-          name
-            ? opened.isNew
-              ? `Nouvelle vignette : ${name}`
-              : `Déjà dans ta collection : ${name} (×${opened.copies})`
-            : 'Ta vignette est dans ta collection.',
-          { variant: 'success' },
-        );
-    } catch (error) {
-      errorFeedback();
-      if (!(error instanceof OpenCapsuleError)) console.warn('[capsules] ouverture', error);
-      useToast
-        .getState()
-        .show(
-          error instanceof OpenCapsuleError
-            ? error.message
-            : 'L’ouverture n’a pas marché. Réessaie.',
-          { variant: 'danger', durationMs: 5000 },
-        );
-      void client.invalidateQueries({ queryKey: myCapsulesKey(userId) });
-    } finally {
-      setOpening(null);
-    }
-  };
+      const cached = client.getQueryData<MyAlbumData>(myAlbumKey(userId));
+      let found = drawnVignette(cached?.catalogue ?? [], opened.vignetteId);
+      if (!found) {
+        const fresh = await client
+          .fetchQuery({
+            queryKey: myAlbumKey(userId),
+            queryFn: () => fetchMyAlbum(supabase, userId),
+            staleTime: 0,
+          })
+          .catch(() => null);
+        found = drawnVignette(fresh?.catalogue ?? [], opened.vignetteId);
+      }
+      const refreshed = client
+        .invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] })
+        .catch(() => {});
+      return { opened, found, refreshed };
+    },
+    [client, userId],
+  );
+}
 
-  return { open, opening };
+/**
+ * L'écran d'ouverture d'une capsule ; une modale devant (les commentaires)
+ * se referme d'abord.
+ */
+export function openCapsuleScreen(capsuleId: string): void {
+  if (useInAppNotice.getState().routeCovered && router.canDismiss()) router.dismiss();
+  router.push({ pathname: '/capsule/[id]', params: { id: capsuleId } });
 }
 
 /** Les capsules annoncées sur ce téléphone, par compte, gardées en mémoire une fois lues. */
@@ -182,6 +185,7 @@ export async function announceNewCapsules(): Promise<void> {
     const fresh = freshCapsules({ capsules: data.capsules, announced, now: Date.now() });
     const toast = capsuleToast(fresh);
     if (!toast) return;
+    const only = fresh.length === 1 ? fresh[0] : undefined;
     // Noté avant d'être montré : un départ en route ne le rejoue pas.
     await markAnnounced(
       user.id,
@@ -190,7 +194,11 @@ export async function announceNewCapsules(): Promise<void> {
     enqueueToast(() =>
       useToast.getState().show(toast.message, {
         capsule: { title: toast.title, origin: toast.origin },
-        action: { label: 'Ouvrir', onPress: openCollectionTab },
+        // Une seule : son écran d'ouverture ; plusieurs : l'album, qui les liste.
+        action: {
+          label: 'Ouvrir',
+          onPress: only ? () => openCapsuleScreen(only.id) : openCollectionTab,
+        },
         durationMs: CAPSULE_TOAST_MS,
       }),
     );

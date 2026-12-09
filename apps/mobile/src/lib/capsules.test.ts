@@ -14,8 +14,13 @@ import {
   capsuleCardModel,
   capsuleDotLabel,
   capsuleOdds,
+  CAPSULE_WRAPS,
   capsuleReason,
   capsuleReportNotes,
+  capsuleReveal,
+  capsuleWrap,
+  openingHeading,
+  wrapAccessibilityLabel,
   capsuleRowLabel,
   capsulesSummary,
   capsuleToast,
@@ -578,5 +583,136 @@ describe('Notifs et l’ouverture', () => {
       'Les capsules sont fermées pour l’instant : la tienne t’attend.',
     );
     assert.equal(openCapsuleError(undefined), 'L’ouverture n’a pas marché. Réessaie.');
+  });
+});
+
+describe('l’emballage (D11)', () => {
+  it('est le même pour la même capsule, et les trois sortent', () => {
+    const ids = Array.from(
+      { length: 600 },
+      (_, i) => `0b6f${i.toString(16).padStart(4, '0')}-1c2d-4e5f-8a9b-0c1d2e3f4a5b`,
+    );
+    const counts = new Map<string, number>();
+    for (const id of ids) {
+      const wrap = capsuleWrap(id);
+      assert.equal(capsuleWrap(id), wrap);
+      counts.set(wrap, (counts.get(wrap) ?? 0) + 1);
+    }
+    for (const wrap of CAPSULE_WRAPS) {
+      // Au hasard pour l'œil : chacun autour du tiers.
+      assert.ok((counts.get(wrap) ?? 0) > 150, `${wrap} : ${counts.get(wrap)}`);
+    }
+  });
+
+  it('se décrit au lecteur d’écran', () => {
+    assert.equal(
+      wrapAccessibilityLabel('week', 'furoshiki'),
+      'Capsule de la semaine, emballage furoshiki',
+    );
+    assert.equal(
+      wrapAccessibilityLabel('achievement', 'capsule'),
+      'Capsule d’un succès, emballage capsule de distributeur',
+    );
+  });
+});
+
+describe('le haut de l’écran d’ouverture (k03)', () => {
+  it('dit la provenance, puis la raison', () => {
+    assert.deepEqual(
+      openingHeading(capsule({ weekTrigger: 'retouch', grantedAt: '2027-01-11T09:00:00Z' }), NOW),
+      { eyebrow: 'Cette semaine', title: 'Pour ton bento retouché lundi', contains: null },
+    );
+    assert.deepEqual(
+      openingHeading(capsule({ origin: 'achievement', achievementTitle: 'Commentateur' }), NOW),
+      { eyebrow: 'Succès débloqué', title: 'Commentateur', contains: null },
+    );
+    assert.deepEqual(openingHeading(capsule({ origin: 'gift' }), NOW), {
+      eyebrow: 'Offerte',
+      title: 'L’équipe te l’a offerte',
+      contains: null,
+    });
+  });
+
+  it('dit ce que contient celle d’une édition, sans chances', () => {
+    assert.deepEqual(
+      openingHeading(capsule({ origin: 'edition', editionTitle: 'Le Bento du Nouvel An' }), NOW),
+      {
+        eyebrow: 'Édition',
+        title: 'Pour ton bento d’édition',
+        contains: 'Contient la vignette de l’édition : Le Bento du Nouvel An.',
+      },
+    );
+  });
+});
+
+describe('la révélation (k06)', () => {
+  const odds = capsuleOdds();
+  const intello = { name: 'Popy intello', number: 6, rarity: 'rare' as const };
+  const popys = { name: 'Les Popys', size: 9 };
+
+  it('une nouvelle', () => {
+    const reveal = capsuleReveal({
+      vignette: intello,
+      series: popys,
+      isNew: true,
+      copies: 1,
+      origin: 'week',
+      odds,
+    });
+    assert.equal(reveal.badge, 'Nouvelle');
+    assert.equal(reveal.badgeTone, 'ink');
+    assert.equal(reveal.seriesLine, 'Les Popys · n° 6 sur 9');
+    assert.equal(reveal.note, null);
+    assert.equal(reveal.announcement, 'Nouvelle vignette : Popy intello, Les Popys, rare');
+    assert.equal(reveal.confetti, false);
+  });
+
+  it('un double, ×4', () => {
+    const reveal = capsuleReveal({
+      vignette: { name: 'Popy content', number: 1, rarity: 'common' },
+      series: popys,
+      isNew: false,
+      copies: 4,
+      origin: 'achievement',
+      odds,
+    });
+    assert.equal(reveal.badge, 'Double · ×4');
+    assert.equal(reveal.badgeTone, 'rice');
+    assert.equal(reveal.note, 'Tu l’avais déjà : elle rejoint sa case, ×4.');
+    assert.equal(reveal.announcement, 'Double : Popy content, Les Popys, courante, ×4');
+  });
+
+  it('une brillante nouvelle : sa part et les confettis', () => {
+    const nani = { name: 'Popy nani', number: 9, rarity: 'shiny' as const };
+    const reveal = capsuleReveal({
+      vignette: nani,
+      series: popys,
+      isNew: true,
+      copies: 1,
+      origin: 'week',
+      odds,
+    });
+    assert.equal(reveal.note, `Brillante : ${percentText(3)} des capsules en donnent une.`);
+    assert.equal(reveal.confetti, true);
+    // Celle d'une édition n'a rien tiré au hasard ; un double ne se fête pas.
+    const edition = capsuleReveal({
+      vignette: nani,
+      series: popys,
+      isNew: true,
+      copies: 1,
+      origin: 'edition',
+      odds,
+    });
+    assert.equal(edition.note, null);
+    assert.equal(edition.confetti, true);
+    const twice = capsuleReveal({
+      vignette: nani,
+      series: popys,
+      isNew: false,
+      copies: 2,
+      origin: 'week',
+      odds,
+    });
+    assert.equal(twice.confetti, false);
   });
 });
