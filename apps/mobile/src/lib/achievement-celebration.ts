@@ -46,6 +46,35 @@ export function freshUnlocks({
   return fresh.sort((a, b) => a.position - b.position);
 }
 
+/**
+ * Les succès de `keys` obtenus et pas encore fêtés sur ce téléphone, quel que
+ * soit leur âge, dans l'ordre du back-office : Collectionneur, fêté à
+ * l'ouverture de la boîte qui l'a gagné, peut-être des jours après le don
+ * (chantier 43, v08).
+ */
+export function pendingUnlocks({
+  rows,
+  celebrated,
+  keys,
+  lookup,
+}: {
+  rows: readonly { key: string; unlocked_at: string }[];
+  celebrated: ReadonlySet<string>;
+  keys: readonly string[];
+  lookup: AchievementLookup;
+}): CatalogueAchievement[] {
+  const pending: CatalogueAchievement[] = [];
+  for (const row of rows) {
+    if (!keys.includes(row.key) || celebrated.has(row.key)) continue;
+    const meta = lookup(row.key);
+    if (meta && !pending.some((a) => a.key === meta.key)) pending.push(meta);
+  }
+  return pending.sort((a, b) => a.position - b.position);
+}
+
+/** Le succès de la première boîte complète (D9 de la roadmap de la collection). */
+export const FIRST_COMPLETE_BOX = 'first_complete_box';
+
 /** Les clés fêtées, relues de leur forme rangée ; rien de lisible, aucune. */
 export function parseCelebrated(stored: string | null): Set<string> {
   if (!stored) return new Set();

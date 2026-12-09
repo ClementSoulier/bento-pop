@@ -1,10 +1,27 @@
 import plateau from '@bento-pop/brand/assets/plateau/plateau-02.jpg';
 import comptoir from '@bento-pop/brand/assets/plateau/plateau-04.jpg';
-import type { VignetteRarity } from '@bento-pop/supabase-mobile/types';
+import type {
+  AchievementPopy,
+  AchievementTint,
+  VignetteRarity,
+} from '@bento-pop/supabase-mobile/types';
 import type { ReactNode } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
-import { RarityPill, Text, ThemeProvider, Vignette, useTheme, type VignetteArt } from '@/design';
+import {
+  BoxShelf,
+  CollectionCard,
+  CollectionSummary,
+  RarityPill,
+  Text,
+  ThemeProvider,
+  Vignette,
+  VignetteBox,
+  useTheme,
+  type BoxCase,
+  type ShelfBox,
+  type VignetteArt,
+} from '@/design';
 import busteBande from '../../../assets/dev/buste-bande.png';
 import busteInvite from '../../../assets/dev/buste-invite.png';
 
@@ -123,6 +140,120 @@ const SAMPLES: Sample[] = [
       provenance: 'Sur un événement',
     },
     image: comptoir,
+  },
+];
+
+/** Les neuf Popys du design (v04) : humeur, teinte, rareté. */
+const POPYS: [AchievementPopy, AchievementTint, VignetteRarity][] = [
+  ['content', 'yolk', 'common'],
+  ['diable', 'ume', 'rare'],
+  ['enerve', 'thon', 'common'],
+  ['fille', 'sakura', 'common'],
+  ['gene', 'sakura', 'common'],
+  ['intello', 'ramune', 'rare'],
+  ['intello-enerve', 'shiso', 'common'],
+  ['malade', 'wasabi', 'common'],
+  ['nani', 'ramune', 'shiny'],
+];
+
+/** La boîte des Popys de v04 : 7 sur 9, « ×3 », « ×2 », une « Nouvelle ». */
+function popyCases(owned: (n: number) => boolean = (n) => n !== 6 && n !== 9): BoxCase[] {
+  return POPYS.map(([popy, tint, rarity], i) => {
+    const number = i + 1;
+    const copies = owned(number) ? (number === 1 ? 3 : number === 2 ? 2 : 1) : 0;
+    return {
+      key: `popy-${number}`,
+      vignette: { ...BLANK, name: `Popy ${popy}`, number, content: 'popy', popy, tint, rarity },
+      owned: copies > 0,
+      copies,
+      isNew: number === 8,
+      accessibilityLabel: `Popy ${popy}`,
+    };
+  });
+}
+
+/** La bande, cinq photos détourées, toutes obtenues. */
+function bandeCases(): BoxCase[] {
+  const tints: AchievementTint[] = ['thon', 'ramune', 'wasabi', 'shiso', 'yolk'];
+  return tints.map((tint, i) => ({
+    key: `bande-${i + 1}`,
+    vignette: {
+      ...BLANK,
+      name: `Membre ${i + 1}`,
+      number: i + 1,
+      content: 'cutout',
+      tint,
+      rarity: i === 4 ? 'shiny' : 'common',
+    },
+    owned: true,
+    copies: i === 0 ? 2 : 1,
+    isNew: false,
+    accessibilityLabel: `Membre ${i + 1}`,
+    imageSource: busteBande,
+  }));
+}
+
+/** Éditions de janvier : quatre répliques, deux obtenues, la provenance sur les vides. */
+function editionCases(): BoxCase[] {
+  return [1, 2, 3, 4].map((number) => {
+    const owned = number <= 2;
+    return {
+      key: `edition-${number}`,
+      vignette: {
+        ...BLANK,
+        name: `Édition ${number}`,
+        number,
+        content: 'quote',
+        quoteText: 'Ton film doudou, celui que tu revois quand ça va mal ?',
+        quoteEpisode: `Édition · ${number * 7 - 3}`,
+        quoteDate: '2027-01-04',
+        tint: (['yolk', 'thon', 'ramune', 'wasabi'] as const)[number - 1] ?? 'yolk',
+        rarity: 'common' as const,
+        provenance: `Édition du ${number * 7 - 3} janvier 2027`,
+      },
+      owned,
+      copies: owned ? 1 : 0,
+      isNew: number === 2,
+      accessibilityLabel: `Édition ${number}`,
+    };
+  });
+}
+
+const SHELF_SAMPLE: ShelfBox[] = [
+  {
+    key: 'popys',
+    series: { name: 'Les Popys', size: 9, tint: 'sakura' },
+    cases: popyCases(),
+    complete: false,
+    progressLabel: '7/9',
+    accessibilityLabel: 'Les Popys, 7 vignettes sur 9',
+  },
+  {
+    key: 'bande',
+    series: { name: 'La bande', size: 5, tint: 'shiso' },
+    cases: bandeCases(),
+    complete: true,
+    progressLabel: '5/5',
+    accessibilityLabel: 'La bande, boîte complète',
+  },
+  {
+    key: 'editions',
+    series: { name: 'Éditions de janvier', size: 4, tint: 'yolk' },
+    cases: editionCases(),
+    complete: false,
+    progressLabel: '2/4',
+    accessibilityLabel: 'Éditions de janvier, 2 vignettes sur 4',
+  },
+  {
+    key: 'vide',
+    series: { name: 'Les invités', size: 9, tint: 'ramune' },
+    cases: popyCases(() => false).map((c, i) => ({
+      ...c,
+      vignette: { ...c.vignette, content: 'cutout' as const, popy: null, number: i + 1 },
+    })),
+    complete: false,
+    progressLabel: '0/9',
+    accessibilityLabel: 'Les invités, 0 vignette sur 9',
   },
 ];
 
@@ -297,6 +428,64 @@ export default function Collection() {
             </Grid>
           </DarkPanel>
         </ThemeProvider>
+      </Specimen>
+      <Specimen name="Boîte de 9 (v04)">
+        <Text variant="footnote" color="text-secondary">
+          Trois par rangée, taille S ; « ×3 », « ×2 », « Nouvelle », deux cases vides.
+        </Text>
+        <VignetteBox
+          series={{ name: 'Les Popys', size: 9, tint: 'sakura' }}
+          cases={popyCases()}
+          width={screen - 32}
+          still
+        />
+      </Specimen>
+      <Specimen name="Boîte de 4 (v04, éditions)">
+        <Text variant="footnote" color="text-secondary">
+          Deux par rangée, taille M, avec le nom ; la provenance sur les cases vides.
+        </Text>
+        <VignetteBox
+          series={{ name: 'Éditions de janvier', size: 4, tint: 'yolk' }}
+          cases={editionCases()}
+          width={screen - 32}
+          still
+        />
+      </Specimen>
+      <Specimen name="Boîte complète (v08)">
+        <Text variant="footnote" color="text-secondary">
+          Le couvercle à la teinte et aux pois de la série, puis la boîte ouverte.
+        </Text>
+        <VignetteBox
+          series={{ name: 'La bande', size: 5, tint: 'shiso' }}
+          cases={bandeCases()}
+          width={screen - 32}
+          lid
+        />
+        <VignetteBox
+          series={{ name: 'La bande', size: 5, tint: 'shiso' }}
+          cases={bandeCases()}
+          width={screen - 32}
+          still
+        />
+      </Specimen>
+      <Specimen name="Étagère (v01)">
+        <CollectionSummary owned={23} total={42} complete={1} />
+        <BoxShelf boxes={SHELF_SAMPLE} width={screen - 32} />
+      </Specimen>
+      <Specimen name="Carte du profil (r02-25)">
+        <CollectionCard
+          title="Ma collection"
+          owned={23}
+          total={42}
+          complete={1}
+          items={[...bandeCases().slice(0, 2), ...editionCases().slice(0, 2)].map((c) => ({
+            key: c.key,
+            vignette: c.vignette,
+            series: { name: 'La bande', size: 5 },
+          }))}
+          width={screen - 32}
+          onPress={() => {}}
+        />
       </Specimen>
       <Specimen name="RarityPill">
         <Grid gap={10}>

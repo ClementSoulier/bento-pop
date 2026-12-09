@@ -191,7 +191,7 @@ Livré et arbitré. Ce que l'app en reprend :
   rareté, sa provenance.
 - **v08** : la boîte complète, le couvercle, les confettis, le toast de
   Collectionneur la première fois ; l'illustration de boîte sur le
-  couvercle quand elle existe (D27).
+  couvercle quand elle existe (D27 de la roadmap).
 - **v09** : la planche des cinq séries en quatre raretés, pour le catalogue
   de développement.
 - **v10, r02-25, r05-25** : la collection d'un autre ; « Ma collection » et
@@ -546,6 +546,17 @@ Chacun validé par Clément avant le suivant.
 | **D23** | La suppression d'un compte supprime ses exemplaires                                                                                                                                                                                                               | Comme ses succès ; l'histoire d'un exemplaire échangé se règle au 47                                                                                                                                                                                      |
 | **D24** | Les clés vers `users(id)` sont en `on update cascade` ; un invité ne collectionnant pas, la réclamation n'a rien à réunir                                                                                                                                         | Règle du 35, vérifiée par `check-guest-claims.sql`                                                                                                                                                                                                        |
 | **D25** | Un cinquième contenu, la photo pleine (`full`) : elle remplit toute la fenêtre, le cadre et l'étiquette ne changent pas ; envoyée en 5:7, la fenêtre de la taille S, centrée et rognée d'un huitième en haut et en bas en M ; sans elle, un paysage en silhouette | Demandée par Clément le 8 décembre 2026 (« une photo qui prend toute la place »), QCM, l'option recommandée « toute la fenêtre » plutôt que toute la vignette : rien à revoir pour Rob ; base pas encore en production, la migration du lot 1 est amendée |
+| **D26** | v02 montre « Ce qui t'attend » et les boîtes en silhouette, sans les façons de gagner les premières vignettes                                                                                                                                                     | Ce sont la capsule et les codes, qui viennent avec le 44 et le 45 (D22)                                                                                                                                                                                   |
+| **D27** | v03, pour un compte pas encore gardé : la carte « Garde ton compte pour collectionner » au-dessus des boîtes en silhouette, plutôt qu'un écran à part ; son bouton mène à « Garder mon compte »                                                                   | Il voit ce qui l'attend ; l'écran pour garder son compte existe déjà                                                                                                                                                                                      |
+| **D28** | « Partager » (v05) arrive au lot 6 avec l'image partagée (v13)                                                                                                                                                                                                    | D19 : le bouton n'a de sens qu'avec l'image                                                                                                                                                                                                               |
+| **D29** | La feuille d'une case vide (v07) dit la provenance saisie au back-office, sans chances ; sans provenance, « L'équipe dira bientôt comment l'obtenir. »                                                                                                            | Les chances n'existent qu'avec les capsules (D22)                                                                                                                                                                                                         |
+| **D30** | Sur son propre profil, la bande de « Ma collection » ne montre pas de Popy ; chez un autre, si ; elle montre les quatre dernières vignettes, par date du premier exemplaire                                                                                       | La règle des Popys : la carte « Pourquoi ces choix », juste dessous, a la sienne ; r05-25 en montre une chez un autre                                                                                                                                     |
+| **D31** | « Sa collection » est cachée sur le profil d'un compte sans vignette                                                                                                                                                                                              | Une carte « 0 vignette » n'apprend rien au visiteur                                                                                                                                                                                                       |
+| **D32** | Collectionneur est fêté quand la boîte se ferme sous les yeux, sans la fenêtre de 2 minutes des autres succès, une fois par téléphone                                                                                                                             | La fermeture peut venir longtemps après le don : la fête suit le geste, pas l'heure du gain                                                                                                                                                               |
+| **D33** | La provenance d'un exemplaire se dit en cinq libellés : « Offerte par l'équipe », « Dans une capsule », « Avec un code », « À un événement », « Par un échange » ; chez un autre compte, la date seule                                                            | `account_collection_of` ne rend pas la provenance des exemplaires des autres                                                                                                                                                                              |
+| **D34** | La boîte, la vignette et la collection d'un autre portent la barre d'onglets                                                                                                                                                                                      | Comme les autres écrans poussés depuis un onglet (`RouteTabBar`)                                                                                                                                                                                          |
+| **D35** | La boîte en grand tient dans 520 points de large ; sous 700 points de haut, sa présentation passe sous elle                                                                                                                                                       | Elle ne s'étire pas sur iPad ; sur le SE, la boîte reste au-dessus du pli                                                                                                                                                                                 |
+| **D36** | L'indicateur de rafraîchissement de la collection ne tourne que tirée à la main                                                                                                                                                                                   | Piloté par le chargement, il restait bloqué sur iOS quand une boîte ouverte rechargeait la collection en arrière-plan (recette du lot 5)                                                                                                                  |
 
 ## 15. Livraisons
 
@@ -825,3 +836,54 @@ après le lot 4 (D25).
   `~/.cache/bento-recette/c43/lot4bis/captures`.
 - **Plus tard** : l'impression (46) et le site (48) devront connaître ce
   cinquième contenu.
+
+### Lot 5, les écrans de l'album (9 décembre 2026)
+
+Sur `feat/ux-43-album-vignettes`, rien en production.
+
+- **Les composants** (`src/design/collection`, exportés par `@/design`) :
+  `VignetteBox` (le plateau, les cases en rangées de `boxRows`, « ×3 »,
+  « Nouvelle », le couvercle teinté à pois ou illustré, l'étiquette
+  « Complète · 5/5 », en grand et en mini), `BoxShelf` (l'étagère, deux par
+  rangée, nom et « 7/9 »), `CollectionSummary` (« 23 vignettes sur 42 », les
+  boîtes complètes, la barre), `CollectionCard` (la carte des profils). Leurs
+  mesures vivent dans `box-geometry.ts`, sans React, relues dans le code et
+  la CSS du design par un test.
+- **Les écrans** : l'onglet (v01 à v03, D26, D27), la boîte (v04, v08), la
+  vignette et son retournement (v05, v06, sans « Partager », D28), la
+  feuille d'une case vide (v07, D29), la collection d'un autre (v10), les
+  entrées des profils (r02-25, r05-25, D30, D31) ; chargement et erreur sur
+  chacun (v12). Ils portent la barre d'onglets (D34).
+- **La boîte qui se ferme** (v08) : complète par une vignette nouvelle, elle
+  joue l'arrivée (320 ms), la brillance (480 ms), le couvercle (360 ms) et
+  les confettis, puis Collectionneur la première fois (D32) ; un toucher
+  termine la fermeture ; sans animation, des fondus et pas de confettis. Le
+  couvercle touché se rouvre (240 ms).
+- **« Nouvelle »** (D20) : figée à l'ouverture de la série, puis
+  `mark_vignettes_seen` et la collection rechargée.
+- **Les données** : `useAccountAlbum` (le catalogue vu par le compte et
+  `account_collection_of`), `markVignettesSeen`, la provenance du premier
+  exemplaire (D33), les lignes de la boîte, de la fiche et de la bande ;
+  `celebrateUnlocked` et `pendingUnlocks` pour Collectionneur ; `album` dans
+  les routes à barre d'onglets.
+- **Le catalogue de dev** : boîtes de 9 et de 4, boîte complète avec et sans
+  couvercle, étagère, carte du profil.
+- **Les contrôles** : tests de l'app 1 545 ; typage ; lint sans nouvel
+  avertissement.
+- **Recette sur simulateur** (iPhone 17 Pro, pile c42 et
+  `~/.cache/bento-recette/c43/lot5/banc-aller.sql` : Les Popys 7 sur 9 avec
+  doubles et une nouvelle, Les répliques complétées à l'instant, Éditions de
+  janvier en taille M ; `av42_1` gardé, Les Popys complètes) : chaque écran
+  comparé à sa maquette ; la fermeture de Les répliques prise en captures
+  (couvercle, confettis, toast de Collectionneur) ; « Nouvelle » éteinte en
+  base après l'ouverture ; la vignette d'un autre, datée sans provenance ;
+  v02 en retirant puis en remettant les exemplaires du compte. Captures dans
+  `~/.cache/bento-recette/c43/lot5/captures`.
+- **Corrigé en route** : trois tapables confiaient leur style à une fonction
+  de `pressed` (test d'accessibilité), passés à `usePress` ; l'indicateur de
+  rafraîchissement restait bloqué en haut de l'onglet (D36) ; une Popy dont
+  la case redevient vide gardait ses couleurs, iOS n'appliquant pas une
+  teinte posée sur une image déjà chargée (`PopyImage` en pose une neuve).
+- **Laissé à la recette d'ensemble du lot 6** : v03 (un compte non gardé
+  connecté), v12 réseau coupé, le SE, le Pixel 8, le mode sans animation,
+  130 et 200 %, VoiceOver et TalkBack.

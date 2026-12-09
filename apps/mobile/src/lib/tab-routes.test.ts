@@ -9,6 +9,7 @@ describe('showsTabBar', () => {
     assert.equal(showsTabBar('article'), true);
     assert.equal(showsTabBar('achievements'), true);
     assert.equal(showsTabBar('whats-new'), true);
+    assert.equal(showsTabBar('album'), true);
   });
 
   it('ne la voit pas ailleurs', () => {

@@ -27,14 +27,16 @@ export const TAB_HREFS = {
 
 /**
  * Les routes poussées qui portent la barre d'onglets elles-mêmes : la page d'un
- * compte (D22 du 33), l'article (D34 du 37), l'écran « Succès » (b10 du 42) et
- * « Quoi de neuf ? » ouvert par la cloche (n04-25 du 43).
+ * compte (D22 du 33), l'article (D34 du 37), l'écran « Succès » (b10 du 42),
+ * « Quoi de neuf ? » ouvert par la cloche (n04-25 du 43) et l'album : une
+ * série, une vignette, la collection d'un autre (lot 5 du 43).
  */
 const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set([
   'u',
   'article',
   'achievements',
   'whats-new',
+  'album',
 ]);
 
 /**

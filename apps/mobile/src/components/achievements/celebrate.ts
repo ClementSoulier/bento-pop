@@ -7,8 +7,12 @@ import {
   fetchAchievements,
 } from '@/lib/achievement-actions';
 import { loadCelebrated, markCelebrated } from '@/lib/achievement-celebrated-store';
-import { freshUnlocks } from '@/lib/achievement-celebration';
-import { achievementLookup, type CatalogueAchievement } from '@/lib/achievements';
+import { freshUnlocks, pendingUnlocks } from '@/lib/achievement-celebration';
+import {
+  achievementLookup,
+  type AchievementLookup,
+  type CatalogueAchievement,
+} from '@/lib/achievements';
 import { PROFILE_TAB } from '@/lib/push';
 import { queryClient } from '@/lib/query-client';
 import { useAppStatus } from '@/state/app-status';
@@ -56,6 +60,27 @@ export function openAchievement(key: string): void {
  * transaction. Ne lève jamais : une fête manquée ne casse pas le geste.
  */
 export async function celebrateNewAchievements(): Promise<void> {
+  await celebrate((rows, celebrated, lookup) =>
+    freshUnlocks({ rows, celebrated, now: Date.now(), lookup }),
+  );
+}
+
+/**
+ * Fête les succès de `keys` obtenus et jamais fêtés sur ce téléphone, quel
+ * que soit leur âge : Collectionneur, à l'ouverture de la boîte qui l'a gagné
+ * (chantier 43, v08). Ne lève jamais.
+ */
+export async function celebrateUnlocked(keys: readonly string[]): Promise<void> {
+  await celebrate((rows, celebrated, lookup) => pendingUnlocks({ rows, celebrated, keys, lookup }));
+}
+
+async function celebrate(
+  select: (
+    rows: readonly { key: string; unlocked_at: string }[],
+    celebrated: ReadonlySet<string>,
+    lookup: AchievementLookup,
+  ) => CatalogueAchievement[],
+): Promise<void> {
   try {
     const userId = useSession.getState().user?.id;
     if (!userId) return;
@@ -74,12 +99,7 @@ export async function celebrateNewAchievements(): Promise<void> {
     ]);
     if (catalogue.source !== 'base') return;
     const celebrated = await loadCelebrated(userId);
-    const fresh = freshUnlocks({
-      rows,
-      celebrated,
-      now: Date.now(),
-      lookup: achievementLookup(catalogue),
-    });
+    const fresh = select(rows, celebrated, achievementLookup(catalogue));
     if (fresh.length === 0) return;
     // Noté avant d'être montré : un départ en route ne le rejoue pas.
     await markCelebrated(

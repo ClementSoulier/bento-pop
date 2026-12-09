@@ -8,7 +8,7 @@ import {
   type CatalogueSeries,
   type CatalogueVignette,
 } from '@bento-pop/supabase-mobile/bento';
-import type { AccountCollectionRow, MyCollectionRow } from '@/supabase/types';
+import type { AccountCollectionRow, MyCollectionRow, VignetteCopySource } from '@/supabase/types';
 import { compareVersions } from './version';
 
 /**
@@ -64,8 +64,10 @@ export type Holding = {
   copies: number;
   /** « Nouvelle » : un exemplaire pas encore vu (D20) ; jamais pour un autre compte. */
   isNew: boolean;
-  /** Son premier exemplaire, pour la feuille de la vignette. */
+  /** Son premier exemplaire, pour la fiche de la vignette. */
   firstObtainedAt: string;
+  /** D'où vient ce premier exemplaire ; inconnu pour un autre compte. */
+  firstSource: VignetteCopySource | null;
 };
 
 /** Par identifiant de vignette. */
@@ -125,12 +127,16 @@ export function holdingsFromMine(rows: readonly MyCollectionRow[]): Map<string, 
         copies: 1,
         isNew: row.seen_at === null,
         firstObtainedAt: row.obtained_at,
+        firstSource: row.source,
       });
       continue;
     }
     known.copies += 1;
     known.isNew ||= row.seen_at === null;
-    if (row.obtained_at < known.firstObtainedAt) known.firstObtainedAt = row.obtained_at;
+    if (row.obtained_at < known.firstObtainedAt) {
+      known.firstObtainedAt = row.obtained_at;
+      known.firstSource = row.source;
+    }
   }
   return holdings;
 }
@@ -143,6 +149,7 @@ export function holdingsFromAccount(rows: readonly AccountCollectionRow[]): Map<
       copies: row.copies,
       isNew: false,
       firstObtainedAt: row.first_obtained_at,
+      firstSource: null,
     });
   }
   return holdings;
@@ -167,6 +174,7 @@ export type AlbumCase = {
   /** « ×3 », ou `null` pour zéro ou un exemplaire. */
   badge: string | null;
   firstObtainedAt: string | null;
+  firstSource: VignetteCopySource | null;
   accessibilityLabel: string;
 };
 
@@ -217,6 +225,7 @@ export function buildAlbum(catalogue: readonly CatalogueSeries[], holdings: Hold
         isNew,
         badge: copiesBadge(copies),
         firstObtainedAt: held?.firstObtainedAt ?? null,
+        firstSource: held?.firstSource ?? null,
         accessibilityLabel: vignetteAccessibilityLabel(vignette, series, { copies, isNew }),
       };
     });
@@ -242,6 +251,99 @@ export function buildAlbum(catalogue: readonly CatalogueSeries[], holdings: Hold
     newCount: boxes.reduce((n, b) => n + b.cases.filter((c) => c.isNew).length, 0),
     countLabel: collectionCountLabel(owned, total),
   };
+}
+
+// ─── Les écrans de l'album (lot 5) ─────────────────────────────────────
+
+/** Les doubles d'une boîte : chaque exemplaire au-delà du premier. */
+export function boxDoubles(box: Pick<AlbumBox, 'cases'>): number {
+  return box.cases.reduce((n, c) => n + Math.max(0, c.copies - 1), 0);
+}
+
+const doublesLabel = (doubles: number) => `${doubles} double${doubles > 1 ? 's' : ''}`;
+
+/**
+ * La ligne sous la présentation d'une série (v04, v08) : « 7 sur 9 · 3
+ * doubles », « Boîte complète · 5 sur 5 · 1 double » ; rien des doubles sans
+ * double.
+ */
+export function boxSummaryLine(
+  box: Pick<AlbumBox, 'cases' | 'owned' | 'complete' | 'series'>,
+): string {
+  const parts = [`${box.owned} sur ${box.series.size}`];
+  if (box.complete) parts.unshift('Boîte complète');
+  const doubles = boxDoubles(box);
+  if (doubles > 0) parts.push(doublesLabel(doubles));
+  return parts.join(' · ');
+}
+
+/** « Les Popys · n° 6 sur 9 », la série d'une vignette dans sa fiche et sa feuille (v05, v07). */
+export const seriesNumberLine = (series: string, number: number, size: number) =>
+  `${series} · n° ${number} sur ${size}`;
+
+/** Les exemplaires d'une vignette, dans sa fiche (v05) : « 1 », « 3, dont 2 doubles ». */
+export function copiesLine(copies: number): string {
+  return copies > 1 ? `${copies}, dont ${doublesLabel(copies - 1)}` : `${copies}`;
+}
+
+/** D'où vient un exemplaire, dans la fiche (v05) ; le don de l'équipe seul au 43. */
+export const COPY_SOURCE_LABELS: Readonly<Record<VignetteCopySource, string>> = {
+  gift: 'Offerte par l’équipe',
+  capsule: 'Dans une capsule',
+  code: 'Avec un code',
+  event: 'À un événement',
+  trade: 'Par un échange',
+};
+
+/**
+ * « Obtenue » dans la fiche (v05) : « Offerte par l’équipe, 9 déc. 2026 » ;
+ * la date seule quand la provenance manque, la provenance seule sans date
+ * lisible ; `null` sans rien.
+ */
+export function obtainedLine(
+  source: VignetteCopySource | null,
+  at: string | null,
+  dateLabel: (at: string) => string | null,
+): string | null {
+  const parts = [source ? COPY_SOURCE_LABELS[source] : null, at ? dateLabel(at) : null].filter(
+    (part): part is string => part !== null,
+  );
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
+/** Une vignette obtenue, avec sa série, pour la carte d'un profil. */
+export type OwnedVignette = { vignette: CatalogueVignette; series: CatalogueSeries };
+
+/**
+ * Les dernières vignettes arrivées dans une collection (r02-25, r05-25) :
+ * par la date de leur premier exemplaire, la plus récente d'abord. Sans les
+ * Popys quand l'écran en montre une libre (la carte « Pourquoi ces choix »).
+ */
+export function latestVignettes(
+  album: Pick<Album, 'boxes'>,
+  { limit = 4, withoutPopys = false }: { limit?: number; withoutPopys?: boolean } = {},
+): OwnedVignette[] {
+  const owned: (OwnedVignette & { at: string })[] = [];
+  for (const box of album.boxes) {
+    for (const c of box.cases) {
+      if (c.copies === 0 || c.firstObtainedAt === null) continue;
+      if (withoutPopys && c.vignette.content === 'popy') continue;
+      owned.push({ vignette: c.vignette, series: box.series, at: c.firstObtainedAt });
+    }
+  }
+  return owned
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+    .slice(0, limit)
+    .map(({ vignette, series }) => ({ vignette, series }));
+}
+
+/**
+ * Une boîte qui se complète sous les yeux (v08) : complète, et l'une de ses
+ * vignettes encore « Nouvelle » à l'ouverture de la série. Ses vignettes
+ * nouvelles arrivent, puis le couvercle se pose.
+ */
+export function closesNow(box: Pick<AlbumBox, 'complete' | 'hasNew'>): boolean {
+  return box.complete && box.hasNew;
 }
 
 // ─── L'album gardé sur le téléphone (D21) ──────────────────────────────

@@ -28,6 +28,10 @@ export function PopyImage({
   return (
     <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
       <Image
+        // Sur iOS, une teinte posée ou retirée sur une image déjà chargée ne
+        // s'applique pas : une case qui perd sa vignette gardait ses couleurs
+        // (recette du lot 5 du 43). Une image neuve à chaque changement.
+        key={tint === undefined ? 'dessin' : 'teinte'}
         source={popyImage(mood, gray)}
         style={{
           position: 'absolute',

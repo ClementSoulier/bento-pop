@@ -79,6 +79,7 @@ import { redirectPath, resolvePseudoQueryOptions } from '@/lib/pseudo-redirect';
 import { accountBentoTitle } from '@/lib/feed';
 import { WhySection } from '@/components/whys/WhySection';
 import { AchievementSection } from '@/components/achievements/AchievementSection';
+import { CollectionSection } from '@/components/collection/CollectionSection';
 import { useAccountChoice } from '@/state/account-choice';
 
 /** En route, `/u/<pseudo>`, ou dans l'onglet Profil pour son propre compte. */
@@ -708,6 +709,16 @@ function FoundPage({
         <View style={{ marginTop: 10 }}>
           <ActionBar heart={heart} bubble={bubble} onLike={onLike} onComment={onComment} />
         </View>
+        {/* Chantier 43 (r02-25, r05-25) : sa collection, entre la boîte et les
+            pourquoi, collection allumée. */}
+        {bento.userId ? (
+          <CollectionSection
+            userId={bento.userId}
+            pseudo={bento.pseudo}
+            isOwn={isOwn}
+            width={plateWidth}
+          />
+        ) : null}
         {/* Chantier 12 (D1) : sous la boîte. */}
         <WhySection
           bentoId={bento.id}

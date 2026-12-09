@@ -382,8 +382,8 @@ export function RarityPicto({
 
 // ─── Les fonds ─────────────────────────────────────────────────────────
 
-/** Des pois d'une couleur, centrés dans des cellules de `cell`. */
-function Dots({
+/** Des pois d'une couleur, centrés dans des cellules de `cell` ; aussi le couvercle d'une boîte (lot 5). */
+export function Dots({
   width,
   height,
   cell,
@@ -1017,8 +1017,8 @@ function Scene({
   );
 }
 
-/** L'image d'une vignette par l'optimiseur du site, à la largeur affichée (D8). */
-function remoteSource(raw: string | null, displayed: number): ImageSource | null {
+/** L'image d'une vignette ou d'un couvercle par l'optimiseur du site, à la largeur affichée (D8). */
+export function remoteSource(raw: string | null, displayed: number): ImageSource | null {
   if (!raw) return null;
   return { uri: optimizedImageUrl(LANDING_URL, raw, displayed * PixelRatio.get()) };
 }

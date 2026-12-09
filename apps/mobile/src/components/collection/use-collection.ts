@@ -1,10 +1,23 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Application from 'expo-application';
+import { parseCollectionCatalogue } from '@bento-pop/supabase-mobile/bento';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { COLLECTION_QUERY_ROOT, myAlbumKey } from '@/lib/collection-actions';
+import {
+  COLLECTION_QUERY_ROOT,
+  accountAlbumKey,
+  fetchAccountAlbumRaw,
+  myAlbumKey,
+} from '@/lib/collection-actions';
 import { fetchMyAlbum } from '@/lib/collection-store';
-import { buildAlbum, holdingsFromMine, isCollectionOn, type Album } from '@/lib/collection';
+import {
+  buildAlbum,
+  holdingsFromAccount,
+  holdingsFromMine,
+  isCollectionOn,
+  parseAccountCollection,
+  type Album,
+} from '@/lib/collection';
 import type { VignetteLookup } from '@/lib/notifications';
 import { useAppStatus } from '@/state/app-status';
 import { useSession } from '@/state/session';
@@ -80,6 +93,39 @@ export function useMyAlbum() {
 }
 
 /**
+ * La collection d'un autre compte (v10, r05-25), ou la sienne lue comme
+ * celle d'un autre : jamais « Nouvelle ». `null` tant que rien n'est lu,
+ * collection éteinte ou sans compte.
+ */
+export function useAccountAlbum(userId: string | null) {
+  const enabled = useCollectionEnabled();
+  const query = useQuery({
+    queryKey: accountAlbumKey(userId ?? ''),
+    queryFn: () => fetchAccountAlbumRaw(supabase, userId ?? ''),
+    enabled: enabled && userId !== null,
+    staleTime: 30_000,
+  });
+  const { data } = query;
+  const album = useMemo<Album | null>(
+    () =>
+      data
+        ? buildAlbum(
+            parseCollectionCatalogue(data.catalogue),
+            holdingsFromAccount(parseAccountCollection(data.held)),
+          )
+        : null,
+    [data],
+  );
+  return {
+    album,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
+  };
+}
+
+/**
  * Le nom d'une vignette par son identifiant, pour « Quoi de neuf ? » (D18) :
  * par le catalogue de son album, `null` tant qu'il n'est pas lu.
  */
@@ -95,4 +141,22 @@ export function useVignetteLookup(): VignetteLookup {
       return name ? { name } : null;
     };
   }, [album]);
+}
+
+/**
+ * Le rafraîchissement tiré à la main (v01, v10) : l'indicateur ne tourne que
+ * pour le geste de la personne. Piloté par `isFetching`, il restait bloqué en
+ * haut de l'onglet sur iOS : la boîte qui marque ses vignettes vues recharge
+ * la collection pendant que l'onglet est caché (relevé à la recette du lot 5).
+ */
+export function usePulledRefresh(refetch: () => Promise<unknown>): {
+  refreshing: boolean;
+  onRefresh: () => void;
+} {
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    void refetch().finally(() => setRefreshing(false));
+  }, [refetch]);
+  return { refreshing, onRefresh };
 }

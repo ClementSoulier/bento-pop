@@ -41,6 +41,7 @@ import {
   celebratedStorageKey,
   freshUnlocks,
   parseCelebrated,
+  pendingUnlocks,
 } from './achievement-celebration';
 import { toNotification } from './notifications';
 
@@ -813,6 +814,23 @@ describe('la fête d’un succès (b05)', () => {
     assert.deepEqual(
       fresh.map((a) => a.key),
       ['first_bento', 'ten_comments'],
+    );
+  });
+
+  it('Collectionneur se fête à l’ouverture de sa boîte, quel que soit son âge (43, v08)', () => {
+    const pending = pendingUnlocks({
+      rows: [
+        { key: 'ten_comments', unlocked_at: ago(1_000) },
+        { key: 'first_bento', unlocked_at: ago(7 * 24 * 3_600_000) },
+        { key: 'three_bentos', unlocked_at: ago(1_000) },
+      ],
+      celebrated: new Set(['three_bentos']),
+      keys: ['first_bento', 'three_bentos', 'inconnu'],
+      lookup,
+    });
+    assert.deepEqual(
+      pending.map((a) => a.key),
+      ['first_bento'],
     );
   });
 

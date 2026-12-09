@@ -56,6 +56,25 @@ export { Checkbox, type CheckboxProps } from './inputs/Checkbox';
 export { RarityPill, type RarityPillProps } from './collection/RarityPill';
 export { RarityPicto, Vignette, type VignetteArt, type VignetteProps } from './collection/Vignette';
 export {
+  VignetteBox,
+  type BoxCase,
+  type BoxMotion,
+  type VignetteBoxProps,
+} from './collection/VignetteBox';
+export { BoxShelf, type BoxShelfProps, type ShelfBox } from './collection/BoxShelf';
+export {
+  CollectionSummary,
+  completeBoxesLabel,
+  type CollectionSummaryProps,
+} from './collection/CollectionSummary';
+export {
+  CollectionCard,
+  collectionCardMeta,
+  type CollectionCardItem,
+  type CollectionCardProps,
+} from './collection/CollectionCard';
+export { SHELF, boxLayout, shelfCellWidth } from './collection/box-geometry';
+export {
   VIGNETTE_HEIGHT_U,
   VIGNETTE_WIDTH_U,
   vignetteHeight,

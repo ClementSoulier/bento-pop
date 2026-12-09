@@ -1,28 +1,65 @@
-import { useEffect } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
-import { EmptyState, Screen, Skeleton, Text, TopBar, useTheme } from '@/design';
-import { useCollectionEnabled, useMyAlbum } from '@/components/collection/use-collection';
+import {
+  BoxShelf,
+  Button,
+  CollectionSummary,
+  EmptyState,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  Text,
+  TopBar,
+  useTheme,
+} from '@/design';
+import { shelfBoxes } from '@/components/collection/album-view';
+import {
+  useCollectionEnabled,
+  useMyAlbum,
+  usePulledRefresh,
+} from '@/components/collection/use-collection';
+import { tableSideInset } from '@/components/feed';
+import { keptEmail } from '@/lib/account';
 import { TAB_HREFS } from '@/lib/tab-routes';
+import { useSession } from '@/state/session';
 
 /**
- * L'onglet Collection, chantier 43 (A1) : à la place de Notifs, la collection
- * allumée. Provisoire jusqu'au lot 5, qui pose l'album du design (v01 à v12) :
- * il montre ce que lit la bibliothèque, le compte, les boîtes et leur
- * progression, de la base ou de la copie gardée hors connexion (D21).
+ * L'onglet Collection, chantier 43 (A1, lot 5) : à la place de Notifs, la
+ * collection allumée.
  *
- * La collection coupée pendant qu'il est à l'écran, La table le remplace : son
- * onglet a quitté la barre.
+ * - v01 : « 23 vignettes sur 42 », les boîtes complètes, la barre, puis
+ *   l'étagère « Tes boîtes », deux par rangée ; chaque boîte ouvre sa série.
+ * - v02 : sans vignette, le compte à zéro et « Ce qui t'attend », les boîtes
+ *   en silhouette. Les façons de gagner les premières viennent avec elles,
+ *   capsules (44) et codes (45).
+ * - v03 : un compte pas encore gardé ne collectionne pas (D6) : « Garde ton
+ *   compte pour collectionner », puis « Ce qui t'attend ».
+ * - v12 : le squelette, l'erreur, et hors connexion l'album gardé (D21),
+ *   sous la barre « Pas de connexion » de toute l'app.
+ *
+ * La carte de la capsule et « J'ai un code » viennent avec le 44 et le 45
+ * (D22). La collection coupée pendant qu'il est à l'écran, La table le
+ * remplace : son onglet a quitté la barre.
  */
 export default function CollectionTab() {
   const { colors, size } = useTheme();
+  const { width } = useWindowDimensions();
   const enabled = useCollectionEnabled();
   const focused = useIsFocused();
-  const { album, offline, isLoading, isError, isFetching, refetch } = useMyAlbum();
+  const kept = useSession((s) => keptEmail(s.user) !== null);
+  const { album, isLoading, isError, refetch } = useMyAlbum();
+  const boxes = useMemo(() => (album ? shelfBoxes(album) : []), [album]);
+  const pull = usePulledRefresh(refetch);
+  const side = Math.max(tableSideInset(width), size['screen-margin']);
+  const inner = width - 2 * side;
 
   useEffect(() => {
     if (focused && !enabled) router.navigate(TAB_HREFS.table);
   }, [focused, enabled]);
+
+  const open = (seriesId: string) =>
+    router.push({ pathname: '/album/[seriesId]', params: { seriesId } });
 
   return (
     <Screen>
@@ -30,40 +67,36 @@ export default function CollectionTab() {
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
-            refreshing={isFetching && !isLoading}
-            onRefresh={() => void refetch()}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors['text-primary']}
             colors={[colors['text-primary']]}
           />
         }
       >
-        <TopBar
-          variant="large"
-          title="Collection"
-          subtitle={album ? album.countLabel : undefined}
-        />
-        {album ? (
-          <View style={{ paddingHorizontal: size['screen-margin'], gap: 12 }}>
-            {offline ? (
-              <Text variant="footnote" color="text-secondary">
-                Hors connexion : ta collection telle qu’elle était à ta dernière visite.
-              </Text>
-            ) : null}
-            {album.boxes.map((box) => (
-              <View
-                key={box.series.id}
-                accessible
-                accessibilityLabel={box.accessibilityLabel}
-                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 12 }}
-              >
-                <Text variant="body-strong" style={{ flex: 1 }}>
-                  {box.series.name}
-                </Text>
-                <Text variant="subhead" color="text-secondary">
-                  {box.progressLabel}
-                </Text>
-              </View>
-            ))}
+        <TopBar variant="large" title="Collection" />
+        {album && album.boxes.length > 0 ? (
+          <View style={{ paddingHorizontal: side, gap: 24 }}>
+            {kept ? (
+              <CollectionSummary
+                owned={album.owned}
+                total={album.total}
+                complete={album.completeBoxes}
+              />
+            ) : (
+              <KeepAccountCard />
+            )}
+            <View style={{ gap: 14 }}>
+              <SectionHeader title={kept && album.owned > 0 ? 'Tes boîtes' : 'Ce qui t’attend'} />
+              <BoxShelf boxes={boxes} width={inner} onOpen={open} />
+            </View>
+          </View>
+        ) : album ? (
+          <View style={{ paddingTop: 64 }}>
+            <EmptyState
+              mood="content"
+              message="Les premières boîtes arrivent bientôt. Reviens jeter un œil !"
+            />
           </View>
         ) : isLoading ? (
           <View style={{ paddingTop: 6 }}>
@@ -82,5 +115,42 @@ export default function CollectionTab() {
         ) : null}
       </ScrollView>
     </Screen>
+  );
+}
+
+/**
+ * v03 : un compte anonyme ne collectionne pas (D6), ses vignettes se
+ * perdraient avec son téléphone. Le texte du design parle des capsules, des
+ * codes et des échanges, qui ne sont pas encore là : il parle des vignettes.
+ */
+function KeepAccountCard() {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        gap: 14,
+        padding: 16,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: colors['border-subtle'],
+        backgroundColor: colors['bg-surface'],
+      }}
+    >
+      <View style={{ gap: 6 }}>
+        <Text variant="title-3" accessibilityRole="header">
+          Garde ton compte pour collectionner
+        </Text>
+        <Text variant="body" color="text-secondary">
+          Les vignettes sont réservées aux comptes gardés. Ta collection reste à toi, même si tu
+          changes de téléphone.
+        </Text>
+      </View>
+      <Button
+        variant="primary"
+        block
+        label="Garder mon compte"
+        onPress={() => router.push('/account/keep')}
+      />
+    </View>
   );
 }

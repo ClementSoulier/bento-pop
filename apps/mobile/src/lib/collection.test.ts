@@ -20,8 +20,15 @@ import {
   NEW_LABEL,
   albumCacheKey,
   albumFromRaw,
+  boxDoubles,
+  boxSummaryLine,
   buildAlbum,
+  closesNow,
   copiesBadge,
+  copiesLine,
+  latestVignettes,
+  obtainedLine,
+  seriesNumberLine,
   holdingsFromAccount,
   holdingsFromMine,
   isCollectionNativeVersion,
@@ -329,6 +336,7 @@ describe('ce que possède un compte', () => {
       copies: 3,
       isNew: true,
       firstObtainedAt: '2026-12-01T12:00:00Z',
+      firstSource: 'gift',
     });
     assert.equal(held.get('v2')?.isNew, false);
   });
@@ -344,6 +352,7 @@ describe('ce que possède un compte', () => {
       copies: 2,
       isNew: false,
       firstObtainedAt: '2026-12-01T00:00:00Z',
+      firstSource: null,
     });
   });
 });
@@ -442,5 +451,75 @@ describe('l’album gardé sur le téléphone (D21)', () => {
   it('se range par compte', () => {
     assert.equal(albumCacheKey('u1'), 'bento:collection:u1');
     assert.notEqual(albumCacheKey('u1'), albumCacheKey('u2'));
+  });
+});
+
+describe('les écrans de l’album (lot 5)', () => {
+  const catalogue = parseCollectionCatalogue([
+    ...series('s-popys', 3, { series_name: 'Les Popys', series_position: 10 }),
+    ...series('s-bande', 2, {
+      series_name: 'La bande',
+      series_position: 20,
+      content: 'cutout',
+      popy: null,
+    }),
+  ]);
+  const album = buildAlbum(
+    catalogue,
+    holdingsFromMine([
+      copy('v-s-popys-1', { obtained_at: '2026-12-01T10:00:00Z' }),
+      copy('v-s-popys-1', { obtained_at: '2026-12-02T10:00:00Z' }),
+      copy('v-s-popys-1', { obtained_at: '2026-12-03T10:00:00Z' }),
+      copy('v-s-popys-2', { obtained_at: '2026-12-09T10:00:00Z' }),
+      copy('v-s-bande-1', { obtained_at: '2026-12-04T10:00:00Z' }),
+      copy('v-s-bande-2', { obtained_at: '2026-12-05T10:00:00Z', seen_at: null }),
+      copy('v-s-bande-2', { obtained_at: '2026-12-06T10:00:00Z' }),
+    ]),
+  );
+  const [popys, bande] = album.boxes;
+
+  it('compte les doubles et écrit la ligne de la série', () => {
+    assert.equal(boxDoubles(popys!), 2);
+    assert.equal(boxSummaryLine(popys!), '2 sur 3 · 2 doubles');
+    assert.equal(boxSummaryLine(bande!), 'Boîte complète · 2 sur 2 · 1 double');
+    const bare = buildAlbum(catalogue, holdingsFromMine([])).boxes[0];
+    assert.equal(boxSummaryLine(bare!), '0 sur 3');
+  });
+
+  it('écrit la série et le numéro de la fiche', () => {
+    assert.equal(seriesNumberLine('Les Popys', 6, 9), 'Les Popys · n° 6 sur 9');
+  });
+
+  it('écrit les exemplaires de la fiche', () => {
+    assert.equal(copiesLine(1), '1');
+    assert.equal(copiesLine(2), '2, dont 1 double');
+    assert.equal(copiesLine(3), '3, dont 2 doubles');
+  });
+
+  it('écrit la provenance et la date du premier exemplaire', () => {
+    const date = (at: string) => (at === 'x' ? null : '9 déc. 2026');
+    assert.equal(obtainedLine('gift', '2026-12-09', date), 'Offerte par l’équipe, 9 déc. 2026');
+    assert.equal(obtainedLine(null, '2026-12-09', date), '9 déc. 2026');
+    assert.equal(obtainedLine('gift', 'x', date), 'Offerte par l’équipe');
+    assert.equal(obtainedLine(null, null, date), null);
+    assert.equal(popys?.cases[0]?.firstSource, 'gift');
+  });
+
+  it('donne les dernières vignettes arrivées, sans les Popys au besoin', () => {
+    assert.deepEqual(
+      latestVignettes(album).map((v) => v.vignette.id),
+      ['v-s-popys-2', 'v-s-bande-2', 'v-s-bande-1', 'v-s-popys-1'],
+    );
+    assert.deepEqual(
+      latestVignettes(album, { withoutPopys: true, limit: 4 }).map((v) => v.vignette.id),
+      ['v-s-bande-2', 'v-s-bande-1'],
+    );
+    assert.equal(latestVignettes(album, { limit: 1 })[0]?.series.name, 'Les Popys');
+  });
+
+  it('ferme sous les yeux une boîte complète qui a une nouvelle', () => {
+    assert.equal(closesNow(bande!), true);
+    assert.equal(closesNow(popys!), false);
+    assert.equal(closesNow({ complete: true, hasNew: false }), false);
   });
 });
