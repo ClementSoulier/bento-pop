@@ -20,6 +20,7 @@ import {
   useTheme,
 } from '@/design';
 import { celebrateNewAchievements } from '@/components/achievements/celebrate';
+import { announceNewCapsules } from '@/components/collection/use-capsules';
 import { errorFeedback, successFeedback } from '@/lib/haptics';
 import { useBento } from '@/state/bento';
 import { useOwnWhys } from '@/state/own-whys';
@@ -413,8 +414,10 @@ export default function ComposeTab() {
       // désormais dans le fil, l'édition de jeudi a un sens.
       void offerEditorialConsent();
       // Chantier 42 (D13) : publier pose Premier bento, Trois bentos… Leur
-      // toast suit celui de la publication, et la feuille de l'accord.
-      void celebrateNewAchievements();
+      // toast suit celui de la publication, et la feuille de l'accord. Chantier
+      // 44 (k01) : puis celui d'une capsule, de la semaine, d'un succès ou de
+      // l'édition.
+      void celebrateNewAchievements().then(announceNewCapsules);
     } catch (e) {
       errorFeedback();
       console.warn('[compose] publication', e);

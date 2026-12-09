@@ -1,0 +1,73 @@
+/**
+ * L'heure de Paris, sans `Intl` (chantier 44) : la semaine des capsules va du
+ * lundi 0 h au dimanche 24 h, heure de Paris (D6), quel que soit le fuseau du
+ * téléphone. La règle de l'heure d'été européenne, en vigueur depuis 1996,
+ * suffit : UTC+2 du dernier dimanche de mars, 1 h UTC, au dernier dimanche
+ * d'octobre, 1 h UTC ; UTC+1 le reste de l'année.
+ */
+
+const DAY_MS = 86_400_000;
+
+/** Le jour du mois du dernier dimanche de `month` (0 à 11) en `year`. */
+function lastSunday(year: number, month: number): number {
+  const last = new Date(Date.UTC(year, month + 1, 0));
+  return last.getUTCDate() - last.getUTCDay();
+}
+
+/** Le décalage de Paris sur UTC à l'instant `ms`, en millisecondes. */
+export function parisOffsetMs(ms: number): number {
+  const year = new Date(ms).getUTCFullYear();
+  const start = Date.UTC(year, 2, lastSunday(year, 2), 1);
+  const end = Date.UTC(year, 9, lastSunday(year, 9), 1);
+  return ms >= start && ms < end ? 2 * 3_600_000 : 3_600_000;
+}
+
+/** La date du calendrier de Paris à l'instant `ms`, lue en UTC. */
+function parisCalendar(ms: number): Date {
+  return new Date(ms + parisOffsetMs(ms));
+}
+
+/** Le numéro du jour de Paris à l'instant `ms` : deux instants du même jour ont le même. */
+export function parisDayNumber(ms: number): number {
+  return Math.floor(parisCalendar(ms).getTime() / DAY_MS);
+}
+
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'] as const;
+const MONTHS = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+] as const;
+
+/** « lundi », le jour de la semaine à Paris de l'instant `ms`. */
+export function parisWeekday(ms: number): string {
+  return WEEKDAYS[parisCalendar(ms).getUTCDay()] ?? '';
+}
+
+/** « 7 décembre », le jour et le mois à Paris de l'instant `ms`. */
+export function parisDayMonth(ms: number): string {
+  const d = parisCalendar(ms);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()] ?? ''}`;
+}
+
+/**
+ * « lundi 18 janvier », le jour qui suit `date` (`AAAA-MM-JJ`) de `days`
+ * jours ; `null` pour une date illisible. Une date du calendrier, sans heure :
+ * aucun fuseau ne la décale.
+ */
+export function calendarDayLabel(date: string, days = 0): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+  if (Number.isNaN(d.getTime())) return null;
+  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}

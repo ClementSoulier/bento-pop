@@ -9,6 +9,7 @@ import type {
   VignetteRarity,
   VignetteSeriesKind,
   CapsuleOrigin,
+  CapsuleWeekTrigger,
 } from './types';
 
 /**
@@ -1404,6 +1405,8 @@ export type CatalogueSeries = {
   tint: AchievementTint;
   /** Le nombre de cases, de 1 à 9 : celui de ses vignettes. */
   size: number;
+  /** Chantier 44 (§6.5) : ses vignettes sortent des capsules ; faux sans la colonne. */
+  inCapsules: boolean;
   vignettes: CatalogueVignette[];
 };
 
@@ -1447,6 +1450,7 @@ export function parseCollectionCatalogue(data: unknown): CatalogueSeries[] {
         coverUrl: optionalText(r.series_cover_url),
         tint: isAchievementTint(r.series_tint) ? r.series_tint : 'yolk',
         size,
+        inCapsules: r.series_in_capsules === true,
         vignettes: [],
       };
       series.set(seriesId, s);
@@ -1671,4 +1675,115 @@ export function capsulesOutOf(
     out[biggest] += total - sum;
   }
   return out;
+}
+
+/** Les gestes qui donnent la capsule de la semaine (D6). */
+export const CAPSULE_WEEK_TRIGGERS: readonly CapsuleWeekTrigger[] = ['publish', 'retouch', 'comment', 'item'];
+
+/** Une capsule fermée du compte connecté, lue par `my_capsules()` (§6.5). */
+export type MyCapsule = {
+  id: string;
+  origin: CapsuleOrigin;
+  grantedAt: string;
+  /** Le lundi de sa semaine, heure de Paris, pour une capsule de la semaine. */
+  weekStart: string | null;
+  /** Le geste qui l'a donnée, pour une capsule de la semaine. */
+  weekTrigger: CapsuleWeekTrigger | null;
+  achievementKey: string | null;
+  achievementTitle: string | null;
+  editionId: number | null;
+  editionTitle: string | null;
+  /** La vignette que donnera la capsule d'une édition, sans hasard. */
+  editionVignetteId: string | null;
+};
+
+const isCapsuleOrigin = (value: unknown): value is CapsuleOrigin =>
+  typeof value === 'string' && (CAPSULE_ORIGINS as readonly string[]).includes(value);
+
+const isWeekTrigger = (value: unknown): value is CapsuleWeekTrigger =>
+  typeof value === 'string' && (CAPSULE_WEEK_TRIGGERS as readonly string[]).includes(value);
+
+const isDateText = (value: unknown): value is string =>
+  typeof value === 'string' && !Number.isNaN(Date.parse(value));
+
+/**
+ * Les capsules telles que `my_capsules()` les rend, vérifiées ligne à ligne :
+ * une ligne sans identifiant, d'une provenance que cette version ne connaît
+ * pas ou sans date lisible se saute ; un doublon aussi. Une raison qui manque
+ * se lit `null`, et l'écran dit la capsule sans elle. Dans l'ordre de la base,
+ * la plus ancienne d'abord.
+ */
+export function parseMyCapsules(data: unknown): MyCapsule[] {
+  if (!Array.isArray(data)) return [];
+  const out: MyCapsule[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const id = optionalText(r.capsule_id);
+    if (!id || !isCapsuleOrigin(r.origin) || !isDateText(r.granted_at)) continue;
+    if (out.some((c) => c.id === id)) continue;
+    const editionId = r.edition_id;
+    out.push({
+      id,
+      origin: r.origin,
+      grantedAt: r.granted_at,
+      weekStart: optionalText(r.week_start),
+      weekTrigger: isWeekTrigger(r.week_trigger) ? r.week_trigger : null,
+      achievementKey: optionalText(r.achievement_key),
+      achievementTitle: optionalText(r.achievement_title),
+      editionId: typeof editionId === 'number' && Number.isInteger(editionId) ? editionId : null,
+      editionTitle: optionalText(r.edition_title),
+      editionVignetteId: optionalText(r.edition_vignette_id),
+    });
+  }
+  return out;
+}
+
+/** La capsule de la semaine en cours, lue par `my_capsule_week()` (k09). */
+export type CapsuleWeek = {
+  /** Le lundi, heure de Paris, `AAAA-MM-JJ`. */
+  weekStart: string;
+  /** `null` : pas encore reçue cette semaine. */
+  receivedAt: string | null;
+  /** `null` : pas encore ouverte. */
+  openedAt: string | null;
+};
+
+/**
+ * La semaine telle que `my_capsule_week()` la rend : sa seule ligne, ou
+ * `null` sans ligne lisible (capsules fermées, base d'avant le 44).
+ */
+export function parseCapsuleWeek(data: unknown): CapsuleWeek | null {
+  const row: unknown = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  const weekStart = optionalText(r.week_start);
+  if (!weekStart || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return null;
+  return {
+    weekStart,
+    receivedAt: isDateText(r.received_at) ? r.received_at : null,
+    openedAt: isDateText(r.opened_at) ? r.opened_at : null,
+  };
+}
+
+/** Ce que rend `open_capsule()` (§6.4) : la vignette, « Nouvelle » ou son nombre. */
+export type OpenedCapsule = {
+  capsuleId: string;
+  vignetteId: string;
+  copyId: string;
+  isNew: boolean;
+  copies: number;
+};
+
+/** La réponse d'`open_capsule()`, ou `null` si elle ne se lit pas. */
+export function parseOpenedCapsule(data: unknown): OpenedCapsule | null {
+  const row: unknown = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  const capsuleId = optionalText(r.capsule_id);
+  const vignetteId = optionalText(r.vignette_id);
+  const copyId = optionalText(r.copy_id);
+  if (!capsuleId || !vignetteId || !copyId) return null;
+  const copies = typeof r.copies === 'number' && Number.isInteger(r.copies) && r.copies > 0 ? r.copies : 1;
+  return { capsuleId, vignetteId, copyId, isNew: r.is_new === true, copies };
 }

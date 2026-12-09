@@ -384,10 +384,12 @@ export type NotificationKind =
 export type NotificationKindV2 =
   | NotificationKind
   /** Chantier 43 (§6.5) : une vignette donnée par l'équipe, son id dans `detail`. */
-  | 'vignette_gift';
-// Chantier 44 (D17) : la base rend aussi `capsule`, avec `week|`,
-// `edition|<titre>` ou `gift|` en détail ; la sorte entre ici au lot 3, avec
-// l'écran qui la dit. D'ici là, `isKnownNotification` la tait.
+  | 'vignette_gift'
+  /**
+   * Chantier 44 (D17) : une capsule reçue, `week|`, `edition|<titre>` ou
+   * `gift|` en détail ; celle d'un succès se dit sur la ligne du succès.
+   */
+  | 'capsule';
 
 /**
  * Une ligne de `list_notifications`, chantier 24 : un sujet et sa moitié,

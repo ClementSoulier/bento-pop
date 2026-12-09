@@ -14,6 +14,7 @@ import {
   useTheme,
 } from '@/design';
 import { shelfBoxes } from '@/components/collection/album-view';
+import { CapsuleSection } from '@/components/collection/CapsuleSection';
 import {
   useCollectionEnabled,
   useMyAlbum,
@@ -39,8 +40,8 @@ import { useSession } from '@/state/session';
  * - v12 : le squelette, l'erreur, et hors connexion l'album gardé (D21),
  *   sous la barre « Pas de connexion » de toute l'app.
  *
- * La carte de la capsule et « J'ai un code » viennent avec le 44 et le 45
- * (D22). La collection coupée pendant qu'il est à l'écran, La table le
+ * Chantier 44 : la carte de la capsule sous le compte (k01, k02, k09, v02).
+ * « J'ai un code » vient avec le 45 (D22). La collection coupée pendant qu'il est à l'écran, La table le
  * remplace : son onglet a quitté la barre.
  */
 export default function CollectionTab() {
@@ -80,11 +81,14 @@ export default function CollectionTab() {
         {album && album.boxes.length > 0 ? (
           <View style={{ paddingHorizontal: side, gap: 24 }}>
             {kept ? (
-              <CollectionSummary
-                owned={album.owned}
-                total={album.total}
-                complete={album.completeBoxes}
-              />
+              <>
+                <CollectionSummary
+                  owned={album.owned}
+                  total={album.total}
+                  complete={album.completeBoxes}
+                />
+                <CapsuleSection album={album} />
+              </>
             ) : (
               <KeepAccountCard />
             )}

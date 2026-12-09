@@ -1,0 +1,582 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  parseCapsuleWeek,
+  parseCollectionCatalogue,
+  parseMyCapsules,
+  parseOpenedCapsule,
+  type MyCapsule,
+} from '@bento-pop/supabase-mobile/bento';
+import type { CollectionCatalogueRow } from '@/supabase/types';
+import {
+  ANNOUNCED_CAPSULES_MAX,
+  CAPSULE_LOOKS,
+  capsuleCardModel,
+  capsuleDotLabel,
+  capsuleOdds,
+  capsuleReason,
+  capsuleReportNotes,
+  capsuleRowLabel,
+  capsulesSummary,
+  capsuleToast,
+  collectionTabLabel,
+  orderCapsules,
+  vignetteInCapsules,
+  drawSentence,
+  freshCapsules,
+  isRandomCapsule,
+  ofEdition,
+  openCapsuleError,
+  parseAnnounced,
+  parseCapsuleNotification,
+  percentText,
+  serializeAnnounced,
+  waitingTitle,
+} from './capsules';
+import {
+  calendarDayLabel,
+  parisDayMonth,
+  parisDayNumber,
+  parisOffsetMs,
+  parisWeekday,
+} from './paris-time';
+
+/** Mercredi 13 janvier 2027, 15 h à Paris. */
+const NOW = Date.parse('2027-01-13T14:00:00Z');
+
+function capsule(over: Partial<MyCapsule> = {}): MyCapsule {
+  return {
+    id: 'k1',
+    origin: 'week',
+    grantedAt: '2027-01-11T09:00:00Z',
+    weekStart: '2027-01-11',
+    weekTrigger: 'retouch',
+    achievementKey: null,
+    achievementTitle: null,
+    editionId: null,
+    editionTitle: null,
+    editionVignetteId: null,
+    ...over,
+  };
+}
+
+function row(over: Partial<CollectionCatalogueRow> = {}): CollectionCatalogueRow {
+  const number = over.number ?? 1;
+  return {
+    series_id: 's-popys',
+    series_name: 'Les Popys',
+    series_intro: null,
+    series_kind: 'permanent',
+    series_position: 10,
+    series_retired: false,
+    series_cover_url: null,
+    series_tint: 'sakura',
+    series_size: 3,
+    vignette_id: `v-${over.series_id ?? 's-popys'}-${number}`,
+    number,
+    name: `Popy ${number}`,
+    content: 'popy',
+    popy: 'content',
+    image_url: null,
+    quote_text: null,
+    quote_episode: null,
+    quote_date: null,
+    tint: 'yolk',
+    rarity: 'common',
+    provenance: null,
+    back_text: null,
+    series_in_capsules: true,
+    edition_id: null,
+    edition_released_at: null,
+    vignette_hidden: false,
+    ...over,
+  };
+}
+
+/** Une série de trois cases : courante, rare, brillante, sauf contre-ordre. */
+function series(
+  id: string,
+  name: string,
+  rarities: CollectionCatalogueRow['rarity'][] = ['common', 'rare', 'shiny'],
+  over: Partial<CollectionCatalogueRow> = {},
+) {
+  return rarities.map((rarity, i) =>
+    row({
+      series_id: id,
+      series_name: name,
+      series_size: rarities.length,
+      number: i + 1,
+      rarity,
+      ...over,
+    }),
+  );
+}
+
+describe('les capsules lues de la base (paquet partagé)', () => {
+  it('lit une capsule de chaque provenance', () => {
+    const parsed = parseMyCapsules([
+      {
+        capsule_id: 'a',
+        origin: 'week',
+        granted_at: '2027-01-11T09:00:00+00:00',
+        week_start: '2027-01-11',
+        week_trigger: 'comment',
+        achievement_key: null,
+        achievement_title: null,
+        edition_id: null,
+        edition_title: null,
+        edition_released_at: null,
+        edition_vignette_id: null,
+      },
+      {
+        capsule_id: 'b',
+        origin: 'edition',
+        granted_at: '2027-01-12T09:00:00+00:00',
+        edition_id: 4,
+        edition_title: 'Le Bento du Nouvel An',
+        edition_vignette_id: 'v-ed',
+      },
+    ]);
+    assert.equal(parsed.length, 2);
+    assert.equal(parsed[0]?.weekTrigger, 'comment');
+    assert.equal(parsed[0]?.weekStart, '2027-01-11');
+    assert.equal(parsed[1]?.editionId, 4);
+    assert.equal(parsed[1]?.editionTitle, 'Le Bento du Nouvel An');
+    assert.equal(parsed[1]?.weekTrigger, null);
+  });
+
+  it('saute ce qui ne se lit pas, sans faire tomber l’écran', () => {
+    assert.deepEqual(parseMyCapsules(null), []);
+    assert.deepEqual(parseMyCapsules({ capsule_id: 'a' }), []);
+    const parsed = parseMyCapsules([
+      null,
+      { capsule_id: 'a', origin: 'loot', granted_at: '2027-01-11T09:00:00Z' },
+      { capsule_id: '', origin: 'week', granted_at: '2027-01-11T09:00:00Z' },
+      { capsule_id: 'b', origin: 'week', granted_at: 'hier' },
+      {
+        capsule_id: 'c',
+        origin: 'gift',
+        granted_at: '2027-01-11T09:00:00Z',
+        week_trigger: 'dance',
+      },
+      { capsule_id: 'c', origin: 'gift', granted_at: '2027-01-11T09:00:00Z' },
+      { capsule_id: 'd', origin: 'edition', granted_at: '2027-01-11T09:00:00Z', edition_id: 2.5 },
+    ]);
+    assert.deepEqual(
+      parsed.map((c) => c.id),
+      ['c', 'd'],
+    );
+    assert.equal(parsed[0]?.weekTrigger, null);
+    assert.equal(parsed[1]?.editionId, null);
+  });
+
+  it('lit la semaine, reçue ou non', () => {
+    assert.deepEqual(
+      parseCapsuleWeek([{ week_start: '2027-01-11', received_at: null, opened_at: null }]),
+      { weekStart: '2027-01-11', receivedAt: null, openedAt: null },
+    );
+    assert.deepEqual(
+      parseCapsuleWeek({
+        week_start: '2027-01-11',
+        received_at: '2027-01-11T09:00:00Z',
+        opened_at: '2027-01-11T10:00:00Z',
+      }),
+      {
+        weekStart: '2027-01-11',
+        receivedAt: '2027-01-11T09:00:00Z',
+        openedAt: '2027-01-11T10:00:00Z',
+      },
+    );
+    assert.equal(parseCapsuleWeek([]), null);
+    assert.equal(parseCapsuleWeek([{ week_start: 'lundi' }]), null);
+    assert.equal(parseCapsuleWeek(null), null);
+  });
+
+  it('lit l’ouverture', () => {
+    assert.deepEqual(
+      parseOpenedCapsule([
+        {
+          capsule_id: 'k',
+          vignette_id: 'v',
+          copy_id: 'c',
+          opened_at: '2027-01-11T10:00:00Z',
+          is_new: true,
+          copies: 1,
+        },
+      ]),
+      { capsuleId: 'k', vignetteId: 'v', copyId: 'c', isNew: true, copies: 1 },
+    );
+    assert.equal(parseOpenedCapsule([{ capsule_id: 'k', vignette_id: 'v' }]), null);
+    assert.equal(
+      parseOpenedCapsule({ capsule_id: 'k', vignette_id: 'v', copy_id: 'c', copies: 0 })?.copies,
+      1,
+    );
+  });
+
+  it('lit « dans les capsules » d’une série du catalogue', () => {
+    const parsed = parseCollectionCatalogue([
+      ...series('s-a', 'Alpha'),
+      ...series('s-b', 'Bêta', ['common'], { series_in_capsules: false, series_position: 20 }),
+    ]);
+    assert.deepEqual(
+      parsed.map((s) => s.inCapsules),
+      [true, false],
+    );
+  });
+});
+
+describe('l’heure de Paris', () => {
+  it('suit l’heure d’été européenne', () => {
+    assert.equal(parisOffsetMs(Date.parse('2027-01-13T12:00:00Z')), 3_600_000);
+    assert.equal(parisOffsetMs(Date.parse('2027-07-13T12:00:00Z')), 7_200_000);
+    // Le dernier dimanche de mars 2027 est le 28, à 1 h UTC.
+    assert.equal(parisOffsetMs(Date.parse('2027-03-28T00:59:00Z')), 3_600_000);
+    assert.equal(parisOffsetMs(Date.parse('2027-03-28T01:00:00Z')), 7_200_000);
+    // Le dernier dimanche d'octobre 2027 est le 31.
+    assert.equal(parisOffsetMs(Date.parse('2027-10-31T00:59:00Z')), 7_200_000);
+    assert.equal(parisOffsetMs(Date.parse('2027-10-31T01:00:00Z')), 3_600_000);
+  });
+
+  it('change de jour à minuit de Paris, pas d’UTC', () => {
+    const beforeMidnight = Date.parse('2027-01-10T22:59:00Z');
+    const afterMidnight = Date.parse('2027-01-10T23:01:00Z');
+    assert.equal(parisDayNumber(afterMidnight) - parisDayNumber(beforeMidnight), 1);
+    assert.equal(parisWeekday(beforeMidnight), 'dimanche');
+    assert.equal(parisWeekday(afterMidnight), 'lundi');
+    assert.equal(parisDayMonth(afterMidnight), '11 janvier');
+  });
+
+  it('dit un jour du calendrier', () => {
+    assert.equal(calendarDayLabel('2027-01-11', 7), 'lundi 18 janvier');
+    assert.equal(calendarDayLabel('2026-12-28', 7), 'lundi 4 janvier');
+    assert.equal(calendarDayLabel('2027-01-11'), 'lundi 11 janvier');
+    assert.equal(calendarDayLabel('lundi'), null);
+  });
+});
+
+describe('pourquoi une capsule est là', () => {
+  it('dit le geste de la semaine et son jour', () => {
+    assert.equal(capsuleReason(capsule(), NOW), 'Pour ton bento retouché lundi');
+    assert.equal(
+      capsuleReason(capsule({ weekTrigger: 'publish', grantedAt: '2027-01-13T08:00:00Z' }), NOW),
+      'Pour ton bento publié aujourd’hui',
+    );
+    assert.equal(
+      capsuleReason(capsule({ weekTrigger: 'comment', grantedAt: '2027-01-12T08:00:00Z' }), NOW),
+      'Pour ton commentaire de mardi',
+    );
+    assert.equal(
+      capsuleReason(capsule({ weekTrigger: 'comment', grantedAt: '2027-01-13T08:00:00Z' }), NOW),
+      'Pour ton commentaire d’aujourd’hui',
+    );
+    assert.equal(
+      capsuleReason(capsule({ weekTrigger: 'item', grantedAt: '2027-01-11T08:00:00Z' }), NOW),
+      'Pour ton item proposé lundi',
+    );
+  });
+
+  it('dit la date au-delà d’une semaine, et tient sans geste connu', () => {
+    assert.equal(
+      capsuleReason(capsule({ weekTrigger: 'comment', grantedAt: '2026-12-29T08:00:00Z' }), NOW),
+      'Pour ton commentaire du 29 décembre',
+    );
+    assert.equal(
+      capsuleReason(capsule({ weekTrigger: 'retouch', grantedAt: '2026-12-29T08:00:00Z' }), NOW),
+      'Pour ton bento retouché le 29 décembre',
+    );
+    assert.equal(capsuleReason(capsule({ weekTrigger: null }), NOW), 'Pour ta semaine');
+  });
+
+  it('dit le succès, l’édition, le cadeau', () => {
+    assert.equal(
+      capsuleReason(capsule({ origin: 'achievement', achievementTitle: 'Commentateur' })),
+      'Succès débloqué : Commentateur',
+    );
+    assert.equal(capsuleReason(capsule({ origin: 'achievement' })), 'Succès débloqué');
+    assert.equal(
+      capsuleReason(capsule({ origin: 'edition', editionTitle: 'Le Bento du Nouvel An' })),
+      'Le Bento du Nouvel An · contient sa vignette',
+    );
+    assert.equal(capsuleReason(capsule({ origin: 'gift' })), 'L’équipe te l’a offerte');
+  });
+
+  it('montre des chances seulement pour une capsule tirée au hasard', () => {
+    assert.equal(isRandomCapsule('week'), true);
+    assert.equal(isRandomCapsule('achievement'), true);
+    assert.equal(isRandomCapsule('gift'), true);
+    assert.equal(isRandomCapsule('edition'), false);
+    assert.equal(CAPSULE_LOOKS.week.title, 'Capsule de la semaine');
+    assert.equal(CAPSULE_LOOKS.edition.title, 'Capsule de l’édition');
+  });
+});
+
+describe('plusieurs capsules', () => {
+  it('compte celles qui attendent', () => {
+    assert.equal(waitingTitle(1), 'Une capsule t’attend');
+    assert.equal(waitingTitle(3), '3 capsules t’attendent');
+  });
+
+  it('range la semaine, puis les succès, les éditions, les cadeaux, les plus anciennes d’abord', () => {
+    const ordered = orderCapsules([
+      capsule({ id: 'g', origin: 'gift', grantedAt: '2026-12-01T10:00:00Z' }),
+      capsule({ id: 'a2', origin: 'achievement', grantedAt: '2026-12-09T19:31:51Z' }),
+      capsule({ id: 'e', origin: 'edition', grantedAt: '2026-12-02T10:00:00Z' }),
+      capsule({ id: 'a1', origin: 'achievement', grantedAt: '2026-12-08T09:00:00Z' }),
+      capsule({ id: 'w', origin: 'week', grantedAt: '2026-12-09T19:31:52Z' }),
+    ]);
+    assert.deepEqual(
+      ordered.map((c) => c.id),
+      ['w', 'a1', 'a2', 'e', 'g'],
+    );
+  });
+
+  it('dit d’où elles viennent : semaine, succès, édition, cadeau', () => {
+    assert.equal(
+      capsulesSummary([
+        capsule({ id: 'k3', origin: 'edition', editionTitle: 'Le Bento du Nouvel An' }),
+        capsule({ id: 'k2', origin: 'achievement' }),
+        capsule(),
+      ]),
+      'De la semaine, d’un succès et du Bento du Nouvel An.',
+    );
+    assert.equal(
+      capsulesSummary([
+        capsule(),
+        capsule({ id: 'k2', origin: 'achievement' }),
+        capsule({ id: 'k3', origin: 'edition', editionTitle: 'Le Bento du Nouvel An' }),
+      ]),
+      'De la semaine, d’un succès et du Bento du Nouvel An.',
+    );
+    assert.equal(
+      capsulesSummary([
+        capsule({ origin: 'achievement' }),
+        capsule({ id: 'k2', origin: 'achievement' }),
+        capsule({ id: 'k3', origin: 'gift' }),
+      ]),
+      'De 2 succès et d’un cadeau de l’équipe.',
+    );
+    assert.equal(
+      capsulesSummary([capsule({ origin: 'edition' }), capsule({ id: 'k2', origin: 'edition' })]),
+      'De 2 éditions.',
+    );
+  });
+
+  it('contracte l’article du titre d’une édition', () => {
+    assert.equal(ofEdition('Le Bento du Nouvel An'), 'du Bento du Nouvel An');
+    assert.equal(ofEdition('La Saint-Valentin'), 'de la Saint-Valentin');
+    assert.equal(ofEdition('Les Oscars'), 'des Oscars');
+    assert.equal(ofEdition('L’été des séries'), 'de l’été des séries');
+    assert.equal(ofEdition('Bento d’hiver'), 'de l’édition Bento d’hiver');
+    assert.equal(ofEdition('Lego et bentos'), 'de l’édition Lego et bentos');
+  });
+});
+
+describe('la carte de l’album', () => {
+  const week = { weekStart: '2027-01-11', receivedAt: null, openedAt: null };
+
+  it('une capsule attend : k01', () => {
+    const model = capsuleCardModel({ capsules: [capsule()], week, owned: 3, now: NOW });
+    assert.equal(model?.kind, 'one');
+    if (model?.kind !== 'one') return;
+    assert.equal(model.eyebrow, 'Capsule de la semaine');
+    assert.equal(model.title, 'Une capsule t’attend');
+    assert.equal(model.detail, 'Pour ton bento retouché lundi');
+    assert.equal(model.offline, false);
+  });
+
+  it('plusieurs attendent : k02', () => {
+    const model = capsuleCardModel({
+      capsules: [capsule(), capsule({ id: 'k2', origin: 'achievement' })],
+      week,
+      owned: 3,
+      now: NOW,
+    });
+    assert.equal(model?.kind, 'many');
+    if (model?.kind !== 'many') return;
+    assert.equal(model.eyebrow, 'Tes capsules');
+    assert.equal(model.title, '2 capsules t’attendent');
+    assert.equal(model.detail, 'De la semaine et d’un succès.');
+    assert.equal(model.origin, 'week');
+  });
+
+  it('sans réseau, elle attend : v12', () => {
+    const one = capsuleCardModel({ capsules: [capsule()], week, owned: 3, offline: true });
+    assert.equal(
+      one?.kind === 'one' && one.detail,
+      'Il faut du réseau pour l’ouvrir : elle t’attend.',
+    );
+    const many = capsuleCardModel({
+      capsules: [capsule(), capsule({ id: 'k2' })],
+      week,
+      owned: 3,
+      offline: true,
+    });
+    assert.equal(
+      many?.kind === 'many' && many.detail,
+      'Il faut du réseau pour les ouvrir : elles t’attendent.',
+    );
+  });
+
+  it('celle de la semaine est ouverte : k09, et la prochaine', () => {
+    const model = capsuleCardModel({
+      capsules: [],
+      week: { ...week, receivedAt: '2027-01-11T09:00:00Z', openedAt: '2027-01-11T09:05:00Z' },
+      owned: 3,
+    });
+    assert.equal(model?.kind, 'week-opened');
+    if (model?.kind !== 'week-opened') return;
+    assert.equal(model.title, 'Ouverte cette semaine');
+    assert.equal(
+      model.detail,
+      'La prochaine arrive dès lundi 18 janvier, à ton premier geste : publier ou retoucher ton bento, commenter, proposer un item.',
+    );
+  });
+
+  it('rien encore cette semaine, ou rien du tout', () => {
+    assert.equal(capsuleCardModel({ capsules: [], week, owned: 3 })?.kind, 'week-pending');
+    assert.equal(capsuleCardModel({ capsules: [], week, owned: 0 })?.kind, 'first');
+    // Les capsules fermées : la semaine ne se lit pas, pas de carte.
+    assert.equal(capsuleCardModel({ capsules: [], week: null, owned: 0 }), null);
+  });
+});
+
+describe('le toast et le point', () => {
+  it('annonce les capsules du moment, une fois par téléphone', () => {
+    const fresh = capsule({ id: 'new', grantedAt: new Date(NOW - 30_000).toISOString() });
+    const old = capsule({ id: 'old', grantedAt: new Date(NOW - 5 * 60_000).toISOString() });
+    const ahead = capsule({ id: 'ahead', grantedAt: new Date(NOW + 20_000).toISOString() });
+    assert.deepEqual(
+      freshCapsules({ capsules: [fresh, old, ahead], announced: new Set(), now: NOW }).map(
+        (c) => c.id,
+      ),
+      ['new', 'ahead'],
+    );
+    assert.deepEqual(
+      freshCapsules({ capsules: [fresh], announced: new Set(['new']), now: NOW }),
+      [],
+    );
+  });
+
+  it('range les capsules annoncées, sans grossir sans fin', () => {
+    assert.deepEqual([...parseAnnounced(null)], []);
+    assert.deepEqual([...parseAnnounced('pas du json')], []);
+    assert.deepEqual([...parseAnnounced('{"a":1}')], []);
+    assert.deepEqual([...parseAnnounced('["a",2,"b"]')], ['a', 'b']);
+    const many = new Set(Array.from({ length: ANNOUNCED_CAPSULES_MAX }, (_, i) => `k${i}`));
+    const stored: unknown = JSON.parse(serializeAnnounced(many, ['k0', 'neuve']));
+    assert.ok(Array.isArray(stored));
+    assert.equal(stored.length, ANNOUNCED_CAPSULES_MAX);
+    assert.equal(stored[stored.length - 1], 'neuve');
+    assert.equal(stored[0], 'k1');
+  });
+
+  it('dit le toast d’une ou de plusieurs capsules', () => {
+    assert.deepEqual(capsuleToast([capsule({ weekTrigger: 'comment' })], NOW), {
+      title: 'Une capsule t’attend',
+      message: 'Pour ton commentaire de lundi',
+      origin: 'week',
+    });
+    assert.deepEqual(capsuleToast([capsule(), capsule({ id: 'k2', origin: 'achievement' })], NOW), {
+      title: '2 capsules t’attendent',
+      message: 'De la semaine et d’un succès.',
+      origin: 'week',
+    });
+    assert.equal(capsuleToast([]), null);
+  });
+
+  it('dit le point de l’onglet Collection', () => {
+    assert.equal(capsuleDotLabel(0), null);
+    assert.equal(capsuleDotLabel(1), 'Une capsule à ouvrir');
+    assert.equal(capsuleDotLabel(4), '4 capsules à ouvrir');
+    assert.equal(collectionTabLabel(1, 4, 5), 'Collection, une capsule à ouvrir, onglet 4 sur 5');
+    assert.equal(collectionTabLabel(0, 4, 5), 'Collection, onglet 4 sur 5');
+  });
+});
+
+describe('les chances', () => {
+  it('85, 12 et 3 %, sans le catalogue ou tout en jeu', () => {
+    const fixed = capsuleOdds().map((o) => `${o.label} ${percentText(o.percent)}`);
+    assert.deepEqual(fixed, ['Courante 85 %', 'Rare 12 %', 'Brillante 3 %']);
+    const catalogue = parseCollectionCatalogue(series('s-a', 'Alpha'));
+    assert.deepEqual(
+      capsuleOdds(catalogue).map((o) => o.percent),
+      [85, 12, 3],
+    );
+    assert.deepEqual(capsuleReportNotes(catalogue), []);
+  });
+
+  it('reporte la part d’une rareté sans vignette, et dit pourquoi', () => {
+    const catalogue = parseCollectionCatalogue(series('s-a', 'Alpha', ['common', 'rare']));
+    assert.deepEqual(
+      capsuleOdds(catalogue).map((o) => o.percent),
+      [85, 15, 0],
+    );
+    assert.deepEqual(capsuleReportNotes(catalogue), [
+      'Aucune vignette brillante en jeu pour l’instant : sa part va aux rares.',
+    ]);
+  });
+
+  it('ne compte que les séries permanentes cochées', () => {
+    const catalogue = parseCollectionCatalogue([
+      ...series('s-a', 'Les Popys', ['common', 'rare', 'shiny']),
+      ...series('s-b', 'La bande', ['common'], { series_position: 20 }),
+      ...series('s-c', 'Hors jeu', ['common'], { series_position: 30, series_in_capsules: false }),
+      ...series('s-d', 'Le Nouvel An', ['common'], { series_position: 40, series_kind: 'edition' }),
+    ]);
+    assert.equal(
+      drawSentence(catalogue),
+      'La capsule tire d’abord la rareté, puis une vignette de cette rareté parmi Les Popys et La bande.',
+    );
+    assert.equal(
+      drawSentence(null),
+      'La capsule tire d’abord la rareté, puis une vignette de cette rareté parmi les séries en jeu.',
+    );
+  });
+
+  it('dit si une case vide peut sortir d’une capsule', () => {
+    const series = { inCapsules: true, kind: 'permanent' as const, retired: false };
+    assert.equal(vignetteInCapsules({ rarity: 'rare' }, series), true);
+    assert.equal(vignetteInCapsules({ rarity: 'legendary' }, series), false);
+    assert.equal(vignetteInCapsules({ rarity: 'rare' }, { ...series, inCapsules: false }), false);
+    assert.equal(vignetteInCapsules({ rarity: 'rare' }, { ...series, kind: 'edition' }), false);
+    assert.equal(vignetteInCapsules({ rarity: 'rare' }, { ...series, retired: true }), false);
+  });
+
+  it('dit une ligne de « Tes capsules » au lecteur d’écran', () => {
+    const odds = capsuleOdds();
+    assert.equal(
+      capsuleRowLabel(capsule(), odds, NOW),
+      'Capsule de la semaine, Pour ton bento retouché lundi, Chances : courante 85 %, rare 12 %, brillante 3 %',
+    );
+    assert.equal(
+      capsuleRowLabel(capsule({ origin: 'edition', editionTitle: 'Le Bento du Nouvel An' }), odds),
+      'Capsule de l’édition, Le Bento du Nouvel An · contient sa vignette',
+    );
+  });
+});
+
+describe('Notifs et l’ouverture', () => {
+  it('lit le détail d’une ligne capsule', () => {
+    assert.deepEqual(parseCapsuleNotification('week|'), { origin: 'week', editionTitle: null });
+    assert.deepEqual(parseCapsuleNotification('edition|Le Bento du Nouvel An'), {
+      origin: 'edition',
+      editionTitle: 'Le Bento du Nouvel An',
+    });
+    assert.deepEqual(parseCapsuleNotification('gift'), { origin: 'gift', editionTitle: null });
+    assert.equal(parseCapsuleNotification('achievement|'), null);
+    assert.equal(parseCapsuleNotification('loot|'), null);
+    assert.equal(parseCapsuleNotification(null), null);
+  });
+
+  it('dit pourquoi l’ouverture n’a pas marché', () => {
+    assert.equal(
+      openCapsuleError('capsules : aucune vignette en jeu'),
+      'Aucune vignette n’est en jeu pour l’instant : ta capsule t’attend.',
+    );
+    assert.equal(
+      openCapsuleError('capsules : fermées'),
+      'Les capsules sont fermées pour l’instant : la tienne t’attend.',
+    );
+    assert.equal(openCapsuleError(undefined), 'L’ouverture n’a pas marché. Réessaie.');
+  });
+});

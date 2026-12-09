@@ -50,6 +50,31 @@ export function useCollectionEnabled(): boolean {
   });
 }
 
+/** La même chose hors d'un composant : après un geste, pour le toast d'une capsule. */
+export function collectionEnabledNow(): boolean {
+  return isCollectionOn({
+    switchOn: useAppStatus.getState().config?.collectionEnabled ?? false,
+    nativeVersion: Application.nativeApplicationVersion,
+    devOverride: COLLECTION_DEV,
+  });
+}
+
+/**
+ * Les capsules sont ouvertes (chantier 44, D15) : la collection allumée et
+ * leur interrupteur. Éteint, l'album ne parle pas des capsules ; celles
+ * reçues attendent.
+ */
+export function useCapsulesOpen(): boolean {
+  const collection = useCollectionEnabled();
+  const capsules = useAppStatus((s) => s.config?.capsulesEnabled ?? false);
+  return collection && capsules;
+}
+
+/** La même chose hors d'un composant. */
+export function capsulesOpenNow(): boolean {
+  return collectionEnabledNow() && (useAppStatus.getState().config?.capsulesEnabled ?? false);
+}
+
 /** Un seul écouteur pour toute l'app : l'album se relit au retour au premier plan. */
 let listening: QueryClient | null = null;
 

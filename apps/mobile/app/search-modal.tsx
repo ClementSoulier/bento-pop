@@ -42,6 +42,7 @@ import { fillsBento } from '@/lib/compose-slots';
 import { ItemQuotaError, searchItems, submitItem, type ItemSearchResult } from '@/lib/items';
 import { offerPushAfterProposal } from '@/lib/push-runtime';
 import { clearBentoSlot, editableBentoId, setBentoSlot } from '@/lib/bento-actions';
+import { announceNewCapsules } from '@/components/collection/use-capsules';
 
 /**
  * La recherche d'un item pour une case (chantier 32, lot 3 : `c02`, `c03`,
@@ -398,6 +399,9 @@ export default function SearchModal() {
         durationMs: 5000,
         action: { label: 'Annuler', onPress: () => void restoreSlot(bentoId, previous) },
       });
+      // Chantier 44 (k01) : retoucher un bento publié donne la capsule de la
+      // semaine ; son toast suit celui-ci.
+      if (bentoId) void announceNewCapsules();
     } catch (e) {
       // Retour arrière local : la case affichée doit refléter la base.
       if (previous) setSlot(category, previous);
@@ -471,6 +475,8 @@ export default function SearchModal() {
       // Chantier 17 (D5, D14) : c'est le moment où « on te prévient quand il
       // sera validé » a un sens. Ne bloque rien, ne lève pas.
       void offerPushAfterProposal(title);
+      // Chantier 44 (k01) : proposer un item donne la capsule de la semaine.
+      void announceNewCapsules();
     } catch (e) {
       // Le plafond du jour n'est pas une panne : rien à signaler, et réessayer ne servirait à rien.
       const quota = e instanceof ItemQuotaError;

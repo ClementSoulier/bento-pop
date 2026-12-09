@@ -55,6 +55,7 @@ export function ToastHost({
   const action = useToast((s) => s.action);
   const durationMs = useToast((s) => s.durationMs);
   const medal = useToast((s) => s.medal);
+  const capsule = useToast((s) => s.capsule);
   const seq = useToast((s) => s.seq);
   const dismiss = useToast((s) => s.dismiss);
   const since = useRef(useToast.getState().seq).current;
@@ -88,9 +89,10 @@ export function ToastHost({
     <Toast
       key={seq}
       message={message}
-      title={medal?.title}
+      title={medal?.title ?? capsule?.title}
       mood={medal?.mood}
       color={medal?.color}
+      capsule={capsule?.origin}
       icon={icon ?? toastIcon(variant)}
       action={action?.label}
       onAction={action?.onPress}

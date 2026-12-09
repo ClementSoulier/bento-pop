@@ -436,6 +436,12 @@ contrôle contre la pile locale, comme `check-collection-bo.ts`.
 - `src/lib/capsules.ts` : la carte (une, plusieurs, aucune, la semaine déjà
   reçue), les lignes de « Tes capsules », les textes de provenance et de
   raison, les libellés du lecteur d'écran ; pur et testé.
+- `src/lib/paris-time.ts` : l'heure de Paris sans `Intl` (règle de l'heure
+  d'été européenne), pour « aujourd'hui », « lundi », « le 7 décembre » et
+  la prochaine semaine, quel que soit le fuseau du téléphone (D6).
+- L'app ne parle des capsules que si `collection_enabled` et
+  `capsules_enabled` sont allumés (`useCapsulesOpen`) ; éteint, rien ne
+  s'affiche et les capsules reçues attendent (D15).
 - `my_capsules()` se relit après chaque geste qui peut en donner (publier,
   retoucher, commenter, proposer, ouvrir l'album) : c'est ce qui fait le
   toast et le point.
@@ -446,7 +452,9 @@ contrôle contre la pile locale, comme `check-collection-bo.ts`.
 ### 8.2 Les écrans
 
 - **L'album** : la carte en tête (k01, k02, k09), les chances à côté ; la
-  feuille « Tes capsules » ; « Ce que contient une capsule » (k08).
+  feuille « Tes capsules » ; « Ce que contient une capsule » (k08). Jusqu'au
+  lot 4, « Ouvrir » ouvre la capsule sans écran : la boîte de la vignette
+  et un toast, « Nouvelle vignette : Popy content ».
 - **Le point** sur l'onglet Collection tant qu'une capsule attend ; **le
   toast** au geste qui la donne, même ailleurs que dans l'album.
 - **L'ouverture** (k03 à k07) : un écran poussé, les trois emballages en
@@ -696,3 +704,62 @@ Sur `feat/ux-44-capsules`, rien en production.
 collection_series` et `seriesId` : l'app ne l'ouvre sur la série qu'au lot 5.
 Une capsule d'édition arrive au compte à sa prochaine lecture une fois la
 boîte sortie ; le back-office ne la pose qu'au choix de la vignette.
+
+### Lot 3, les données et l'album (9 décembre 2026)
+
+Sur `feat/ux-44-capsules`, rien en production.
+
+- **La bibliothèque** : `src/lib/capsules.ts` (la carte, la raison datée,
+  le résumé, l'ordre, le toast, les chances, la case vide, les libellés du
+  lecteur d'écran), `src/lib/paris-time.ts`, `src/lib/capsule-actions.ts`
+  (lectures et ouverture, erreurs en français) ; `capsules.test.ts`,
+  32 tests.
+- **L'album** : la carte en tête (une capsule, plusieurs, la semaine
+  ouverte, pas encore cette semaine, « Tes premières vignettes »), « Tes
+  capsules », « Ce que contient une capsule », la case vide « Dans les
+  capsules » avec ses chances et son bouton (v07).
+- **Le point et le toast** : le point sur Collection tant qu'une capsule
+  attend ; le toast après un geste (publier, retoucher, commenter,
+  proposer), dans la file partagée des toasts, aussi au-dessus des modales
+  (commentaires, recherche, sondage). Une capsule vue dans l'album n'est
+  plus annoncée.
+- **Notifs** : la sorte `capsule` (semaine, édition, offerte), la ligne d'un
+  succès qui ajoute « Une capsule t'attend. », le médaillon de l'emballage,
+  le toucher qui mène à Collection.
+- **Le catalogue de développement** : les emballages, la carte, la ligne et
+  les chances dans chacun de leurs états.
+- **Les contrôles** : 1 595 tests verts dans l'app, typage du dépôt vert,
+  lint sans erreur (deux avertissements anciens, hors du lot).
+- **La recette au simulateur** (iPhone 17 Pro, pile `bento-pop-c42`, compte
+  gardé de recette) : un commentaire donne la capsule de la semaine et le
+  succès Premier bento ; trois capsules listées ; ouvertes une à une, un
+  double compris ; la vignette de l'édition complète sa boîte, ce qui
+  débloque Collectionneur et sa capsule. Captures dans
+  `~/.cache/bento-recette/c44/lot3/captures` (k01, k02, k08, k09, k11, v02,
+  v07), comparées aux maquettes. Elle a trouvé trois défauts, corrigés :
+  - pas de toast après un geste : l'onglet Collection, resté monté derrière
+    les autres, marquait les capsules vues avant leur annonce ; il ne les
+    marque plus qu'à l'écran ;
+  - « Tes capsules » rangées par date, le résumé par provenance : les deux
+    suivent maintenant l'ordre de k02 (semaine, succès, édition, cadeau),
+    puis la date ;
+  - la boîte s'ouvrait avant que l'album soit relu : ni « Nouvelle » ni
+    arrivée animée, et le ruban ressortait au double suivant ; l'ouverture
+    attend la relecture.
+
+**Choix à faire valider.**
+
+- La carte « Pas encore cette semaine » (aucune capsule, celle de la semaine
+  pas reçue) n'est pas dessinée : même carte que k09, sans bouton.
+- La raison dit le jour, « Pour ton commentaire d'aujourd'hui », « … de
+  lundi », comme k02 (« retouché lundi »), là où k01 dit « de la semaine ».
+- Le résumé nomme l'édition par son titre, sans virgule avant « et » : « De
+  la semaine, d'un succès et du Bento du Nouvel An. »
+- « Tes premières vignettes » (v02) n'a pas la ligne des codes, qui
+  viennent avec le chantier 45.
+- Notifs garde les apostrophes droites, comme ses autres lignes.
+
+**À retenir pour la suite.** Un toucher très rapide sur une ligne de « Tes
+capsules », juste après la croix, a ouvert une capsule pendant que la
+feuille se fermait ; à revoir avec l'écran d'ouverture du lot 4, qui
+remplacera le passage direct à la boîte.

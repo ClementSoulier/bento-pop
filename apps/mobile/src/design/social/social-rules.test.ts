@@ -214,6 +214,7 @@ describe('les médaillons du dossier (chantier 34)', () => {
 
   it('la Popy d’un succès, sinon l’avatar d’un compte', () => {
     assert.deepEqual(medallionDrawing('achievement'), { kind: 'achievement' });
+    assert.deepEqual(medallionDrawing('capsule'), { kind: 'capsule' });
     assert.deepEqual(medallionDrawing('follow'), { kind: 'avatar' });
     assert.deepEqual(medallionDrawing('comment'), { kind: 'avatar' });
     assert.deepEqual(medallionDrawing(undefined), { kind: 'avatar' });

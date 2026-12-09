@@ -83,6 +83,16 @@ export {
   type CollectionCardItem,
   type CollectionCardProps,
 } from './collection/CollectionCard';
+export {
+  CapsuleCard,
+  CapsuleRow,
+  CapsuleStage,
+  TextLink,
+  type CapsuleCardProps,
+  type CapsuleRowProps,
+} from './collection/CapsuleCard';
+export { CapsuleOdds, type CapsuleOddsProps } from './collection/CapsuleOdds';
+export { CapsuleWrap, type CapsuleWrapProps } from './collection/CapsuleWrap';
 export { SHELF, boxLayout, shelfCellWidth } from './collection/box-geometry';
 export {
   VIGNETTE_HEIGHT_U,

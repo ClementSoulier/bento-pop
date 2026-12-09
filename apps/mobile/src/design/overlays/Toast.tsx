@@ -1,3 +1,4 @@
+import type { CapsuleOrigin } from '@bento-pop/supabase-mobile/types';
 import { useEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -7,6 +8,7 @@ import { toastAnnouncement } from '@/lib/announce';
 import { pantryTone, type PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
 import { PopyImage } from '../brand/PopyImage';
+import { CapsuleWrap } from '../collection/CapsuleWrap';
 import { Icon } from '../Icon';
 import type { IconName } from '../icons';
 import { Text } from '../Text';
@@ -40,6 +42,8 @@ export type ToastProps = {
   mood?: Mood;
   /** … et sa teinte. */
   color?: PantryColor;
+  /** Une capsule reçue (chantier 44, k01), fermée, à la place de l'icône. */
+  capsule?: CapsuleOrigin;
 };
 
 /** La médaille d'un succès dans le toast, `.mbp-toast__medal`. */
@@ -69,6 +73,7 @@ export function Toast({
   title,
   mood,
   color,
+  capsule,
 }: ToastProps) {
   const { colors, palette, radius } = useTheme();
   const insets = useSafeAreaInsets();
@@ -88,7 +93,7 @@ export function Toast({
   };
   // Le toast d'un succès arrive avec un petit rebond, 320 ms sur `pop` ; un
   // fondu de 120 ms quand les animations sont réduites (chantier 42).
-  const medal = mood !== undefined;
+  const medal = mood !== undefined || capsule !== undefined;
   useEffect(() => {
     shown.value = withTiming(1, timingConfig(latest.current.motion.enter(medal ? 'slow' : 'base')));
     if (inline) return;
@@ -131,9 +136,10 @@ export function Toast({
         appear,
       ]}
     >
-      {mood ? (
+      {medal ? (
         // Le rond de sa teinte cerclé d'encre, puis d'un filet de riz, comme
-        // les deux ombres incrustées de `.mbp-toast__medal`.
+        // les deux ombres incrustées de `.mbp-toast__medal` ; la capsule, sur
+        // le jaune (k01).
         <View
           style={{
             width: TOAST_MEDAL + 4,
@@ -150,17 +156,21 @@ export function Toast({
               borderRadius: TOAST_MEDAL / 2,
               borderWidth: 2,
               borderColor: palette['nori-900'],
-              backgroundColor: palette[pantryTone(color ?? 'yolk')],
+              backgroundColor: capsule ? palette['yolk-300'] : palette[pantryTone(color ?? 'yolk')],
               overflow: 'hidden',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <PopyImage
-              mood={mood}
-              size={TOAST_MEDAL * 0.84}
-              style={{ marginTop: TOAST_MEDAL * 0.08 }}
-            />
+            {capsule ? (
+              <CapsuleWrap origin={capsule} size={TOAST_MEDAL - 4} />
+            ) : (
+              <PopyImage
+                mood={mood ?? 'content'}
+                size={TOAST_MEDAL * 0.84}
+                style={{ marginTop: TOAST_MEDAL * 0.08 }}
+              />
+            )}
           </View>
         </View>
       ) : icon ? (

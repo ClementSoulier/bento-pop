@@ -6,6 +6,7 @@ import { RefreshControl, SectionList, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
+import type { CapsuleOrigin } from '@bento-pop/supabase-mobile/types';
 import {
   EmptyState,
   NotificationRow,
@@ -23,7 +24,11 @@ import {
 } from '@/design';
 import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
 import { useAchievementLookup } from '@/components/achievements/use-achievements';
-import { useCollectionEnabled, useVignetteLookup } from '@/components/collection/use-collection';
+import {
+  useCapsulesOpen,
+  useCollectionEnabled,
+  useVignetteLookup,
+} from '@/components/collection/use-collection';
 import { useViewer } from '@/components/follows/use-follows';
 import { NewsletterOffer } from '@/components/notifications/NewsletterOffer';
 import { PushOffer } from '@/components/notifications/PushOffer';
@@ -32,6 +37,7 @@ import {
   useNotificationsReady,
 } from '@/components/notifications/use-notifications';
 import { RouteTabBar } from '@/components/RouteTabBar';
+import { keptEmail } from '@/lib/account';
 import { markNotificationsSeen, notificationBadgeKey } from '@/lib/notification-actions';
 import {
   isKnownNotification,
@@ -124,14 +130,20 @@ export function WhatsNew({ pushed = false }: { pushed?: boolean }) {
   // Chantier 43 : une vignette aussi, par celui de la collection ; une sorte
   // que cette version ne sait pas dire ne se montre pas.
   const vignettes = useVignetteLookup();
+  // Chantier 44 (k11) : capsules ouvertes, un succès dit la sienne (comptes gardés).
+  const capsulesOpen = useCapsulesOpen();
+  const kept = useSession((s) => keptEmail(s.user) !== null);
+  const capsules = capsulesOpen && kept;
   const items = useMemo(
     () =>
       viewerId && pseudo
         ? rows
             .filter(isKnownNotification)
-            .map((r) => toNotification(r, { id: viewerId, pseudo }, achievements, vignettes))
+            .map((r) =>
+              toNotification(r, { id: viewerId, pseudo }, achievements, vignettes, capsules),
+            )
         : [],
-    [rows, viewerId, pseudo, achievements, vignettes],
+    [rows, viewerId, pseudo, achievements, vignettes, capsules],
   );
   const sections = useMemo(() => notificationSections(items), [items]);
   const firstSection = sections[0]?.title;
@@ -315,7 +327,8 @@ function openTarget(
       });
       return;
     case 'collection':
-      // Chantier 43 : la vignette donnée attend dans l'album.
+    case 'capsules':
+      // Chantier 43 : la vignette donnée attend dans l'album ; chantier 44, la capsule.
       go(TAB_HREFS.collection);
       return;
   }
@@ -336,6 +349,7 @@ function hintOf(target: NotificationTarget | null): string | undefined {
     case 'achievement':
       return 'Dit ce que récompense ce succès, et quand il a été débloqué';
     case 'collection':
+    case 'capsules':
       return 'Ouvre ta collection';
     default:
       return undefined;
@@ -351,8 +365,11 @@ function medallionOf(avatar: NotificationAvatar): {
   kind: MedallionKind;
   mood?: Mood;
   color?: PantryColor;
+  capsule?: CapsuleOrigin;
 } {
   switch (avatar.kind) {
+    case 'capsule':
+      return { kind: 'capsule', capsule: avatar.origin };
     case 'like':
     case 'validated':
       return { kind: avatar.kind };
@@ -403,6 +420,7 @@ function Line({
       kind={medallion.kind}
       mood={medallion.mood}
       color={medallion.color}
+      capsule={medallion.capsule}
       parts={parts}
       time={relativeDate(item.at) || null}
       fresh={item.isNew}

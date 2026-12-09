@@ -10,6 +10,10 @@ import { View, useWindowDimensions } from 'react-native';
 import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
 import {
   BoxShelf,
+  CapsuleCard,
+  CapsuleOdds,
+  CapsuleRow,
+  CapsuleWrap,
   CollectionCard,
   CollectionSummary,
   RarityPill,
@@ -22,6 +26,8 @@ import {
   type ShelfBox,
   type VignetteArt,
 } from '@/design';
+import { CAPSULE_ORIGINS } from '@bento-pop/supabase-mobile/bento';
+import { capsuleOdds } from '@/lib/capsules';
 import busteBande from '../../../assets/dev/buste-bande.png';
 import busteInvite from '../../../assets/dev/buste-invite.png';
 
@@ -486,6 +492,49 @@ export default function Collection() {
           width={screen - 32}
           onPress={() => {}}
         />
+      </Specimen>
+      <Specimen name="Capsules (chantier 44, k01 à k11)">
+        <Grid gap={10}>
+          {CAPSULE_ORIGINS.map((origin) => (
+            <CapsuleWrap key={origin} origin={origin} size={92} />
+          ))}
+          <CapsuleWrap origin="week" state="open2" size={92} />
+        </Grid>
+        <CapsuleCard
+          origin="week"
+          eyebrow="Capsule de la semaine"
+          title="Une capsule t’attend"
+          detail="Pour ton commentaire de lundi"
+          odds={<CapsuleOdds odds={capsuleOdds()} />}
+          action={{ label: 'Ouvrir', onPress: () => {} }}
+        />
+        <CapsuleCard
+          origin="week"
+          count={3}
+          eyebrow="Tes capsules"
+          title="3 capsules t’attendent"
+          detail="De la semaine, d’un succès et du Bento du Nouvel An."
+          odds={<CapsuleOdds odds={capsuleOdds()} />}
+          action={{ label: 'Les voir', onPress: () => {} }}
+        />
+        <View style={{ marginHorizontal: -16 }}>
+          <CapsuleRow
+            origin="achievement"
+            title="Capsule d’un succès"
+            detail="Succès débloqué : Commentateur"
+            odds={<CapsuleOdds odds={capsuleOdds()} size="s" />}
+            accessibilityLabel="Capsule d’un succès"
+            onPress={() => {}}
+          />
+          <CapsuleRow
+            origin="edition"
+            title="Capsule de l’édition"
+            detail="Le Bento du Nouvel An · contient sa vignette"
+            accessibilityLabel="Capsule de l’édition"
+            onPress={() => {}}
+          />
+        </View>
+        <CapsuleOdds odds={capsuleOdds()} variant="table" />
       </Specimen>
       <Specimen name="RarityPill">
         <Grid gap={10}>

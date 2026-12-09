@@ -6,6 +6,7 @@ import {
   useNotificationBadge,
   useNotificationsEnabled,
 } from '@/components/notifications/use-notifications';
+import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
 import { selectionFeedback } from '@/lib/haptics';
@@ -25,6 +26,7 @@ export function RouteTabBar() {
   const notifsOn = useNotificationsEnabled();
   const collectionOn = useCollectionEnabled();
   const notifications = useNotificationBadge();
+  const capsules = useWaitingCapsules();
   const pseudo = useSession((s) => s.profile?.pseudo);
   const avatar = useSession((s) => s.profile?.avatar);
   const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
@@ -36,6 +38,7 @@ export function RouteTabBar() {
         active={active}
         tabs={visibleTabs(notifsOn, collectionOn)}
         notifs={notifications}
+        capsules={capsules}
         mood={popy}
         color={popyTint(popy)}
         onSelect={(tab) => {

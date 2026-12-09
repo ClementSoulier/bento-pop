@@ -1,3 +1,4 @@
+import type { CapsuleOrigin } from '@bento-pop/supabase-mobile/types';
 import { Pressable, View, type ViewStyle } from 'react-native';
 import type { PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
@@ -18,6 +19,8 @@ export type NotificationRowProps = {
   kind?: MedallionKind;
   mood?: Mood;
   color?: PantryColor;
+  /** La provenance de la capsule d'une ligne `capsule` (chantier 44, k11). */
+  capsule?: CapsuleOrigin;
   /** La phrase, en morceaux : les pseudos et le nom d'un succès en gras. */
   parts: readonly NotificationRowPart[];
   /** « il y a 44 min », à la suite de la phrase. */
@@ -46,6 +49,7 @@ export function NotificationRow({
   kind = 'follow',
   mood,
   color,
+  capsule,
   parts,
   time,
   fresh,
@@ -71,6 +75,7 @@ export function NotificationRow({
         kind={kind}
         mood={mood}
         color={color}
+        capsule={capsule}
         surface={fresh ? 'accent-soft' : 'bg-app'}
       />
       <Text
