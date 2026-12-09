@@ -11,7 +11,7 @@
  * Aucun import de `react-native` : testé sous `node:test`.
  */
 import { boxRows } from '@bento-pop/supabase-mobile/bento';
-import type { VignetteSize } from './vignette-geometry';
+import { vignetteHeight, type VignetteSize } from './vignette-geometry';
 
 /** Le plateau d'une boîte : en grand (v04), ou en petit sur l'étagère (v01). */
 export const BOX = {
@@ -51,6 +51,13 @@ export const BOX_LID = {
 /** L'étagère de l'album : deux boîtes par rangée. */
 export const SHELF = { columns: 2, columnGap: 14, rowGap: 22, captionGap: 9 } as const;
 
+/**
+ * L'interligne du nom d'une boîte de l'étagère : 18 pour une police de 15, la
+ * place de l'accent de « LES RÉPLIQUES ». Il suit la police agrandie : fixe à
+ * 18, l'accent était rogné à 130 % et disparaissait à 200 % (recette du lot 6).
+ */
+export const shelfTitleLineHeight = (fontSize: number) => Math.ceil(fontSize * 1.2);
+
 /** Une case d'une boîte : sa place dans l'ordre, sa largeur et sa taille de vignette. */
 export type BoxCell = { index: number; width: number; size: VignetteSize };
 
@@ -71,10 +78,11 @@ export type BoxLayout = {
 /**
  * Le plateau d'une boîte de `size` cases sur `width` points : chaque vignette
  * prend deux sixièmes (taille S, rangées de trois) ou trois (taille M,
- * rangées de deux, avec le nom). Vide hors de 1 à 9 cases.
+ * rangées de deux, avec le nom). Vide hors de 1 à 9 cases. `border` épaissit
+ * le trait, celui de l'image partagée (v13).
  */
-export function boxLayout(width: number, size: number, mini = false): BoxLayout {
-  const g = mini ? BOX.mini : BOX.full;
+export function boxLayout(width: number, size: number, mini = false, border?: number): BoxLayout {
+  const g = { ...(mini ? BOX.mini : BOX.full), ...(border === undefined ? null : { border }) };
   const inner = width - 2 * g.border - 2 * g.pad;
   const col = (inner - 5 * g.gap) / 6;
   const span = { 2: 2 * col + g.gap, 3: 3 * col + 2 * g.gap };
@@ -87,6 +95,17 @@ export function boxLayout(width: number, size: number, mini = false): BoxLayout 
     })),
   );
   return { ...g, inner, col, rows };
+}
+
+/** La hauteur d'une boîte de `width` points : ses rangées, leurs gouttières, son cadre. */
+export function boxHeight(width: number, size: number, mini = false, border?: number): number {
+  const layout = boxLayout(width, size, mini, border);
+  if (layout.rows.length === 0) return 0;
+  const rows = layout.rows.reduce(
+    (sum, row) => sum + Math.max(...row.map((cell) => vignetteHeight(cell.width))),
+    0,
+  );
+  return rows + (layout.rows.length - 1) * layout.gap + 2 * (layout.pad + layout.border);
 }
 
 /** La largeur d'une boîte de l'étagère, pour `width` points disponibles. */

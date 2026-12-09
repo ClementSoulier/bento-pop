@@ -5,7 +5,12 @@ import { CollectionCard, SectionHeader } from '@/design';
 import { latestVignettes, type Album } from '@/lib/collection';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { PROFILE_SECTION_GAP } from '@/components/whys/WhySection';
-import { useAccountAlbum, useCollectionEnabled, useMyAlbum } from './use-collection';
+import {
+  useAccountAlbum,
+  useCollectionEnabled,
+  useMyAlbum,
+  useRefreshOnFocus,
+} from './use-collection';
 
 /**
  * La collection sur un profil (chantier 43, lot 5, r02-25 et r05-25) : sous
@@ -39,6 +44,7 @@ export function CollectionSection({
 
 function OwnCollection({ width }: { width: number }) {
   const { album } = useMyAlbum();
+  useRefreshOnFocus();
   if (!album || album.boxes.length === 0) return null;
   return (
     <Section

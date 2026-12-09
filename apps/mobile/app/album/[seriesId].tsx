@@ -5,9 +5,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { cancelAnimation, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import {
+  Button,
   Confetti,
   EmptyState,
   Screen,
+  ShareCollectionCard,
   Skeleton,
   Text,
   TopBar,
@@ -19,6 +21,7 @@ import {
 } from '@/design';
 import { celebrateUnlocked } from '@/components/achievements/celebrate';
 import { boxCases, boxSeries, freshKeys } from '@/components/collection/album-view';
+import { OffscreenShare, useCollectionShare } from '@/components/collection/CollectionShare';
 import { EmptyCaseSheet, type EmptyCase } from '@/components/collection/EmptyCaseSheet';
 import { useAccountAlbum, useMyAlbum } from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
@@ -64,8 +67,11 @@ const OPENING = { full: 240, reduced: 120 } as const;
  *   pose, les confettis tombent, puis Collectionneur se fête s'il n'a pas
  *   encore été fêté sur ce téléphone. Un toucher termine l'animation.
  *
+ * - Une boîte complète se partage (v13, D38) : « Partager la boîte », sous
+ *   l'indication.
+ *
  * `owner` ouvre la série d'un autre compte (v10) : jamais « Nouvelle », rien
- * ne se marque, rien ne se fête.
+ * ne se marque, rien ne se fête, rien ne se partage.
  */
 export default function SeriesScreen() {
   const { seriesId, owner } = useLocalSearchParams<{ seriesId: string; owner?: string }>();
@@ -75,6 +81,9 @@ export default function SeriesScreen() {
   const theirs = useAccountAlbum(ownerId);
   const source = ownerId ? theirs : mine;
   const box = source.album?.boxes.find((b) => b.series.id === seriesId) ?? null;
+  const { size } = useTheme();
+  const { width } = useWindowDimensions();
+  const side = Math.max(tableSideInset(width), size['screen-margin']);
 
   return (
     <Screen>
@@ -85,7 +94,7 @@ export default function SeriesScreen() {
       {box ? (
         <SeriesBox key={box.series.id} box={box} ownerId={ownerId} />
       ) : source.isLoading ? (
-        <View style={{ paddingTop: 6, flex: 1 }}>
+        <View style={{ paddingTop: 6, paddingHorizontal: side, flex: 1 }}>
           <Skeleton kind="list" rows={3} />
         </View>
       ) : (
@@ -225,6 +234,13 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
     [lid, arrival, shine, opening.fresh, motion.reduced],
   );
   const cases = useMemo(() => boxCases(box, own ? opening.fresh : undefined), [box, own, opening]);
+  // L'image partagée : ni doubles ni « Nouvelle » (LISEZMOI-2-5, w02).
+  const sharedCases = useMemo(
+    () => boxCases(box).map((c) => ({ ...c, copies: 1, isNew: false })),
+    [box],
+  );
+  const sharing = useCollectionShare();
+  const canShare = own && box.complete && sharing.pseudo !== null;
 
   const pressCase = (index: number) => {
     const c = box.cases[index];
@@ -283,6 +299,21 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
         <Text variant="body-l" color="text-secondary">
           {hint}
         </Text>
+        {canShare ? (
+          <Button
+            variant="secondary"
+            block
+            icon={sharing.sharing ? undefined : 'share-fat'}
+            label={sharing.sharing ? 'Préparation…' : 'Partager la boîte'}
+            loading={sharing.sharing}
+            accessibilityLabel={
+              sharing.sharing
+                ? 'Génération de l’image en cours'
+                : `Partager la boîte ${box.series.name}`
+            }
+            onPress={sharing.share}
+          />
+        ) : null}
       </ScrollView>
       {confetti > 0 ? (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -295,6 +326,19 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
         onClose={() => setSheetOpen(false)}
         onHidden={() => setEmptyCase(null)}
       />
+      {canShare && sharing.pseudo ? (
+        <OffscreenShare>
+          <ShareCollectionCard
+            ref={sharing.ref}
+            kind="box"
+            pseudo={sharing.pseudo}
+            address={sharing.address}
+            series={boxSeries(box)}
+            cases={sharedCases}
+            onImages={sharing.onImages}
+          />
+        </OffscreenShare>
+      ) : null}
     </View>
   );
 }

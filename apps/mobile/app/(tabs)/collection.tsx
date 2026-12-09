@@ -18,6 +18,7 @@ import {
   useCollectionEnabled,
   useMyAlbum,
   usePulledRefresh,
+  useRefreshOnFocus,
 } from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
 import { keptEmail } from '@/lib/account';
@@ -51,6 +52,7 @@ export default function CollectionTab() {
   const { album, isLoading, isError, refetch } = useMyAlbum();
   const boxes = useMemo(() => (album ? shelfBoxes(album) : []), [album]);
   const pull = usePulledRefresh(refetch);
+  useRefreshOnFocus();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
   const inner = width - 2 * side;
 
@@ -99,7 +101,7 @@ export default function CollectionTab() {
             />
           </View>
         ) : isLoading ? (
-          <View style={{ paddingTop: 6 }}>
+          <View style={{ paddingTop: 6, paddingHorizontal: side }}>
             <Skeleton kind="list" rows={4} />
           </View>
         ) : isError ? (

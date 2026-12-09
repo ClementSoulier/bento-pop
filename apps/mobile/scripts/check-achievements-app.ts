@@ -81,10 +81,17 @@ async function main() {
 
   console.log('Le catalogue');
   const catalogue = await fetchAchievementCatalogue(web);
-  const { data: table } = await admin.from('achievements').select('key, active, position').order('position');
+  const { data: table } = await admin.from('achievements').select('key, counter, active, position').order('position');
   const { data: owned } = await admin.from('account_achievements').select('key');
   const ownedKeys = new Set((owned ?? []).map((r) => r.key));
-  const expected = (table ?? []).filter((a) => a.active || ownedKeys.has(a.key)).map((a) => a.key);
+  // Le 43 cache les succès de la collection tant qu'elle est éteinte (D11),
+  // ce qui est le cas d'une pile neuve.
+  const { data: config } = await admin.from('app_config').select('collection_enabled').eq('id', 1).single();
+  const collectionOpen = config?.collection_enabled === true;
+  const expected = (table ?? [])
+    .filter((a) => a.active || ownedKeys.has(a.key))
+    .filter((a) => collectionOpen || !['distinct_vignettes', 'complete_boxes'].includes(a.counter))
+    .map((a) => a.key);
   check('lu en base, sans repli', catalogue.source === 'base');
   check(
     'les mêmes succès que la table, dans le même ordre, aucun sauté',
@@ -98,24 +105,6 @@ async function main() {
   check(
     'les textes du push ne sortent pas',
     catalogue.items.every((a) => !('push_title' in a) && !('push_body' in a)),
-  );
-
-  console.log('Le profil d’un autre (b04)');
-  const { data: holders } = await admin.from('account_achievements').select('user_id');
-  const perUser = new Map<string, number>();
-  for (const r of holders ?? []) perUser.set(r.user_id, (perUser.get(r.user_id) ?? 0) + 1);
-  const [richest] = [...perUser.entries()].sort((a, b) => b[1] - a[1]);
-  if (!richest) throw new Error('aucun compte n’a de succès sur cette pile');
-  const [otherId, otherCount] = richest;
-  const rows = await fetchAchievements(web, otherId);
-  const views = achievementViews({ catalogue, unlocked: rows, isOwn: false });
-  check('ses obtenus seuls', views.length === otherCount && views.every((v) => v.unlockedAt !== null), `${views.length}`);
-  check('sans progression', views.every((v) => v.value === null));
-  const tally = achievementTally(catalogue, rows);
-  check(
-    '« N sur M » : ses obtenus sur les actifs plus ses inactifs',
-    tally !== null && tally.unlocked === otherCount && tally.total === catalogue.items.filter((a) => a.active).length + views.filter((v) => !v.active).length,
-    tally ? tallyLabel(tally) : 'null',
   );
 
   console.log('Son profil, sa progression (b01)');
@@ -168,6 +157,26 @@ async function main() {
   check(
     '« Ancien, à débloquer, 0 sur 365 jours »',
     ancien !== undefined && achievementAccessibilityLabel(ancien) === 'Ancien, à débloquer, 0 sur 365 jours',
+  );
+
+  // Après b01 : sur une pile neuve, le compte de test est alors le seul à
+  // avoir des succès (recette du lot 6 du 43).
+  console.log('Le profil d’un autre (b04)');
+  const { data: holders } = await admin.from('account_achievements').select('user_id');
+  const perUser = new Map<string, number>();
+  for (const r of holders ?? []) perUser.set(r.user_id, (perUser.get(r.user_id) ?? 0) + 1);
+  const [richest] = [...perUser.entries()].sort((a, b) => b[1] - a[1]);
+  if (!richest) throw new Error('aucun compte n’a de succès sur cette pile');
+  const [otherId, otherCount] = richest;
+  const rows = await fetchAchievements(web, otherId);
+  const views = achievementViews({ catalogue, unlocked: rows, isOwn: false });
+  check('ses obtenus seuls', views.length === otherCount && views.every((v) => v.unlockedAt !== null), `${views.length}`);
+  check('sans progression', views.every((v) => v.value === null));
+  const tally = achievementTally(catalogue, rows);
+  check(
+    '« N sur M » : ses obtenus sur les actifs plus ses inactifs',
+    tally !== null && tally.unlocked === otherCount && tally.total === catalogue.items.filter((a) => a.active).length + views.filter((v) => !v.active).length,
+    tally ? tallyLabel(tally) : 'null',
   );
 
   console.log('Les réglages de l’appareil (D2)');

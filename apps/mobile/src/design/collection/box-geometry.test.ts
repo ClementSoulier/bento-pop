@@ -11,7 +11,9 @@ import {
   lidAccessibilityLabel,
   lidMeta,
   shelfCellWidth,
+  shelfTitleLineHeight,
 } from './box-geometry';
+import { textStyle } from '../type';
 
 const DESIGN = resolve(__dirname, '../../../../../docs/design-2-5/design-system/code-source/2-5');
 const CORE = resolve(DESIGN, 'src/collection/core.js');
@@ -109,5 +111,14 @@ describe('les boîtes de l’album (43, lot 5)', () => {
       lidAccessibilityLabel('La bande', 5),
       'La bande, boîte complète, 5 sur 5. Ouvrir la boîte',
     );
+  });
+
+  it('agrandit l’interligne du nom d’une boîte avec sa police, la place de l’accent', () => {
+    assert.equal(shelfTitleLineHeight(textStyle('tile-m', 1).fontSize), 18);
+    for (const scale of [1.235, 2, 3.571]) {
+      const { fontSize } = textStyle('tile-m', scale);
+      assert.ok(shelfTitleLineHeight(fontSize) >= fontSize * 1.2, `à ${scale}`);
+      assert.ok(shelfTitleLineHeight(fontSize) > 18, `à ${scale}`);
+    }
   });
 });

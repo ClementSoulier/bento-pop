@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react';
 import { GuestStamp } from '../brand/GuestStamp';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 import { AppIcon } from '../brand/AppIcon';
 import { Logo } from '../brand/Logo';
@@ -69,19 +69,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
         accessibilityLabel={`Image à partager : le bento de ${at}`}
         style={{ width, height, overflow: 'hidden', backgroundColor: palette['yolk-500'] }}
       >
-        <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <Pattern id="pois" width={dots.cell} height={dots.cell} patternUnits="userSpaceOnUse">
-              <Circle
-                cx={dots.cell / 2}
-                cy={dots.cell / 2}
-                r={dots.radius}
-                fill={palette['yolk-300']}
-              />
-            </Pattern>
-          </Defs>
-          <Rect width={width} height={height} fill="url(#pois)" />
-        </Svg>
+        <ShareDots />
         <View
           style={{
             position: 'absolute',
@@ -159,38 +147,79 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
             width={SHARE_PLATE_WIDTH}
             heightScale={shareHeightScale()}
           />
-          <View
-            style={{
-              marginTop: 'auto',
-              height: foot.icon,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: foot.gap,
-            }}
-          >
-            <AppIcon size={foot.icon} />
-            <View style={{ flex: 1 }}>
-              <ShareAddress address={address} color={palette['nori-900']} />
-              <Text
-                variant="subhead"
-                fixed
-                color="text-on-brand-muted"
-                numberOfLines={1}
-                style={{
-                  fontSize: foot.cta.fontSize,
-                  lineHeight: foot.cta.lineHeight,
-                  fontWeight: '500',
-                }}
-              >
-                {SHARE_CTA}
-              </Text>
-            </View>
-          </View>
+          <ShareFoot address={address} cta={SHARE_CTA} style={{ marginTop: 'auto' }} />
         </View>
       </View>
     </FixedFontScale>
   );
 });
+
+/** Le fond à pois `yolk-300` d'une image partagée, un tous les 40. */
+export function ShareDots() {
+  const { palette } = useTheme();
+  return (
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <Pattern id="pois" width={dots.cell} height={dots.cell} patternUnits="userSpaceOnUse">
+          <Circle
+            cx={dots.cell / 2}
+            cy={dots.cell / 2}
+            r={dots.radius}
+            fill={palette['yolk-300']}
+          />
+        </Pattern>
+      </Defs>
+      <Rect width={width} height={height} fill="url(#pois)" />
+    </Svg>
+  );
+}
+
+/**
+ * Le pied d'une image partagée : l'icône d'app, l'adresse et l'invitation.
+ * Celui du bento, et celui de la collection (chantier 43, v13).
+ */
+export function ShareFoot({
+  address,
+  cta,
+  style,
+}: {
+  address: string;
+  cta: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { palette } = useTheme();
+  return (
+    <View
+      style={[
+        {
+          height: foot.icon,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: foot.gap,
+        },
+        style,
+      ]}
+    >
+      <AppIcon size={foot.icon} />
+      <View style={{ flex: 1 }}>
+        <ShareAddress address={address} color={palette['nori-900']} />
+        <Text
+          variant="subhead"
+          fixed
+          color="text-on-brand-muted"
+          numberOfLines={1}
+          style={{
+            fontSize: foot.cta.fontSize,
+            lineHeight: foot.cta.lineHeight,
+            fontWeight: '500',
+          }}
+        >
+          {cta}
+        </Text>
+      </View>
+    </View>
+  );
+}
 
 /**
  * L'adresse tient sur sa ligne : celle d'une édition ajoute son nom au pseudo,

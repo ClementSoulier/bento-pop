@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Application from 'expo-application';
+import { useIsFocused } from 'expo-router';
 import { parseCollectionCatalogue } from '@bento-pop/supabase-mobile/bento';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
@@ -58,6 +59,26 @@ function refreshOnForeground(client: QueryClient): void {
   AppState.addEventListener('change', (next) => {
     if (next === 'active') void client.invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] });
   });
+}
+
+/**
+ * À chaque retour sur l'écran, les albums périmés (lus il y a plus de 30 s)
+ * se relisent. Les onglets restent montés : sans cela, une vignette donnée
+ * par l'équipe n'y paraissait qu'au retour au premier plan ou au geste tiré
+ * (recette du lot 6).
+ */
+export function useRefreshOnFocus(): void {
+  const client = useQueryClient();
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (focused) {
+      void client.refetchQueries({
+        queryKey: [COLLECTION_QUERY_ROOT],
+        type: 'active',
+        stale: true,
+      });
+    }
+  }, [focused, client]);
 }
 
 /**

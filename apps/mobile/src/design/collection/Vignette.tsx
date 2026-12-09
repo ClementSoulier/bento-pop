@@ -109,6 +109,8 @@ export type VignetteProps = {
   accessibilityLabel?: string;
   /** Muette : posée dans un bouton ou une case qui la nomme. */
   hidden?: boolean;
+  /** Le décalage de son ombre, en points : un u par défaut, 14 sur l'image partagée (v13). */
+  shadow?: number;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -137,10 +139,12 @@ export function Vignette({
   isNew,
   accessibilityLabel,
   hidden = false,
+  shadow,
   style,
 }: VignetteProps) {
   const { colors } = useTheme();
   const u = vignetteUnit(width);
+  const shadowOffset = shadow ?? VG.shadow * u;
   const height = vignetteHeight(width);
   const line = vignetteLine(u);
   const empty = emptyProp && side === 'recto';
@@ -166,8 +170,8 @@ export function Vignette({
           pointerEvents="none"
           style={{
             position: 'absolute',
-            left: VG.shadow * u,
-            top: VG.shadow * u,
+            left: shadowOffset,
+            top: shadowOffset,
             width,
             height,
             borderRadius: radius,
@@ -244,10 +248,8 @@ export function Vignette({
             vignette={vignette}
             series={series}
             u={u}
-            artWidth={width - 2 * line - 2 * pad}
-            artHeight={
-              size === 'm' ? VG.art.height * u : height - 2 * line - 2 * pad - VG.gap.s * u
-            }
+            artWidth={artBox(width, size).width}
+            artHeight={artBox(width, size).height}
             size={size}
             empty={empty}
             still={still}
@@ -882,7 +884,7 @@ function Content({
     // Elle remplit la fenêtre, centrée : envoyée en 5:7, la fenêtre de la
     // taille S ; la M, presque carrée, en rogne le haut et le bas.
     const photo =
-      imageSource ?? remoteSource(vignette.imageUrl, Math.max(width, height * VG.full.aspect));
+      imageSource ?? remoteSource(vignette.imageUrl, imageDisplayWidth(vignette, u, width, height));
     if (!empty && photo) {
       return (
         <ExpoImage
@@ -905,11 +907,7 @@ function Content({
   }
 
   const source =
-    imageSource ??
-    remoteSource(
-      vignette.imageUrl,
-      (vignette.content === 'cutout' ? VG.cutout.width : VG.wide.width) * u,
-    );
+    imageSource ?? remoteSource(vignette.imageUrl, imageDisplayWidth(vignette, u, width, height));
 
   if (vignette.content === 'cutout') {
     const w = VG.cutout.width * u;
@@ -1018,6 +1016,51 @@ function Scene({
 }
 
 /** L'image d'une vignette ou d'un couvercle par l'optimiseur du site, à la largeur affichée (D8). */
+/** La fenêtre du recto d'une vignette de `width` points, en taille `size`. */
+function artBox(width: number, size: VignetteSize): { width: number; height: number } {
+  const u = vignetteUnit(width);
+  const line = vignetteLine(u);
+  const pad = VG.padding[size] * u;
+  return {
+    width: width - 2 * line - 2 * pad,
+    height:
+      size === 'm' ? VG.art.height * u : vignetteHeight(width) - 2 * line - 2 * pad - VG.gap.s * u,
+  };
+}
+
+/**
+ * La largeur à laquelle la fenêtre montre l'image d'une vignette, celle que
+ * l'adresse optimisée demande : la photo pleine la remplit, le détourage et
+ * l'image 16:9 y prennent leur place.
+ */
+function imageDisplayWidth(
+  vignette: VignetteArt,
+  u: number,
+  artWidth: number,
+  artHeight: number,
+): number {
+  if (vignette.content === 'full') return Math.max(artWidth, artHeight * VG.full.aspect);
+  return (vignette.content === 'cutout' ? VG.cutout.width : VG.wide.width) * u;
+}
+
+/**
+ * L'image que charge une vignette de `width` points, à la même adresse que
+ * son recto : l'image partagée (v13) la précharge avant sa capture. Rien pour
+ * Popy et la citation, dessinées sans image distante.
+ */
+export function vignetteImageSource(
+  vignette: VignetteArt,
+  width: number,
+  size: VignetteSize = 'm',
+): ImageSource | null {
+  if (vignette.content === 'popy' || vignette.content === 'quote') return null;
+  const art = artBox(width, size);
+  return remoteSource(
+    vignette.imageUrl,
+    imageDisplayWidth(vignette, vignetteUnit(width), art.width, art.height),
+  );
+}
+
 export function remoteSource(raw: string | null, displayed: number): ImageSource | null {
   if (!raw) return null;
   return { uri: optimizedImageUrl(LANDING_URL, raw, displayed * PixelRatio.get()) };

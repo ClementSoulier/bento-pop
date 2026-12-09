@@ -1507,7 +1507,7 @@ export function optimizedImageUrl(siteUrl: string, raw: string, pixels: number):
 
 /** « 23 vignettes sur 42 », « 1 vignette sur 9 » : zéro et un au singulier. */
 export function collectionCountLabel(owned: number, total: number): string {
-  return `${owned} vignette${owned > 1 ? 's' : ''} sur ${total}`;
+  return `${owned}\u00a0vignette${owned > 1 ? 's' : ''} sur ${total}`;
 }
 
 /** « 7/9 », la progression d'une boîte sur l'étagère. */

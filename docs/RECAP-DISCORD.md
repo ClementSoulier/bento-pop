@@ -2,6 +2,8 @@
 
 Chaque matin à 8 h, heure de Paris, quatre chiffres de l'app Mon Bento Pop dans le salon Discord de l'équipe, par le webhook qui y annonce déjà la newsletter. Arbitré le 07/12/2026.
 
+Depuis le chantier 43 (9 décembre 2026), trois de plus sur les dernières 24 h : les succès débloqués, et, collection allumée, les vignettes données et les boîtes complétées (D6 à D9).
+
 ## 1. Le message
 
 ```
@@ -9,10 +11,15 @@ Chaque matin à 8 h, heure de Paris, quatre chiffres de l'app Mon Bento Pop dans
 Sur les dernières 24 h :
 • 👤 Nouveaux comptes gardés : **2**
 • 💬 Commentaires postés : **5**
+• 🏅 Succès débloqués : **9**
+• 🎴 Vignettes données : **12**
+• 🍱 Boîtes complétées : **1**
 Catalogue en ce moment :
 • 🗂️ À valider : **0**
 • 🖼️ Sans illustration : **17**
 ```
+
+Collection éteinte, les lignes des vignettes et des boîtes n'y sont pas : le récap ne parle pas d'une collection que personne ne voit.
 
 Rien que des nombres : aucun pseudo, aucune adresse, aucun titre. Discord ne reçoit aucune donnée personnelle, comme pour la newsletter (NEWSLETTER.md, D4).
 
@@ -25,6 +32,10 @@ Rien que des nombres : aucun pseudo, aucune adresse, aucun titre. Discord ne re�
 | D3 | **Les files du centre de tri** (MON-BENTO-POP-CATALOG.md, §14). « À valider » : propositions des utilisateurs (`pending`) et brouillons (`draft`), comme la file « À valider ». « Sans illustration » : items validés sans image, vide ou absente, comme la file « Images ». Ces deux chiffres sont l'état du catalogue au moment de l'envoi, pas sur 24 h. |
 | D4 | **Déclenché par `pg_cron` et `pg_net` sur le Supabase mobile** (« My Bento Pop »), comme le battement des notifications push. Tout est en SQL : aucun code dans la landing ni le back-office, aucune variable Coolify, aucun redéploiement. Le webhook est une copie de `NEWSLETTER_DISCORD_WEBHOOK_URL` dans le coffre du projet (`recap_discord_webhook_url`), posée par Clément. Sans ce secret, rien ne part. 0 €. |
 | D5 | **8 h de Paris, été comme hiver.** `pg_cron` compte en UTC et Supabase ne laisse pas changer son fuseau : le travail passe à 6 h et à 7 h UTC, et seul le passage qui tombe à 8 h de Paris poste (7 h UTC en hiver, 6 h UTC en été). Les 24 heures vont de 8 h la veille à 8 h. |
+| D6 | **Succès débloqués = ceux datés des 24 h** (chantier 43, promis au 42). Un succès est daté de l'évènement qui l'a fait gagner (chantier 27) : celui qu'on vient de gagner compte ; celui qu'un rattrapage accorde pour un évènement ancien, non. Ils comptent même succès éteints, pour l'équipe. |
+| D7 | **Vignettes données = exemplaires offerts par l'équipe** (`gift`) dans les 24 h, pas encore retirés (D39 du 43). Les capsules, les codes et les échanges auront leurs lignes avec leurs chantiers (44 à 47). Collection allumée seulement. |
+| D8 | **Boîtes complétées = celles dont la dernière vignette est arrivée dans les 24 h** (D40 du 43) : chaque vignette de la série a un exemplaire non retiré, la boîte datée de la dernière obtenue, comme Collectionneur. Collection allumée seulement. |
+| D9 | **Un texte écrit d'un jeu de chiffres** (`daily_recap_text`, un jsonb) : une ligne par chiffre présent. Les chantiers suivants (capsules ouvertes, codes, échanges, §12.9 de la roadmap 2.5) y ajoutent les leurs sans changer de signature ni rien supprimer. |
 
 ## 3. Fonctionnement
 
@@ -35,7 +46,21 @@ Migration `apps/mobile/supabase/migrations/20261207100000_recap_discord_quotidie
 - `daily_recap_send(p_force, p_at)` vérifie l'heure de Paris (sauf `p_force`), lit le secret, vérifie que c'est bien une adresse de webhook Discord, et poste par `net.http_post`, `allowed_mentions` vide (aucun @everyone possible). Elle rend une phrase : « Envoyé : requête pg_net N. », ou la raison pour laquelle rien n'est parti ;
 - le travail `recap-discord`, `0 6,7 * * *`.
 
-Les trois fonctions sont fermées aux clients de l'app (`anon`, `authenticated`). Aucune table ne change : la 1.1, la 0.1.0 et la 2.0.0 n'en voient rien.
+Migration `apps/mobile/supabase/migrations/20261209100000_recap_discord_collection.sql` (chantier 43), sur « My Bento Pop » :
+
+- `daily_recap_collection_counts(p_at)` rend les succès débloqués, les vignettes données, les boîtes complétées et l'état de l'interrupteur de la collection ;
+- `daily_recap_figures(p_at)` réunit tous les chiffres en un jsonb, sans ceux de la collection quand elle est éteinte ;
+- `daily_recap_text(p_at, chiffres)` écrit le texte, une ligne par chiffre présent ;
+- `daily_recap_message(...)` garde sa signature et son texte au caractère près, en passant par `daily_recap_text` ;
+- `daily_recap_send` garde sa signature, et poste le texte de tous les chiffres.
+
+Rien ne se supprime, le travail `recap-discord` et le secret restent les mêmes. Aperçu du texte du moment, sans rien poster :
+
+```sql
+select public.daily_recap_text(now(), public.daily_recap_figures());
+```
+
+Toutes ces fonctions sont fermées aux clients de l'app (`anon`, `authenticated`). Aucune table ne change : la 1.1, la 0.1.0 et la 2.0.0 n'en voient rien.
 
 ## 4. Mise en service
 
@@ -57,9 +82,11 @@ Tout se joue sur **« My Bento Pop »**, ref `ggjgktbcqumfxrixcdyx`, sur supabas
 
 Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-office.
 
+**Chantier 43.** Coller tout le fichier `20261209100000_recap_discord_collection.sql` dans un nouvel onglet vide, puis Run. Résultat attendu : « Success. No rows returned ». Puis l'aperçu, en lecture seule : `select public.daily_recap_text(now(), public.daily_recap_figures());` rend le texte qui partirait maintenant, avec la ligne des succès, sans celles de la collection tant qu'elle est éteinte. Ni secret ni travail à reposer.
+
 ## 5. Contrôles
 
-- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 16 contrôles dans une transaction annulée, aucun appel ne part :
+- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 21 contrôles dans une transaction annulée, aucun appel ne part (le 10 pour le chantier 43 : succès, vignettes données, boîtes complétées, collection éteinte, texte complet) :
 
   ```bash
   docker exec -i supabase_db_bento-pop-mobile psql -U postgres -d postgres -q < apps/mobile/scripts/check-recap-discord.sql
@@ -76,6 +103,9 @@ Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-offi
     and btrim(decrypted_secret) ~ '^https://((canary|ptb)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/';
   -- Les chiffres du moment
   select * from public.daily_recap_counts();
+  select * from public.daily_recap_collection_counts();
+  -- Le texte qui partirait maintenant (chantier 43)
+  select public.daily_recap_text(now(), public.daily_recap_figures());
   -- Les derniers passages
   select status, return_message, start_time from cron.job_run_details
   where command = 'select public.daily_recap_send()'

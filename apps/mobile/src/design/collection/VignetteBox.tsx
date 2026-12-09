@@ -61,6 +61,8 @@ export type VignetteBoxProps = {
   motion?: BoxMotion;
   /** Le reflet des brillantes immobile : l'étagère, les captures. */
   still?: boolean;
+  /** Le trait et le décalage de l'ombre, en points : 5 et 12 sur l'image partagée (v13). */
+  frame?: { border: number; shadow: number };
   style?: StyleProp<ViewStyle>;
 };
 
@@ -87,15 +89,16 @@ export function VignetteBox({
   onPressCase,
   motion,
   still = false,
+  frame,
   style,
 }: VignetteBoxProps) {
   const { colors } = useTheme();
-  const layout = boxLayout(width, series.size, mini);
+  const layout = boxLayout(width, series.size, mini, frame?.border);
   const interactive = !mini && !lid && onPressCase !== undefined;
 
   return (
     <View style={[{ width }, style]}>
-      <PopShadow level={mini ? 'pop-sm' : 'pop-lg'} radius={layout.radius}>
+      <PopShadow level={mini ? 'pop-sm' : 'pop-lg'} radius={layout.radius} offset={frame?.shadow}>
         <View
           {...(lid
             ? {

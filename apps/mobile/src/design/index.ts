@@ -54,7 +54,13 @@ export { Icon, type IconProps, type IconWeight } from './Icon';
 export type { IconName } from './icons';
 export { Checkbox, type CheckboxProps } from './inputs/Checkbox';
 export { RarityPill, type RarityPillProps } from './collection/RarityPill';
-export { RarityPicto, Vignette, type VignetteArt, type VignetteProps } from './collection/Vignette';
+export {
+  RarityPicto,
+  Vignette,
+  vignetteImageSource,
+  type VignetteArt,
+  type VignetteProps,
+} from './collection/Vignette';
 export {
   VignetteBox,
   type BoxCase,
@@ -62,6 +68,10 @@ export {
   type VignetteBoxProps,
 } from './collection/VignetteBox';
 export { BoxShelf, type BoxShelfProps, type ShelfBox } from './collection/BoxShelf';
+export {
+  ShareCollectionCard,
+  type ShareCollectionCardProps,
+} from './collection/ShareCollectionCard';
 export {
   CollectionSummary,
   completeBoxesLabel,

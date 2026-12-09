@@ -2,8 +2,9 @@ import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { usePress } from '../actions/usePress';
 import { Icon } from '../Icon';
-import { Text } from '../Text';
-import { SHELF, shelfCellWidth } from './box-geometry';
+import { Text, useFontScale } from '../Text';
+import { textStyle } from '../type';
+import { SHELF, shelfCellWidth, shelfTitleLineHeight } from './box-geometry';
 import { VignetteBox, type VignetteBoxProps } from './VignetteBox';
 
 /** Une boîte de l'étagère : sa série, ses cases et ce que dit sa légende. */
@@ -65,6 +66,8 @@ function ShelfItem({
 }) {
   const { pressed, onPressIn, onPressOut } = usePress();
   const scale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.02 * pressed.value }] }));
+  const fontScale = useFontScale();
+  const titleLine = shelfTitleLineHeight(textStyle('tile-m', fontScale).fontSize);
   return (
     <Pressable
       accessibilityRole="button"
@@ -92,7 +95,7 @@ function ShelfItem({
           importantForAccessibility="no-hide-descendants"
           style={{ gap: 2 }}
         >
-          <Text variant="tile-m" numberOfLines={2} style={{ lineHeight: 18 }}>
+          <Text variant="tile-m" numberOfLines={2} style={{ lineHeight: titleLine }}>
             {box.series.name}
           </Text>
           {box.complete ? (

@@ -12,6 +12,7 @@ import {
   EmptyState,
   RarityPill,
   Screen,
+  ShareCollectionCard,
   Skeleton,
   Text,
   TopBar,
@@ -21,10 +22,12 @@ import {
   useTheme,
   vignetteHeight,
 } from '@/design';
+import { OffscreenShare, useCollectionShare } from '@/components/collection/CollectionShare';
 import { useAccountAlbum, useMyAlbum } from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import { shortDateLabel } from '@/lib/achievements';
+import { RARITY_LABELS } from '@bento-pop/supabase-mobile/bento';
 import {
   copiesLine,
   obtainedLine,
@@ -47,9 +50,10 @@ const FLIP_MS = 320;
  * son verso par « Retourner » ; sa rareté, sa série et son numéro, d'où et
  * quand vient son premier exemplaire, ses exemplaires et ses doubles.
  *
- * « Partager » vient avec l'image partagée (v13, lot 6) ; « Proposer à
- * l'échange », avec l'échange (47). `owner` ouvre celle d'un autre compte
- * (v10) : sa date, sans sa provenance, que la base ne dit pas.
+ * « Partager », en jaune tant que l'échange (47) n'apporte pas « Proposer à
+ * l'échange », capture l'image partagée (v13, lot 6). `owner` ouvre celle d'un
+ * autre compte (v10) : sa date, sans sa provenance, que la base ne dit pas, et
+ * rien à partager (D37).
  */
 export default function VignetteScreen() {
   const { vignetteId, owner } = useLocalSearchParams<{ vignetteId: string; owner?: string }>();
@@ -67,7 +71,12 @@ export default function VignetteScreen() {
         onBack={() => (router.canGoBack() ? router.back() : router.replace(TAB_HREFS.collection))}
       />
       {found && found.c.copies > 0 ? (
-        <VignetteDetail key={found.c.vignette.id} box={found.box} c={found.c} />
+        <VignetteDetail
+          key={found.c.vignette.id}
+          box={found.box}
+          c={found.c}
+          own={ownerId === null}
+        />
       ) : source.isLoading ? (
         <View style={{ paddingTop: 6, flex: 1 }}>
           <Skeleton kind="list" rows={3} />
@@ -100,7 +109,7 @@ function findCase(boxes: readonly AlbumBox[], id: string | undefined) {
   return null;
 }
 
-function VignetteDetail({ box, c }: { box: AlbumBox; c: AlbumCase }) {
+function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boolean }) {
   const { size } = useTheme();
   const { width } = useWindowDimensions();
   const motion = useMotion();
@@ -145,72 +154,121 @@ function VignetteDetail({ box, c }: { box: AlbumBox; c: AlbumCase }) {
   );
 
   const obtained = obtainedLine(c.firstSource, c.firstObtainedAt, shortDateLabel);
+  const sharing = useCollectionShare();
+  const canShare = own && sharing.pseudo !== null;
 
   return (
-    <ScrollView
-      contentContainerStyle={{
-        paddingTop: 12,
-        paddingBottom: 32,
-        paddingHorizontal: side,
-        gap: 16,
-      }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={{ alignItems: 'center', gap: 14 }}>
-        <View style={{ width: bigWidth, height: vignetteHeight(bigWidth) }}>
-          <Animated.View
-            style={[{ position: 'absolute', backfaceVisibility: 'hidden' }, recto]}
-            pointerEvents="none"
-            {...(verso
-              ? {
-                  accessibilityElementsHidden: true,
-                  importantForAccessibility: 'no-hide-descendants' as const,
-                }
-              : null)}
-          >
-            <Vignette vignette={c.vignette} series={series} width={bigWidth} copies={c.copies} />
-          </Animated.View>
-          <Animated.View
-            style={[{ position: 'absolute', backfaceVisibility: 'hidden' }, back]}
-            pointerEvents="none"
-            {...(verso
-              ? null
-              : {
-                  accessibilityElementsHidden: true,
-                  importantForAccessibility: 'no-hide-descendants' as const,
-                })}
-          >
-            <Vignette vignette={c.vignette} series={series} width={bigWidth} side="verso" />
-          </Animated.View>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: 12,
+          paddingBottom: 32,
+          paddingHorizontal: side,
+          gap: 16,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ alignItems: 'center', gap: 14 }}>
+          <View style={{ width: bigWidth, height: vignetteHeight(bigWidth) }}>
+            <Animated.View
+              style={[{ position: 'absolute', backfaceVisibility: 'hidden' }, recto]}
+              pointerEvents="none"
+              {...(verso
+                ? {
+                    accessibilityElementsHidden: true,
+                    importantForAccessibility: 'no-hide-descendants' as const,
+                  }
+                : null)}
+            >
+              <Vignette vignette={c.vignette} series={series} width={bigWidth} copies={c.copies} />
+            </Animated.View>
+            <Animated.View
+              style={[{ position: 'absolute', backfaceVisibility: 'hidden' }, back]}
+              pointerEvents="none"
+              {...(verso
+                ? null
+                : {
+                    accessibilityElementsHidden: true,
+                    importantForAccessibility: 'no-hide-descendants' as const,
+                  })}
+            >
+              <Vignette vignette={c.vignette} series={series} width={bigWidth} side="verso" />
+            </Animated.View>
+          </View>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="arrow-counter-clockwise"
+            label="Retourner"
+            accessibilityLabel={verso ? 'Revoir le recto' : 'Retourner la vignette'}
+            onPress={turn}
+          />
         </View>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon="arrow-counter-clockwise"
-          label="Retourner"
-          accessibilityLabel={verso ? 'Revoir le recto' : 'Retourner la vignette'}
-          onPress={turn}
-        />
-      </View>
-      <View>
-        <Fact label="Rareté">
-          <RarityPill rarity={c.vignette.rarity} />
-        </Fact>
-        <Fact label="Série" value={seriesNumberLine(series.name, c.vignette.number, series.size)} />
-        {obtained ? <Fact label="Obtenue" value={obtained} /> : null}
-        <Fact label="Exemplaires" value={copiesLine(c.copies)} />
-      </View>
-    </ScrollView>
+        <View>
+          <Fact label="Rareté" spoken={RARITY_LABELS[c.vignette.rarity].toLowerCase()}>
+            <RarityPill rarity={c.vignette.rarity} />
+          </Fact>
+          <Fact
+            label="Série"
+            value={seriesNumberLine(series.name, c.vignette.number, series.size)}
+          />
+          {obtained ? <Fact label="Obtenue" value={obtained} /> : null}
+          <Fact label="Exemplaires" value={copiesLine(c.copies)} />
+        </View>
+        {canShare ? (
+          <Button
+            variant="primary"
+            block
+            icon={sharing.sharing ? undefined : 'share-fat'}
+            label={sharing.sharing ? 'Préparation…' : 'Partager'}
+            loading={sharing.sharing}
+            accessibilityLabel={
+              sharing.sharing ? 'Génération de l’image en cours' : `Partager ${c.vignette.name}`
+            }
+            onPress={sharing.share}
+            style={{ marginTop: 8 }}
+          />
+        ) : null}
+      </ScrollView>
+      {canShare && sharing.pseudo ? (
+        <OffscreenShare>
+          <ShareCollectionCard
+            ref={sharing.ref}
+            kind="vignette"
+            pseudo={sharing.pseudo}
+            address={sharing.address}
+            vignette={c.vignette}
+            series={series}
+            onImages={sharing.onImages}
+          />
+        </OffscreenShare>
+      ) : null}
+    </View>
   );
 }
 
-/** Une ligne de la fiche : le mot à gauche, la valeur en gras à droite. */
-function Fact({ label, value, children }: { label: string; value?: string; children?: ReactNode }) {
+/**
+ * Une ligne de la fiche : le mot à gauche, la valeur en gras à droite. Une
+ * pastille dit `spoken` au lecteur d'écran, « Rareté : rare » comme les autres
+ * lignes, et non « Rareté, RARE », son texte en capitales.
+ */
+function Fact({
+  label,
+  value,
+  spoken,
+  children,
+}: {
+  label: string;
+  value?: string;
+  spoken?: string;
+  children?: ReactNode;
+}) {
   const { colors } = useTheme();
+  const said = value ?? spoken;
   return (
     <View
       accessible
-      accessibilityLabel={value ? `${label} : ${value}` : undefined}
+      accessibilityLabel={said ? `${label} : ${said}` : undefined}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
