@@ -8,6 +8,7 @@ import type {
   VignetteCopySource,
   VignetteRarity,
   VignetteSeriesKind,
+  CapsuleOrigin,
 } from './types';
 
 /**
@@ -1574,4 +1575,93 @@ export function vignetteQuoteMeta(episode: string | null, date: string | null): 
   const month = day ? QUOTE_MONTHS[Number(day[2]) - 1] : undefined;
   if (day && month) parts.push(`${Number(day[3])} ${month} ${day[1]}`);
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+// ─── Chantier 44 : les capsules ────────────────────────────────────────
+
+/*
+ * Les chances d'une capsule et la règle du report, les mêmes pour l'app (« Les
+ * chances », k11) et le back-office (« 1 000 capsules », D23). La base tire
+ * avec `capsule_odds()` et `capsule_draw()` ; ces lignes les redisent, et un
+ * test compare les deux (D22). Jamais de légendaire.
+ */
+
+/** Ce qu'une capsule peut donner, de la plus courante à la plus rare. */
+export type CapsuleRarity = Exclude<VignetteRarity, 'legendary'>;
+
+/** Les raretés d'une capsule, dans l'ordre du tirage. */
+export const CAPSULE_RARITIES: readonly CapsuleRarity[] = ['common', 'rare', 'shiny'];
+
+/** 85 % courante, 12 % rare, 3 % brillante (D17 de la roadmap). */
+export const CAPSULE_ODDS: Readonly<Record<CapsuleRarity, number>> = {
+  common: 0.85,
+  rare: 0.12,
+  shiny: 0.03,
+};
+
+/**
+ * Où va la part d'une rareté sans vignette en jeu (D9) : sur celle du
+ * dessous, sinon sur celle du dessus. Le premier de chaque liste est la
+ * rareté elle-même.
+ */
+export const CAPSULE_REPORT: Readonly<Record<CapsuleRarity, readonly CapsuleRarity[]>> = {
+  common: ['common', 'rare', 'shiny'],
+  rare: ['rare', 'common', 'shiny'],
+  shiny: ['shiny', 'rare', 'common'],
+};
+
+/** Les provenances d'une capsule. */
+export const CAPSULE_ORIGINS: readonly CapsuleOrigin[] = ['week', 'achievement', 'edition', 'gift'];
+
+/**
+ * La part de chaque rareté une fois le report fait, d'après le nombre de
+ * vignettes en jeu dans chacune : une rareté vide vaut 0, sa part va à la
+ * première rareté non vide de son report. Tout à 0 quand rien n'est en jeu :
+ * la capsule reste fermée (D9).
+ */
+export function capsuleShares(
+  pool: Readonly<Partial<Record<CapsuleRarity, number>>>,
+): Record<CapsuleRarity, number> {
+  const shares: Record<CapsuleRarity, number> = { common: 0, rare: 0, shiny: 0 };
+  for (const rarity of CAPSULE_RARITIES) {
+    const target = CAPSULE_REPORT[rarity].find((r) => (pool[r] ?? 0) > 0);
+    if (target) shares[target] += CAPSULE_ODDS[rarity];
+  }
+  return shares;
+}
+
+/**
+ * La chance d'une vignette donnée, d'après les vignettes en jeu : la part de
+ * sa rareté, partagée à égalité entre les vignettes de cette rareté (§6.3).
+ */
+export function vignetteCapsuleChance(
+  rarity: CapsuleRarity,
+  pool: Readonly<Partial<Record<CapsuleRarity, number>>>,
+): number {
+  const count = pool[rarity] ?? 0;
+  return count > 0 ? capsuleShares(pool)[rarity] / count : 0;
+}
+
+/**
+ * Sur `total` capsules, combien de chaque rareté (D23) : un calcul exact
+ * d'après la règle, arrondi au plus proche ; la plus grosse part prend
+ * l'écart d'arrondi, pour que la somme fasse `total`. Tout à 0 quand rien
+ * n'est en jeu.
+ */
+export function capsulesOutOf(
+  total: number,
+  pool: Readonly<Partial<Record<CapsuleRarity, number>>>,
+): Record<CapsuleRarity, number> {
+  const shares = capsuleShares(pool);
+  const out: Record<CapsuleRarity, number> = {
+    common: Math.round(shares.common * total),
+    rare: Math.round(shares.rare * total),
+    shiny: Math.round(shares.shiny * total),
+  };
+  const sum = out.common + out.rare + out.shiny;
+  if (sum > 0 && sum !== total) {
+    const biggest = CAPSULE_RARITIES.reduce((a, b) => (shares[b] > shares[a] ? b : a));
+    out[biggest] += total - sum;
+  }
+  return out;
 }

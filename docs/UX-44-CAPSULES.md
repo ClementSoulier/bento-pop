@@ -306,14 +306,17 @@ L'exemplaire compte pour les succès du 43 (`distinct_vignettes`,
 - `my_capsules()`, au compte connecté : pose ce qui manque (§6.2), puis rend
   les capsules fermées, la plus ancienne d'abord, avec leur provenance et
   leur raison (le geste et son jour, le titre du succès, le titre de
-  l'édition et sa vignette), et l'état de la semaine : déjà reçue ou pas,
-  pour k09.
-- `collection_catalogue()` gagne, par série, `in_capsules` ; par vignette,
-  l'édition et sa date de sortie. **La vignette d'une édition pas encore
-  sortie est masquée par la base** (D3, D20) : ni nom, ni image, ni dos,
-  seulement sa case, sa rareté et la date de son édition. La fonction est
-  ouverte aux visiteurs : c'est la base qui garde le secret, pas l'écran.
-  Aucun client publié ne lit encore cette fonction ; son retour change.
+  l'édition et sa vignette).
+- `my_capsule_week()`, au compte connecté : l'état de la semaine en cours,
+  déjà reçue ou pas, ouverte ou pas, pour k09. À part de `my_capsules()`,
+  qui ne rend rien quand aucune capsule n'attend.
+- `collection_catalogue()` gagne, par série, `series_in_capsules` ; par
+  vignette, `edition_id`, `edition_released_at` et `vignette_hidden`. **La
+  vignette d'une édition pas encore sortie est masquée par la base** (D3,
+  D20) : ni nom, ni image, ni dos, seulement sa case, sa rareté et la date
+  de son édition. La fonction est ouverte aux visiteurs : c'est la base qui
+  garde le secret, pas l'écran. Aucun client publié ne lit encore cette
+  fonction ; son retour change.
 
 ### 6.6 Les éditions
 
@@ -589,4 +592,56 @@ Chacun validé par Clément avant le suivant.
 
 ## 15. Livraisons
 
-Rien encore : la planification du 9 décembre 2026.
+### Lot 1, la base (9 décembre 2026)
+
+Sur `feat/ux-44-capsules`, rien en production.
+
+- **La migration** `20261209200000_capsules.sql`, jouée et rejouée sur la
+  pile `bento-pop-c42` (API 54441) : l'interrupteur, la table des capsules
+  et ses garde-fous, leur arrivée au geste et à la lecture, le tirage et
+  l'ouverture, les deux lectures, le catalogue qui masque la silhouette,
+  Notifs en `_v2`, les deux gestes du back-office, le type de push de
+  l'annonce d'une série. L'état de la semaine se lit à part, par
+  `my_capsule_week()` (§6.5). L'exemplaire d'une capsule est daté de
+  l'instant exact (`clock_timestamp()`) : sans cela, deux ouvertures d'une
+  même transaction se disputaient « Nouvelle ».
+- **`check-capsules.mjs`** : 130 contrôles verts en 16 parties, dont
+  20 000 ouvertures dans une transaction annulée (une dizaine de secondes),
+  chaque rareté et chaque vignette dans une marge de 4,5 écarts types. Il
+  met de côté les séries de la pile déjà en jeu, remet les interrupteurs
+  comme il les a trouvés et efface tout ce qu'il crée.
+- **Les défauts introduits exprès** (`~/.cache/bento-recette/c44/defauts.py`) :
+  32 sur 32 attrapés. Un changement de provenance passait d'abord
+  inaperçu : le contrôle tombait sur la contrainte de forme avant le
+  garde-fou ; il change maintenant la semaine et la date d'arrivée, des
+  changements de forme valide.
+- **La 2.0.0 ne voit rien** : l'empreinte des huit fonctions qu'elle lit
+  reste `113e881275a68316cea2b0ca20d1ddfb`, la même qu'en production le
+  8 décembre ; `list_notifications` ne rend jamais de capsule. Les scripts
+  voisins passent contre la base migrée : collection 102, succès 128,
+  réclamation des invités 85, Notifs 79, push sociaux 95 (ces derniers
+  demandent deux items au catalogue de la pile, posés le temps du passage).
+- **`check-capsules.sql`**, pour la mise en service : la partie A avant la
+  migration, le reste après ; empreinte des fonctions du 44 sur la pile :
+  `63919d7de929572b1a0e8ec4ac8b69db`. L'empreinte du 43 (partie 8 de `check-collection.sql`)
+  change avec cette migration, qui redéfinit `collection_catalogue` et
+  `notification_events_v2`.
+- **Les types** du paquet partagé : `app_config.capsules_enabled`,
+  `vignettes.edition_id`, la table `capsules`, les cinq fonctions et leurs
+  lignes, les quatre colonnes nouvelles du catalogue (nom et contenu
+  nullables pour une silhouette). La sorte `capsule` de Notifs entre au
+  lot 3, avec l'écran qui la dit : l'ajouter fait tomber les `switch`
+  exhaustifs de Notifs, et `isKnownNotification` la tait d'ici là. Le type
+  de push `collection_series` entre au lot 5, avec l'annonce.
+- **Les chances dans `bento.ts`** (D22) : `CAPSULE_ODDS`, `CAPSULE_REPORT`,
+  `capsuleShares`, `vignetteCapsuleChance` et `capsulesOutOf` (D23) ;
+  `capsule-odds.test.ts` relit le SQL et tombe si une chance ou un report
+  change d'un côté seulement. Typage, lint et tests verts pour le paquet,
+  l'app (1 563 tests), le back-office (476) et le site.
+
+**À retenir pour la suite.** Une boîte d'édition ne reçoit une case qu'en
+brouillon (garde du 43) : le back-office (lot 2) compose la boîte du mois
+avec toutes ses éditions avant de la publier, la silhouette cachant celles à
+venir. L'analyseur du catalogue de l'app (`parseCollectionCatalogue`) saute
+encore une boîte qui contient une silhouette : c'est le lot 5. Une édition
+qui a une vignette ou des capsules ne se supprime plus (`restrict`).

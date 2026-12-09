@@ -215,6 +215,11 @@ export type VignetteCopySource = 'gift' | 'capsule' | 'code' | 'event' | 'trade'
  * Une ligne de `collection_catalogue`, chantier 43 (§6.4) : une vignette et
  * sa série, dans l'ordre de l'album. Vide collection éteinte. `image_url` est
  * l'adresse brute du Supabase du site, à lire par l'optimiseur (D8).
+ *
+ * Chantier 44 (D3, D20) : la vignette d'une édition pas encore sortie arrive
+ * masquée par la base, `vignette_hidden` vrai ; son nom, son contenu, son
+ * dos et sa provenance valent alors `null`, seuls restent sa case, sa teinte,
+ * sa rareté et la date de son édition.
  */
 export type CollectionCatalogueRow = {
   series_id: string;
@@ -232,8 +237,10 @@ export type CollectionCatalogueRow = {
   vignette_id: string;
   /** La case, de 1 à `series_size`. */
   number: number;
-  name: string;
-  content: VignetteContent;
+  /** `null` pour une silhouette (chantier 44). */
+  name: string | null;
+  /** `null` pour une silhouette (chantier 44). */
+  content: VignetteContent | null;
   popy: AchievementPopy | null;
   image_url: string | null;
   quote_text: string | null;
@@ -243,6 +250,64 @@ export type CollectionCatalogueRow = {
   rarity: VignetteRarity;
   provenance: string | null;
   back_text: string | null;
+  /** Chantier 44 (§6.5) : la série entre dans les capsules. */
+  series_in_capsules: boolean;
+  /** Chantier 44 (§6.6) : l'édition dont c'est la vignette. */
+  edition_id: number | null;
+  /** Chantier 44 (D3) : la date de sortie de cette édition, pour la silhouette. */
+  edition_released_at: string | null;
+  /** Chantier 44 (D20) : une édition pas encore sortie, masquée par la base. */
+  vignette_hidden: boolean;
+};
+
+/** Chantier 44 (§6.1) : d'où vient une capsule. */
+export type CapsuleOrigin = 'week' | 'achievement' | 'edition' | 'gift';
+
+/** Chantier 44 (D6) : le geste qui a donné la capsule de la semaine. */
+export type CapsuleWeekTrigger = 'publish' | 'retouch' | 'comment' | 'item';
+
+/**
+ * Une capsule fermée du compte connecté, `my_capsules`, chantier 44 (§6.5) :
+ * la plus ancienne d'abord, avec sa raison selon sa provenance.
+ */
+export type MyCapsuleRow = {
+  capsule_id: string;
+  origin: CapsuleOrigin;
+  granted_at: string;
+  /** Le lundi de la semaine, heure de Paris, pour `week`. */
+  week_start: string | null;
+  week_trigger: CapsuleWeekTrigger | null;
+  achievement_key: string | null;
+  achievement_title: string | null;
+  edition_id: number | null;
+  edition_title: string | null;
+  edition_released_at: string | null;
+  /** La vignette que donnera la capsule d'une édition, sans hasard. */
+  edition_vignette_id: string | null;
+};
+
+/** La capsule de la semaine en cours, `my_capsule_week`, chantier 44 (k09). */
+export type MyCapsuleWeekRow = {
+  /** Le lundi, heure de Paris. */
+  week_start: string;
+  /** `null` : pas encore reçue cette semaine. */
+  received_at: string | null;
+  opened_at: string | null;
+};
+
+/**
+ * Ce que rend `open_capsule`, chantier 44 (§6.4) : le même résultat si on la
+ * rappelle (D10).
+ */
+export type OpenCapsuleRow = {
+  capsule_id: string;
+  vignette_id: string;
+  copy_id: string;
+  opened_at: string;
+  /** Le premier exemplaire vivant de cette vignette : « Nouvelle ». */
+  is_new: boolean;
+  /** Combien le compte en a, celui-ci compris : « ×4 ». */
+  copies: number;
 };
 
 /** Un exemplaire vivant du compte connecté, `my_collection`, chantier 43. */
@@ -320,6 +385,9 @@ export type NotificationKindV2 =
   | NotificationKind
   /** Chantier 43 (§6.5) : une vignette donnée par l'équipe, son id dans `detail`. */
   | 'vignette_gift';
+// Chantier 44 (D17) : la base rend aussi `capsule`, avec `week|`,
+// `edition|<titre>` ou `gift|` en détail ; la sorte entre ici au lot 3, avec
+// l'écran qui la dit. D'ici là, `isKnownNotification` la tait.
 
 /**
  * Une ligne de `list_notifications`, chantier 24 : un sujet et sa moitié,
@@ -950,6 +1018,12 @@ export type Database = {
            * collection. Éteinte par défaut. Chantier 43, §6.7.
            */
           collection_enabled: boolean;
+          /**
+           * Les capsules, allumées par défaut ; ne comptent que la collection
+           * allumée. Éteintes, aucune n'arrive ni ne s'ouvre, celles reçues
+           * attendent. Chantier 44, §6.7.
+           */
+          capsules_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -969,6 +1043,7 @@ export type Database = {
           achievements_enabled?: boolean;
           guest_claims_enabled?: boolean;
           collection_enabled?: boolean;
+          capsules_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -1233,6 +1308,11 @@ export type Database = {
           guest_consent_at: string | null;
           /** 200 signes au plus. */
           guest_consent_note: string | null;
+          /**
+           * Chantier 44 (§6.6) : l'édition dont c'est la vignette, une seule
+           * par édition, dans une série d'édition.
+           */
+          edition_id: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -1254,6 +1334,7 @@ export type Database = {
           is_guest?: boolean;
           guest_consent_at?: string | null;
           guest_consent_note?: string | null;
+          edition_id?: number | null;
         };
         Update: Partial<Database['public']['Tables']['vignettes']['Insert']>;
         Relationships: [];
@@ -1284,6 +1365,42 @@ export type Database = {
           revoked_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['vignette_copies']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 44 (§6.1) : les capsules des comptes gardés, une par semaine,
+       * une par succès, une par édition, et celles offertes. Sans accès
+       * client ; provenance figée, une capsule ouverte le reste.
+       */
+      capsules: {
+        Row: {
+          id: string;
+          user_id: string;
+          origin: CapsuleOrigin;
+          week_start: string | null;
+          week_trigger: CapsuleWeekTrigger | null;
+          achievement_key: string | null;
+          edition_id: number | null;
+          /** Le motif d'une capsule offerte, 200 signes au plus ; jamais montré au compte. */
+          gift_reason: string | null;
+          granted_at: string;
+          opened_at: string | null;
+          copy_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          origin: CapsuleOrigin;
+          week_start?: string | null;
+          week_trigger?: CapsuleWeekTrigger | null;
+          achievement_key?: string | null;
+          edition_id?: number | null;
+          gift_reason?: string | null;
+          granted_at?: string;
+          opened_at?: string | null;
+          copy_id?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['capsules']['Insert']>;
         Relationships: [];
       };
       /** Chantier 24 (D8) : la date de lecture de sa zone, sans accès client. */
@@ -1976,7 +2093,8 @@ export type Database = {
       /**
        * Chantier 43 (§6.4) : les séries sorties et leurs vignettes, plus les
        * séries retirées que possède `p_owner`, le compte connecté par défaut.
-       * Ouvert à tous ; vide collection éteinte.
+       * Ouvert à tous ; vide collection éteinte. Chantier 44 : la vignette
+       * d'une édition à venir arrive masquée.
        */
       collection_catalogue: {
         Args: { p_owner?: string | null };
@@ -2021,6 +2139,45 @@ export type Database = {
        */
       admin_reorder_vignettes: {
         Args: { p_series: string; p_order: string[] };
+        Returns: number;
+      };
+      /**
+       * Chantier 44 (§6.5) : pose ce qui manque, puis rend ses capsules
+       * fermées, la plus ancienne d'abord. Vide capsules fermées.
+       */
+      my_capsules: {
+        Args: Record<string, never>;
+        Returns: MyCapsuleRow[];
+      };
+      /** Chantier 44 (k09) : la capsule de la semaine en cours ; vide capsules fermées. */
+      my_capsule_week: {
+        Args: Record<string, never>;
+        Returns: MyCapsuleWeekRow[];
+      };
+      /**
+       * Chantier 44 (§6.4) : ouvre une de ses capsules ; la base tire (D19).
+       * Rappelée, le même résultat (D10). `22023` pour une capsule
+       * introuvable, des capsules fermées, aucune vignette en jeu.
+       */
+      open_capsule: {
+        Args: { p_capsule: string };
+        Returns: OpenCapsuleRow[];
+      };
+      /**
+       * Chantier 44 (§6.10) : offre une capsule à un membre gardé ; rend son
+       * identifiant. Service-role seulement ; `22023` pour un compte non gardé.
+       */
+      admin_give_capsule: {
+        Args: { p_user: string; p_reason: string };
+        Returns: string;
+      };
+      /**
+       * Chantier 44 (§6.10) : choisit la vignette d'une édition (`null` pour
+       * la retirer) et donne sa capsule à ceux qui l'ont publiée à temps ;
+       * rend le nombre de capsules posées. Service-role seulement.
+       */
+      admin_set_edition_vignette: {
+        Args: { p_edition: number; p_vignette: string | null };
         Returns: number;
       };
       /**

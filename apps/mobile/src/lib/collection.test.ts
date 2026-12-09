@@ -65,6 +65,10 @@ function row(over: Partial<CollectionCatalogueRow> = {}): CollectionCatalogueRow
     rarity: 'common',
     provenance: null,
     back_text: null,
+    series_in_capsules: false,
+    edition_id: null,
+    edition_released_at: null,
+    vignette_hidden: false,
     ...over,
   };
 }
