@@ -9,7 +9,7 @@ import { PopShadow } from '../PopShadow';
 import { Text, useFontScale } from '../Text';
 import { useTheme } from '../theme';
 import { border } from '../tokens';
-import { resizedTextStyle } from '../type';
+import { reachesWrapScale, resizedTextStyle } from '../type';
 import { CapsuleWrap } from './CapsuleWrap';
 import { Dots } from './Vignette';
 
@@ -105,6 +105,9 @@ export type CapsuleCardProps = {
  * la capsule sur son fond, d'où elle vient, les chances, le bouton jaune.
  * Une plaque cerclée d'encre et son ombre franche, comme le design. Le
  * lecteur d'écran lit le haut d'une traite, puis les chances, puis le bouton.
+ * Dès 130 %, la capsule passe au-dessus du texte : à côté, le titre n'avait
+ * plus sa largeur et « t'attendent » se coupait au milieu (lot 6, SE au plus
+ * grand texte).
  */
 export function CapsuleCard({
   origin,
@@ -119,6 +122,7 @@ export function CapsuleCard({
 }: CapsuleCardProps) {
   const { colors } = useTheme();
   const fontScale = useFontScale();
+  const stacked = reachesWrapScale(fontScale);
   return (
     <PopShadow radius={22}>
       <View
@@ -135,7 +139,11 @@ export function CapsuleCard({
           accessible
           accessibilityRole="header"
           accessibilityLabel={[eyebrow, title, detail].filter(Boolean).join('. ')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}
+          style={
+            stacked
+              ? { alignItems: 'flex-start', gap: 12 }
+              : { flexDirection: 'row', alignItems: 'center', gap: 14 }
+          }
         >
           <CapsuleStage
             origin={origin}
@@ -147,7 +155,9 @@ export function CapsuleCard({
             edge={2}
             count={count}
           />
-          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <View
+            style={stacked ? { alignSelf: 'stretch', gap: 3 } : { flex: 1, minWidth: 0, gap: 3 }}
+          >
             <Text variant="eyebrow" color="text-secondary">
               {eyebrow}
             </Text>
@@ -188,17 +198,37 @@ export function CapsuleCard({
   );
 }
 
-/** Un lien souligné, 600 15/20, à gauche, comme `.mbp-capcard__link`. */
-export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+/**
+ * Un lien souligné, 600 15/20, à gauche, comme `.mbp-capcard__link`. Centré
+ * sous les chances de l'ouverture : passé à la ligne au grand texte, il y
+ * restait calé à gauche (lot 6).
+ */
+export function TextLink({
+  label,
+  onPress,
+  align = 'left',
+}: {
+  label: string;
+  onPress: () => void;
+  align?: 'left' | 'center';
+}) {
+  const center = align === 'center';
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={{ top: 8, bottom: 8 }}
-      style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}
+      style={{
+        alignSelf: center ? 'center' : 'flex-start',
+        minHeight: 32,
+        justifyContent: 'center',
+      }}
     >
-      <Text variant="subhead-strong" style={{ textDecorationLine: 'underline' }}>
+      <Text
+        variant="subhead-strong"
+        style={{ textDecorationLine: 'underline', textAlign: center ? 'center' : 'left' }}
+      >
         {label}
       </Text>
     </Pressable>

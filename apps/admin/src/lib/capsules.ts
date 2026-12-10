@@ -427,8 +427,18 @@ export function pickMonthBox<B extends EditionBox & { editionIds: readonly numbe
 
 // ─── La base ─────────────────────────────────────────────────────────────
 
+/**
+ * Ce que répond une base sans la migration du 44 : colonne, table ou
+ * fonction absente. Le back-office peut être redéployé avant elle (§10).
+ */
+const BEFORE_44_CODES = new Set(['42703', '42P01', 'PGRST205', 'PGRST202', '42883']);
+
+export const CAPSULES_NOT_MIGRATED =
+  'La base de l’app ne connaît pas encore les capsules : la migration 20261209200000_capsules.sql n’est pas jouée.';
+
 /** Les refus de la base sur les capsules, sans le nom de la table. */
 export function capsulesError(error: { message: string; code?: string }): string {
+  if (error.code !== undefined && BEFORE_44_CODES.has(error.code)) return CAPSULES_NOT_MIGRATED;
   const m = error.message.match(/^(?:capsules|editions) : (.+)$/);
   if (m?.[1]) return m[1].charAt(0).toUpperCase() + m[1].slice(1) + '.';
   return dbError(error);
@@ -506,7 +516,7 @@ export async function setSeriesInCapsules(
     .select('name, kind, in_capsules')
     .eq('id', id)
     .maybeSingle();
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: capsulesError(error) };
   if (!data) return { ok: false, error: 'Cette série n’existe plus.' };
   if (inCapsules && data.kind !== 'permanent') {
     return {

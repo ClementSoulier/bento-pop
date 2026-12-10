@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/design';
 import { shelfBoxes } from '@/components/collection/album-view';
 import { CapsuleSection } from '@/components/collection/CapsuleSection';
+import { useRefetchCapsules } from '@/components/collection/use-capsules';
 import {
   useCollectionEnabled,
   useMyAlbum,
@@ -52,7 +53,10 @@ export default function CollectionTab() {
   const kept = useSession((s) => keptEmail(s.user) !== null);
   const { album, isLoading, isError, refetch } = useMyAlbum();
   const boxes = useMemo(() => (album ? shelfBoxes(album) : []), [album]);
-  const pull = usePulledRefresh(refetch);
+  const refetchCapsules = useRefetchCapsules();
+  const pull = usePulledRefresh(
+    useCallback(() => Promise.all([refetch(), refetchCapsules()]), [refetch, refetchCapsules]),
+  );
   useRefreshOnFocus();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
   const inner = width - 2 * side;

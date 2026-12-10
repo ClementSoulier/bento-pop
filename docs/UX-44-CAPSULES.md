@@ -501,11 +501,14 @@ par provenance et les capsules ouvertes.
 mobile en production ; le back-office redéployé, l'interrupteur de la
 collection toujours éteint : l'équipe coche les séries des capsules et
 choisit les vignettes des éditions ; l'app part dans la build 2.5 du store
-(49).
+(49). Le back-office peut repartir à la fusion, avant la migration : ses
+pages se lisent, l'onglet Capsules dit que la migration manque, le push
+d'un succès part sans parler de capsule (vérifié au lot 6).
 
-**Écritures en production** : une table neuve, une colonne
-(`vignettes.edition_id`), un interrupteur, des déclencheurs qui ne font
-rien tant que la collection est éteinte. Aucune donnée existante modifiée.
+**Écritures en production** : une table neuve, deux colonnes
+(`vignettes.edition_id`, `vignette_series.announced_at`), un interrupteur,
+des déclencheurs qui ne font rien tant que la collection est éteinte.
+Aucune donnée existante modifiée.
 
 ## 11. Le banc
 
@@ -904,3 +907,73 @@ Sur `feat/ux-44-capsules`, rien en production.
 - Composer garde « tes modifications sont visibles tout de suite » ; la
   maquette dit « ton bento d'édition est visible ».
 - Le tap d'une annonce ouvre la boîte même pour un compte sans profil.
+
+### Lot 6, la recette d'ensemble (10 décembre 2026)
+
+Sur `feat/ux-44-capsules`, rien en production.
+
+- **Du back-office à l'ouverture** (iPhone 17 Pro, pile `bento-pop-c42`,
+  compte gardé de recette) : au back-office, l'onglet Capsules (chances,
+  1 000 capsules) et la vignette de l'édition choisie ; dans l'app, un item
+  proposé donne la capsule de la semaine ; au back-office, l'item validé
+  publie le bento qui l'attendait, et la même transaction donne deux succès
+  (Trois bentos, Défricheur) et l'édition, donc trois capsules ; une
+  capsule offerte. La carte et « Tes capsules » montrent les cinq
+  provenances ; toutes ouvertes, d'un appui maintenu ou par « Ouvrir »
+  (l'édition rare et nouvelle, les autres en double).
+- **La compatibilité** : le JavaScript de la 2.0.0 et celui de la mise à
+  jour du 42, servis à la même build contre la base migrée, collection
+  allumée et vingt capsules au compte : La table, Notifs et le profil comme
+  avant, aucune ligne de capsule dans Notifs.
+- **Le back-office avant la migration** : pile remise à neuf avec les
+  seules migrations du 42 et du 43. Séries, fiche de série, Suivi, Succès
+  et fiche d'un compte s'affichent ; l'onglet Capsules dit que la migration
+  n'est pas jouée ; le push d'un succès part, sans parler de capsule ;
+  « Offrir une capsule » le dit en clair ; « Dans les capsules », colonne
+  du 43, s'enregistre déjà.
+- **Tailles et lecteurs d'écran** : 17 Pro à 130 %, SE au plus grand texte,
+  Pixel 8 à 100 et 200 %. Arbres de VoiceOver (`idb ui describe-all`) et de
+  TalkBack (`uiautomator dump --compressed`) : la carte d'une traite, puis
+  les chances, le lien et le bouton ; « Maintiens pour ouvrir » masqué au
+  lecteur d'écran, qui ouvre par « Ouvrir » ; à la révélation, l'étiquette,
+  le nom, la série, la note et « Voir dans l'album », l'annonce parlée
+  passant par `useAnnouncement` (pas de session parlée enregistrée).
+- **Défauts trouvés et corrigés** :
+  - **sous Android, aucune capsule ne s'ouvrait** : la couche de la
+    révélation, en plein écran sur l'emballage, porte `pointerEvents`
+    « none » avant la révélation ; la ScrollView d'Android l'ignore et
+    prenait tous les touchers (appui maintenu, « Ouvrir », lien). Elle
+    passe dans une vue qui porte ce réglage ; vérifié au Pixel 8 :
+    « Ouvrir », l'appui maintenu, « Voir dans l'album » ;
+  - au plus grand texte sur le SE, la carte coupait « t'attendent » au
+    milieu : dès 130 %, la capsule passe au-dessus du texte
+    (`reachesWrapScale`, comme les bandeaux) ;
+  - « Ce que contient une capsule », passé à la ligne sous les chances de
+    l'ouverture, se calait à gauche : il est centré (`TextLink`,
+    `align="center"`) ;
+  - tirer l'album ne relisait que l'album, et une capsule offerte n'y
+    paraissait qu'au retour au premier plan : le geste relit aussi les
+    capsules (`useRefetchCapsules`, qui saute la requête quand les
+    capsules sont fermées) ;
+  - le back-office redéployé avant la migration : le push d'un succès lit
+    la capsule à part (`achievementCapsule`), et rien en cas d'erreur ; les
+    séries se relisent sans `announced_at` (`readSeries`), `in_capsules`
+    venant du 43 ; les refus d'une base sans le 44 (colonne, table ou
+    fonction absente) disent « La base de l'app ne connaît pas encore les
+    capsules : la migration 20261209200000_capsules.sql n'est pas jouée. »
+    (`capsulesError`).
+- **Les contrôles** : 1 616 tests verts dans l'app, 511 au back-office,
+  typage vert, lint sans erreur (deux avertissements anciens, hors du
+  chantier). Pile `bento-pop-c42` remise à neuf, migration du 44 rejouée :
+  `check-capsules.mjs`, `check-collection.mjs`, `check-achievements.mjs`,
+  `check-notifications.mjs` et les autres scripts de la pile sans échec ;
+  `check-collection-app.ts` 30, `check-achievements-app.ts` 23,
+  `check-capsules-bo.ts` 46, `check-collection-bo.ts` 42,
+  `check-achievements-bo.ts` 34 (avec le jeu `avant.sql` du banc : il
+  demande des comptes à deux bentos), `check-push-social.mjs` (deux items
+  posés puis retirés), `check-recap-discord.sql` 24. Un échec isolé de
+  `check-collection.mjs` au premier passage (« programmée, elle sort à son
+  heure ») ne s'est pas reproduit en deux reprises. Empreintes inchangées :
+  2.0.0 `113e881275a68316cea2b0ca20d1ddfb`, 44
+  `053b6bc24c3dee3f2cb8a2fe19596469`. CI rejouée en local, sans cache : lint, typage, tests et builds verts ; e2e de la landing 95 sur 95.
+- Captures dans `~/.cache/bento-recette/c44/lot6/captures`.

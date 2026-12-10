@@ -30,6 +30,36 @@ function fail(what: string, error: { message: string } | null): void {
   if (error) throw new Error(`${what} : ${error.message}`);
 }
 
+/**
+ * Chantier 44 (§6.9) : la capsule que ce succès a donnée, capsules ouvertes.
+ * Une erreur répond « non » : le push part avec le texte du back-office,
+ * comme avant le 44. Une base sans sa migration (le back-office redéployé
+ * avant elle) n'a ni la table ni l'interrupteur, et le push d'un succès,
+ * en service depuis le 42, ne doit pas tomber pour autant.
+ */
+async function achievementCapsule(db: MobileClient, userId: string, key: string): Promise<boolean> {
+  const [capsule, config] = await Promise.all([
+    db
+      .from('capsules')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('origin', 'achievement')
+      .eq('achievement_key', key)
+      .maybeSingle(),
+    db
+      .from('app_config')
+      .select('collection_enabled, capsules_enabled')
+      .eq('id', 1)
+      .maybeSingle(),
+  ]);
+  if (capsule.error || config.error) return false;
+  return (
+    capsule.data !== null &&
+    (config.data?.collection_enabled ?? false) &&
+    (config.data?.capsules_enabled ?? false)
+  );
+}
+
 function batches<T>(list: T[], size = BATCH): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
@@ -83,34 +113,17 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
           .eq('key', key)
           .maybeSingle(),
         db.from('achievements').select('push_title, push_body').eq('key', key).maybeSingle(),
-        db
-          .from('app_config')
-          .select('achievements_enabled, collection_enabled, capsules_enabled')
-          .eq('id', 1)
-          .maybeSingle(),
-        // Chantier 44 (§6.9) : la capsule que ce succès lui a donnée.
-        db
-          .from('capsules')
-          .select('id')
-          .eq('user_id', userId)
-          .eq('origin', 'achievement')
-          .eq('achievement_key', key)
-          .maybeSingle(),
+        db.from('app_config').select('achievements_enabled').eq('id', 1).maybeSingle(),
+        achievementCapsule(db, userId, key),
       ]);
-      fail(
-        'lecture du succès débloqué',
-        held.error ?? row.error ?? config.error ?? capsule.error,
-      );
+      fail('lecture du succès débloqué', held.error ?? row.error ?? config.error);
       if (!held.data || !row.data) return null;
       return {
         unlockedAt: held.data.unlocked_at,
         pushTitle: row.data.push_title,
         pushBody: row.data.push_body,
         enabled: config.data?.achievements_enabled ?? false,
-        capsule:
-          capsule.data !== null &&
-          (config.data?.collection_enabled ?? false) &&
-          (config.data?.capsules_enabled ?? false),
+        capsule,
       };
     },
 

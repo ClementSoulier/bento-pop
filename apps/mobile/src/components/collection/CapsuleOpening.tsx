@@ -614,9 +614,7 @@ function OpeningStage({ capsule }: { capsule: MyCapsule }) {
               ) : random ? (
                 <View style={{ alignItems: 'center', gap: 2 }}>
                   <CapsuleOdds odds={odds} align="center" />
-                  <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-                    <TextLink label={ODDS_LINK} onPress={() => setOddsShown(true)} />
-                  </View>
+                  <TextLink align="center" label={ODDS_LINK} onPress={() => setOddsShown(true)} />
                 </View>
               ) : null}
 
@@ -632,92 +630,102 @@ function OpeningStage({ capsule }: { capsule: MyCapsule }) {
           </View>
         </View>
 
-        {/* La révélation (k05-dos, k06). */}
-        <ScrollView
+        {/* La révélation (k05-dos, k06). Sa vue porte `pointerEvents` : la
+            ScrollView d'Android l'ignore et, posée sur l'emballage, prenait
+            tous ses touchers (recette du lot 6, Pixel 8). */}
+        <View
           style={StyleSheet.absoluteFill}
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            paddingTop: 8,
-            paddingBottom: bottom,
-            paddingHorizontal: 20,
-          }}
-          scrollEnabled={phase === 'revealed'}
           pointerEvents={phase === 'revealed' ? 'auto' : 'none'}
-          accessibilityElementsHidden={phase !== 'revealed'}
-          importantForAccessibility={phase === 'revealed' ? 'auto' : 'no-hide-descendants'}
         >
-          <Animated.View style={[{ marginBottom: 14, zIndex: 1 }, revealStyle]}>
-            {drawn ? (
-              <Sticker label={drawn.reveal.badge} tone={drawn.reveal.badgeTone} tilt={-4} />
-            ) : null}
-          </Animated.View>
-
-          <View
-            ref={slot}
-            collapsable={false}
-            style={{ width: cardWidth, height: cardHeight }}
-            importantForAccessibility="no-hide-descendants"
-            accessibilityElementsHidden
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingTop: 8,
+              paddingBottom: bottom,
+              paddingHorizontal: 20,
+            }}
+            scrollEnabled={phase === 'revealed'}
+            accessibilityElementsHidden={phase !== 'revealed'}
+            importantForAccessibility={phase === 'revealed' ? 'auto' : 'no-hide-descendants'}
           >
-            {drawn ? (
-              <Animated.View style={[StyleSheet.absoluteFill, flightStyle]}>
-                {reduced ? null : (
+            <Animated.View style={[{ marginBottom: 14, zIndex: 1 }, revealStyle]}>
+              {drawn ? (
+                <Sticker label={drawn.reveal.badge} tone={drawn.reveal.badgeTone} tilt={-4} />
+              ) : null}
+            </Animated.View>
+
+            <View
+              ref={slot}
+              collapsable={false}
+              style={{ width: cardWidth, height: cardHeight }}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+            >
+              {drawn ? (
+                <Animated.View style={[StyleSheet.absoluteFill, flightStyle]}>
+                  {reduced ? null : (
+                    <Animated.View
+                      style={[StyleSheet.absoluteFill, { backfaceVisibility: 'hidden' }, backFace]}
+                    >
+                      {back}
+                    </Animated.View>
+                  )}
                   <Animated.View
-                    style={[StyleSheet.absoluteFill, { backfaceVisibility: 'hidden' }, backFace]}
+                    style={[StyleSheet.absoluteFill, { backfaceVisibility: 'hidden' }, frontFace]}
                   >
-                    {back}
+                    <Vignette
+                      vignette={drawn.vignette}
+                      series={{ name: drawn.series.name, size: drawn.series.size }}
+                      width={cardWidth}
+                      still={reduced}
+                      hidden
+                    />
                   </Animated.View>
-                )}
-                <Animated.View
-                  style={[StyleSheet.absoluteFill, { backfaceVisibility: 'hidden' }, frontFace]}
-                >
-                  <Vignette
-                    vignette={drawn.vignette}
-                    series={{ name: drawn.series.name, size: drawn.series.size }}
-                    width={cardWidth}
-                    still={reduced}
-                    hidden
-                  />
                 </Animated.View>
-              </Animated.View>
-            ) : null}
-          </View>
+              ) : null}
+            </View>
 
-          <Animated.View
-            style={[{ alignItems: 'center', gap: 6, marginTop: 20, maxWidth: 360 }, revealStyle]}
-          >
-            {drawn ? (
-              <>
-                <Text variant="title-1" accessibilityRole="header" style={{ textAlign: 'center' }}>
-                  {drawn.reveal.name}
-                </Text>
-                <Text variant="body-l" style={{ textAlign: 'center' }}>
-                  {drawn.reveal.seriesLine}
-                </Text>
-                {reduced ? (
-                  <RarityPill rarity={drawn.vignette.rarity} style={{ alignSelf: 'center' }} />
-                ) : null}
-                {drawn.reveal.note ? (
-                  <Text variant="subhead" color="text-secondary" style={{ textAlign: 'center' }}>
-                    {drawn.reveal.note}
+            <Animated.View
+              style={[{ alignItems: 'center', gap: 6, marginTop: 20, maxWidth: 360 }, revealStyle]}
+            >
+              {drawn ? (
+                <>
+                  <Text
+                    variant="title-1"
+                    accessibilityRole="header"
+                    style={{ textAlign: 'center' }}
+                  >
+                    {drawn.reveal.name}
                   </Text>
-                ) : null}
-              </>
-            ) : null}
-          </Animated.View>
+                  <Text variant="body-l" style={{ textAlign: 'center' }}>
+                    {drawn.reveal.seriesLine}
+                  </Text>
+                  {reduced ? (
+                    <RarityPill rarity={drawn.vignette.rarity} style={{ alignSelf: 'center' }} />
+                  ) : null}
+                  {drawn.reveal.note ? (
+                    <Text variant="subhead" color="text-secondary" style={{ textAlign: 'center' }}>
+                      {drawn.reveal.note}
+                    </Text>
+                  ) : null}
+                </>
+              ) : null}
+            </Animated.View>
 
-          <Animated.View style={[{ alignSelf: 'stretch', marginTop: 28 }, revealStyle]}>
-            <Button
-              variant="on-brand"
-              block
-              label="Voir dans l’album"
-              onPress={() => void seeInAlbum()}
-              loading={leaving}
-            />
-          </Animated.View>
-        </ScrollView>
+            <Animated.View style={[{ alignSelf: 'stretch', marginTop: 28 }, revealStyle]}>
+              <Button
+                variant="on-brand"
+                block
+                label="Voir dans l’album"
+                onPress={() => void seeInAlbum()}
+                loading={leaving}
+              />
+            </Animated.View>
+          </ScrollView>
+        </View>
 
         {/* Un toucher pendant l'ouverture va à la fin. */}
         {opening ? (

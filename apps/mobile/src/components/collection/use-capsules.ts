@@ -68,6 +68,19 @@ export function useMyCapsules() {
   };
 }
 
+/**
+ * Relit ses capsules au geste tiré de l'album : sans cela, une capsule
+ * offerte n'y paraissait qu'au retour au premier plan (recette du lot 6).
+ * Une requête éteinte (capsules fermées, compte non gardé) n'est pas relue.
+ */
+export function useRefetchCapsules(): () => Promise<void> {
+  const client = useQueryClient();
+  return useCallback(
+    () => client.refetchQueries({ queryKey: [COLLECTION_QUERY_ROOT, 'capsules'] }),
+    [client],
+  );
+}
+
 /** Le nombre de capsules qui attendent : le point de l'onglet Collection. */
 export function useWaitingCapsules(): number {
   return useMyCapsules().capsules.length;

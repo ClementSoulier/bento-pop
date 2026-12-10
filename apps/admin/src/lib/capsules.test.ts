@@ -5,6 +5,7 @@ import {
   type PoolSeries,
   capsulePool,
   capsuleReason,
+  CAPSULES_NOT_MIGRATED,
   capsulesError,
   editionProvenance,
   editionVignetteName,
@@ -291,6 +292,19 @@ describe('les refus de la base, en clair', () => {
     assert.equal(
       capsulesError({ message: 'vignettes : édition figée, la vignette a des exemplaires' }),
       'Édition figée, la vignette a des exemplaires.',
+    );
+  });
+
+  it('une base sans la migration du 44 : la phrase de l’onglet Capsules (recette du lot 6)', () => {
+    for (const code of ['42703', '42P01', 'PGRST205', 'PGRST202', '42883']) {
+      assert.equal(
+        capsulesError({ message: 'column vignette_series.in_capsules does not exist', code }),
+        CAPSULES_NOT_MIGRATED,
+      );
+    }
+    assert.equal(
+      capsulesError({ message: 'autre chose', code: '23505' }),
+      'Deux cases portent le même numéro.',
     );
   });
 });
