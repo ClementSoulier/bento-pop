@@ -406,6 +406,7 @@ describe('pushTargetFromData, les sortes sociales (chantier 40)', () => {
       { kind: 'bento', pseudo: 'lea', slug: null },
       { kind: 'comments', bentoId: ITEM },
       { kind: 'achievement', key: 'ten_comments' },
+      { kind: 'series', seriesId: ITEM },
     ];
     const composer: PushTarget[] = [
       { kind: 'item', status: 'validated', itemId: ITEM, keptItemId: null, publishedBentoId: null },
@@ -435,6 +436,27 @@ describe('le push d’un succès (chantier 42, §7.2 et §8.1)', () => {
     assert.equal(PROFILE_TAB, '/(tabs)/profile');
     assert.equal(socialPushRoute({ kind: 'achievement', key: 'bavard' }, { id: ITEM, pseudo: null }), null);
     assert.equal(socialPushRoute({ kind: 'achievement', key: 'bavard' }, null), null);
+  });
+});
+
+describe('l’annonce d’une série (chantier 44, §6.9)', () => {
+  it('lit la série, ce que le back-office envoie', () => {
+    assert.deepEqual(pushTargetFromData({ type: 'collection_series', seriesId: ITEM }), {
+      kind: 'series',
+      seriesId: ITEM,
+    });
+  });
+
+  it('refuse une série absente ou qui ne serait pas un identifiant', () => {
+    for (const seriesId of [undefined, null, '', 'les-popys', 42, `${ITEM}x`]) {
+      assert.equal(pushTargetFromData({ type: 'collection_series', seriesId }), null, String(seriesId));
+    }
+  });
+
+  it('ouvre la boîte de la série, avec ou sans profil', () => {
+    const route = { pathname: '/album/[seriesId]', params: { seriesId: ITEM } };
+    assert.deepEqual(socialPushRoute({ kind: 'series', seriesId: ITEM }, { id: ITEM, pseudo: 'lea' }), route);
+    assert.deepEqual(socialPushRoute({ kind: 'series', seriesId: ITEM }, null), route);
   });
 });
 

@@ -347,7 +347,14 @@ export function serializeAnnounced(
   return JSON.stringify(all.slice(-ANNOUNCED_CAPSULES_MAX));
 }
 
-/** Le toast (k01) : le sur-titre, le message et la provenance de la capsule dessinée. */
+/** « La capsule de l’édition t’attend » : le toast et la ligne du composer d'une capsule d'édition (u04-25, u05-25). */
+export const EDITION_CAPSULE_TITLE = 'La capsule de l’édition t’attend';
+
+/**
+ * Le toast (k01) : le sur-titre, le message et la provenance de la capsule
+ * dessinée. Une capsule d'édition seule (u04-25) : « La capsule de l’édition
+ * t’attend », le titre de l'édition dessous.
+ */
 export function capsuleToast(
   fresh: readonly MyCapsule[],
   now: number = Date.now(),
@@ -355,12 +362,40 @@ export function capsuleToast(
   const first = fresh[0];
   if (!first) return null;
   if (fresh.length === 1) {
+    if (first.origin === 'edition' && first.editionTitle) {
+      return { title: EDITION_CAPSULE_TITLE, message: first.editionTitle, origin: 'edition' };
+    }
     return { title: waitingTitle(1), message: capsuleReason(first, now), origin: first.origin };
   }
   return {
     title: waitingTitle(fresh.length),
     message: capsulesSummary(fresh),
     origin: first.origin,
+  };
+}
+
+/**
+ * La capsule d'une édition qui attend (u05-25) : celle que le composer
+ * montre au-dessus d'un bento de cette édition en ligne ; `null` sinon.
+ */
+export function editionCapsuleOf(
+  capsules: readonly MyCapsule[],
+  editionId: number | null | undefined,
+): MyCapsule | null {
+  if (editionId == null) return null;
+  return capsules.find((c) => c.origin === 'edition' && c.editionId === editionId) ?? null;
+}
+
+/** La ligne du composer (u05-25) : « Elle contient la vignette du Bento du Nouvel An. » */
+export function editionCapsuleLine(capsule: Pick<MyCapsule, 'editionTitle'>): {
+  title: string;
+  detail: string;
+} {
+  return {
+    title: EDITION_CAPSULE_TITLE,
+    detail: capsule.editionTitle
+      ? `Elle contient la vignette ${ofEdition(capsule.editionTitle)}.`
+      : 'Elle contient la vignette de l’édition.',
   };
 }
 

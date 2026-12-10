@@ -9,6 +9,7 @@ import {
   Bento,
   BentoSkeleton,
   Button,
+  CapsuleRow,
   Confetti,
   Progress,
   Screen,
@@ -20,7 +21,12 @@ import {
   useTheme,
 } from '@/design';
 import { celebrateNewAchievements } from '@/components/achievements/celebrate';
-import { announceNewCapsules } from '@/components/collection/use-capsules';
+import {
+  announceNewCapsules,
+  openCapsuleScreen,
+  useMyCapsules,
+} from '@/components/collection/use-capsules';
+import { editionCapsuleLine, editionCapsuleOf } from '@/lib/capsules';
 import { errorFeedback, successFeedback } from '@/lib/haptics';
 import { useBento } from '@/state/bento';
 import { useOwnWhys } from '@/state/own-whys';
@@ -207,6 +213,14 @@ export default function ComposeTab() {
     hasProfile: profile != null,
     awaitingValidation: current?.publishOnValidationAt != null,
   });
+
+  // Chantier 44 (u05-25) : un bento d'édition en ligne dont la capsule
+  // attend. Sa ligne passe au-dessus du bento, et « Voir mon bento public »
+  // en secondaire. Rien tant que la collection est éteinte ou le compte pas
+  // gardé : la liste est vide.
+  const { capsules } = useMyCapsules();
+  const editionCapsule =
+    cta.kind === 'view-public' ? editionCapsuleOf(capsules, current?.editionId) : null;
 
   // Chantier 18 : la base ne publie à la validation qu'un bento que l'app a
   // marqué (D5). La marque se pose dès que ce que la base sait le permet, et
@@ -527,6 +541,13 @@ export default function ComposeTab() {
 
           <BentoSelector own={own} currentId={current?.id ?? null} editions={editionsAComposer} />
 
+          {editionCapsule ? (
+            <EditionCapsule
+              line={editionCapsuleLine(editionCapsule)}
+              onPress={() => openCapsuleScreen(editionCapsule.id)}
+            />
+          ) : null}
+
           <View onLayout={(e) => setPlateHeight(e.nativeEvent.layout.height)}>
             {/* Tant que la première lecture n'a pas répondu, un squelette : un bento
                 vide annoncerait à tort que rien n'a été composé. */}
@@ -547,6 +568,7 @@ export default function ComposeTab() {
           <TilePulse trigger={publishSpotlight > 0 ? publishSpotlight : null}>
             <Button
               block
+              variant={editionCapsule ? 'secondary' : undefined}
               label={hydrated ? cta.label : 'Chargement…'}
               disabled={cta.disabled || !hydrated}
               loading={cta.kind === 'busy'}
@@ -570,6 +592,37 @@ export default function ComposeTab() {
       </ScrollView>
       {rain > 0 ? <Confetti key={rain} onDone={() => setRain(0)} /> : null}
     </Screen>
+  );
+}
+
+/**
+ * La capsule d'un bento d'édition en ligne (u05-25) : la ligne de « Tes
+ * capsules », de bord à bord, entre deux filets.
+ */
+function EditionCapsule({
+  line,
+  onPress,
+}: {
+  line: { title: string; detail: string };
+  onPress: () => void;
+}) {
+  const { colors, size, border } = useTheme();
+  return (
+    <View
+      style={{
+        marginHorizontal: -size['screen-margin'],
+        borderTopWidth: border.hairline,
+        borderTopColor: colors['border-subtle'],
+      }}
+    >
+      <CapsuleRow
+        origin="edition"
+        title={line.title}
+        detail={line.detail}
+        accessibilityLabel={`${line.title}. ${line.detail}`}
+        onPress={onPress}
+      />
+    </View>
   );
 }
 

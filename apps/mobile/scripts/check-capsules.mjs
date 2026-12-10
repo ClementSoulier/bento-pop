@@ -411,6 +411,9 @@ async function run() {
       'capsule_pool',
       'capsule_draw',
       'notification_events_v2',
+      'daily_recap_capsule_counts',
+      'daily_recap_figures',
+      'daily_recap_text',
     ];
     const names = [...Object.keys(expected), ...serviceOnly, ...internal];
     const rows = psql(
@@ -892,8 +895,10 @@ rollback;`);
     const e2 = await edition(2, ago(10 * DAY));
     const e3 = await edition(3, new Date(Date.now() + 3 * DAY).toISOString());
     const e4 = await edition(4, null);
+    // Jusqu'au dernier bento d'édition publié par le contrôle, il y a huit
+    // jours : une édition de la pile dans la fenêtre fausserait « à temps ».
     const between = psql(
-      `select count(*) from public.editions where released_at > '${ago(20 * DAY)}' and released_at < '${ago(10 * DAY)}' and id not in (${editionIds.join(', ')})`,
+      `select count(*) from public.editions where released_at > '${ago(20 * DAY)}' and released_at < '${ago(8 * DAY)}' and id not in (${editionIds.join(', ')})`,
     );
     check('aucune autre édition entre celles du banc', between === '0', between);
 
@@ -942,7 +947,7 @@ rollback;`);
     const tooLate = await keptMember('lent');
     await bento(tooLate, { at: ago(5 * DAY), edition: e1.id, slug: 'edition-1', primary: false });
     const lastOne = await keptMember('derniere');
-    await bento(lastOne, { at: ago(2 * DAY), edition: e2.id, slug: 'edition-2', primary: false });
+    await bento(lastOne, { at: ago(8 * DAY), edition: e2.id, slug: 'edition-2', primary: false });
 
     await call(onTime.client, 'my_capsules');
     check(
@@ -1266,7 +1271,8 @@ async function findAccount(name) {
 
 async function cleanup() {
   if (configBefore) await setConfig(configBefore).catch(() => {});
-  if (foreignPool.length > 0) await inCapsules(foreignPool, true).catch(() => {});
+  // Une requête Supabase se laisse attendre, mais n'a pas de `.catch`.
+  if (foreignPool.length > 0) await inCapsules(foreignPool, true).then(undefined, () => {});
   const users = [...created];
   if (users.length > 0) {
     await admin.from('capsules').delete().in('user_id', users);

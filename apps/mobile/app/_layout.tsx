@@ -269,6 +269,8 @@ function RootScreens() {
  *
  * **Un succès (chantier 42)** ouvre son profil, l'onglet plutôt qu'une page
  * empilée, et sa section « Succès » ouvre la feuille du succès.
+ *
+ * **Une série annoncée (chantier 44)** ouvre sa boîte dans l'album.
  */
 function PushResponder() {
   const navigationReady = Boolean(useRootNavigationState()?.key);

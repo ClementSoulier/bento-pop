@@ -1390,6 +1390,13 @@ export type CatalogueVignette = {
   rarity: VignetteRarity;
   provenance: string | null;
   backText: string | null;
+  /**
+   * Chantier 44 (D3, D20) : la vignette d'une édition pas encore sortie,
+   * masquée par la base ; la date de sortie de l'édition. Son nom et sa
+   * provenance sont alors la silhouette datée, « Édition du lundi 18
+   * janvier », son contenu un paysage sans image.
+   */
+  upcomingAt?: string;
 };
 
 /** Une série du catalogue et ses vignettes, dans l'ordre des cases. */
@@ -1425,8 +1432,16 @@ const isCase = (value: unknown, size: number): value is number =>
  * se saute entière, car sa boîte ne se dessinerait pas juste. Une teinte
  * inconnue prend le jaune, une Popy inconnue « content ». Séries dans l'ordre
  * de l'album, vignettes dans l'ordre des cases.
+ *
+ * Chantier 44 (D3) : la vignette d'une édition pas encore sortie arrive
+ * masquée, sans nom ni contenu, avec la date de son édition. `upcomingName`
+ * en écrit la silhouette datée ; sans lui, ou sans date lisible, sa série se
+ * saute comme avant.
  */
-export function parseCollectionCatalogue(data: unknown): CatalogueSeries[] {
+export function parseCollectionCatalogue(
+  data: unknown,
+  options: { upcomingName?: (releasedAt: string) => string | null } = {},
+): CatalogueSeries[] {
   if (!Array.isArray(data)) return [];
   const series = new Map<string, CatalogueSeries>();
   const broken = new Set<string>();
@@ -1457,6 +1472,38 @@ export function parseCollectionCatalogue(data: unknown): CatalogueSeries[] {
       if (!name || !isVignetteSeriesKind(kind)) broken.add(seriesId);
     }
     const id = optionalText(r.vignette_id);
+    if (r.vignette_hidden === true) {
+      const releasedAt = optionalText(r.edition_released_at);
+      const upcoming =
+        releasedAt && !Number.isNaN(Date.parse(releasedAt)) ? options.upcomingName?.(releasedAt) : null;
+      if (
+        !id ||
+        !upcoming ||
+        !isCase(r.number, s.size) ||
+        !isVignetteRarity(r.rarity) ||
+        s.vignettes.some((v) => v.id === id || v.number === r.number)
+      ) {
+        broken.add(seriesId);
+        continue;
+      }
+      s.vignettes.push({
+        id,
+        number: r.number,
+        name: upcoming,
+        content: 'full',
+        popy: null,
+        imageUrl: null,
+        quoteText: null,
+        quoteEpisode: null,
+        quoteDate: null,
+        tint: isAchievementTint(r.tint) ? r.tint : 'yolk',
+        rarity: r.rarity,
+        provenance: upcoming,
+        backText: null,
+        upcomingAt: releasedAt ?? undefined,
+      });
+      continue;
+    }
     const name = optionalText(r.name);
     if (
       !id ||
@@ -1532,12 +1579,15 @@ export function boxAccessibilityLabel(name: string, owned: number, size: number)
  * taille et non le réglage du texte : tout ce qu'il dit est ici.
  */
 export function vignetteAccessibilityLabel(
-  v: Pick<CatalogueVignette, 'name' | 'number' | 'rarity'> & { provenance?: string | null },
+  v: Pick<CatalogueVignette, 'name' | 'number' | 'rarity'> & { provenance?: string | null; upcomingAt?: string },
   series: Pick<CatalogueSeries, 'name' | 'size'>,
   state: { copies: number; isNew?: boolean; serial?: VignetteSerial | null },
 ): string {
   const parts = [v.name, series.name, `${v.number} sur ${series.size}`, RARITY_LABELS[v.rarity].toLowerCase()];
-  if (state.copies <= 0) {
+  // Chantier 44 (D3) : la silhouette datée d'une édition à venir ; son nom dit déjà la date.
+  if (v.upcomingAt && state.copies <= 0) {
+    parts.push('pas encore sortie');
+  } else if (state.copies <= 0) {
     parts.push('pas encore obtenue');
     // Ce que la case vide imprime en taille M, et que la taille S tait.
     if (v.provenance) parts.push(v.provenance);

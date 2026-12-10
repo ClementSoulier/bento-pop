@@ -312,14 +312,29 @@ export function buildMessage(
   };
 }
 
+/** Chantier 44 (§6.9, D14) : le texte d'un succès qui a donné une capsule, pour une app 2.5. */
+export const ACHIEVEMENT_CAPSULE_BODY = 'Une capsule t’attend dans ta collection.';
+
 /**
  * Un succès vient d'être débloqué : ses textes du back-office, déjà bornés
  * par la base (60 et 140 caractères), resserrés par sécurité.
+ *
+ * Chantier 44 (§6.9, D14) : quand il a donné une capsule et que l'app du
+ * compte la montre, le texte dit « Une capsule t’attend dans ta
+ * collection. », sauf s'il parle déjà d'une capsule (Collectionneur). Le
+ * titre nomme toujours le succès.
  */
-export function achievementText(input: { pushTitle: string; pushBody: string }): PushText {
+export function achievementText(
+  input: { pushTitle: string; pushBody: string },
+  options: { capsule?: boolean } = {},
+): PushText {
+  const body = shorten(input.pushBody, 140);
   return {
     title: shorten(input.pushTitle, PUSH_TITLE_MAX) || 'Succès débloqué',
-    body: shorten(input.pushBody, 140) || 'Ta médaille est sur ton profil.',
+    body:
+      options.capsule && !/capsule/i.test(body)
+        ? ACHIEVEMENT_CAPSULE_BODY
+        : body || 'Ta médaille est sur ton profil.',
   };
 }
 

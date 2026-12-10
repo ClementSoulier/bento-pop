@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  ACHIEVEMENT_CAPSULE_BODY,
   PUSH_CHANNEL,
   PUSH_TITLE_MAX,
   SOCIAL_CHANNEL,
   type SocialTextInput,
+  achievementText,
   buildMessage,
   buildSocialMessage,
   collectionSeriesText,
@@ -152,6 +154,36 @@ describe('ce que dit la notification d’une édition', () => {
 
   it('sans titre, l’invitation seule', () => {
     assert.equal(editionReleasedText(' ').body, 'Compose ton bento de la semaine.');
+  });
+});
+
+describe('ce que dit le push d’un succès (chantier 44, §6.9)', () => {
+  const dix = {
+    pushTitle: 'Succès débloqué : Dix abonnés',
+    pushBody: 'Dix personnes suivent tes bentos. Va voir ta médaille.',
+  };
+
+  it('sans capsule, les textes du back-office', () => {
+    assert.deepEqual(achievementText(dix), {
+      title: 'Succès débloqué : Dix abonnés',
+      body: 'Dix personnes suivent tes bentos. Va voir ta médaille.',
+    });
+  });
+
+  it('avec sa capsule, le texte du design ; le titre nomme le succès', () => {
+    assert.deepEqual(achievementText(dix, { capsule: true }), {
+      title: 'Succès débloqué : Dix abonnés',
+      body: 'Une capsule t’attend dans ta collection.',
+    });
+    assert.equal(ACHIEVEMENT_CAPSULE_BODY, 'Une capsule t’attend dans ta collection.');
+  });
+
+  it('un texte qui parle déjà d’une capsule reste le sien (Collectionneur)', () => {
+    const collectionneur = {
+      pushTitle: 'Succès débloqué : Collectionneur',
+      pushBody: 'Ta première boîte est complète. Une capsule t’attend.',
+    };
+    assert.equal(achievementText(collectionneur, { capsule: true }).body, collectionneur.pushBody);
   });
 });
 

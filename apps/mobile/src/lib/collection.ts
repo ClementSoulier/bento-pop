@@ -10,6 +10,7 @@ import {
   type CatalogueVignette,
 } from '@bento-pop/supabase-mobile/bento';
 import type { AccountCollectionRow, MyCollectionRow, VignetteCopySource } from '@/supabase/types';
+import { parisDayMonth, parisTimeLabel, parisWeekday } from './paris-time';
 import { compareVersions } from './version';
 
 /**
@@ -353,6 +354,34 @@ export function closesNow(box: Pick<AlbumBox, 'complete' | 'hasNew'>): boolean {
 /** Le dernier album lu, par compte : un autre compte sur le téléphone a le sien. */
 export const albumCacheKey = (userId: string) => `bento:collection:${userId}`;
 
+/**
+ * Chantier 44 (D3) : la silhouette datée d'une édition pas encore sortie,
+ * « Édition du lundi 18 janvier », à l'heure de Paris : la même que la
+ * provenance que le back-office écrit à sa vignette (§7.3).
+ */
+export function upcomingEditionName(releasedAt: string): string | null {
+  const ms = Date.parse(releasedAt);
+  if (Number.isNaN(ms)) return null;
+  return `Édition du ${parisWeekday(ms)} ${parisDayMonth(ms)}`;
+}
+
+/** « Comment l'obtenir », pour la silhouette datée d'une édition à venir (D2, D3). */
+export function upcomingCaseHow(releasedAt: string): string {
+  const ms = Date.parse(releasedAt);
+  const when = Number.isNaN(ms)
+    ? 'avec son édition'
+    : `avec l’édition du ${parisWeekday(ms)} ${parisDayMonth(ms)}, à ${parisTimeLabel(ms)}`;
+  return `Elle sort ${when}. Publie ton bento de cette édition avant la suivante : sa capsule te la donne.`;
+}
+
+/** « À venir », la pastille de la silhouette d'une édition pas encore sortie. */
+export const UPCOMING_LABEL = 'À venir';
+
+/** Le catalogue de l'app : la silhouette d'une édition à venir y a sa date (D3). */
+export function parseAppCatalogue(data: unknown): CatalogueSeries[] {
+  return parseCollectionCatalogue(data, { upcomingName: upcomingEditionName });
+}
+
 /** Ce que la base a rendu, tel quel : relu par les mêmes contrôles que le réseau. */
 export type AlbumRaw = { catalogue: unknown; mine: unknown };
 
@@ -368,7 +397,7 @@ export type MyAlbumData = {
 
 export function albumFromRaw(raw: AlbumRaw, savedAt: string, offline: boolean): MyAlbumData {
   return {
-    catalogue: parseCollectionCatalogue(raw.catalogue),
+    catalogue: parseAppCatalogue(raw.catalogue),
     mine: parseMyCollection(raw.mine),
     savedAt,
     offline,

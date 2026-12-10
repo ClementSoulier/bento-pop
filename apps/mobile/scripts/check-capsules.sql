@@ -17,7 +17,9 @@
 --      la colonne `vignette_series.announced_at` vide et fermée aux clients ;
 --   7. les mêmes chiffres qu'en partie A, et la même empreinte des
 --      fonctions de la 2.0.0 : la migration ne change rien à ce qu'elle lit ;
---   8. l'empreinte des fonctions du 44, la même que sur la pile locale.
+--   8. l'empreinte des fonctions du 44, la même que sur la pile locale ;
+--   9. le texte du récap Discord qui partirait maintenant, sans les lignes
+--      des capsules tant que la collection est éteinte.
 
 -- ─── A. Avant la migration ───────────────────────────────────────────────
 
@@ -65,7 +67,8 @@ where n.nspname = 'public'
     'capsules_guard', 'grant_capsules', 'grant_capsules_safely', 'capsules_on_bento',
     'capsules_on_bento_item', 'capsules_on_comment', 'capsules_on_item', 'capsules_on_achievement',
     'capsule_odds', 'capsule_pool', 'capsule_draw', 'open_capsule', 'my_capsules', 'my_capsule_week',
-    'collection_catalogue', 'notification_events_v2', 'admin_give_capsule', 'admin_set_edition_vignette'
+    'collection_catalogue', 'notification_events_v2', 'admin_give_capsule', 'admin_set_edition_vignette',
+    'daily_recap_capsule_counts', 'daily_recap_figures', 'daily_recap_text'
   )
 order by p.proname;
 
@@ -129,5 +132,10 @@ where n.nspname = 'public'
     'capsules_guard', 'grant_capsules', 'grant_capsules_safely', 'capsules_on_bento',
     'capsules_on_bento_item', 'capsules_on_comment', 'capsules_on_item', 'capsules_on_achievement',
     'capsule_odds', 'capsule_pool', 'capsule_draw', 'open_capsule', 'my_capsules', 'my_capsule_week',
-    'collection_catalogue', 'notification_events_v2', 'admin_give_capsule', 'admin_set_edition_vignette'
+    'collection_catalogue', 'notification_events_v2', 'admin_give_capsule', 'admin_set_edition_vignette',
+    'daily_recap_capsule_counts', 'daily_recap_figures', 'daily_recap_text'
   );
+
+-- 9. Le récap Discord qui partirait maintenant : sans « Capsules » tant que
+-- la collection est éteinte.
+select public.daily_recap_text(now(), public.daily_recap_figures()) as recap;

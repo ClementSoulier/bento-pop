@@ -11,7 +11,12 @@ import {
   useTheme,
 } from '@/design';
 import { EMPTY_CASE_IN_CAPSULES, ODDS_LINK, type CapsuleOdd } from '@/lib/capsules';
-import { seriesNumberLine, type AlbumCase } from '@/lib/collection';
+import {
+  UPCOMING_LABEL,
+  seriesNumberLine,
+  upcomingCaseHow,
+  type AlbumCase,
+} from '@/lib/collection';
 
 /** La vignette de la feuille, en taille M : la provenance s'y imprime. */
 const SHEET_VIGNETTE_WIDTH = 140;
@@ -28,7 +33,9 @@ export type EmptyCase = { case: AlbumCase; series: { name: string; size: number 
  * comment l'obtenir, la provenance écrite au back-office.
  *
  * Chantier 44 (v07) : une vignette en jeu dit qu'elle peut sortir d'une
- * capsule, avec les chances, et « Ce que contient une capsule » en pied.
+ * capsule, avec les chances, et « Ce que contient une capsule » en pied. La
+ * silhouette datée d'une édition à venir (D3) dit « À venir », et quand elle
+ * sort.
  */
 export function EmptyCaseSheet({
   shown,
@@ -85,7 +92,10 @@ export function EmptyCaseSheet({
               gap: 10,
             }}
           >
-            <StatusPill label={NOT_YET_OWNED} tone="pending" />
+            <StatusPill
+              label={vignette.upcomingAt ? UPCOMING_LABEL : NOT_YET_OWNED}
+              tone="pending"
+            />
             <RarityPill rarity={vignette.rarity} />
           </View>
           <View
@@ -101,9 +111,11 @@ export function EmptyCaseSheet({
               Comment l’obtenir
             </Text>
             <Text variant="body">
-              {capsules
-                ? EMPTY_CASE_IN_CAPSULES
-                : (vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.')}
+              {vignette.upcomingAt
+                ? upcomingCaseHow(vignette.upcomingAt)
+                : capsules
+                  ? EMPTY_CASE_IN_CAPSULES
+                  : (vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.')}
             </Text>
             {capsules ? <CapsuleOdds odds={capsules.odds} style={{ marginTop: 4 }} /> : null}
           </View>

@@ -73,7 +73,13 @@ function fausseBase(seed: {
     achievement: async (userId, key) => {
       const found = state.achievements.find((a) => a.userId === userId && a.key === key);
       return found
-        ? { unlockedAt: found.unlockedAt, pushTitle: found.pushTitle, pushBody: found.pushBody, enabled: found.enabled }
+        ? {
+            unlockedAt: found.unlockedAt,
+            pushTitle: found.pushTitle,
+            pushBody: found.pushBody,
+            enabled: found.enabled,
+            capsule: found.capsule,
+          }
         : null;
     },
     tokensOfUser: async (userId) => state.tokens.filter((t) => t.user_id === userId),
@@ -809,6 +815,7 @@ describe('un succès débloqué prévient son compte (chantier 42)', () => {
     pushTitle: 'Succès débloqué : Commentateur',
     pushBody: 'Dix commentaires chez les autres. La médaille est sur ton profil.',
     enabled: true,
+    capsule: false,
     ...over,
   });
 
@@ -875,6 +882,28 @@ describe('un succès débloqué prévient son compte (chantier 42)', () => {
     const { sender } = fauxExpo();
     const outcome = await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
     assert.equal(outcome.state, 'sent');
+  });
+
+  it('chantier 44 : une capsule donnée et une app 2.5, le texte le dit ; sinon celui du back-office', async () => {
+    const cas = [
+      [true, '2.5.0', 'Une capsule t’attend dans ta collection.'],
+      [true, '2.6.1', 'Une capsule t’attend dans ta collection.'],
+      [true, '2.0.0', 'Dix commentaires chez les autres. La médaille est sur ton profil.'],
+      [true, undefined, 'Dix commentaires chez les autres. La médaille est sur ton profil.'],
+      [false, '2.5.0', 'Dix commentaires chez les autres. La médaille est sur ton profil.'],
+    ] as const;
+    for (const [capsule, version, body] of cas) {
+      const { store } = fausseBase({
+        achievements: [commentateur({ capsule })],
+        tokens: [appareil('iphone')],
+        appVersions: version ? { auteur: version } : {},
+      });
+      const { calls, sender } = fauxExpo();
+      await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
+      assert.equal(calls.sent[0]?.[0]?.body, body, `${capsule} ${version}`);
+      assert.equal(calls.sent[0]?.[0]?.title, 'Succès débloqué : Commentateur');
+      assert.deepEqual(calls.sent[0]?.[0]?.data, { type: 'achievement', key: 'ten_comments' });
+    }
   });
 
   it('un DeviceNotRegistered révoque l’appareil', async () => {

@@ -88,6 +88,21 @@ export default function SeriesScreen() {
   const theirs = useAccountAlbum(ownerId);
   const source = ownerId ? theirs : mine;
   const box = source.album?.boxes.find((b) => b.series.id === seriesId) ?? null;
+  // Chantier 44 : absente de l'album gardé (une série toute neuve, annoncée
+  // par push), elle est relue une fois avant de dire qu'elle n'y est plus.
+  const [checked, setChecked] = useState(false);
+  const recheck = !box && !source.isLoading && !checked;
+  const { refetch } = source;
+  useEffect(() => {
+    if (!recheck) return;
+    let live = true;
+    void refetch().finally(() => {
+      if (live) setChecked(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [recheck, refetch]);
   const { size } = useTheme();
   const { width } = useWindowDimensions();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
@@ -105,7 +120,7 @@ export default function SeriesScreen() {
           ownerId={ownerId}
           catalogue={mine.album?.boxes.map((b) => b.series) ?? null}
         />
-      ) : source.isLoading ? (
+      ) : source.isLoading || !checked ? (
         <View style={{ paddingTop: 6, paddingHorizontal: side, flex: 1 }}>
           <Skeleton kind="list" rows={3} />
         </View>

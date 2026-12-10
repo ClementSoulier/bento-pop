@@ -841,3 +841,66 @@ Sur `feat/ux-44-capsules`, rien en production.
 **À retenir pour la suite.** Rob voit les films en un passage (D5). Les
 avertissements « onAnimatedValueUpdate with no listeners » de Metro ne
 viennent pas de ce lot.
+
+### Lot 5, les éditions et les push (10 décembre 2026)
+
+Sur `feat/ux-44-capsules`, rien en production.
+
+- **La silhouette datée** (D3) : la base masque toujours la vignette d'une
+  édition à venir ; l'app en fait une case « Édition du lundi 18 janvier »,
+  à l'heure de Paris, la même phrase que la provenance du back-office. Dans
+  la boîte, la case porte « 18 JANV. » au-dessus de son numéro ; sa feuille
+  dit « À venir » et « Elle sort avec l'édition du lundi 18 janvier, à
+  18 h. Publie ton bento de cette édition avant la suivante : sa capsule te
+  la donne. » ; le lecteur d'écran dit « pas encore sortie ». Une date
+  illisible saute la série, comme avant.
+- **Le toast d'une capsule d'édition** (u04-25) : publier un bento
+  d'édition à temps montre « La capsule de l'édition t'attend », le titre
+  de l'édition et « Ouvrir ».
+- **Composer** (u05-25) : un bento d'édition en ligne dont la capsule est
+  fermée montre sa ligne au-dessus du bento (« Elle contient la vignette du
+  Bento du Réveillon. ») ; elle ouvre l'écran de la capsule, et « Voir mon
+  bento public » passe en secondaire tant qu'elle est là. Ouverte, la
+  ligne s'en va.
+- **Le push d'un succès** (§6.9) : quand le succès donne une capsule, que
+  les capsules sont ouvertes et que l'app est en 2.5 ou plus, son texte
+  devient « Une capsule t'attend dans ta collection. », sauf si celui du
+  back-office parle déjà de capsule. Le titre et le tap ne changent pas.
+- **L'annonce d'une série** : le tap d'un push `collection_series` ouvre
+  la boîte dans l'album, avec ou sans profil. La boîte relit l'album avant
+  de dire « Cette boîte n'est plus dans l'album ».
+- **Le récap Discord** : deux lignes après les boîtes, « 🎁 Capsules
+  données : **19** (semaine 3, succès 4, édition 2, offertes 10) » et
+  « 🔓 Capsules ouvertes : **15** » ; les provenances à zéro se taisent,
+  rien quand les capsules ou la collection sont éteintes
+  (`daily_recap_capsule_counts`, `docs/RECAP-DISCORD.md`).
+- **Les contrôles** : 1 616 tests verts dans l'app, 510 au back-office,
+  typage du dépôt vert, lint sans erreur (avertissements anciens, hors du
+  lot) ; `check-capsules.mjs` 132 sur 132, `check-recap-discord.sql` 24 sur
+  24, `check-capsules-bo.ts` 46 sur 46 contre la pile `bento-pop-c42`.
+  L'empreinte des huit fonctions de la 2.0.0 ne bouge pas
+  (`113e881275a68316cea2b0ca20d1ddfb`).
+- **La recette au simulateur** (iPhone 17 Pro et iPhone SE, pile
+  `bento-pop-c42`, compte gardé de recette) : publier « Le Bento du
+  Réveillon » et voir le toast ; la ligne de Composer, puis la capsule
+  ouverte depuis elle ; la ligne partie ; la boîte de janvier et ses trois
+  silhouettes datées, sa feuille ; le push d'annonce touché depuis « La
+  table ». Captures dans `~/.cache/bento-recette/c44/lot5/captures`.
+  Défauts trouvés et corrigés :
+  - la date n'apparaissait que dans la feuille : la case S l'imprime ;
+  - le nettoyage de `check-capsules.mjs` tombait sur un `.catch` absent et
+    laissait ses données sur la pile ;
+  - un bento d'édition du contrôle tombait dans la fenêtre d'une édition
+    de la pile : il est publié huit jours avant, et la fenêtre vérifiée
+    va jusque-là.
+
+**Choix à faire valider.**
+
+- Le push d'un succès qui donne une capsule remplace le texte du
+  back-office par « Une capsule t'attend dans ta collection. ».
+- Les deux lignes du récap, et leur place après les boîtes.
+- La silhouette garde le paysage d'attente et sa rareté ; elle ajoute
+  « 18 JANV. » ; la pastille de sa feuille dit « À venir ».
+- Composer garde « tes modifications sont visibles tout de suite » ; la
+  maquette dit « ton bento d'édition est visible ».
+- Le tap d'une annonce ouvre la boîte même pour un compte sans profil.

@@ -53,10 +53,38 @@ export function parisWeekday(ms: number): string {
   return WEEKDAYS[parisCalendar(ms).getUTCDay()] ?? '';
 }
 
+/** « 18 h », « 18 h 30 » : l'heure à Paris de l'instant `ms`. */
+export function parisTimeLabel(ms: number): string {
+  const d = parisCalendar(ms);
+  const minutes = d.getUTCMinutes();
+  return `${d.getUTCHours()}\u00a0h${minutes > 0 ? `\u00a0${String(minutes).padStart(2, '0')}` : ''}`;
+}
+
 /** « 7 décembre », le jour et le mois à Paris de l'instant `ms`. */
 export function parisDayMonth(ms: number): string {
   const d = parisCalendar(ms);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()] ?? ''}`;
+}
+
+const SHORT_MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+] as const;
+
+/** « 18 janv. », le jour et le mois court à Paris de l'instant `ms`. */
+export function parisDayShortMonth(ms: number): string {
+  const d = parisCalendar(ms);
+  return `${d.getUTCDate()}\u00a0${SHORT_MONTHS[d.getUTCMonth()] ?? ''}`;
 }
 
 /**

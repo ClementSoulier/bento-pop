@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Application from 'expo-application';
 import { useIsFocused } from 'expo-router';
-import { parseCollectionCatalogue } from '@bento-pop/supabase-mobile/bento';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   COLLECTION_QUERY_ROOT,
@@ -17,6 +16,7 @@ import {
   holdingsFromMine,
   isCollectionOn,
   parseAccountCollection,
+  parseAppCatalogue,
   type Album,
 } from '@/lib/collection';
 import type { VignetteLookup } from '@/lib/notifications';
@@ -156,7 +156,7 @@ export function useAccountAlbum(userId: string | null) {
     () =>
       data
         ? buildAlbum(
-            parseCollectionCatalogue(data.catalogue),
+            parseAppCatalogue(data.catalogue),
             holdingsFromAccount(parseAccountCollection(data.held)),
           )
         : null,

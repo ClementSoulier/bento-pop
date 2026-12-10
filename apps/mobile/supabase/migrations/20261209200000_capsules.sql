@@ -25,7 +25,9 @@
 --   8. les gestes du back-office : offrir une capsule, choisir la vignette
 --      d'une édition (§6.10) ;
 --   9. l'annonce d'une série : son type de push, et l'heure de l'annonce,
---      une seule par série (§6.9).
+--      une seule par série (§6.9) ;
+--  10. le récap Discord : les capsules données, par provenance, et celles
+--      ouvertes dans les 24 h (§9).
 --
 -- ─── Compatible avec les versions publiées ───────────────────────────────
 --
@@ -39,7 +41,9 @@
 -- `collection_catalogue` est supprimée puis recréée, son retour gagnant
 -- quatre colonnes : aucun client publié ne la lit encore. `notification_events_v2`
 -- est redéfinie, celle du 43. Les contraintes `push_tickets_kind_check` et
--- `push_health_last_sent_kind_check` sont élargies.
+-- `push_health_last_sent_kind_check` sont élargies. `daily_recap_figures` et
+-- `daily_recap_text`, celles du 43 (`20261209100000_recap_discord_collection.sql`),
+-- sont redéfinies, mêmes signatures.
 --
 -- ─── Des écritures de données ────────────────────────────────────────────
 --
@@ -927,6 +931,162 @@ alter table public.push_health
   add constraint push_health_last_sent_kind_check
   check (last_sent_kind in ('item_moderated', 'edition_released', 'social', 'achievement', 'collection_series'));
 
+-- ─── 10. Le récap Discord (§9) ───────────────────────────────────────────
+--
+-- Le récap de 8 h du 43 gagne deux lignes, capsules ouvertes
+-- (`capsules_open()`, la collection et son interrupteur) : les capsules
+-- données dans les 24 h, avec leur provenance, et celles ouvertes. Une
+-- capsule compte à son arrivée (`granted_at`), celles du passé posées à
+-- l'allumage comprises (D1). Rien que des nombres.
+
+create or replace function public.daily_recap_capsule_counts(p_at timestamptz default now())
+returns table (
+  given_week        bigint,
+  given_achievement bigint,
+  given_edition     bigint,
+  given_gift        bigint,
+  opened            bigint,
+  capsules_open     boolean
+)
+language sql
+stable
+set search_path = ''
+as $$
+  with c as (
+    select
+      c.origin,
+      c.granted_at > p_at - interval '24 hours' and c.granted_at <= p_at as given,
+      coalesce(c.opened_at > p_at - interval '24 hours' and c.opened_at <= p_at, false) as opened
+    from public.capsules c
+    where c.granted_at > p_at - interval '24 hours'
+       or c.opened_at > p_at - interval '24 hours'
+  )
+  select
+    (select count(*) from c where c.given and c.origin = 'week'),
+    (select count(*) from c where c.given and c.origin = 'achievement'),
+    (select count(*) from c where c.given and c.origin = 'edition'),
+    (select count(*) from c where c.given and c.origin = 'gift'),
+    (select count(*) from c where c.opened),
+    public.capsules_open();
+$$;
+
+create or replace function public.daily_recap_figures(p_at timestamptz default now())
+returns jsonb
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_base record;
+  v_more record;
+  v_caps record;
+  v_figures jsonb;
+begin
+  select * into v_base from public.daily_recap_counts(p_at);
+  select * into v_more from public.daily_recap_collection_counts(p_at);
+  select * into v_caps from public.daily_recap_capsule_counts(p_at);
+  v_figures := jsonb_build_object(
+    'kept_accounts', v_base.kept_accounts,
+    'comments',      v_base.comments,
+    'achievements',  v_more.achievements,
+    'to_validate',   v_base.to_validate,
+    'without_image', v_base.without_image
+  );
+  if v_more.collection_open then
+    v_figures := v_figures || jsonb_build_object(
+      'vignettes_given', v_more.vignettes_given,
+      'boxes_completed', v_more.boxes_completed
+    );
+  end if;
+  if v_caps.capsules_open then
+    v_figures := v_figures || jsonb_build_object(
+      'capsules_given', v_caps.given_week + v_caps.given_achievement
+                        + v_caps.given_edition + v_caps.given_gift,
+      'capsules_week',        v_caps.given_week,
+      'capsules_achievement', v_caps.given_achievement,
+      'capsules_edition',     v_caps.given_edition,
+      'capsules_gift',        v_caps.given_gift,
+      'capsules_opened',      v_caps.opened
+    );
+  end if;
+  return v_figures;
+end;
+$$;
+
+-- Le texte du 43, deux lignes de plus après les boîtes : « Capsules
+-- données : **7** (semaine 3, succès 2, édition 1, offertes 1) », les
+-- provenances à zéro tues, et « Capsules ouvertes : **5** ».
+create or replace function public.daily_recap_text(p_at timestamptz, p_figures jsonb)
+returns text
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_local  timestamp := p_at at time zone 'Europe/Paris';
+  v_day    int       := extract(day from v_local)::int;
+  v_days   text[]    := array['lundi', 'mardi', 'mercredi', 'jeudi',
+                                'vendredi', 'samedi', 'dimanche'];
+  v_months text[]    := array['janvier', 'février', 'mars', 'avril', 'mai',
+                                'juin', 'juillet', 'août', 'septembre',
+                                'octobre', 'novembre', 'décembre'];
+  v_lines  text[];
+  v_origins text[]   := '{}';
+  v_origin record;
+begin
+  v_lines := array[
+    format('☀️ **Récap App Mon Bento Pop du %s %s %s**',
+      v_days[extract(isodow from v_local)::int],
+      case when v_day = 1 then '1er' else v_day::text end,
+      v_months[extract(month from v_local)::int]),
+    'Sur les dernières 24 h :',
+    format('• 👤 Nouveaux comptes gardés : **%s**', public.daily_recap_figure(p_figures -> 'kept_accounts')),
+    format('• 💬 Commentaires postés : **%s**', public.daily_recap_figure(p_figures -> 'comments'))
+  ];
+  if p_figures ? 'achievements' then
+    v_lines := array_append(v_lines,
+      format('• 🏅 Succès débloqués : **%s**', public.daily_recap_figure(p_figures -> 'achievements')));
+  end if;
+  if p_figures ? 'vignettes_given' then
+    v_lines := array_append(v_lines,
+      format('• 🎴 Vignettes données : **%s**', public.daily_recap_figure(p_figures -> 'vignettes_given')));
+  end if;
+  if p_figures ? 'boxes_completed' then
+    v_lines := array_append(v_lines,
+      format('• 🍱 Boîtes complétées : **%s**', public.daily_recap_figure(p_figures -> 'boxes_completed')));
+  end if;
+  if p_figures ? 'capsules_given' then
+    for v_origin in
+      select o.key, o.label
+      from (values (1, 'capsules_week', 'semaine'), (2, 'capsules_achievement', 'succès'),
+                   (3, 'capsules_edition', 'édition'), (4, 'capsules_gift', 'offertes'))
+        as o(rank, key, label)
+      order by o.rank
+    loop
+      if coalesce((p_figures ->> v_origin.key)::bigint, 0) > 0 then
+        v_origins := array_append(v_origins,
+          format('%s %s', v_origin.label, public.daily_recap_figure(p_figures -> v_origin.key)));
+      end if;
+    end loop;
+    v_lines := array_append(v_lines,
+      format('• 🎁 Capsules données : **%s**%s',
+        public.daily_recap_figure(p_figures -> 'capsules_given'),
+        case when cardinality(v_origins) > 0
+             then ' (' || array_to_string(v_origins, ', ') || ')' else '' end));
+  end if;
+  if p_figures ? 'capsules_opened' then
+    v_lines := array_append(v_lines,
+      format('• 🔓 Capsules ouvertes : **%s**', public.daily_recap_figure(p_figures -> 'capsules_opened')));
+  end if;
+  v_lines := array_append(v_lines, 'Catalogue en ce moment :');
+  v_lines := array_append(v_lines,
+    format('• 🗂️ À valider : **%s**', public.daily_recap_figure(p_figures -> 'to_validate')));
+  v_lines := array_append(v_lines,
+    format('• 🖼️ Sans illustration : **%s**', public.daily_recap_figure(p_figures -> 'without_image')));
+  return array_to_string(v_lines, E'\n');
+end;
+$$;
+
 -- ─── Les droits ──────────────────────────────────────────────────────────
 --
 -- `revoke ... from public` ne suffit pas : Supabase accorde `execute` à
@@ -954,6 +1114,9 @@ revoke all on function public.collection_catalogue(uuid) from public, anon, auth
 revoke all on function public.notification_events_v2(uuid) from public, anon, authenticated;
 revoke all on function public.admin_give_capsule(uuid, text) from public, anon, authenticated;
 revoke all on function public.admin_set_edition_vignette(smallint, uuid) from public, anon, authenticated;
+revoke all on function public.daily_recap_capsule_counts(timestamptz) from public, anon, authenticated;
+revoke all on function public.daily_recap_figures(timestamptz) from public, anon, authenticated;
+revoke all on function public.daily_recap_text(timestamptz, jsonb) from public, anon, authenticated;
 
 grant execute on function public.collection_catalogue(uuid) to anon, authenticated;
 grant execute on function public.open_capsule(uuid) to authenticated;
@@ -1011,6 +1174,9 @@ comment on function public.admin_give_capsule(uuid, text) is
 comment on function public.admin_set_edition_vignette(smallint, uuid) is
   'Chantier 44 (§6.10) : choisit la vignette d''une édition et donne sa '
   'capsule à ceux qui l''ont publiée à temps. Back-office seulement.';
+comment on function public.daily_recap_capsule_counts(timestamptz) is
+  'Chantier 44 (§9) : capsules données par provenance et capsules ouvertes '
+  'sur 24 h, pour le récap Discord (docs/RECAP-DISCORD.md).';
 
 notify pgrst, 'reload schema';
 

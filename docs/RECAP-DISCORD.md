@@ -4,6 +4,8 @@ Chaque matin à 8 h, heure de Paris, quatre chiffres de l'app Mon Bento Pop dans
 
 Depuis le chantier 43 (9 décembre 2026), trois de plus sur les dernières 24 h : les succès débloqués, et, collection allumée, les vignettes données et les boîtes complétées (D6 à D9).
 
+Depuis le chantier 44 (10 décembre 2026), deux de plus, capsules allumées : les capsules données, par provenance, et les capsules ouvertes (D10).
+
 ## 1. Le message
 
 ```
@@ -14,12 +16,14 @@ Sur les dernières 24 h :
 • 🏅 Succès débloqués : **9**
 • 🎴 Vignettes données : **12**
 • 🍱 Boîtes complétées : **1**
+• 🎁 Capsules données : **7** (semaine 3, succès 2, édition 1, offertes 1)
+• 🔓 Capsules ouvertes : **5**
 Catalogue en ce moment :
 • 🗂️ À valider : **0**
 • 🖼️ Sans illustration : **17**
 ```
 
-Collection éteinte, les lignes des vignettes et des boîtes n'y sont pas : le récap ne parle pas d'une collection que personne ne voit.
+Collection éteinte, les lignes des vignettes et des boîtes n'y sont pas : le récap ne parle pas d'une collection que personne ne voit. Les lignes des capsules non plus, ni quand les capsules seules sont éteintes.
 
 Rien que des nombres : aucun pseudo, aucune adresse, aucun titre. Discord ne reçoit aucune donnée personnelle, comme pour la newsletter (NEWSLETTER.md, D4).
 
@@ -36,6 +40,7 @@ Rien que des nombres : aucun pseudo, aucune adresse, aucun titre. Discord ne re�
 | D7 | **Vignettes données = exemplaires offerts par l'équipe** (`gift`) dans les 24 h, pas encore retirés (D39 du 43). Les capsules, les codes et les échanges auront leurs lignes avec leurs chantiers (44 à 47). Collection allumée seulement. |
 | D8 | **Boîtes complétées = celles dont la dernière vignette est arrivée dans les 24 h** (D40 du 43) : chaque vignette de la série a un exemplaire non retiré, la boîte datée de la dernière obtenue, comme Collectionneur. Collection allumée seulement. |
 | D9 | **Un texte écrit d'un jeu de chiffres** (`daily_recap_text`, un jsonb) : une ligne par chiffre présent. Les chantiers suivants (capsules ouvertes, codes, échanges, §12.9 de la roadmap 2.5) y ajoutent les leurs sans changer de signature ni rien supprimer. |
+| D10 | **Capsules données = celles arrivées dans les 24 h, par provenance ; capsules ouvertes = celles ouvertes dans les 24 h** (§9 du 44). Une capsule compte à son arrivée, celles du passé posées à l'allumage comprises (D1 du 44) : le premier récap après l'allumage les compte toutes. Les provenances à zéro ne s'écrivent pas. Capsules allumées seulement (`capsules_open()`, la collection et son interrupteur). |
 
 ## 3. Fonctionnement
 
@@ -53,6 +58,11 @@ Migration `apps/mobile/supabase/migrations/20261209100000_recap_discord_collecti
 - `daily_recap_text(p_at, chiffres)` écrit le texte, une ligne par chiffre présent ;
 - `daily_recap_message(...)` garde sa signature et son texte au caractère près, en passant par `daily_recap_text` ;
 - `daily_recap_send` garde sa signature, et poste le texte de tous les chiffres.
+
+Migration `apps/mobile/supabase/migrations/20261209200000_capsules.sql` (chantier 44, partie 10), sur « My Bento Pop » :
+
+- `daily_recap_capsule_counts(p_at)` rend les capsules données par provenance (semaine, succès, édition, offertes), les capsules ouvertes et l'état des capsules ;
+- `daily_recap_figures` et `daily_recap_text` gardent leurs signatures et gagnent les deux lignes des capsules, après les boîtes.
 
 Rien ne se supprime, le travail `recap-discord` et le secret restent les mêmes. Aperçu du texte du moment, sans rien poster :
 
@@ -82,11 +92,13 @@ Tout se joue sur **« My Bento Pop »**, ref `ggjgktbcqumfxrixcdyx`, sur supabas
 
 Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-office.
 
+**Chantier 44.** Rien à jouer à part : la partie 10 de la migration des capsules. L'aperçu `select public.daily_recap_text(now(), public.daily_recap_figures());` rend le même texte qu'avant tant que la collection est éteinte.
+
 **Chantier 43.** Coller tout le fichier `20261209100000_recap_discord_collection.sql` dans un nouvel onglet vide, puis Run. Résultat attendu : « Success. No rows returned ». Puis l'aperçu, en lecture seule : `select public.daily_recap_text(now(), public.daily_recap_figures());` rend le texte qui partirait maintenant, avec la ligne des succès, sans celles de la collection tant qu'elle est éteinte. Ni secret ni travail à reposer.
 
 ## 5. Contrôles
 
-- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 21 contrôles dans une transaction annulée, aucun appel ne part (le 10 pour le chantier 43 : succès, vignettes données, boîtes complétées, collection éteinte, texte complet) :
+- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 24 contrôles dans une transaction annulée, aucun appel ne part (le 10 pour le chantier 43 : succès, vignettes données, boîtes complétées, collection éteinte, texte complet ; le 11 pour le chantier 44 : capsules données et ouvertes, éteintes, texte) :
 
   ```bash
   docker exec -i supabase_db_bento-pop-mobile psql -U postgres -d postgres -q < apps/mobile/scripts/check-recap-discord.sql
@@ -104,6 +116,7 @@ Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-offi
   -- Les chiffres du moment
   select * from public.daily_recap_counts();
   select * from public.daily_recap_collection_counts();
+  select * from public.daily_recap_capsule_counts();
   -- Le texte qui partirait maintenant (chantier 43)
   select public.daily_recap_text(now(), public.daily_recap_figures());
   -- Les derniers passages

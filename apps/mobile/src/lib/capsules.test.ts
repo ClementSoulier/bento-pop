@@ -25,6 +25,8 @@ import {
   capsulesSummary,
   capsuleToast,
   collectionTabLabel,
+  editionCapsuleLine,
+  editionCapsuleOf,
   orderCapsules,
   vignetteInCapsules,
   drawSentence,
@@ -42,9 +44,13 @@ import {
   calendarDayLabel,
   parisDayMonth,
   parisDayNumber,
+  parisDayShortMonth,
   parisOffsetMs,
+  parisTimeLabel,
   parisWeekday,
 } from './paris-time';
+import { parseAppCatalogue, upcomingCaseHow, upcomingEditionName } from './collection';
+import { vignetteAccessibilityLabel } from '@bento-pop/supabase-mobile/bento';
 
 /** Mercredi 13 janvier 2027, 15 h à Paris. */
 const NOW = Date.parse('2027-01-13T14:00:00Z');
@@ -714,5 +720,125 @@ describe('la révélation (k06)', () => {
       odds,
     });
     assert.equal(twice.confetti, false);
+  });
+});
+
+describe('les éditions (lot 5)', () => {
+  /** Une boîte d'éditions de janvier : la première sortie, la seconde masquée. */
+  const box = (over: Partial<CollectionCatalogueRow> = {}) => [
+    row({
+      series_id: 's-jan',
+      series_name: 'Éditions de janvier 2027',
+      series_kind: 'edition',
+      series_size: 2,
+      series_in_capsules: false,
+      number: 1,
+      name: 'Le Bento du Nouvel An',
+      content: 'full',
+      popy: null,
+      provenance: 'Édition du lundi 4 janvier',
+      edition_id: 50,
+      edition_released_at: '2027-01-04T17:00:00Z',
+    }),
+    row({
+      series_id: 's-jan',
+      series_name: 'Éditions de janvier 2027',
+      series_kind: 'edition',
+      series_size: 2,
+      series_in_capsules: false,
+      number: 2,
+      name: null,
+      content: null,
+      popy: null,
+      tint: 'sakura',
+      rarity: 'rare',
+      provenance: null,
+      edition_id: 51,
+      edition_released_at: '2027-01-18T17:00:00Z',
+      vignette_hidden: true,
+      ...over,
+    }),
+  ];
+
+  it('la silhouette datée d’une édition à venir, à l’heure de Paris (D3)', () => {
+    const [series0] = parseAppCatalogue(box());
+    const upcoming = series0?.vignettes[1];
+    assert.equal(series0?.vignettes.length, 2);
+    assert.equal(upcoming?.name, 'Édition du lundi 18 janvier');
+    assert.equal(upcoming?.provenance, 'Édition du lundi 18 janvier');
+    assert.equal(upcoming?.upcomingAt, '2027-01-18T17:00:00Z');
+    assert.equal(upcoming?.content, 'full');
+    assert.equal(upcoming?.imageUrl, null);
+    assert.equal(upcoming?.rarity, 'rare');
+    assert.equal(series0?.vignettes[0]?.upcomingAt, undefined);
+    // Dimanche 23 h 30 UTC, lundi 0 h 30 à Paris.
+    assert.equal(upcomingEditionName('2027-01-17T23:30:00Z'), 'Édition du lundi 18 janvier');
+    assert.equal(upcomingEditionName('demain'), null);
+  });
+
+  it('sans date lisible, ou sans silhouette à écrire, la boîte se saute comme avant', () => {
+    assert.equal(parseAppCatalogue(box({ edition_released_at: null })).length, 0);
+    assert.equal(parseAppCatalogue(box({ edition_released_at: 'bientôt' })).length, 0);
+    assert.equal(parseCollectionCatalogue(box()).length, 0);
+  });
+
+  it('le lecteur d’écran et la feuille de la silhouette', () => {
+    const [series0] = parseAppCatalogue(box());
+    const upcoming = series0?.vignettes[1];
+    assert.ok(upcoming && series0);
+    assert.equal(
+      vignetteAccessibilityLabel(upcoming, series0, { copies: 0 }),
+      'Édition du lundi 18 janvier, Éditions de janvier 2027, 2 sur 2, rare, pas encore sortie',
+    );
+    assert.equal(
+      upcomingCaseHow('2027-01-18T17:00:00Z'),
+      'Elle sort avec l’édition du lundi 18 janvier, à 18\u00a0h. Publie ton bento de cette édition avant la suivante : sa capsule te la donne.',
+    );
+    assert.equal(parisTimeLabel(Date.parse('2027-07-12T16:30:00Z')), '18\u00a0h\u00a030');
+    // La date de la silhouette S, à Paris : le 31 décembre 23 h 30 UTC est déjà janvier.
+    assert.equal(parisDayShortMonth(Date.parse('2027-01-18T17:00:00Z')), '18\u00a0janv.');
+    assert.equal(parisDayShortMonth(Date.parse('2026-12-31T23:30:00Z')), '1\u00a0janv.');
+  });
+
+  it('le toast d’une capsule d’édition seule (u04-25)', () => {
+    const edition = capsule({
+      origin: 'edition',
+      editionId: 51,
+      editionTitle: 'Le Bento du Nouvel An',
+    });
+    assert.deepEqual(capsuleToast([edition], NOW), {
+      title: 'La capsule de l’édition t’attend',
+      message: 'Le Bento du Nouvel An',
+      origin: 'edition',
+    });
+    assert.equal(
+      capsuleToast([edition, capsule({ id: 'k2' })], NOW)?.title,
+      '2 capsules t’attendent',
+    );
+    assert.equal(
+      capsuleToast([capsule({ origin: 'edition', editionId: 51 })], NOW)?.title,
+      'Une capsule t’attend',
+    );
+  });
+
+  it('la ligne du composer, pour un bento de son édition (u05-25)', () => {
+    const edition = capsule({
+      id: 'k3',
+      origin: 'edition',
+      editionId: 51,
+      editionTitle: 'Le Bento du Nouvel An',
+    });
+    const list = [capsule(), edition];
+    assert.equal(editionCapsuleOf(list, 51)?.id, 'k3');
+    assert.equal(editionCapsuleOf(list, 50), null);
+    assert.equal(editionCapsuleOf(list, null), null);
+    assert.deepEqual(editionCapsuleLine(edition), {
+      title: 'La capsule de l’édition t’attend',
+      detail: 'Elle contient la vignette du Bento du Nouvel An.',
+    });
+    assert.equal(
+      editionCapsuleLine({ editionTitle: null }).detail,
+      'Elle contient la vignette de l’édition.',
+    );
   });
 });

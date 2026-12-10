@@ -75,7 +75,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
     },
 
     async achievement(userId, key) {
-      const [held, row, config] = await Promise.all([
+      const [held, row, config, capsule] = await Promise.all([
         db
           .from('account_achievements')
           .select('unlocked_at')
@@ -83,15 +83,34 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
           .eq('key', key)
           .maybeSingle(),
         db.from('achievements').select('push_title, push_body').eq('key', key).maybeSingle(),
-        db.from('app_config').select('achievements_enabled').eq('id', 1).maybeSingle(),
+        db
+          .from('app_config')
+          .select('achievements_enabled, collection_enabled, capsules_enabled')
+          .eq('id', 1)
+          .maybeSingle(),
+        // Chantier 44 (§6.9) : la capsule que ce succès lui a donnée.
+        db
+          .from('capsules')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('origin', 'achievement')
+          .eq('achievement_key', key)
+          .maybeSingle(),
       ]);
-      fail('lecture du succès débloqué', held.error ?? row.error ?? config.error);
+      fail(
+        'lecture du succès débloqué',
+        held.error ?? row.error ?? config.error ?? capsule.error,
+      );
       if (!held.data || !row.data) return null;
       return {
         unlockedAt: held.data.unlocked_at,
         pushTitle: row.data.push_title,
         pushBody: row.data.push_body,
         enabled: config.data?.achievements_enabled ?? false,
+        capsule:
+          capsule.data !== null &&
+          (config.data?.collection_enabled ?? false) &&
+          (config.data?.capsules_enabled ?? false),
       };
     },
 

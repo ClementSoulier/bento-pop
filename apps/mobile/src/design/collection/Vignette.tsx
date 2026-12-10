@@ -32,6 +32,7 @@ import Animated, {
 import Svg, { Circle, Defs, G, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { displayAccentRoom } from '@/lib/display-title';
 import { LANDING_URL } from '@/lib/landing-url';
+import { parisDayShortMonth } from '@/lib/paris-time';
 import { PopyImage } from '../brand/PopyImage';
 import { CURVE } from '../motion';
 import { useTheme } from '../theme';
@@ -83,6 +84,7 @@ export type VignetteArt = Pick<
   | 'rarity'
   | 'provenance'
   | 'backText'
+  | 'upcomingAt'
 >;
 
 export type VignetteProps = {
@@ -695,6 +697,9 @@ function Recto({
             {vignette.number}
           </Print>
         ) : null}
+        {empty && size === 's' && vignette.upcomingAt ? (
+          <UpcomingDate at={vignette.upcomingAt} u={u} color={colors['case-empty-number']} />
+        ) : null}
         {hasGlint(vignette.rarity, empty) ? (
           <Glint width={artWidth} height={artHeight} still={still} />
         ) : null}
@@ -750,6 +755,36 @@ function Recto({
         </View>
       ) : null}
     </>
+  );
+}
+
+/**
+ * La date d'une édition à venir, « 18 JANV. », sur la silhouette S (D3 du
+ * chantier 44) : à l'heure de Paris, comme la provenance que la case M
+ * imprime, « Édition du lundi 18 janvier ».
+ */
+function UpcomingDate({ at, u, color }: { at: string; u: number; color: string }) {
+  const ms = Date.parse(at);
+  if (Number.isNaN(ms)) return null;
+  return (
+    <Print
+      family="heading"
+      size={VG.upcoming.size * u}
+      line={VG.upcoming.line * u}
+      tracking={VG.upcoming.tracking}
+      upper
+      lines={1}
+      color={color}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: VG.upcoming.bottom * u,
+        textAlign: 'center',
+      }}
+    >
+      {parisDayShortMonth(ms)}
+    </Print>
   );
 }
 

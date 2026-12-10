@@ -14,7 +14,12 @@ import {
   socialData,
   socialText,
 } from './content';
-import { type PushTokenRow, selectRecipients, staleCutoff } from './recipients';
+import {
+  type PushTokenRow,
+  isCollectionAppVersion,
+  selectRecipients,
+  staleCutoff,
+} from './recipients';
 import {
   type PushReceipt,
   type PushTicket,
@@ -62,6 +67,11 @@ export type AchievementForPush = {
   pushBody: string;
   /** L'interrupteur des succès, `app_config.achievements_enabled`. */
   enabled: boolean;
+  /**
+   * Chantier 44 (§6.9) : le succès a donné sa capsule au compte, et les
+   * capsules sont ouvertes (la collection et son interrupteur).
+   */
+  capsule: boolean;
 };
 
 /** Une série à annoncer, relue avant l'envoi. Chantier 44, §6.9. */
@@ -297,7 +307,12 @@ export async function notifyAchievement(
   const recipients = selectRecipients({ kind: 'achievement', userId: event.userId }, tokens, now);
   if (recipients.length === 0) return { state: 'skipped', reason: 'no-recipient' };
 
-  const text = achievementText(found);
+  // Chantier 44 (D14) : « Une capsule t’attend » seulement pour une app qui
+  // montre la collection, d'après la dernière version vue du compte.
+  const capsule =
+    found.capsule &&
+    isCollectionAppVersion((await deps.store.appVersions([event.userId])).get(event.userId));
+  const text = achievementText(found, { capsule });
   const messages = recipients.map((r) => buildAchievementMessage(r.token, text, event.key));
   const reading = await deliver(deps, now, 'achievement', recipients, messages, {});
   return {

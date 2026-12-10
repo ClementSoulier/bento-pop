@@ -6,7 +6,8 @@
  * pures. Ce script rejoue les accès à la base de `src/lib/capsules.ts` et de
  * l'annonce d'une série : l'interrupteur, « Dans les capsules », les séries en
  * jeu, la capsule offerte, le suivi, la vignette d'une édition et la boîte du
- * mois, l'annonce par push (Expo simulé). Il écrit en base, donc **jamais
+ * mois, l'annonce par push et le texte du push d'un succès (Expo simulé).
+ * Il écrit en base, donc **jamais
  * contre la production** : il refuse toute cible qui n'est pas `127.0.0.1`,
  * et défait ce qu'il a fait.
  *
@@ -41,7 +42,12 @@ import {
   vignetteInputOf,
   type MobileClient,
 } from '../src/lib/collection';
-import { type PushSender, announceSeries, seriesAudience } from '../src/lib/push/pipeline';
+import {
+  type PushSender,
+  announceSeries,
+  notifyAchievement,
+  seriesAudience,
+} from '../src/lib/push/pipeline';
 import { createSupabasePushStore } from '../src/lib/push/store';
 
 const workdir = process.env.SUPABASE_WORKDIR;
@@ -465,6 +471,64 @@ async function main() {
       JSON.stringify(again),
     );
     await db.from('push_tickets').delete().like('ticket_id', `c44-${tag}-%`);
+  }
+
+  console.log('Le push d’un succès qui donne une capsule (lot 5, Expo simulé)');
+  {
+    const store = createSupabasePushStore(db);
+    const bodies: string[] = [];
+    let n = 0;
+    const sender: PushSender = {
+      send: async (messages) => {
+        bodies.push(...messages.map((m) => m.body));
+        return messages.map(() => ({ status: 'ok' as const, id: `c44a-${tag}-${++n}` }));
+      },
+      receipts: async () => ({}),
+    };
+    const deps = { store, sender, now: () => new Date() };
+    const fan = await keptMember('fan');
+    const token = `ExponentPushToken[c44a-${tag}]`;
+    await db
+      .from('push_tokens')
+      .insert({ user_id: fan, token, platform: 'ios', achievements: true });
+    await db.from('user_telemetry').upsert({ user_id: fan, app_version: '2.5.0', platform: 'ios' });
+    const won = await db
+      .from('account_achievements')
+      .insert({ user_id: fan, key: 'first_follower', unlocked_at: new Date().toISOString() });
+    check('le succès posé', !won.error, won.error?.message ?? '');
+
+    let read = await store.achievement(fan, 'first_follower');
+    check(
+      'la base lui a donné sa capsule, lue par le push',
+      read?.capsule === true,
+      JSON.stringify(read),
+    );
+    let out = await notifyAchievement({ userId: fan, key: 'first_follower' }, deps);
+    check(
+      'app 2.5.0 : « Une capsule t’attend dans ta collection. »',
+      out.state === 'sent' && bodies.at(-1) === 'Une capsule t’attend dans ta collection.',
+      `${JSON.stringify(out)} ${bodies.at(-1)}`,
+    );
+
+    await db.from('user_telemetry').update({ app_version: '2.0.0' }).eq('user_id', fan);
+    out = await notifyAchievement({ userId: fan, key: 'first_follower' }, deps);
+    check(
+      'app 2.0.0 : le texte du back-office',
+      out.state === 'sent' && !!bodies.at(-1) && !/capsule/i.test(bodies.at(-1) ?? ''),
+      bodies.at(-1),
+    );
+
+    await db.from('user_telemetry').update({ app_version: '2.5.0' }).eq('user_id', fan);
+    await setCapsulesEnabled(db, false);
+    read = await store.achievement(fan, 'first_follower');
+    out = await notifyAchievement({ userId: fan, key: 'first_follower' }, deps);
+    check(
+      'capsules éteintes : pas de capsule annoncée',
+      read?.capsule === false && out.state === 'sent' && !/capsule/i.test(bodies.at(-1) ?? ''),
+      `${JSON.stringify(read)} ${bodies.at(-1)}`,
+    );
+    await setCapsulesEnabled(db, true);
+    await db.from('push_tickets').delete().like('ticket_id', `c44a-${tag}-%`);
   }
 }
 
