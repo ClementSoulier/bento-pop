@@ -106,15 +106,36 @@ async function celebrate(
       userId,
       fresh.map((a) => a.key),
     );
-    for (const achievement of fresh) queue.push(achievement);
-    listen();
-    schedule();
+    for (const achievement of fresh) {
+      enqueueToast(() =>
+        useToast.getState().show(achievement.title, {
+          medal: {
+            title: ACHIEVEMENT_TOAST_TITLE,
+            mood: achievement.popy,
+            color: achievement.tint,
+          },
+          action: { label: 'Voir', onPress: () => openAchievement(achievement.key) },
+          durationMs: ACHIEVEMENT_TOAST_MS,
+        }),
+      );
+    }
   } catch (error) {
     console.warn('[succès] fête', error);
   }
 }
 
-const queue: CatalogueAchievement[] = [];
+/**
+ * Met un toast dans la file des fêtes : il paraît l'écran libre, après les
+ * précédents. Les succès et les capsules (chantier 44, k01) la partagent :
+ * la capsule d'un succès suit son toast.
+ */
+export function enqueueToast(show: () => void): void {
+  queue.push(show);
+  listen();
+  schedule();
+}
+
+const queue: (() => void)[] = [];
 let listening = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -140,11 +161,5 @@ function schedule(): void {
 
 function showNext(): void {
   if (!free()) return;
-  const next = queue.shift();
-  if (!next) return;
-  useToast.getState().show(next.title, {
-    medal: { title: ACHIEVEMENT_TOAST_TITLE, mood: next.popy, color: next.tint },
-    action: { label: 'Voir', onPress: () => openAchievement(next.key) },
-    durationMs: ACHIEVEMENT_TOAST_MS,
-  });
+  queue.shift()?.();
 }

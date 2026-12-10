@@ -1,11 +1,13 @@
 import type {
   AchievementPopy,
   AchievementTint,
+  CapsuleOrigin,
   NotificationKindV2,
   NotificationRowV2,
 } from '@/supabase/types';
 import { codeAchievementLookup, type AchievementLookup } from './achievements';
 import { bentoRoute } from './bento-address';
+import { parseCapsuleNotification } from './capsules';
 import type { PushTarget } from './push';
 import { relativeDate } from './relative-date';
 
@@ -23,6 +25,9 @@ import { relativeDate } from './relative-date';
  * le don d'une vignette par l'équipe, nommée par le catalogue de la
  * collection, passé en `vignettes`. Une sorte que cette version ne connaît pas
  * ne se montre pas (`isKnownNotification`).
+ *
+ * Chantier 44 (k11) : une capsule reçue, et, capsules ouvertes (`capsules`),
+ * la ligne d'un succès dit la sienne, sous la capsule fermée.
  */
 
 /** Les sortes que cette version sait dire, celles de la 2.0.0 et de la 2.5. */
@@ -39,6 +44,7 @@ export const NOTIFICATION_KINDS: readonly NotificationKindV2[] = [
   'why_hidden',
   'achievement',
   'vignette_gift',
+  'capsule',
 ];
 
 /** Une ligne d'une sorte que cette version sait dire. */
@@ -79,7 +85,9 @@ export type NotificationAvatar =
   /** Une ligne qui ne porte pas de quoi nommer son compte ou son succès : le Popy de Bento Pop. */
   | { kind: 'team' }
   /** Un succès du chantier 27 (D14) : la Popy de sa médaille, sur sa teinte (chantier 42). */
-  | { kind: 'achievement'; popy: AchievementPopy; tint: AchievementTint };
+  | { kind: 'achievement'; popy: AchievementPopy; tint: AchievementTint }
+  /** Une capsule reçue, ou celle d'un succès : la capsule fermée, de sa provenance (chantier 44). */
+  | { kind: 'capsule'; origin: CapsuleOrigin };
 
 /** Ce qu'il faut pour nommer les lignes : les succès et les vignettes. */
 export type NotificationLookups = {
@@ -100,7 +108,9 @@ export type NotificationTarget =
    */
   | { kind: 'achievement'; key: string; unlockedAt: string }
   /** L'onglet Collection, où attend la vignette donnée (chantier 43). */
-  | { kind: 'collection'; vignetteId: string };
+  | { kind: 'collection'; vignetteId: string }
+  /** L'onglet Collection, où attend la capsule (chantier 44). */
+  | { kind: 'capsules' };
 
 export type Notification = {
   /** Unique dans la liste : un sujet a au plus une moitié nouvelle et une plus tôt. */
@@ -170,6 +180,7 @@ export function notificationParts(
   viewer: NotificationViewer,
   achievements: AchievementLookup = codeAchievementLookup,
   vignettes: VignetteLookup = noVignette,
+  capsules = false,
 ): NotificationPart[] {
   switch (row.kind) {
     case 'like': {
@@ -223,9 +234,11 @@ export function notificationParts(
       // Une clé que le catalogue ne connaît pas se lit sans son nom. Le nom
       // du succès en gras, comme les pseudos (`n04`, chantier 34).
       const achievement = row.detail ? achievements(row.detail) : null;
+      // Chantier 44 (k11) : capsules ouvertes, le succès en a donné une.
+      const capsule = capsules ? [plain(". Une capsule t'attend.")] : [];
       return achievement
-        ? [plain('Succès débloqué : '), { text: achievement.title, strong: true }]
-        : [plain('Nouveau succès débloqué')];
+        ? [plain('Succès débloqué : '), { text: achievement.title, strong: true }, ...capsule]
+        : [plain('Nouveau succès débloqué'), ...capsule];
     }
     case 'vignette_gift': {
       // Chantier 43 (D18) : la vignette en gras, comme un succès ; sans le
@@ -235,6 +248,23 @@ export function notificationParts(
         ? [plain("L'équipe t'a donné une vignette : "), { text: vignette.name, strong: true }]
         : [plain("L'équipe t'a donné une vignette")];
     }
+    case 'capsule': {
+      // Chantier 44 (k11) : d'où elle vient, en gras ; une provenance que
+      // cette version ne connaît pas se lit sans elle.
+      const capsule = parseCapsuleNotification(row.detail);
+      switch (capsule?.origin) {
+        case 'week':
+          return [plain("Une capsule t'attend : "), { text: 'la capsule de la semaine', strong: true }];
+        case 'edition':
+          return capsule.editionTitle
+            ? [plain("La capsule de l'édition "), { text: capsule.editionTitle, strong: true }, plain(" t'attend")]
+            : [plain("La capsule d'une édition t'attend")];
+        case 'gift':
+          return [plain("L'équipe t'a offert une capsule")];
+        default:
+          return [plain("Une capsule t'attend")];
+      }
+    }
   }
 }
 
@@ -243,7 +273,11 @@ export function notificationParts(
  * like, le cœur ; une validation, la coche ; une décision de l'équipe qui
  * retire, la croix, comme un refus ; un succès, sa Popy.
  */
-function avatarOf(row: NotificationRowV2, achievements: AchievementLookup): NotificationAvatar {
+function avatarOf(
+  row: NotificationRowV2,
+  achievements: AchievementLookup,
+  capsules: boolean,
+): NotificationAvatar {
   switch (row.kind) {
     case 'like':
       return { kind: 'like' };
@@ -262,11 +296,14 @@ function avatarOf(row: NotificationRowV2, achievements: AchievementLookup): Noti
     case 'why_hidden':
       return { kind: 'refused' };
     case 'achievement': {
+      if (capsules) return { kind: 'capsule', origin: 'achievement' };
       const achievement = row.detail ? achievements(row.detail) : null;
       return achievement ? { kind: 'achievement', popy: achievement.popy, tint: achievement.tint } : { kind: 'team' };
     }
     case 'vignette_gift':
       return { kind: 'team' };
+    case 'capsule':
+      return { kind: 'capsule', origin: parseCapsuleNotification(row.detail)?.origin ?? 'week' };
   }
 }
 
@@ -315,6 +352,8 @@ export function notificationTarget(
         : { kind: 'page', href: `/u/${viewer.pseudo}` };
     case 'vignette_gift':
       return row.detail ? { kind: 'collection', vignetteId: row.detail } : null;
+    case 'capsule':
+      return { kind: 'capsules' };
   }
 }
 
@@ -323,8 +362,9 @@ export function toNotification(
   viewer: NotificationViewer,
   achievements: AchievementLookup = codeAchievementLookup,
   vignettes: VignetteLookup = noVignette,
+  capsules = false,
 ): Notification {
-  const parts = notificationParts(row, viewer, achievements, vignettes);
+  const parts = notificationParts(row, viewer, achievements, vignettes, capsules);
   return {
     key: `${row.group_key}|${row.is_new ? 'new' : 'old'}`,
     kind: row.kind,
@@ -332,7 +372,7 @@ export function toNotification(
     at: row.latest_at,
     parts,
     text: parts.map((p) => p.text).join(''),
-    avatar: avatarOf(row, achievements),
+    avatar: avatarOf(row, achievements, capsules),
     target: notificationTarget(row, viewer, achievements),
   };
 }

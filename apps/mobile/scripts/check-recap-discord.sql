@@ -37,7 +37,10 @@
 --      rattrapage ; collection allumée, les vignettes offertes par l'équipe
 --      (ni un code, ni un exemplaire retiré) et les boîtes complétées dans
 --      les 24 h ; collection éteinte, leurs lignes disparaissent ; le texte
---      complet, dans l'ordre.
+--      complet, dans l'ordre ;
+--  11. chantier 44 : capsules ouvertes, celles données dans les 24 h par
+--      provenance et celles ouvertes dans les 24 h ; capsules ou collection
+--      éteintes, leurs lignes disparaissent ; les provenances à zéro tues.
 
 begin;
 
@@ -71,6 +74,9 @@ declare
   v_copy     uuid;
   v_figures  jsonb;
   v_early    bigint;
+  v_caps0    record;
+  v_caps1    record;
+  v_capsule  uuid;
 begin
   select * into v_before from public.daily_recap_counts(v_now);
 
@@ -316,11 +322,12 @@ begin
          'public.daily_recap_collection_counts(timestamptz)',
          'public.daily_recap_figures(timestamptz)',
          'public.daily_recap_figure(jsonb)',
-         'public.daily_recap_text(timestamptz, jsonb)'
+         'public.daily_recap_text(timestamptz, jsonb)',
+         'public.daily_recap_capsule_counts(timestamptz)'
        ]) as f
   where has_function_privilege(r, f, 'execute');
   if v_n = 0 then
-    raise notice 'ok  8a aucune des sept fonctions n''est exécutable par anon ou authenticated';
+    raise notice 'ok  8a aucune des huit fonctions n''est exécutable par anon ou authenticated';
     v_ok := v_ok + 1;
   else
     raise warning 'KO  8a % droits d''exécution ouverts aux clients', v_n;
@@ -491,6 +498,111 @@ begin
     v_ok := v_ok + 1;
   else
     raise warning 'KO  10e texte : %', v_text;
+    v_ko := v_ko + 1;
+  end if;
+
+  -- ── 11. Les capsules (chantier 44) ──────────────────────────────────
+  -- La collection et les capsules allumées. k4, gardé, reçoit une capsule
+  -- de la semaine il y a 2 h et une offerte il y a 1 h ; une offerte il y a
+  -- 30 h, ouverte il y a 1 h, compte ouverte et pas donnée ; une offerte il
+  -- y a 26 h, ouverte il y a 25 h, ne compte pas.
+  update public.app_config set collection_enabled = true, capsules_enabled = true where id = 1;
+  select * into v_caps0 from public.daily_recap_capsule_counts(v_now);
+
+  insert into public.capsules (user_id, origin, week_start, week_trigger, granted_at)
+  values (v_k4, 'week', public.paris_week_start(v_now), 'comment', v_now - interval '2 hours');
+  insert into public.capsules (user_id, origin, gift_reason, granted_at)
+  values (v_k4, 'gift', 'Contrôle récap', v_now - interval '1 hour');
+
+  insert into public.capsules (user_id, origin, gift_reason, granted_at)
+  values (v_k4, 'gift', 'Contrôle récap ouverte', v_now - interval '30 hours')
+  returning id into v_capsule;
+  insert into public.vignette_copies (vignette_id, user_id, source, obtained_at)
+  values (v_vc, v_k4, 'capsule', v_now - interval '1 hour') returning id into v_copy;
+  update public.capsules set opened_at = v_now - interval '1 hour', copy_id = v_copy
+  where id = v_capsule;
+
+  insert into public.capsules (user_id, origin, gift_reason, granted_at)
+  values (v_k4, 'gift', 'Contrôle récap ancienne', v_now - interval '26 hours')
+  returning id into v_capsule;
+  insert into public.vignette_copies (vignette_id, user_id, source, obtained_at)
+  values (v_vc, v_k4, 'capsule', v_now - interval '25 hours') returning id into v_copy;
+  update public.capsules set opened_at = v_now - interval '25 hours', copy_id = v_copy
+  where id = v_capsule;
+
+  select * into v_caps1 from public.daily_recap_capsule_counts(v_now);
+  if v_caps1.given_week - v_caps0.given_week = 1
+     and v_caps1.given_gift - v_caps0.given_gift = 1
+     and v_caps1.given_achievement = v_caps0.given_achievement
+     and v_caps1.given_edition = v_caps0.given_edition
+     and v_caps1.opened - v_caps0.opened = 1
+     and v_caps1.capsules_open then
+    raise notice 'ok  11a capsules : la semaine et l''offerte données, une ouverte ; ni celles de la veille';
+    v_ok := v_ok + 1;
+  else
+    raise warning 'KO  11a capsules : % / %', v_caps0, v_caps1;
+    v_ko := v_ko + 1;
+  end if;
+
+  v_figures := public.daily_recap_figures(v_now);
+  v_text := public.daily_recap_text(v_now, v_figures);
+  if (v_figures ->> 'capsules_given')::bigint
+       = v_caps1.given_week + v_caps1.given_achievement + v_caps1.given_edition + v_caps1.given_gift
+     and (v_figures ->> 'capsules_opened')::bigint = v_caps1.opened
+     and v_text like '%• 🎁 Capsules données : **%'
+     and v_text like '%• 🔓 Capsules ouvertes : **%'
+     and strpos(v_text, 'Boîtes complétées') < strpos(v_text, 'Capsules données')
+     and strpos(v_text, 'Capsules ouvertes') < strpos(v_text, 'Catalogue en ce moment') then
+    update public.app_config set capsules_enabled = false where id = 1;
+    v_figures := public.daily_recap_figures(v_now);
+    v_text := public.daily_recap_text(v_now, v_figures);
+    if not (v_figures ? 'capsules_given') and not (v_figures ? 'capsules_opened')
+       and v_figures ? 'vignettes_given' and v_text not like '%Capsules%' then
+      update public.app_config set capsules_enabled = true, collection_enabled = false where id = 1;
+      v_figures := public.daily_recap_figures(v_now);
+      if not (v_figures ? 'capsules_given') and public.daily_recap_text(v_now, v_figures) not like '%Capsules%' then
+        raise notice 'ok  11b capsules allumées : leurs deux lignes après les boîtes ; éteintes, ou la collection, rien';
+        v_ok := v_ok + 1;
+      else
+        raise warning 'KO  11b collection éteinte : %', v_figures;
+        v_ko := v_ko + 1;
+      end if;
+    else
+      raise warning 'KO  11b capsules éteintes : %', v_figures;
+      v_ko := v_ko + 1;
+    end if;
+  else
+    raise warning 'KO  11b capsules allumées : % / %', v_figures, v_text;
+    v_ko := v_ko + 1;
+  end if;
+
+  v_expected := concat_ws(E'\n',
+    '☀️ **Récap App Mon Bento Pop du lundi 7 décembre**',
+    'Sur les dernières 24 h :',
+    '• 👤 Nouveaux comptes gardés : **2**',
+    '• 💬 Commentaires postés : **15**',
+    '• 🏅 Succès débloqués : **9**',
+    '• 🎴 Vignettes données : **4**',
+    '• 🍱 Boîtes complétées : **3**',
+    '• 🎁 Capsules données : **1' || chr(8239) || '207** (semaine 1' || chr(8239) || '200, édition 2, offertes 5)',
+    '• 🔓 Capsules ouvertes : **0**',
+    'Catalogue en ce moment :',
+    '• 🗂️ À valider : **0**',
+    '• 🖼️ Sans illustration : **17**');
+  v_text := public.daily_recap_text('2026-12-07 07:00+00', jsonb_build_object(
+    'without_image', 17, 'to_validate', 0, 'boxes_completed', 3, 'vignettes_given', 4,
+    'achievements', 9, 'comments', 15, 'kept_accounts', 2,
+    'capsules_given', 1207, 'capsules_week', 1200, 'capsules_achievement', 0,
+    'capsules_edition', 2, 'capsules_gift', 5, 'capsules_opened', 0));
+  if v_text = v_expected
+     and public.daily_recap_text('2026-12-07 07:00+00', jsonb_build_object(
+           'capsules_given', 0, 'capsules_week', 0, 'capsules_achievement', 0,
+           'capsules_edition', 0, 'capsules_gift', 0, 'capsules_opened', 0))
+       like '%• 🎁 Capsules données : **0**' || E'\n' || '%' then
+    raise notice 'ok  11c le texte des capsules : milliers séparés, provenances à zéro tues, rien entre parenthèses à zéro';
+    v_ok := v_ok + 1;
+  else
+    raise warning 'KO  11c texte : %', v_text;
     v_ko := v_ko + 1;
   end if;
 

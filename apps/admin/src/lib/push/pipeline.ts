@@ -8,12 +8,18 @@ import {
   buildAchievementMessage,
   buildMessage,
   buildSocialMessage,
+  collectionSeriesText,
   editionReleasedText,
   itemModeratedText,
   socialData,
   socialText,
 } from './content';
-import { type PushTokenRow, selectRecipients, staleCutoff } from './recipients';
+import {
+  type PushTokenRow,
+  isCollectionAppVersion,
+  selectRecipients,
+  staleCutoff,
+} from './recipients';
 import {
   type PushReceipt,
   type PushTicket,
@@ -61,6 +67,23 @@ export type AchievementForPush = {
   pushBody: string;
   /** L'interrupteur des succès, `app_config.achievements_enabled`. */
   enabled: boolean;
+  /**
+   * Chantier 44 (§6.9) : le succès a donné sa capsule au compte, et les
+   * capsules sont ouvertes (la collection et son interrupteur).
+   */
+  capsule: boolean;
+};
+
+/** Une série à annoncer, relue avant l'envoi. Chantier 44, §6.9. */
+export type SeriesForPush = {
+  id: string;
+  name: string;
+  status: string;
+  publishAt: string | null;
+  inCapsules: boolean;
+  announcedAt: string | null;
+  /** L'interrupteur de la collection, `app_config.collection_enabled`. */
+  collectionEnabled: boolean;
 };
 
 /** Ce qu'un ticket notifie : un item, une édition ou un geste social. */
@@ -107,6 +130,14 @@ export type PushStore = {
   skipSocial(eventIds: string[], reason: 'no_device'): Promise<void>;
   /** Expo injoignable : les lignes attendent de nouveau, le battement les reprend. */
   releaseSocial(eventIds: string[]): Promise<void>;
+  /** Chantier 44 : une série et l'interrupteur de la collection ; `null` si elle n'existe pas. */
+  series(id: string): Promise<SeriesForPush | null>;
+  /** Pose `announced_at` si personne ne l'a fait : vrai si c'est nous. */
+  claimSeries(id: string, at: Date): Promise<boolean>;
+  /** Efface `announced_at` : l'annonce n'est pas partie. */
+  releaseSeries(id: string): Promise<void>;
+  /** La dernière version de l'app vue pour chaque compte, `user_telemetry.app_version`. */
+  appVersions(userIds: string[]): Promise<Map<string, string | null>>;
 };
 
 export type PushSender = {
@@ -276,11 +307,106 @@ export async function notifyAchievement(
   const recipients = selectRecipients({ kind: 'achievement', userId: event.userId }, tokens, now);
   if (recipients.length === 0) return { state: 'skipped', reason: 'no-recipient' };
 
-  const text = achievementText(found);
+  // Chantier 44 (D14) : « Une capsule t’attend » seulement pour une app qui
+  // montre la collection, d'après la dernière version vue du compte.
+  const capsule =
+    found.capsule &&
+    isCollectionAppVersion((await deps.store.appVersions([event.userId])).get(event.userId));
+  const text = achievementText(found, { capsule });
   const messages = recipients.map((r) => buildAchievementMessage(r.token, text, event.key));
   const reading = await deliver(deps, now, 'achievement', recipients, messages, {});
   return {
     state: 'sent',
+    recipients: recipients.length,
+    accepted: reading.accepted.length,
+    revoked: reading.revoke.length,
+    errors: reading.errors,
+  };
+}
+
+// ─── L'annonce d'une série, chantier 44 ─────────────────────────────────
+
+/** Comme celle d'une édition : un téléphone éteint deux jours ne la reçoit pas en retard. */
+export const SERIES_ANNOUNCE_TTL_S = 24 * 60 * 60;
+
+export type SeriesAnnounceRefusal =
+  | 'unknown-series'
+  | 'collection-off'
+  | 'not-released'
+  | 'already-announced'
+  | 'no-recipient';
+
+export type SeriesAnnounceOutcome =
+  | { state: 'refused'; reason: SeriesAnnounceRefusal }
+  /** Expo injoignable : rien n'est parti, la série peut s'annoncer de nouveau. */
+  | { state: 'unreachable' }
+  | {
+      state: 'sent';
+      name: string;
+      recipients: number;
+      accepted: number;
+      revoked: number;
+      errors: string[];
+    };
+
+/** Sortie : publiée, ou programmée et l'heure passée, comme `capsule_pool()`. */
+function isSeriesOut(series: SeriesForPush, now: Date): boolean {
+  if (series.status === 'published') return true;
+  return (
+    series.status === 'scheduled' &&
+    series.publishAt !== null &&
+    Date.parse(series.publishAt) <= now.getTime()
+  );
+}
+
+/** Les appareils qu'une annonce toucherait maintenant (§6.9). */
+export async function seriesAudience(deps: PushDeps, now: Date): Promise<PushTokenRow[]> {
+  const tokens = await deps.store.editorialTokens(staleCutoff(now));
+  const appVersions = await deps.store.appVersions([...new Set(tokens.map((t) => t.user_id))]);
+  return selectRecipients({ kind: 'collection_series', appVersions }, tokens, now);
+}
+
+/**
+ * Annonce une série sortie, une seule fois, depuis le back-office (§6.9,
+ * D14) : aux appareils qui acceptent les nouveautés, d'une app qui montre la
+ * collection. La collection doit être allumée. Réservée avant l'envoi, rendue
+ * si personne n'est à prévenir ou si Expo est injoignable.
+ */
+export async function announceSeries(seriesId: string, deps: PushDeps): Promise<SeriesAnnounceOutcome> {
+  const now = deps.now();
+  const series = await deps.store.series(seriesId);
+  if (!series) return { state: 'refused', reason: 'unknown-series' };
+  if (!series.collectionEnabled) return { state: 'refused', reason: 'collection-off' };
+  if (!isSeriesOut(series, now)) return { state: 'refused', reason: 'not-released' };
+  if (series.announcedAt !== null) return { state: 'refused', reason: 'already-announced' };
+  if (!(await deps.store.claimSeries(series.id, now))) {
+    return { state: 'refused', reason: 'already-announced' };
+  }
+
+  let recipients: PushTokenRow[];
+  try {
+    recipients = await seriesAudience(deps, now);
+  } catch (error) {
+    await deps.store.releaseSeries(series.id).catch(() => undefined);
+    throw error;
+  }
+  if (recipients.length === 0) {
+    await deps.store.releaseSeries(series.id);
+    return { state: 'refused', reason: 'no-recipient' };
+  }
+
+  const text = collectionSeriesText(series.name, series.inCapsules);
+  const messages = recipients.map((r) =>
+    buildMessage(r.token, 'collection_series', text, { seriesId: series.id }, SERIES_ANNOUNCE_TTL_S),
+  );
+  const reading = await deliver(deps, now, 'collection_series', recipients, messages, {});
+  if (reading.unreachable) {
+    await deps.store.releaseSeries(series.id);
+    return { state: 'unreachable' };
+  }
+  return {
+    state: 'sent',
+    name: series.name,
     recipients: recipients.length,
     accepted: reading.accepted.length,
     revoked: reading.revoke.length,

@@ -22,6 +22,24 @@ export const REVOKE_REASONS = [
   { id: 'autre', label: 'Autre' },
 ] as const;
 
+/**
+ * Les motifs d'une capsule offerte, chantier 44 (§7.4) : le support d'abord,
+ * pour réparer un souci, puis les mêmes occasions qu'un don de vignette. Le
+ * motif reste dans la base (`capsules.gift_reason`, 200 caractères au plus) et
+ * au journal ; le compte ne le voit jamais.
+ */
+export const CAPSULE_GIFT_REASONS = [
+  { id: 'support', label: 'Support, un souci réparé' },
+  { id: 'concours', label: 'Concours ou jeu' },
+  { id: 'evenement', label: 'Événement ou rencontre' },
+  { id: 'geste', label: 'Geste de l’équipe' },
+  { id: 'test', label: 'Test' },
+  { id: 'autre', label: 'Autre' },
+] as const;
+
+/** La limite de `capsules.gift_reason`, motif et précision ensemble. */
+export const CAPSULE_REASON_MAX = 200;
+
 export type GiftReasonId = (typeof GIFT_REASONS)[number]['id'];
 export type RevokeReasonId = (typeof REVOKE_REASONS)[number]['id'];
 
@@ -43,4 +61,33 @@ export function composeMotif(
     return { ok: false, error: 'Précise le motif : « Autre » seul ne trace rien.' };
   }
   return { ok: true, motif: trimmed ? `${entry.label} : ${trimmed}` : entry.label };
+}
+
+/**
+ * La place laissée à la précision d'une capsule offerte : la base borne motif
+ * et précision ensemble (`libellé : précision`).
+ */
+export function capsuleDetailMax(id: string): number {
+  const entry = CAPSULE_GIFT_REASONS.find((r) => r.id === id);
+  if (!entry) return Math.min(MOTIF_DETAIL_MAX, CAPSULE_REASON_MAX);
+  return Math.min(MOTIF_DETAIL_MAX, CAPSULE_REASON_MAX - Array.from(`${entry.label} : `).length);
+}
+
+/**
+ * Le motif d'une capsule offerte, borné comme la base : la précision se
+ * raccourcit de la longueur du libellé.
+ */
+export function composeCapsuleMotif(
+  id: string,
+  detail: string,
+): { ok: true; motif: string } | { ok: false; error: string } {
+  const res = composeMotif(CAPSULE_GIFT_REASONS, id, detail);
+  if (!res.ok) return res;
+  if (Array.from(res.motif).length > CAPSULE_REASON_MAX) {
+    return {
+      ok: false,
+      error: `Motif et précision font ${CAPSULE_REASON_MAX} caractères au plus ensemble.`,
+    };
+  }
+  return res;
 }

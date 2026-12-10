@@ -12,6 +12,7 @@ export type {
   AchievementRow,
   AchievementTint,
   AccountCollectionRow,
+  CapsuleOrigin,
   CategoryKey,
   CollectionCatalogueRow,
   ExternalSource,

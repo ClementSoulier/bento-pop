@@ -213,18 +213,21 @@ function CopyRow({
 }
 
 /** Un motif en liste fermée, et sa précision (« Autre » l'exige). */
-function MotifFields({
+export function MotifFields({
   reasons,
   reasonId,
   detail,
   setReasonId,
   setDetail,
+  max = MOTIF_DETAIL_MAX,
 }: {
   reasons: readonly { id: string; label: string }[];
   reasonId: string;
   detail: string;
   setReasonId: (id: string) => void;
   setDetail: (d: string) => void;
+  /** La longueur permise de la précision ; 200 par défaut. */
+  max?: number;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -247,7 +250,7 @@ function MotifFields({
         <span className="flex items-baseline justify-between">
           Précision {reasonId === 'autre' ? '' : '(facultative)'}
           <span className="font-mono text-[11px] text-admin-muted">
-            {Array.from(detail.trim()).length}/{MOTIF_DETAIL_MAX}
+            {Array.from(detail.trim()).length}/{max}
           </span>
         </span>
         <input

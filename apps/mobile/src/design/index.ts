@@ -83,6 +83,29 @@ export {
   type CollectionCardItem,
   type CollectionCardProps,
 } from './collection/CollectionCard';
+export {
+  CapsuleCard,
+  CapsuleRow,
+  CapsuleStage,
+  TextLink,
+  type CapsuleCardProps,
+  type CapsuleRowProps,
+} from './collection/CapsuleCard';
+export { CapsuleOdds, type CapsuleOddsProps } from './collection/CapsuleOdds';
+export {
+  AnimatedCapsuleWrap,
+  CapsuleWrap,
+  type AnimatedCapsuleWrapProps,
+  type CapsuleWrapProps,
+  type WrapMotion,
+} from './collection/CapsuleWrap';
+export {
+  OPENING_MS,
+  OPENING_STEPS,
+  holdTicksFrom,
+  riseDuration,
+  type OpeningStep,
+} from './collection/capsule-motion';
 export { SHELF, boxLayout, shelfCellWidth } from './collection/box-geometry';
 export {
   VIGNETTE_HEIGHT_U,

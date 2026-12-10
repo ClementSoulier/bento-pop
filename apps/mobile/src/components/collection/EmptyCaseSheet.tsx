@@ -1,6 +1,22 @@
 import { View } from 'react-native';
-import { RarityPill, Sheet, StatusPill, Text, Vignette, useTheme } from '@/design';
-import { seriesNumberLine, type AlbumCase } from '@/lib/collection';
+import {
+  Button,
+  CapsuleOdds,
+  RarityPill,
+  Sheet,
+  SheetFooter,
+  StatusPill,
+  Text,
+  Vignette,
+  useTheme,
+} from '@/design';
+import { EMPTY_CASE_IN_CAPSULES, ODDS_LINK, type CapsuleOdd } from '@/lib/capsules';
+import {
+  UPCOMING_LABEL,
+  seriesNumberLine,
+  upcomingCaseHow,
+  type AlbumCase,
+} from '@/lib/collection';
 
 /** La vignette de la feuille, en taille M : la provenance s'y imprime. */
 const SHEET_VIGNETTE_WIDTH = 140;
@@ -14,24 +30,42 @@ export type EmptyCase = { case: AlbumCase; series: { name: string; size: number 
 /**
  * La feuille d'une case vide (chantier 43, lot 5, v07) : la silhouette, son
  * nom, « Les Popys · n° 6 sur 9 », « Pas encore obtenue », sa rareté, et
- * comment l'obtenir, la provenance écrite au back-office. Les chances et
- * « Ce que contient une capsule » viennent avec les capsules (D22).
+ * comment l'obtenir, la provenance écrite au back-office.
+ *
+ * Chantier 44 (v07) : une vignette en jeu dit qu'elle peut sortir d'une
+ * capsule, avec les chances, et « Ce que contient une capsule » en pied. La
+ * silhouette datée d'une édition à venir (D3) dit « À venir », et quand elle
+ * sort.
  */
 export function EmptyCaseSheet({
   shown,
   visible,
   onClose,
   onHidden,
+  capsules,
 }: {
   shown: EmptyCase | null;
   visible: boolean;
   onClose: () => void;
   onHidden?: () => void;
+  /** La vignette peut sortir d'une capsule : ses chances, et le détail. */
+  capsules?: { odds: readonly CapsuleOdd[]; onOdds: () => void } | null;
 }) {
   const { colors } = useTheme();
   const vignette = shown?.case.vignette;
   return (
-    <Sheet visible={visible} onClose={onClose} onHidden={onHidden}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      onHidden={onHidden}
+      footer={
+        capsules ? (
+          <SheetFooter>
+            <Button block variant="secondary" label={ODDS_LINK} onPress={capsules.onOdds} />
+          </SheetFooter>
+        ) : undefined
+      }
+    >
       {vignette && shown ? (
         <View style={{ alignItems: 'center', gap: 14, paddingBottom: 8 }}>
           <Vignette
@@ -58,7 +92,10 @@ export function EmptyCaseSheet({
               gap: 10,
             }}
           >
-            <StatusPill label={NOT_YET_OWNED} tone="pending" />
+            <StatusPill
+              label={vignette.upcomingAt ? UPCOMING_LABEL : NOT_YET_OWNED}
+              tone="pending"
+            />
             <RarityPill rarity={vignette.rarity} />
           </View>
           <View
@@ -74,8 +111,13 @@ export function EmptyCaseSheet({
               Comment l’obtenir
             </Text>
             <Text variant="body">
-              {vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.'}
+              {vignette.upcomingAt
+                ? upcomingCaseHow(vignette.upcomingAt)
+                : capsules
+                  ? EMPTY_CASE_IN_CAPSULES
+                  : (vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.')}
             </Text>
+            {capsules ? <CapsuleOdds odds={capsules.odds} style={{ marginTop: 4 }} /> : null}
           </View>
         </View>
       ) : null}

@@ -71,6 +71,12 @@ export type AppConfig = {
    * éteinte. Faux sur une base d'avant la migration.
    */
   collectionEnabled: boolean;
+  /**
+   * Chantier 44 (D15) : allumé, et la collection aussi, l'album parle des
+   * capsules ; éteint, celles reçues attendent. Faux sur une base d'avant la
+   * migration.
+   */
+  capsulesEnabled: boolean;
 };
 
 /**
@@ -95,9 +101,9 @@ const CONFIG_COLUMNS =
 
 /**
  * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
- * du chantier 35, puis du 43.
+ * du chantier 35, du 43, puis du 44.
  */
-const LATER_COLUMNS = ['guest_claims_enabled', 'collection_enabled'] as const;
+const LATER_COLUMNS = ['guest_claims_enabled', 'collection_enabled', 'capsules_enabled'] as const;
 
 export async function fetchAppConfig(): Promise<AppConfig | null> {
   const fetcher = async (columns: string) =>
@@ -132,6 +138,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     achievementsEnabled: r.achievements_enabled,
     guestClaimsEnabled: r.guest_claims_enabled ?? false,
     collectionEnabled: r.collection_enabled ?? false,
+    capsulesEnabled: r.capsules_enabled ?? false,
   };
 }
 

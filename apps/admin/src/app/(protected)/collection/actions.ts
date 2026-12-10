@@ -20,6 +20,9 @@ import {
 } from '@/lib/collection';
 import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
+import { setCapsulesEnabled, setSeriesInCapsules } from '@/lib/capsules';
+import { type SeriesAnnounceRefusal, announceSeries } from '@/lib/push/pipeline';
+import { createPushRuntime } from '@/lib/push/runtime';
 import { createMobileClient } from '@/lib/supabase/mobile';
 
 /**
@@ -62,6 +65,7 @@ const vignetteSchema = z.object({
 function refresh(seriesId?: string) {
   revalidatePath('/collection');
   revalidatePath('/collection/suivi');
+  revalidatePath('/collection/capsules');
   if (seriesId) revalidatePath(`/collection/series/${seriesId}`, 'layout');
 }
 
@@ -91,6 +95,109 @@ export async function setCollectionSwitchAction(enabled: boolean): Promise<Actio
     },
   });
   return { ok: true, value: res.value.awarded };
+}
+
+/**
+ * L'interrupteur des capsules, chantier 44 (D15) : allumé par défaut, il ne
+ * compte que la collection allumée. Éteint, aucune capsule n'arrive ni ne
+ * s'ouvre ; celles déjà reçues attendent.
+ */
+export async function setCapsulesSwitchAction(enabled: boolean): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsed = z.boolean().safeParse(enabled);
+  if (!parsed.success) return { ok: false, error: 'Valeur invalide.' };
+  const mobile = createMobileClient();
+  if (!mobile) return NOT_CONFIGURED;
+
+  const res = await setCapsulesEnabled(mobile, parsed.data);
+  if (!res.ok) return res;
+  refresh();
+  revalidatePath('/config/mobile');
+  await logAdminAction(admin, {
+    action: 'reglages.app',
+    details: { cles: ['capsules_enabled'], valeur: parsed.data },
+  });
+  return { ok: true, value: undefined };
+}
+
+/**
+ * « Dans les capsules », chantier 44 (§7.2) : une série permanente cochée
+ * entre dans le tirage dès qu'elle est sortie.
+ */
+export async function setSeriesInCapsulesAction(
+  id: string,
+  inCapsules: boolean,
+): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsedId = idSchema.safeParse(id);
+  const parsed = z.boolean().safeParse(inCapsules);
+  if (!parsedId.success || !parsed.success) return { ok: false, error: 'Geste invalide.' };
+  const mobile = createMobileClient();
+  if (!mobile) return NOT_CONFIGURED;
+
+  const res = await setSeriesInCapsules(mobile, parsedId.data, parsed.data);
+  if (!res.ok) return res;
+  refresh(parsedId.data);
+  if (res.value.changed) {
+    await logAdminAction(admin, {
+      action: 'collection.serie_capsules',
+      target: res.value.name,
+      details: { serie: parsedId.data, dans_les_capsules: parsed.data },
+    });
+  }
+  return { ok: true, value: undefined };
+}
+
+const ANNOUNCE_REFUSALS: Record<SeriesAnnounceRefusal, string> = {
+  'unknown-series': 'Cette série n’existe plus.',
+  'collection-off':
+    'La collection est éteinte : l’annonce mènerait à un écran que l’app ne montre pas encore.',
+  'not-released': 'Elle n’est pas encore sortie : elle s’annonce une fois publiée.',
+  'already-announced': 'Elle a déjà été annoncée : une série s’annonce une fois.',
+  'no-recipient':
+    'Aucun appareil d’une app 2.5 ou plus n’accepte les nouveautés : l’annonce ne partirait vers personne. Elle reste possible plus tard.',
+};
+
+/**
+ * Annonce une série sortie par push, une seule fois, chantier 44 (§6.9) :
+ * aux appareils qui acceptent les nouveautés, d'une app 2.5 ou plus. Rend le
+ * nombre d'appareils prévenus et ceux qu'Expo a acceptés.
+ */
+export async function announceSeriesAction(
+  id: string,
+): Promise<ActionResult<{ recipients: number; accepted: number }>> {
+  const admin = await requireAdmin();
+  const parsedId = idSchema.safeParse(id);
+  if (!parsedId.success) return { ok: false, error: 'Série invalide.' };
+  const runtime = createPushRuntime();
+  if (!runtime) return NOT_CONFIGURED;
+
+  let outcome;
+  try {
+    outcome = await announceSeries(parsedId.data, runtime);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, error: `L’annonce n’est pas partie : ${message}` };
+  }
+  if (outcome.state === 'refused') return { ok: false, error: ANNOUNCE_REFUSALS[outcome.reason] };
+  if (outcome.state === 'unreachable') {
+    return {
+      ok: false,
+      error: 'Expo est injoignable : rien n’est parti, et la série peut s’annoncer de nouveau.',
+    };
+  }
+  refresh(parsedId.data);
+  await logAdminAction(admin, {
+    action: 'collection.serie_annoncee',
+    target: outcome.name,
+    details: {
+      serie: parsedId.data,
+      appareils: outcome.recipients,
+      acceptes: outcome.accepted,
+      ...(outcome.errors.length > 0 ? { erreurs: outcome.errors.length } : {}),
+    },
+  });
+  return { ok: true, value: { recipients: outcome.recipients, accepted: outcome.accepted } };
 }
 
 /** Crée une série, en brouillon ; rend son identifiant. */

@@ -208,6 +208,13 @@ function RootScreens() {
                 name="podcast/[slug]"
                 options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }}
               />
+              {/* Chantier 44 (k03) : l'ouverture d'une capsule, plein écran, montée
+                  par le bas, refermée par sa croix : un glissé pendant l'appui
+                  maintenu ne doit pas fermer l'écran. */}
+              <Stack.Screen
+                name="capsule/[id]"
+                options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+              />
               {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
                   feuille pleine sur la page. */}
               <Stack.Screen
@@ -262,6 +269,8 @@ function RootScreens() {
  *
  * **Un succès (chantier 42)** ouvre son profil, l'onglet plutôt qu'une page
  * empilée, et sa section « Succès » ouvre la feuille du succès.
+ *
+ * **Une série annoncée (chantier 44)** ouvre sa boîte dans l'album.
  */
 function PushResponder() {
   const navigationReady = Boolean(useRootNavigationState()?.key);

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Application from 'expo-application';
 import { useIsFocused } from 'expo-router';
-import { parseCollectionCatalogue } from '@bento-pop/supabase-mobile/bento';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   COLLECTION_QUERY_ROOT,
@@ -17,6 +16,7 @@ import {
   holdingsFromMine,
   isCollectionOn,
   parseAccountCollection,
+  parseAppCatalogue,
   type Album,
 } from '@/lib/collection';
 import type { VignetteLookup } from '@/lib/notifications';
@@ -48,6 +48,31 @@ export function useCollectionEnabled(): boolean {
     nativeVersion: Application.nativeApplicationVersion,
     devOverride: COLLECTION_DEV,
   });
+}
+
+/** La même chose hors d'un composant : après un geste, pour le toast d'une capsule. */
+export function collectionEnabledNow(): boolean {
+  return isCollectionOn({
+    switchOn: useAppStatus.getState().config?.collectionEnabled ?? false,
+    nativeVersion: Application.nativeApplicationVersion,
+    devOverride: COLLECTION_DEV,
+  });
+}
+
+/**
+ * Les capsules sont ouvertes (chantier 44, D15) : la collection allumée et
+ * leur interrupteur. Éteint, l'album ne parle pas des capsules ; celles
+ * reçues attendent.
+ */
+export function useCapsulesOpen(): boolean {
+  const collection = useCollectionEnabled();
+  const capsules = useAppStatus((s) => s.config?.capsulesEnabled ?? false);
+  return collection && capsules;
+}
+
+/** La même chose hors d'un composant. */
+export function capsulesOpenNow(): boolean {
+  return collectionEnabledNow() && (useAppStatus.getState().config?.capsulesEnabled ?? false);
 }
 
 /** Un seul écouteur pour toute l'app : l'album se relit au retour au premier plan. */
@@ -131,7 +156,7 @@ export function useAccountAlbum(userId: string | null) {
     () =>
       data
         ? buildAlbum(
-            parseCollectionCatalogue(data.catalogue),
+            parseAppCatalogue(data.catalogue),
             holdingsFromAccount(parseAccountCollection(data.held)),
           )
         : null,

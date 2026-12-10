@@ -8,6 +8,8 @@ import type {
   VignetteCopySource,
   VignetteRarity,
   VignetteSeriesKind,
+  CapsuleOrigin,
+  CapsuleWeekTrigger,
 } from './types';
 
 /**
@@ -1388,6 +1390,13 @@ export type CatalogueVignette = {
   rarity: VignetteRarity;
   provenance: string | null;
   backText: string | null;
+  /**
+   * Chantier 44 (D3, D20) : la vignette d'une édition pas encore sortie,
+   * masquée par la base ; la date de sortie de l'édition. Son nom et sa
+   * provenance sont alors la silhouette datée, « Édition du lundi 18
+   * janvier », son contenu un paysage sans image.
+   */
+  upcomingAt?: string;
 };
 
 /** Une série du catalogue et ses vignettes, dans l'ordre des cases. */
@@ -1403,6 +1412,8 @@ export type CatalogueSeries = {
   tint: AchievementTint;
   /** Le nombre de cases, de 1 à 9 : celui de ses vignettes. */
   size: number;
+  /** Chantier 44 (§6.5) : ses vignettes sortent des capsules ; faux sans la colonne. */
+  inCapsules: boolean;
   vignettes: CatalogueVignette[];
 };
 
@@ -1421,8 +1432,16 @@ const isCase = (value: unknown, size: number): value is number =>
  * se saute entière, car sa boîte ne se dessinerait pas juste. Une teinte
  * inconnue prend le jaune, une Popy inconnue « content ». Séries dans l'ordre
  * de l'album, vignettes dans l'ordre des cases.
+ *
+ * Chantier 44 (D3) : la vignette d'une édition pas encore sortie arrive
+ * masquée, sans nom ni contenu, avec la date de son édition. `upcomingName`
+ * en écrit la silhouette datée ; sans lui, ou sans date lisible, sa série se
+ * saute comme avant.
  */
-export function parseCollectionCatalogue(data: unknown): CatalogueSeries[] {
+export function parseCollectionCatalogue(
+  data: unknown,
+  options: { upcomingName?: (releasedAt: string) => string | null } = {},
+): CatalogueSeries[] {
   if (!Array.isArray(data)) return [];
   const series = new Map<string, CatalogueSeries>();
   const broken = new Set<string>();
@@ -1446,12 +1465,45 @@ export function parseCollectionCatalogue(data: unknown): CatalogueSeries[] {
         coverUrl: optionalText(r.series_cover_url),
         tint: isAchievementTint(r.series_tint) ? r.series_tint : 'yolk',
         size,
+        inCapsules: r.series_in_capsules === true,
         vignettes: [],
       };
       series.set(seriesId, s);
       if (!name || !isVignetteSeriesKind(kind)) broken.add(seriesId);
     }
     const id = optionalText(r.vignette_id);
+    if (r.vignette_hidden === true) {
+      const releasedAt = optionalText(r.edition_released_at);
+      const upcoming =
+        releasedAt && !Number.isNaN(Date.parse(releasedAt)) ? options.upcomingName?.(releasedAt) : null;
+      if (
+        !id ||
+        !upcoming ||
+        !isCase(r.number, s.size) ||
+        !isVignetteRarity(r.rarity) ||
+        s.vignettes.some((v) => v.id === id || v.number === r.number)
+      ) {
+        broken.add(seriesId);
+        continue;
+      }
+      s.vignettes.push({
+        id,
+        number: r.number,
+        name: upcoming,
+        content: 'full',
+        popy: null,
+        imageUrl: null,
+        quoteText: null,
+        quoteEpisode: null,
+        quoteDate: null,
+        tint: isAchievementTint(r.tint) ? r.tint : 'yolk',
+        rarity: r.rarity,
+        provenance: upcoming,
+        backText: null,
+        upcomingAt: releasedAt ?? undefined,
+      });
+      continue;
+    }
     const name = optionalText(r.name);
     if (
       !id ||
@@ -1527,12 +1579,15 @@ export function boxAccessibilityLabel(name: string, owned: number, size: number)
  * taille et non le réglage du texte : tout ce qu'il dit est ici.
  */
 export function vignetteAccessibilityLabel(
-  v: Pick<CatalogueVignette, 'name' | 'number' | 'rarity'> & { provenance?: string | null },
+  v: Pick<CatalogueVignette, 'name' | 'number' | 'rarity'> & { provenance?: string | null; upcomingAt?: string },
   series: Pick<CatalogueSeries, 'name' | 'size'>,
   state: { copies: number; isNew?: boolean; serial?: VignetteSerial | null },
 ): string {
   const parts = [v.name, series.name, `${v.number} sur ${series.size}`, RARITY_LABELS[v.rarity].toLowerCase()];
-  if (state.copies <= 0) {
+  // Chantier 44 (D3) : la silhouette datée d'une édition à venir ; son nom dit déjà la date.
+  if (v.upcomingAt && state.copies <= 0) {
+    parts.push('pas encore sortie');
+  } else if (state.copies <= 0) {
     parts.push('pas encore obtenue');
     // Ce que la case vide imprime en taille M, et que la taille S tait.
     if (v.provenance) parts.push(v.provenance);
@@ -1574,4 +1629,211 @@ export function vignetteQuoteMeta(episode: string | null, date: string | null): 
   const month = day ? QUOTE_MONTHS[Number(day[2]) - 1] : undefined;
   if (day && month) parts.push(`${Number(day[3])} ${month} ${day[1]}`);
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+// ─── Chantier 44 : les capsules ────────────────────────────────────────
+
+/**
+ * La première version native qui montre la collection (D12 du 43). L'app s'en
+ * sert pour s'allumer ; le back-office, pour n'annoncer une série par push
+ * qu'aux comptes qui la verront (§6.9 du 44).
+ */
+export const COLLECTION_MIN_NATIVE_VERSION = '2.5.0';
+
+/*
+ * Les chances d'une capsule et la règle du report, les mêmes pour l'app (« Les
+ * chances », k11) et le back-office (« 1 000 capsules », D23). La base tire
+ * avec `capsule_odds()` et `capsule_draw()` ; ces lignes les redisent, et un
+ * test compare les deux (D22). Jamais de légendaire.
+ */
+
+/** Ce qu'une capsule peut donner, de la plus courante à la plus rare. */
+export type CapsuleRarity = Exclude<VignetteRarity, 'legendary'>;
+
+/** Les raretés d'une capsule, dans l'ordre du tirage. */
+export const CAPSULE_RARITIES: readonly CapsuleRarity[] = ['common', 'rare', 'shiny'];
+
+/** 85 % courante, 12 % rare, 3 % brillante (D17 de la roadmap). */
+export const CAPSULE_ODDS: Readonly<Record<CapsuleRarity, number>> = {
+  common: 0.85,
+  rare: 0.12,
+  shiny: 0.03,
+};
+
+/**
+ * Où va la part d'une rareté sans vignette en jeu (D9) : sur celle du
+ * dessous, sinon sur celle du dessus. Le premier de chaque liste est la
+ * rareté elle-même.
+ */
+export const CAPSULE_REPORT: Readonly<Record<CapsuleRarity, readonly CapsuleRarity[]>> = {
+  common: ['common', 'rare', 'shiny'],
+  rare: ['rare', 'common', 'shiny'],
+  shiny: ['shiny', 'rare', 'common'],
+};
+
+/** Les provenances d'une capsule. */
+export const CAPSULE_ORIGINS: readonly CapsuleOrigin[] = ['week', 'achievement', 'edition', 'gift'];
+
+/**
+ * La part de chaque rareté une fois le report fait, d'après le nombre de
+ * vignettes en jeu dans chacune : une rareté vide vaut 0, sa part va à la
+ * première rareté non vide de son report. Tout à 0 quand rien n'est en jeu :
+ * la capsule reste fermée (D9).
+ */
+export function capsuleShares(
+  pool: Readonly<Partial<Record<CapsuleRarity, number>>>,
+): Record<CapsuleRarity, number> {
+  const shares: Record<CapsuleRarity, number> = { common: 0, rare: 0, shiny: 0 };
+  for (const rarity of CAPSULE_RARITIES) {
+    const target = CAPSULE_REPORT[rarity].find((r) => (pool[r] ?? 0) > 0);
+    if (target) shares[target] += CAPSULE_ODDS[rarity];
+  }
+  return shares;
+}
+
+/**
+ * La chance d'une vignette donnée, d'après les vignettes en jeu : la part de
+ * sa rareté, partagée à égalité entre les vignettes de cette rareté (§6.3).
+ */
+export function vignetteCapsuleChance(
+  rarity: CapsuleRarity,
+  pool: Readonly<Partial<Record<CapsuleRarity, number>>>,
+): number {
+  const count = pool[rarity] ?? 0;
+  return count > 0 ? capsuleShares(pool)[rarity] / count : 0;
+}
+
+/**
+ * Sur `total` capsules, combien de chaque rareté (D23) : un calcul exact
+ * d'après la règle, arrondi au plus proche ; la plus grosse part prend
+ * l'écart d'arrondi, pour que la somme fasse `total`. Tout à 0 quand rien
+ * n'est en jeu.
+ */
+export function capsulesOutOf(
+  total: number,
+  pool: Readonly<Partial<Record<CapsuleRarity, number>>>,
+): Record<CapsuleRarity, number> {
+  const shares = capsuleShares(pool);
+  const out: Record<CapsuleRarity, number> = {
+    common: Math.round(shares.common * total),
+    rare: Math.round(shares.rare * total),
+    shiny: Math.round(shares.shiny * total),
+  };
+  const sum = out.common + out.rare + out.shiny;
+  if (sum > 0 && sum !== total) {
+    const biggest = CAPSULE_RARITIES.reduce((a, b) => (shares[b] > shares[a] ? b : a));
+    out[biggest] += total - sum;
+  }
+  return out;
+}
+
+/** Les gestes qui donnent la capsule de la semaine (D6). */
+export const CAPSULE_WEEK_TRIGGERS: readonly CapsuleWeekTrigger[] = ['publish', 'retouch', 'comment', 'item'];
+
+/** Une capsule fermée du compte connecté, lue par `my_capsules()` (§6.5). */
+export type MyCapsule = {
+  id: string;
+  origin: CapsuleOrigin;
+  grantedAt: string;
+  /** Le lundi de sa semaine, heure de Paris, pour une capsule de la semaine. */
+  weekStart: string | null;
+  /** Le geste qui l'a donnée, pour une capsule de la semaine. */
+  weekTrigger: CapsuleWeekTrigger | null;
+  achievementKey: string | null;
+  achievementTitle: string | null;
+  editionId: number | null;
+  editionTitle: string | null;
+  /** La vignette que donnera la capsule d'une édition, sans hasard. */
+  editionVignetteId: string | null;
+};
+
+const isCapsuleOrigin = (value: unknown): value is CapsuleOrigin =>
+  typeof value === 'string' && (CAPSULE_ORIGINS as readonly string[]).includes(value);
+
+const isWeekTrigger = (value: unknown): value is CapsuleWeekTrigger =>
+  typeof value === 'string' && (CAPSULE_WEEK_TRIGGERS as readonly string[]).includes(value);
+
+const isDateText = (value: unknown): value is string =>
+  typeof value === 'string' && !Number.isNaN(Date.parse(value));
+
+/**
+ * Les capsules telles que `my_capsules()` les rend, vérifiées ligne à ligne :
+ * une ligne sans identifiant, d'une provenance que cette version ne connaît
+ * pas ou sans date lisible se saute ; un doublon aussi. Une raison qui manque
+ * se lit `null`, et l'écran dit la capsule sans elle. Dans l'ordre de la base,
+ * la plus ancienne d'abord.
+ */
+export function parseMyCapsules(data: unknown): MyCapsule[] {
+  if (!Array.isArray(data)) return [];
+  const out: MyCapsule[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const id = optionalText(r.capsule_id);
+    if (!id || !isCapsuleOrigin(r.origin) || !isDateText(r.granted_at)) continue;
+    if (out.some((c) => c.id === id)) continue;
+    const editionId = r.edition_id;
+    out.push({
+      id,
+      origin: r.origin,
+      grantedAt: r.granted_at,
+      weekStart: optionalText(r.week_start),
+      weekTrigger: isWeekTrigger(r.week_trigger) ? r.week_trigger : null,
+      achievementKey: optionalText(r.achievement_key),
+      achievementTitle: optionalText(r.achievement_title),
+      editionId: typeof editionId === 'number' && Number.isInteger(editionId) ? editionId : null,
+      editionTitle: optionalText(r.edition_title),
+      editionVignetteId: optionalText(r.edition_vignette_id),
+    });
+  }
+  return out;
+}
+
+/** La capsule de la semaine en cours, lue par `my_capsule_week()` (k09). */
+export type CapsuleWeek = {
+  /** Le lundi, heure de Paris, `AAAA-MM-JJ`. */
+  weekStart: string;
+  /** `null` : pas encore reçue cette semaine. */
+  receivedAt: string | null;
+  /** `null` : pas encore ouverte. */
+  openedAt: string | null;
+};
+
+/**
+ * La semaine telle que `my_capsule_week()` la rend : sa seule ligne, ou
+ * `null` sans ligne lisible (capsules fermées, base d'avant le 44).
+ */
+export function parseCapsuleWeek(data: unknown): CapsuleWeek | null {
+  const row: unknown = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  const weekStart = optionalText(r.week_start);
+  if (!weekStart || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return null;
+  return {
+    weekStart,
+    receivedAt: isDateText(r.received_at) ? r.received_at : null,
+    openedAt: isDateText(r.opened_at) ? r.opened_at : null,
+  };
+}
+
+/** Ce que rend `open_capsule()` (§6.4) : la vignette, « Nouvelle » ou son nombre. */
+export type OpenedCapsule = {
+  capsuleId: string;
+  vignetteId: string;
+  copyId: string;
+  isNew: boolean;
+  copies: number;
+};
+
+/** La réponse d'`open_capsule()`, ou `null` si elle ne se lit pas. */
+export function parseOpenedCapsule(data: unknown): OpenedCapsule | null {
+  const row: unknown = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  const capsuleId = optionalText(r.capsule_id);
+  const vignetteId = optionalText(r.vignette_id);
+  const copyId = optionalText(r.copy_id);
+  if (!capsuleId || !vignetteId || !copyId) return null;
+  const copies = typeof r.copies === 'number' && Number.isInteger(r.copies) && r.copies > 0 ? r.copies : 1;
+  return { capsuleId, vignetteId, copyId, isNew: r.is_new === true, copies };
 }

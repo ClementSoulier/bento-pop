@@ -20,13 +20,20 @@ import {
   type BoxMotion,
 } from '@/design';
 import { celebrateUnlocked } from '@/components/achievements/celebrate';
+import { announceNewCapsules } from '@/components/collection/use-capsules';
 import { boxCases, boxSeries, freshKeys } from '@/components/collection/album-view';
 import { OffscreenShare, useCollectionShare } from '@/components/collection/CollectionShare';
+import { CapsuleOddsSheet } from '@/components/collection/CapsuleSection';
 import { EmptyCaseSheet, type EmptyCase } from '@/components/collection/EmptyCaseSheet';
-import { useAccountAlbum, useMyAlbum } from '@/components/collection/use-collection';
+import {
+  useAccountAlbum,
+  useCapsulesOpen,
+  useMyAlbum,
+} from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import { FIRST_COMPLETE_BOX } from '@/lib/achievement-celebration';
+import { CAPSULE_PROVENANCE, capsuleOdds, vignetteInCapsules } from '@/lib/capsules';
 import { boxSummaryLine, closesNow, type AlbumBox } from '@/lib/collection';
 import { COLLECTION_QUERY_ROOT, markVignettesSeen } from '@/lib/collection-actions';
 import { lightFeedback, likeFeedback, successFeedback } from '@/lib/haptics';
@@ -81,6 +88,21 @@ export default function SeriesScreen() {
   const theirs = useAccountAlbum(ownerId);
   const source = ownerId ? theirs : mine;
   const box = source.album?.boxes.find((b) => b.series.id === seriesId) ?? null;
+  // Chantier 44 : absente de l'album gardé (une série toute neuve, annoncée
+  // par push), elle est relue une fois avant de dire qu'elle n'y est plus.
+  const [checked, setChecked] = useState(false);
+  const recheck = !box && !source.isLoading && !checked;
+  const { refetch } = source;
+  useEffect(() => {
+    if (!recheck) return;
+    let live = true;
+    void refetch().finally(() => {
+      if (live) setChecked(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [recheck, refetch]);
   const { size } = useTheme();
   const { width } = useWindowDimensions();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
@@ -92,8 +114,13 @@ export default function SeriesScreen() {
         onBack={() => (router.canGoBack() ? router.back() : router.replace(TAB_HREFS.collection))}
       />
       {box ? (
-        <SeriesBox key={box.series.id} box={box} ownerId={ownerId} />
-      ) : source.isLoading ? (
+        <SeriesBox
+          key={box.series.id}
+          box={box}
+          ownerId={ownerId}
+          catalogue={mine.album?.boxes.map((b) => b.series) ?? null}
+        />
+      ) : source.isLoading || !checked ? (
         <View style={{ paddingTop: 6, paddingHorizontal: side, flex: 1 }}>
           <Skeleton kind="list" rows={3} />
         </View>
@@ -124,7 +151,16 @@ type Opening = {
   closing: boolean;
 };
 
-function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) {
+function SeriesBox({
+  box,
+  ownerId,
+  catalogue,
+}: {
+  box: AlbumBox;
+  ownerId: string | null;
+  /** Son catalogue, pour les chances d'une case vide (chantier 44). */
+  catalogue: AlbumBox['series'][] | null;
+}) {
   const own = ownerId === null;
   const { size } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -142,6 +178,14 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
   const [confetti, setConfetti] = useState(0);
   const [emptyCase, setEmptyCase] = useState<EmptyCase | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Chantier 44 (v07) : une case vide en jeu dit « Dans les capsules », et sa
+  // feuille mène aux chances, ouvertes une fois la sienne partie.
+  const capsulesOpen = useCapsulesOpen();
+  const [oddsAfter, setOddsAfter] = useState(false);
+  const [oddsOpen, setOddsOpen] = useState(false);
+  const odds = useMemo(() => capsuleOdds(catalogue), [catalogue]);
+  const inPlay = (c: AlbumBox['cases'][number]) =>
+    capsulesOpen && c.copies === 0 && vignetteInCapsules(c.vignette, box.series);
 
   const lid = useSharedValue(box.complete && !opening.closing ? 1 : 0);
   const arrival = useSharedValue(opening.closing ? 0 : 1);
@@ -171,7 +215,8 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
     lid.value = 1;
     setConfetti((n) => n + 1);
     successFeedback();
-    void celebrateUnlocked([FIRST_COMPLETE_BOX]);
+    // Collectionneur, puis la capsule de ce succès (chantier 44).
+    void celebrateUnlocked([FIRST_COMPLETE_BOX]).then(announceNewCapsules);
   };
 
   useEffect(() => {
@@ -233,7 +278,18 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
     () => ({ lid, arrival, shine, arriving: opening.fresh, reduced: motion.reduced }),
     [lid, arrival, shine, opening.fresh, motion.reduced],
   );
-  const cases = useMemo(() => boxCases(box, own ? opening.fresh : undefined), [box, own, opening]);
+  const cases = useMemo(
+    () =>
+      boxCases(box, own ? opening.fresh : undefined).map((c, i) => {
+        const at = box.cases[i];
+        return at && inPlay(at)
+          ? { ...c, vignette: { ...c.vignette, provenance: CAPSULE_PROVENANCE } }
+          : c;
+      }),
+    // `inPlay` ne dépend que de la boîte et de l'interrupteur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [box, own, opening, capsulesOpen],
+  );
   // L'image partagée : ni doubles ni « Nouvelle » (LISEZMOI-2-5, w02).
   const sharedCases = useMemo(
     () => boxCases(box).map((c) => ({ ...c, copies: 1, isNew: false })),
@@ -254,7 +310,10 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
       });
       return;
     }
-    setEmptyCase({ case: c, series: { name: box.series.name, size: box.series.size } });
+    setEmptyCase({
+      case: inPlay(c) ? { ...c, vignette: { ...c.vignette, provenance: CAPSULE_PROVENANCE } } : c,
+      series: { name: box.series.name, size: box.series.size },
+    });
     setSheetOpen(true);
   };
 
@@ -324,7 +383,28 @@ function SeriesBox({ box, ownerId }: { box: AlbumBox; ownerId: string | null }) 
         shown={emptyCase}
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}
-        onHidden={() => setEmptyCase(null)}
+        onHidden={() => {
+          setEmptyCase(null);
+          if (oddsAfter) setOddsOpen(true);
+          setOddsAfter(false);
+        }}
+        capsules={
+          emptyCase && inPlay(emptyCase.case)
+            ? {
+                odds,
+                onOdds: () => {
+                  setOddsAfter(true);
+                  setSheetOpen(false);
+                },
+              }
+            : null
+        }
+      />
+      <CapsuleOddsSheet
+        visible={oddsOpen}
+        catalogue={catalogue}
+        odds={odds}
+        onClose={() => setOddsOpen(false)}
       />
       {canShare && sharing.pseudo ? (
         <OffscreenShare>

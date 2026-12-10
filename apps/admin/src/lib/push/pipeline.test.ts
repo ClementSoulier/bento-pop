@@ -11,6 +11,8 @@ import {
   type PushDeps,
   type PushSender,
   type PushStore,
+  type SeriesForPush,
+  announceSeries,
   checkReceipts,
   notifyAchievement,
   notifyItemModerated,
@@ -44,6 +46,9 @@ function fausseBase(seed: {
   due?: PushSocialMessage[];
   /** Chantier 42 : les succès que les comptes ont, avec leurs textes. */
   achievements?: (AchievementForPush & { userId: string; key: string })[];
+  /** Chantier 44 : les séries, et la dernière version de l'app de chaque compte. */
+  series?: SeriesForPush[];
+  appVersions?: Record<string, string>;
 }) {
   const state = {
     items: seed.items ?? [],
@@ -54,6 +59,8 @@ function fausseBase(seed: {
     social: seed.social ?? [],
     due: seed.due ?? [],
     achievements: seed.achievements ?? [],
+    series: seed.series ?? [],
+    appVersions: seed.appVersions ?? {},
     taken: [] as string[][],
     skipped: [] as { ids: string[]; reason: string }[],
     released: [] as string[][],
@@ -66,7 +73,13 @@ function fausseBase(seed: {
     achievement: async (userId, key) => {
       const found = state.achievements.find((a) => a.userId === userId && a.key === key);
       return found
-        ? { unlockedAt: found.unlockedAt, pushTitle: found.pushTitle, pushBody: found.pushBody, enabled: found.enabled }
+        ? {
+            unlockedAt: found.unlockedAt,
+            pushTitle: found.pushTitle,
+            pushBody: found.pushBody,
+            enabled: found.enabled,
+            capsule: found.capsule,
+          }
         : null;
     },
     tokensOfUser: async (userId) => state.tokens.filter((t) => t.user_id === userId),
@@ -140,6 +153,22 @@ function fausseBase(seed: {
     releaseSocial: async (ids) => {
       state.released.push(ids);
     },
+    series: async (id) => {
+      const found = state.series.find((s) => s.id === id);
+      return found ? { ...found } : null;
+    },
+    claimSeries: async (id, at) => {
+      const s = state.series.find((x) => x.id === id);
+      if (!s || s.announcedAt !== null) return false;
+      s.announcedAt = at.toISOString();
+      return true;
+    },
+    releaseSeries: async (id) => {
+      const s = state.series.find((x) => x.id === id);
+      if (s) s.announcedAt = null;
+    },
+    appVersions: async (userIds) =>
+      new Map(userIds.map((u) => [u, state.appVersions[u] ?? null] as const)),
   };
   return { state, store };
 }
@@ -786,6 +815,7 @@ describe('un succès débloqué prévient son compte (chantier 42)', () => {
     pushTitle: 'Succès débloqué : Commentateur',
     pushBody: 'Dix commentaires chez les autres. La médaille est sur ton profil.',
     enabled: true,
+    capsule: false,
     ...over,
   });
 
@@ -854,6 +884,28 @@ describe('un succès débloqué prévient son compte (chantier 42)', () => {
     assert.equal(outcome.state, 'sent');
   });
 
+  it('chantier 44 : une capsule donnée et une app 2.5, le texte le dit ; sinon celui du back-office', async () => {
+    const cas = [
+      [true, '2.5.0', 'Une capsule t’attend dans ta collection.'],
+      [true, '2.6.1', 'Une capsule t’attend dans ta collection.'],
+      [true, '2.0.0', 'Dix commentaires chez les autres. La médaille est sur ton profil.'],
+      [true, undefined, 'Dix commentaires chez les autres. La médaille est sur ton profil.'],
+      [false, '2.5.0', 'Dix commentaires chez les autres. La médaille est sur ton profil.'],
+    ] as const;
+    for (const [capsule, version, body] of cas) {
+      const { store } = fausseBase({
+        achievements: [commentateur({ capsule })],
+        tokens: [appareil('iphone')],
+        appVersions: version ? { auteur: version } : {},
+      });
+      const { calls, sender } = fauxExpo();
+      await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
+      assert.equal(calls.sent[0]?.[0]?.body, body, `${capsule} ${version}`);
+      assert.equal(calls.sent[0]?.[0]?.title, 'Succès débloqué : Commentateur');
+      assert.deepEqual(calls.sent[0]?.[0]?.data, { type: 'achievement', key: 'ten_comments' });
+    }
+  });
+
   it('un DeviceNotRegistered révoque l’appareil', async () => {
     const { state, store } = fausseBase({ achievements: [commentateur()], tokens: [appareil('iphone')] });
     const { sender } = fauxExpo({
@@ -862,5 +914,132 @@ describe('un succès débloqué prévient son compte (chantier 42)', () => {
     const outcome = await notifyAchievement({ userId: 'auteur', key: 'ten_comments' }, deps(store, sender));
     assert.deepEqual(outcome, { state: 'sent', recipients: 1, accepted: 0, revoked: 1, errors: [] });
     assert.equal(state.tokens[0]?.revoked_at, maintenant.toISOString());
+  });
+});
+
+describe('l’annonce d’une série, depuis le back-office (chantier 44, §6.9)', () => {
+  const serie = (over: Partial<SeriesForPush> = {}): SeriesForPush => ({
+    id: 'serie-1',
+    name: 'Les mascottes',
+    status: 'published',
+    publishAt: null,
+    inCapsules: true,
+    announcedAt: null,
+    collectionEnabled: true,
+    ...over,
+  });
+  const appareils = [
+    appareil('recente', { user_id: 'a25', editorial: true }),
+    appareil('ancienne', { user_id: 'a20', editorial: true }),
+    appareil('refuse', { user_id: 'a25', editorial: false }),
+  ];
+  const versions = { a25: '2.5.0', a20: '2.0.0' };
+
+  it('aux nouveautés d’une app 2.5 ou plus, une seule fois, sur le canal des éditions', async () => {
+    const { state, store } = fausseBase({ series: [serie()], tokens: appareils, appVersions: versions });
+    const { calls, sender } = fauxExpo();
+    const d = deps(store, sender);
+
+    const outcome = await announceSeries('serie-1', d);
+    assert.deepEqual(outcome, {
+      state: 'sent',
+      name: 'Les mascottes',
+      recipients: 1,
+      accepted: 1,
+      revoked: 0,
+      errors: [],
+    });
+    assert.deepEqual(calls.sent[0], [
+      {
+        to: 'ExponentPushToken[recente]',
+        title: 'Nouvelle série',
+        body: '« Les mascottes » arrive dans ta collection. Ses vignettes sortent des capsules.',
+        data: { type: 'collection_series', seriesId: 'serie-1' },
+        channelId: 'editions',
+        sound: 'default',
+        priority: 'default',
+        ttl: 24 * 3600,
+      },
+    ]);
+    assert.equal(state.series[0]?.announcedAt, maintenant.toISOString());
+    assert.deepEqual(
+      state.tickets.map((t) => [t.tokenId, t.kind]),
+      [['recente', 'collection_series']],
+    );
+    assert.deepEqual(state.sent, [{ kind: 'collection_series', at: maintenant.toISOString() }]);
+
+    const encore = await announceSeries('serie-1', d);
+    assert.deepEqual(encore, { state: 'refused', reason: 'already-announced' });
+    assert.equal(calls.sent.length, 1);
+  });
+
+  it('inconnue, collection éteinte, pas sortie ou déjà annoncée : rien ne part', async () => {
+    const cas = [
+      [[], 'unknown-series'],
+      [[serie({ collectionEnabled: false })], 'collection-off'],
+      [[serie({ status: 'draft' })], 'not-released'],
+      [[serie({ status: 'retired' })], 'not-released'],
+      [[serie({ status: 'scheduled', publishAt: '2026-09-25T16:00:00Z' })], 'not-released'],
+      [[serie({ announcedAt: hier })], 'already-announced'],
+    ] as const;
+    for (const [series, reason] of cas) {
+      const { store } = fausseBase({ series: [...series], tokens: appareils, appVersions: versions });
+      const { calls, sender } = fauxExpo();
+      const outcome = await announceSeries('serie-1', deps(store, sender));
+      assert.deepEqual(outcome, { state: 'refused', reason }, reason);
+      assert.equal(calls.sent.length, 0, reason);
+    }
+  });
+
+  it('programmée et l’heure passée : elle est sortie, elle s’annonce', async () => {
+    const { store } = fausseBase({
+      series: [serie({ status: 'scheduled', publishAt: '2026-09-24T16:00:00Z' })],
+      tokens: appareils,
+      appVersions: versions,
+    });
+    const { sender } = fauxExpo();
+    const outcome = await announceSeries('serie-1', deps(store, sender));
+    assert.equal(outcome.state, 'sent');
+  });
+
+  it('personne à prévenir : refusée, et la série reste à annoncer', async () => {
+    const { state, store } = fausseBase({
+      series: [serie()],
+      tokens: [appareil('ancienne', { user_id: 'a20', editorial: true })],
+      appVersions: versions,
+    });
+    const { calls, sender } = fauxExpo();
+    const outcome = await announceSeries('serie-1', deps(store, sender));
+    assert.deepEqual(outcome, { state: 'refused', reason: 'no-recipient' });
+    assert.equal(calls.sent.length, 0);
+    assert.equal(state.series[0]?.announcedAt, null);
+  });
+
+  it('Expo injoignable : rien n’est parti, la série reste à annoncer', async () => {
+    const { state, store } = fausseBase({ series: [serie()], tokens: appareils, appVersions: versions });
+    const sender: PushSender = {
+      send: async (messages) =>
+        messages.map(() => ({
+          status: 'error' as const,
+          message: 'fetch failed',
+          details: { error: 'RequestFailed' },
+        })),
+      receipts: async () => ({}),
+    };
+    const outcome = await announceSeries('serie-1', deps(store, sender));
+    assert.deepEqual(outcome, { state: 'unreachable' });
+    assert.equal(state.series[0]?.announcedAt, null);
+    assert.deepEqual(state.tickets, []);
+  });
+
+  it('une autre annonce l’a réservée entre-temps : refusée, rien ne part', async () => {
+    const { store } = fausseBase({ series: [serie()], tokens: appareils, appVersions: versions });
+    const lue = await store.series('serie-1');
+    await store.claimSeries('serie-1', maintenant);
+    const concurrent: PushStore = { ...store, series: async () => lue };
+    const { calls, sender } = fauxExpo();
+    const outcome = await announceSeries('serie-1', deps(concurrent, sender));
+    assert.deepEqual(outcome, { state: 'refused', reason: 'already-announced' });
+    assert.equal(calls.sent.length, 0);
   });
 });

@@ -1,3 +1,4 @@
+import type { CapsuleOrigin } from '@bento-pop/supabase-mobile/types';
 import { create } from 'zustand';
 import type { PantryColor } from '@/design/brand/Avatar';
 import type { Mood } from '@/design/brand/popy-images';
@@ -15,6 +16,13 @@ type ToastAction = { label: string; onPress: () => void };
  */
 export type ToastMedal = { title: string; mood: Mood; color: PantryColor };
 
+/**
+ * Une capsule reçue (chantier 44, k01) : la capsule fermée à la place de
+ * l'icône, « Une capsule t'attend » en sur-titre, d'où elle vient pour
+ * message. Ni confettis ni retour : la fête est à l'ouverture (lot 4).
+ */
+export type ToastCapsule = { title: string; origin: CapsuleOrigin };
+
 type ToastState = {
   message: string | null;
   variant: ToastVariant;
@@ -25,6 +33,8 @@ type ToastState = {
   durationMs: number | null;
   /** Le toast d'un succès débloqué, ou `null`. */
   medal: ToastMedal | null;
+  /** Le toast d'une capsule reçue, ou `null`. */
+  capsule: ToastCapsule | null;
   /** Incrémenté à chaque toast : un nouveau message est un nouveau toast. */
   seq: number;
   show: (
@@ -35,6 +45,7 @@ type ToastState = {
       action?: ToastAction;
       durationMs?: number;
       medal?: ToastMedal;
+      capsule?: ToastCapsule;
     },
   ) => void;
   hide: () => void;
@@ -57,6 +68,7 @@ export const useToast = create<ToastState>((set, get) => ({
   action: null,
   durationMs: null,
   medal: null,
+  capsule: null,
   seq: 0,
   show: (message, opts) =>
     set({
@@ -66,10 +78,11 @@ export const useToast = create<ToastState>((set, get) => ({
       action: opts?.action ?? null,
       durationMs: opts?.durationMs ?? null,
       medal: opts?.medal ?? null,
+      capsule: opts?.capsule ?? null,
       seq: get().seq + 1,
     }),
-  hide: () => set({ message: null, action: null, medal: null }),
+  hide: () => set({ message: null, action: null, medal: null, capsule: null }),
   dismiss: (seq) => {
-    if (get().seq === seq) set({ message: null, action: null, medal: null });
+    if (get().seq === seq) set({ message: null, action: null, medal: null, capsule: null });
   },
 }));

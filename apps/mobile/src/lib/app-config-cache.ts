@@ -33,6 +33,7 @@ const DEFAULTS: AppConfig = {
   achievementsEnabled: true,
   guestClaimsEnabled: false,
   collectionEnabled: false,
+  capsulesEnabled: false,
 };
 
 export function serializeAppConfig(config: AppConfig): string {

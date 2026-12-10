@@ -30,6 +30,36 @@ function fail(what: string, error: { message: string } | null): void {
   if (error) throw new Error(`${what} : ${error.message}`);
 }
 
+/**
+ * Chantier 44 (§6.9) : la capsule que ce succès a donnée, capsules ouvertes.
+ * Une erreur répond « non » : le push part avec le texte du back-office,
+ * comme avant le 44. Une base sans sa migration (le back-office redéployé
+ * avant elle) n'a ni la table ni l'interrupteur, et le push d'un succès,
+ * en service depuis le 42, ne doit pas tomber pour autant.
+ */
+async function achievementCapsule(db: MobileClient, userId: string, key: string): Promise<boolean> {
+  const [capsule, config] = await Promise.all([
+    db
+      .from('capsules')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('origin', 'achievement')
+      .eq('achievement_key', key)
+      .maybeSingle(),
+    db
+      .from('app_config')
+      .select('collection_enabled, capsules_enabled')
+      .eq('id', 1)
+      .maybeSingle(),
+  ]);
+  if (capsule.error || config.error) return false;
+  return (
+    capsule.data !== null &&
+    (config.data?.collection_enabled ?? false) &&
+    (config.data?.capsules_enabled ?? false)
+  );
+}
+
 function batches<T>(list: T[], size = BATCH): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
@@ -75,7 +105,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
     },
 
     async achievement(userId, key) {
-      const [held, row, config] = await Promise.all([
+      const [held, row, config, capsule] = await Promise.all([
         db
           .from('account_achievements')
           .select('unlocked_at')
@@ -84,6 +114,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
           .maybeSingle(),
         db.from('achievements').select('push_title, push_body').eq('key', key).maybeSingle(),
         db.from('app_config').select('achievements_enabled').eq('id', 1).maybeSingle(),
+        achievementCapsule(db, userId, key),
       ]);
       fail('lecture du succès débloqué', held.error ?? row.error ?? config.error);
       if (!held.data || !row.data) return null;
@@ -92,6 +123,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
         pushTitle: row.data.push_title,
         pushBody: row.data.push_body,
         enabled: config.data?.achievements_enabled ?? false,
+        capsule,
       };
     },
 
@@ -175,6 +207,59 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
         if (id !== null) parEdition.set(id, (parEdition.get(id) ?? 0) + 1);
       }
       return editions.map((e) => ({ ...e, cases: parEdition.get(e.id) ?? 0 }));
+    },
+
+    async series(id) {
+      const [series, config] = await Promise.all([
+        db
+          .from('vignette_series')
+          .select('id, name, status, publish_at, in_capsules, announced_at')
+          .eq('id', id)
+          .maybeSingle(),
+        db.from('app_config').select('collection_enabled').eq('id', 1).maybeSingle(),
+      ]);
+      fail('lecture de la série à annoncer', series.error);
+      fail('lecture de l’interrupteur de la collection', config.error);
+      if (!series.data) return null;
+      return {
+        id: series.data.id,
+        name: series.data.name,
+        status: series.data.status,
+        publishAt: series.data.publish_at,
+        inCapsules: series.data.in_capsules,
+        announcedAt: series.data.announced_at,
+        collectionEnabled: config.data?.collection_enabled ?? false,
+      };
+    },
+
+    async claimSeries(id, at) {
+      // Comme une édition : une seule écriture conditionnelle, un seul gagnant.
+      const { data, error } = await db
+        .from('vignette_series')
+        .update({ announced_at: at.toISOString() })
+        .eq('id', id)
+        .is('announced_at', null)
+        .select('id');
+      fail('réservation de la série', error);
+      return (data ?? []).length === 1;
+    },
+
+    async releaseSeries(id) {
+      const { error } = await db.from('vignette_series').update({ announced_at: null }).eq('id', id);
+      fail('libération de la série', error);
+    },
+
+    async appVersions(userIds) {
+      const versions = new Map<string, string | null>();
+      for (const part of batches([...new Set(userIds)])) {
+        const { data, error } = await db
+          .from('user_telemetry')
+          .select('user_id, app_version')
+          .in('user_id', part);
+        fail('lecture des versions de l’app', error);
+        for (const row of data ?? []) versions.set(row.user_id, row.app_version);
+      }
+      return versions;
     },
 
     async claimEdition(id, at) {

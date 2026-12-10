@@ -16,6 +16,11 @@ const TABS = [
     match: (p: string) => p.startsWith('/collection/succes'),
   },
   {
+    href: '/collection/capsules',
+    label: 'Capsules',
+    match: (p: string) => p.startsWith('/collection/capsules'),
+  },
+  {
     href: '/collection/suivi',
     label: 'Suivi',
     match: (p: string) => p.startsWith('/collection/suivi'),
@@ -23,8 +28,8 @@ const TABS = [
 ] as const;
 
 /**
- * Les trois onglets de la rubrique « Collection (mobile) », chantier 43
- * (§7.1) : les séries, les succès du 42 (D17), le suivi.
+ * Les onglets de la rubrique « Collection (mobile) », chantier 43 (§7.1) :
+ * les séries, les succès du 42 (D17), les capsules du 44 (§7.1), le suivi.
  */
 export function CollectionTabs() {
   const pathname = usePathname();

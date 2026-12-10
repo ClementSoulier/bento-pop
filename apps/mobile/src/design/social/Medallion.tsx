@@ -1,7 +1,9 @@
+import type { CapsuleOrigin } from '@bento-pop/supabase-mobile/types';
 import { View } from 'react-native';
 import { Avatar, pantryTone, type PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
 import { PopyImage } from '../brand/PopyImage';
+import { CapsuleWrap } from '../collection/CapsuleWrap';
 import { Icon } from '../Icon';
 import { useTheme } from '../theme';
 import type { ColorToken } from '../tokens';
@@ -17,6 +19,8 @@ export type MedallionProps = {
   mood?: Mood;
   /** Sa teinte du garde-manger. */
   color?: PantryColor;
+  /** La provenance d'une capsule (chantier 44), la teinte de sa coque. */
+  capsule?: CapsuleOrigin;
   /** 44 par défaut, comme dans une ligne de notification. */
   size?: number;
   /**
@@ -37,6 +41,7 @@ export function Medallion({
   kind,
   mood,
   color,
+  capsule,
   size = 44,
   surface = 'bg-app',
 }: MedallionProps) {
@@ -58,6 +63,21 @@ export function Medallion({
     accessibilityElementsHidden: true,
     importantForAccessibility: 'no-hide-descendants' as const,
   };
+
+  if (drawing.kind === 'capsule') {
+    // k11 : la capsule fermée sur le jaune, un filet d'encre de 1,5.
+    return (
+      <View
+        {...hidden}
+        style={[
+          disc,
+          { borderWidth: 1.5, backgroundColor: palette['yolk-300'], overflow: 'hidden' },
+        ]}
+      >
+        <CapsuleWrap origin={capsule ?? 'week'} size={size} />
+      </View>
+    );
+  }
 
   if (drawing.kind === 'icon') {
     return (

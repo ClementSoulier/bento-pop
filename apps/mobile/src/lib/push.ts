@@ -235,11 +235,16 @@ export type PushTarget =
    * Chantier 42 (§8.1) : un succès débloqué. Le tap ouvre son profil, la
    * feuille du succès ouverte.
    */
-  | { kind: 'achievement'; key: string };
+  | { kind: 'achievement'; key: string }
+  /**
+   * Chantier 44 (§6.9) : une série annoncée par le back-office. Le tap ouvre
+   * sa boîte dans l'album.
+   */
+  | { kind: 'series'; seriesId: string };
 
 /** Ce que le composer suit lui-même (chantier 17) ; le reste, la racine l'ouvre (D15 du 40). */
 export type ComposerPushTarget = Extract<PushTarget, { kind: 'item' | 'edition' | 'ready-bento' }>;
-/** Ce que la racine ouvre : les sortes sociales du 40, et le succès du 42. */
+/** Ce que la racine ouvre : les sortes sociales du 40, le succès du 42, la série du 44. */
 export type SocialPushTarget = Exclude<PushTarget, ComposerPushTarget>;
 
 export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
@@ -247,7 +252,8 @@ export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
     target.kind === 'followers' ||
     target.kind === 'bento' ||
     target.kind === 'comments' ||
-    target.kind === 'achievement'
+    target.kind === 'achievement' ||
+    target.kind === 'series'
   );
 }
 
@@ -318,6 +324,11 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
     return typeof d.key === 'string' && ACHIEVEMENT_KEY.test(d.key) ? { kind: 'achievement', key: d.key } : null;
   }
 
+  // Chantier 44 (§6.9) : `{type: 'collection_series', seriesId}`.
+  if (d.type === 'collection_series') {
+    return isUuid(d.seriesId) ? { kind: 'series', seriesId: d.seriesId } : null;
+  }
+
   return null;
 }
 
@@ -325,6 +336,8 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
 export type SocialPushRoute =
   | { pathname: '/follows/[userId]'; params: { userId: string; pseudo: string; tab: 'followers' } }
   | { pathname: '/comments/[bentoId]'; params: { bentoId: string } }
+  /** Chantier 44 : la boîte d'une série. */
+  | { pathname: '/album/[seriesId]'; params: { seriesId: string } }
   | `/u/${string}`
   /** L'onglet Profil, où l'on va plutôt qu'on ne l'empile (`router.navigate`). */
   | typeof PROFILE_TAB;
@@ -358,6 +371,9 @@ export function socialPushRoute(
     // cf. `usePushTarget.achievementSpotlight`.
     case 'achievement':
       return viewer?.pseudo ? PROFILE_TAB : null;
+    // Chantier 44 : la boîte de la série annoncée, qu'on ait un profil ou non.
+    case 'series':
+      return { pathname: '/album/[seriesId]', params: { seriesId: target.seriesId } };
   }
 }
 

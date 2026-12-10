@@ -137,6 +137,33 @@ const EXPECTED: Expected[] = [
     fn: 'revokeCopyAction',
     action: 'collection.exemplaire_retire',
   },
+  // Chantier 44 : les capsules
+  { file: 'collection/actions.ts', fn: 'setCapsulesSwitchAction', action: 'reglages.app' },
+  {
+    file: 'collection/actions.ts',
+    fn: 'setSeriesInCapsulesAction',
+    action: 'collection.serie_capsules',
+  },
+  {
+    file: 'collection/actions.ts',
+    fn: 'announceSeriesAction',
+    action: 'collection.serie_annoncee',
+  },
+  {
+    file: 'editions/actions.ts',
+    fn: 'setEditionVignetteAction',
+    action: 'collection.vignette_edition',
+  },
+  {
+    file: 'editions/actions.ts',
+    fn: 'createEditionVignetteAction',
+    action: 'collection.vignette_edition',
+  },
+  {
+    file: 'utilisateurs/[id]/actions.ts',
+    fn: 'giveCapsuleAction',
+    action: 'collection.capsule_offerte',
+  },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
   { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
@@ -195,7 +222,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 57);
+  assert.equal(EXPECTED.length, 63);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

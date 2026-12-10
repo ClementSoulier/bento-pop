@@ -60,6 +60,11 @@ export type AuditAction =
   | 'collection.vignette_ordre'
   | 'collection.vignette_donnee'
   | 'collection.exemplaire_retire'
+  // Chantier 44 : les capsules
+  | 'collection.serie_capsules'
+  | 'collection.serie_annoncee'
+  | 'collection.vignette_edition'
+  | 'collection.capsule_offerte'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'

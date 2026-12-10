@@ -17,6 +17,7 @@ import {
   useNotificationBadge,
   useNotificationsEnabled,
 } from '@/components/notifications/use-notifications';
+import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { UpdateNotice } from '@/components/UpdateNotice';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
@@ -92,6 +93,7 @@ export default function TabsLayout() {
 function AppTabBar({ state, navigation, tabs }: BottomTabBarProps & { tabs: readonly TabKey[] }) {
   const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
   const notifications = useNotificationBadge();
+  const capsules = useWaitingCapsules();
   const pseudo = useSession((s) => s.profile?.pseudo);
   const avatar = useSession((s) => s.profile?.avatar);
   const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
@@ -103,6 +105,7 @@ function AppTabBar({ state, navigation, tabs }: BottomTabBarProps & { tabs: read
         active={tabOfRoute(focused?.name)}
         tabs={tabs}
         notifs={notifications}
+        capsules={capsules}
         mood={popy}
         color={popyTint(popy)}
         onSelect={(tab) => {

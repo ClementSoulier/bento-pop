@@ -744,7 +744,7 @@ function isMissingTable(error: { code?: string; message: string }): boolean {
   return error.code === '42P01' || error.code === 'PGRST205' || error.code === '42703';
 }
 
-function fail(what: string, error: { code?: string; message: string }): never {
+export function fail(what: string, error: { code?: string; message: string }): never {
   if (isMissingTable(error)) throw new CollectionNotMigrated();
   throw new Error(`${what} : ${error.message}`);
 }
@@ -761,8 +761,29 @@ export function dbError(error: { message: string; code?: string }): string {
 
 const PAGE = 1000;
 
+/**
+ * Lit des séries. Une base sans la migration du 44 (le back-office redéployé
+ * avant elle) n'a pas `announced_at` : on relit sans elle, la série jamais
+ * annoncée, et la rubrique du 43 marche comme avant. `in_capsules` vient du
+ * 43 : elle se lit telle quelle (recette du lot 6).
+ */
+async function readSeries(
+  what: string,
+  read: (
+    columns: string,
+  ) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>,
+): Promise<DbSeries[]> {
+  let res = await read(SERIES_COLUMNS);
+  const before44 = res.error?.code === '42703';
+  if (before44) res = await read(SERIES_COLUMNS_43);
+  if (res.error) fail(what, res.error);
+  const rows = (res.data ?? []) as DbSeries[];
+  return before44 ? rows.map((r) => ({ ...r, announced_at: null })) : rows;
+}
+
 /** Lit toutes les lignes, mille par mille (la limite de l'API). */
-async function readAll<T>(
+
+export async function readAll<T>(
   page: (
     from: number,
     to: number,
@@ -790,6 +811,10 @@ export type SeriesRow = {
   coverUrl: string | null;
   tint: AchievementTint;
   updatedAt: string;
+  /** Chantier 44 : une série permanente cochée entre dans le tirage des capsules. */
+  inCapsules: boolean;
+  /** Chantier 44 : l'heure de son annonce par push, une seule fois. */
+  announcedAt: string | null;
 };
 
 export type VignetteRow = VignetteValues & {
@@ -810,7 +835,10 @@ export type SeriesListRow = SeriesRow & {
 };
 
 const SERIES_COLUMNS =
-  'id, name, intro, kind, position, status, publish_at, cover_url, tint, updated_at';
+  'id, name, intro, kind, position, status, publish_at, cover_url, tint, updated_at, in_capsules, announced_at';
+/** Les colonnes d'une série avant le chantier 44, sans `announced_at`. */
+const SERIES_COLUMNS_43 =
+  'id, name, intro, kind, position, status, publish_at, cover_url, tint, updated_at, in_capsules';
 const VIGNETTE_COLUMNS =
   'id, series_id, number, name, content, popy, image_url, quote_text, quote_episode, quote_date, tint, rarity, provenance, back_text, is_guest, guest_consent_at, guest_consent_note';
 
@@ -826,6 +854,8 @@ type DbSeries = Pick<
   | 'cover_url'
   | 'tint'
   | 'updated_at'
+  | 'in_capsules'
+  | 'announced_at'
 >;
 type DbVignette = Pick<
   Database['public']['Tables']['vignettes']['Row'],
@@ -860,6 +890,8 @@ function seriesFromDb(row: DbSeries): SeriesRow {
     coverUrl: row.cover_url,
     tint: row.tint,
     updatedAt: row.updated_at,
+    inCapsules: row.in_capsules,
+    announcedAt: row.announced_at,
   };
 }
 
@@ -1013,12 +1045,9 @@ export async function loadKeptMemberIds(db: MobileClient): Promise<Set<string>> 
 export async function loadSeriesList(
   db: MobileClient,
 ): Promise<{ rows: SeriesListRow[]; keptMembers: number }> {
-  const { data: series, error } = await db
-    .from('vignette_series')
-    .select(SERIES_COLUMNS)
-    .order('position')
-    .order('name');
-  if (error) fail('lecture des séries', error);
+  const series = await readSeries('lecture des séries', (columns) =>
+    db.from('vignette_series').select(columns).order('position').order('name'),
+  );
   const vignettes = await readAll<DbVignette>(
     (from, to) => db.from('vignettes').select(VIGNETTE_COLUMNS).order('id').range(from, to),
     'lecture des vignettes',
@@ -1027,7 +1056,7 @@ export async function loadSeriesList(
   const alive = copies
     .filter((c) => !c.revoked)
     .map((c) => ({ vignetteId: c.vignetteId, userId: c.userId }));
-  const rows = (series ?? []).map((s) => {
+  const rows = series.map((s) => {
     const own = vignettes.filter((v) => v.series_id === s.id);
     const stats = seriesStats(
       own.map((v) => v.id),
@@ -1052,12 +1081,9 @@ export async function loadSeries(
   db: MobileClient,
   id: string,
 ): Promise<{ series: SeriesRow; vignettes: VignetteRow[] } | null> {
-  const { data, error } = await db
-    .from('vignette_series')
-    .select(SERIES_COLUMNS)
-    .eq('id', id)
-    .maybeSingle();
-  if (error) fail('lecture de la série', error);
+  const [data] = await readSeries('lecture de la série', (columns) =>
+    db.from('vignette_series').select(columns).eq('id', id),
+  );
   if (!data) return null;
   const { data: vignettes, error: vError } = await db
     .from('vignettes')
@@ -1119,6 +1145,13 @@ export async function updateSeries(
   const before = current.series;
   if (v.kind !== 'event' && current.vignettes.some((x) => x.rarity === 'legendary')) {
     return { ok: false, error: 'Elle a une légendaire : elle reste une série d’événement.' };
+  }
+  if (v.kind !== 'permanent' && before.inCapsules) {
+    return {
+      ok: false,
+      error:
+        'Elle est dans les capsules : décoche « Dans les capsules » avant de changer son type.',
+    };
   }
   const changed = (
     [
@@ -1370,11 +1403,9 @@ export async function loadAccountAlbum(db: MobileClient, userId: string): Promis
     .in('id', vignetteIds);
   if (error) fail('lecture des vignettes', error);
   const seriesIds = [...new Set((vignettes ?? []).map((v) => v.series_id))];
-  const { data: series, error: sError } = await db
-    .from('vignette_series')
-    .select(SERIES_COLUMNS)
-    .in('id', seriesIds);
-  if (sError) fail('lecture des séries', sError);
+  const series = await readSeries('lecture des séries', (columns) =>
+    db.from('vignette_series').select(columns).in('id', seriesIds),
+  );
   const { data: cases, error: cError } = await db
     .from('vignettes')
     .select('series_id')
@@ -1383,7 +1414,7 @@ export async function loadAccountAlbum(db: MobileClient, userId: string): Promis
   const sizes = new Map<string, number>();
   for (const c of cases ?? []) sizes.set(c.series_id, (sizes.get(c.series_id) ?? 0) + 1);
   const vById = new Map((vignettes ?? []).map((v) => [v.id, vignetteFromDb(v, 0, true)]));
-  const sById = new Map((series ?? []).map((s) => [s.id, seriesFromDb(s)]));
+  const sById = new Map(series.map((s) => [s.id, seriesFromDb(s)]));
   return copies.flatMap((c) => {
     const vignette = vById.get(c.vignette_id);
     const s = vignette ? sById.get(vignette.seriesId) : undefined;
@@ -1463,13 +1494,10 @@ export async function loadGiftableSeries(
   db: MobileClient,
   now: Date = new Date(),
 ): Promise<GiftableSeries[]> {
-  const { data: series, error } = await db
-    .from('vignette_series')
-    .select(SERIES_COLUMNS)
-    .order('position')
-    .order('name');
-  if (error) fail('lecture des séries', error);
-  const released = (series ?? []).map(seriesFromDb).filter((s) => isReleased(s, now));
+  const series = await readSeries('lecture des séries', (columns) =>
+    db.from('vignette_series').select(columns).order('position').order('name'),
+  );
+  const released = series.map(seriesFromDb).filter((s) => isReleased(s, now));
   if (released.length === 0) return [];
   const { data: vignettes, error: vError } = await db
     .from('vignettes')
@@ -1561,15 +1589,16 @@ export async function loadCollectionStats(
   db: MobileClient,
   now: Date = new Date(),
 ): Promise<CollectionStats> {
-  const { data: series, error } = await db.from('vignette_series').select(SERIES_COLUMNS);
-  if (error) fail('lecture des séries', error);
+  const series = await readSeries('lecture des séries', (columns) =>
+    db.from('vignette_series').select(columns),
+  );
   const vignettes = await readAll<{ id: string; series_id: string }>(
     (from, to) => db.from('vignettes').select('id, series_id').order('id').range(from, to),
     'lecture des vignettes',
   );
   const [copies, kept] = await Promise.all([loadCopies(db), loadKeptMemberIds(db)]);
   const alive = copies.filter((c) => !c.revoked);
-  const all = (series ?? []).map(seriesFromDb);
+  const all = series.map(seriesFromDb);
   let completeBoxes = 0;
   for (const s of all) {
     const ids = vignettes.filter((v) => v.series_id === s.id).map((v) => v.id);

@@ -12,7 +12,9 @@ import {
   type GiftableSeries,
 } from '@/lib/collection';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { AccountCapsules } from './AccountCapsules';
 import { AccountCollection } from './AccountCollection';
+import { type AccountCapsule, loadAccountCapsules } from '@/lib/capsules';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,6 +87,16 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     collection = { boxes: groupAlbum(album), giftable };
   } catch (error) {
     if (!(error instanceof CollectionNotMigrated)) throw error;
+  }
+
+  // Chantier 44 (§7.4) : ses capsules, tant que la base les connaît.
+  let capsules: AccountCapsule[] | null = null;
+  if (collection) {
+    try {
+      capsules = await loadAccountCapsules(mobile, id);
+    } catch (error) {
+      if (!(error instanceof CollectionNotMigrated)) throw error;
+    }
   }
 
   const name = profile ? `@${profile.pseudo}` : 'Compte sans profil';
@@ -182,6 +194,15 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             L’album arrive avec la migration de la collection.
           </p>
         )}
+
+        {capsules ? (
+          <AccountCapsules
+            userId={id}
+            kept={kept}
+            editorial={profile?.kind === 'editorial'}
+            capsules={capsules}
+          />
+        ) : null}
       </div>
     </PageShell>
   );

@@ -79,6 +79,11 @@ export const VG = {
   },
   /** Le numéro fantôme d'une case vide. */
   ghost: { m: { size: 9, bottom: 3.5 }, s: { size: 12, bottom: 3 } },
+  /**
+   * La date d'une édition à venir (chantier 44, D3), au-dessus du numéro
+   * fantôme d'une case S ; la case M l'imprime dans son étiquette.
+   */
+  upcoming: { size: 5.6, line: 6.4, bottom: 16, tracking: 0.04 },
   /** Le sceau d'une légendaire numérotée. */
   stamp: {
     m: { side: 17, right: 1.2, top: 44, number: 6.6 },

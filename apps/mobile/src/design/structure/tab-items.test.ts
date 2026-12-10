@@ -22,6 +22,14 @@ describe('les onglets de la barre', () => {
     assert.deepEqual(visibleTabs(true, true), five);
     assert.deepEqual(visibleTabs(false, true), five);
     assert.equal(tabAccessibilityLabel('collection', 4, 5), 'Collection, onglet 4 sur 5');
+    assert.equal(
+      tabAccessibilityLabel('collection', 4, 5, 0, 1),
+      'Collection, une capsule à ouvrir, onglet 4 sur 5',
+    );
+    assert.equal(
+      tabAccessibilityLabel('collection', 4, 5, 3, 2),
+      'Collection, 2 capsules à ouvrir, onglet 4 sur 5',
+    );
   });
 
   it('passent à quatre quand la zone de notifications est coupée, Compose troisième', () => {

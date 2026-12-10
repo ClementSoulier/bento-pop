@@ -52,6 +52,16 @@ export function likeFeedback() {
   safely(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
 }
 
+/** Un tic de l'appui maintenu, une étape de l'onigiri (chantier 44, k04 et k05). */
+export function tickFeedback() {
+  safely(() => Haptics.selectionAsync());
+}
+
+/** Une capsule s'ouvre : le dessus saute, le tissu tombe, le film part (chantier 44, k05). */
+export function openFeedback() {
+  safely(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+}
+
 /** Un bento publié, un code validé. */
 export function successFeedback() {
   safely(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));

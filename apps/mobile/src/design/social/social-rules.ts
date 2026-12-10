@@ -200,7 +200,8 @@ export type MedallionKind =
   | 'edition'
   | 'achievement'
   | 'follow'
-  | 'comment';
+  | 'comment'
+  | 'capsule';
 
 /** Un médaillon à icône : la sienne, en 22, à l'encre, sur son fond du garde-manger. */
 export type MedallionIcon = {
@@ -222,15 +223,17 @@ const MEDALLION_ICONS: Readonly<
 export type MedallionDrawing =
   | { kind: 'icon'; icon: MedallionIcon }
   | { kind: 'achievement' }
+  | { kind: 'capsule' }
   | { kind: 'avatar' };
 
 /**
  * Le dessin d'un médaillon, comme `Medallion` dans `code-source/src/index.jsx` :
- * une icône sur son fond, la Popy d'un succès et son trophée, ou l'avatar d'un
- * compte, y compris sans sorte.
+ * une icône sur son fond, la Popy d'un succès et son trophée, la capsule
+ * fermée (chantier 44, k11), ou l'avatar d'un compte, y compris sans sorte.
  */
 export function medallionDrawing(kind: MedallionKind | undefined): MedallionDrawing {
   if (kind === 'achievement') return { kind: 'achievement' };
+  if (kind === 'capsule') return { kind: 'capsule' };
   if (kind === 'like' || kind === 'validated' || kind === 'refused' || kind === 'edition') {
     return { kind: 'icon', icon: MEDALLION_ICONS[kind] };
   }

@@ -74,6 +74,8 @@ function seriesRow(over: Partial<SeriesRow> = {}): SeriesRow {
     coverUrl: null,
     tint: 'sakura',
     updatedAt: '2026-12-08T10:00:00Z',
+    inCapsules: false,
+    announcedAt: null,
     ...over,
   };
 }

@@ -1,3 +1,4 @@
+import { collectionTabLabel } from '@/lib/capsules';
 import { notificationsTabLabel } from '@/lib/notifications';
 import type { IconName } from '../icons';
 import { border, size } from '../tokens';
@@ -53,8 +54,11 @@ export function tabAccessibilityLabel(
   position: number,
   total: number,
   notifications = 0,
+  capsules = 0,
 ): string {
   if (key === 'notifs') return notificationsTabLabel(notifications, position, total);
+  // Chantier 44 : le point d'une capsule qui attend se dit avec l'onglet.
+  if (key === 'collection') return collectionTabLabel(capsules, position, total);
   const label = TABS.find((tab) => tab.key === key)?.label ?? key;
   return `${label}, onglet ${position} sur ${total}`;
 }

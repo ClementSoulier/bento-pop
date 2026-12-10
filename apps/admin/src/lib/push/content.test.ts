@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  ACHIEVEMENT_CAPSULE_BODY,
   PUSH_CHANNEL,
   PUSH_TITLE_MAX,
   SOCIAL_CHANNEL,
   type SocialTextInput,
+  achievementText,
   buildMessage,
   buildSocialMessage,
+  collectionSeriesText,
   editionReleasedText,
   itemModeratedText,
   shorten,
@@ -154,6 +157,36 @@ describe('ce que dit la notification d’une édition', () => {
   });
 });
 
+describe('ce que dit le push d’un succès (chantier 44, §6.9)', () => {
+  const dix = {
+    pushTitle: 'Succès débloqué : Dix abonnés',
+    pushBody: 'Dix personnes suivent tes bentos. Va voir ta médaille.',
+  };
+
+  it('sans capsule, les textes du back-office', () => {
+    assert.deepEqual(achievementText(dix), {
+      title: 'Succès débloqué : Dix abonnés',
+      body: 'Dix personnes suivent tes bentos. Va voir ta médaille.',
+    });
+  });
+
+  it('avec sa capsule, le texte du design ; le titre nomme le succès', () => {
+    assert.deepEqual(achievementText(dix, { capsule: true }), {
+      title: 'Succès débloqué : Dix abonnés',
+      body: 'Une capsule t’attend dans ta collection.',
+    });
+    assert.equal(ACHIEVEMENT_CAPSULE_BODY, 'Une capsule t’attend dans ta collection.');
+  });
+
+  it('un texte qui parle déjà d’une capsule reste le sien (Collectionneur)', () => {
+    const collectionneur = {
+      pushTitle: 'Succès débloqué : Collectionneur',
+      pushBody: 'Ta première boîte est complète. Une capsule t’attend.',
+    };
+    assert.equal(achievementText(collectionneur, { capsule: true }).body, collectionneur.pushBody);
+  });
+});
+
 describe('la coupe d’un texte', () => {
   it('un texte court reste entier', () => {
     assert.equal(shorten('Interstellar', PUSH_TITLE_MAX), 'Interstellar');
@@ -201,9 +234,50 @@ describe('le message Expo d’un appareil', () => {
     assert.equal(message.ttl, 3600);
   });
 
-  it('les deux canaux sont ceux que l’app crée', () => {
-    // `apps/mobile/src/lib/push-runtime.ts`, `ensureAndroidChannels`.
-    assert.deepEqual(PUSH_CHANNEL, { item_moderated: 'items', edition_released: 'editions' });
+  it('les canaux sont ceux que l’app crée', () => {
+    // `apps/mobile/src/lib/push-runtime.ts`, `ensureAndroidChannels`. L'annonce
+    // d'une série (chantier 44) prend celui des éditions, qui existe partout.
+    assert.deepEqual(PUSH_CHANNEL, {
+      item_moderated: 'items',
+      edition_released: 'editions',
+      collection_series: 'editions',
+    });
+  });
+});
+
+describe('ce que dit l’annonce d’une série (chantier 44, §6.9)', () => {
+  it('une série des capsules le dit', () => {
+    assert.deepEqual(collectionSeriesText('Les mascottes', true), {
+      title: 'Nouvelle série',
+      body: '« Les mascottes » arrive dans ta collection. Ses vignettes sortent des capsules.',
+    });
+  });
+
+  it('une autre invite à aller voir', () => {
+    assert.deepEqual(collectionSeriesText('Éditions de janvier 2027', false), {
+      title: 'Nouvelle série',
+      body: '« Éditions de janvier 2027 » arrive dans ta collection. Va voir ses vignettes.',
+    });
+  });
+
+  it('sans nom lisible, une phrase entière', () => {
+    assert.equal(
+      collectionSeriesText('   ', false).body,
+      'Une série arrive dans ta collection. Va voir ses vignettes.',
+    );
+  });
+
+  it('elle passe par le canal des éditions, avec sa série', () => {
+    const message = buildMessage(
+      't',
+      'collection_series',
+      collectionSeriesText('X', true),
+      { seriesId: 's-1' },
+      86400,
+    );
+    assert.equal(message.channelId, 'editions');
+    assert.deepEqual(message.data, { type: 'collection_series', seriesId: 's-1' });
+    assert.equal(message.ttl, 86400);
   });
 });
 

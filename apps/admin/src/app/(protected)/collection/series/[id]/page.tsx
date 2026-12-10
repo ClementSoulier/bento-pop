@@ -1,8 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/AppShell/PageShell';
-import { CollectionNotMigrated, SERIES_KIND_LABELS, loadSeries } from '@/lib/collection';
+import {
+  CollectionNotMigrated,
+  SERIES_KIND_LABELS,
+  effectiveStatus,
+  loadCollectionEnabled,
+  loadSeries,
+} from '@/lib/collection';
 import { requireAdmin } from '@/lib/auth';
+import { collectionSeriesText } from '@/lib/push/content';
+import { seriesAudience } from '@/lib/push/pipeline';
+import { createPushRuntime } from '@/lib/push/runtime';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { CollectionTabs } from '../../CollectionTabs';
 import { NotConfigured, NotMigrated } from '../../Notices';
@@ -12,7 +21,8 @@ export const dynamic = 'force-dynamic';
 
 /**
  * La fiche d'une série (§7.1) : ses champs, ses gestes, ses cases dans leur
- * ordre, l'aperçu de sa boîte.
+ * ordre, l'aperçu de sa boîte. Chantier 44 (§7.2) : « Dans les capsules » et
+ * l'annonce par push, avec son texte et les appareils qu'elle toucherait.
  */
 export default async function SeriesPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -28,8 +38,11 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
     );
   }
   let data;
+  let collectionOn = false;
   try {
-    data = await loadSeries(mobile, id);
+    const [loaded, on] = await Promise.all([loadSeries(mobile, id), loadCollectionEnabled(mobile)]);
+    data = loaded;
+    collectionOn = on;
   } catch (error) {
     if (!(error instanceof CollectionNotMigrated)) throw error;
     return (
@@ -40,6 +53,27 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
     );
   }
   if (!data) notFound();
+
+  // Les appareils qu'une annonce toucherait, compté seulement quand elle
+  // reste possible, à la publication ou après : la lecture parcourt les
+  // appareils qui acceptent les nouveautés.
+  let audience: number | null = null;
+  const status = effectiveStatus(data.series);
+  if (collectionOn && status !== 'retired' && data.series.announcedAt === null) {
+    const runtime = createPushRuntime();
+    if (runtime) {
+      try {
+        audience = (await seriesAudience(runtime, new Date())).length;
+      } catch {
+        audience = null;
+      }
+    }
+  }
+  const announce = {
+    text: collectionSeriesText(data.series.name, data.series.inCapsules),
+    collectionOn,
+    audience,
+  };
 
   return (
     <PageShell
@@ -52,7 +86,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
       }
     >
       <CollectionTabs />
-      <SeriesClient series={data.series} vignettes={data.vignettes} />
+      <SeriesClient series={data.series} vignettes={data.vignettes} announce={announce} />
     </PageShell>
   );
 }
