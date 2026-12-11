@@ -96,6 +96,45 @@ export function renderIssue(
   };
 }
 
+/**
+ * Resend refuse un nom de Broadcast de plus de 70 caractères (422 constaté le
+ * 11/12/2026 ; sa documentation n'en dit rien).
+ */
+export const BROADCAST_NAME_MAX = 70;
+
+const PARIS_DAY = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+});
+
+/**
+ * Le nom interne du Broadcast, lu au seul tableau de bord de Resend : le jour
+ * de l'envoi à l'heure de Paris, puis le début de l'objet. L'objet du mail,
+ * lui, part entier. Le nom tient en 70 octets : Resend ne dit pas ce qu'il
+ * compte, et l'octet est le décompte le plus sévère.
+ */
+export function broadcastName(subject: string, sendAt: string | number | Date): string {
+  const date = new Date(sendAt);
+  const head = Number.isNaN(date.getTime()) ? 'Newsletter' : `Newsletter du ${PARIS_DAY.format(date)}`;
+  const title = subject.replace(/\s+/g, ' ').trim();
+  if (!title) return head;
+
+  const separator = ' · ';
+  const room = BROADCAST_NAME_MAX - byteLength(head + separator);
+  if (byteLength(title) <= room) return `${head}${separator}${title}`;
+
+  const ellipsis = '…';
+  let cut = '';
+  // Par caractère entier : un accent ou un emoji n'est jamais coupé en deux.
+  for (const char of title) {
+    if (byteLength(cut + char + ellipsis) > room) break;
+    cut += char;
+  }
+  return `${head}${separator}${cut.trimEnd()}${ellipsis}`;
+}
+
 export type IssueCheck = { level: 'error' | 'warning'; message: string };
 
 /** Un lien de Resend fait une centaine de caractères : de quoi peser le mail au plus juste. */
