@@ -733,3 +733,88 @@ par des chaînes vides le 11, sur c42 seulement. Le montage du lot est dans
 3145, `sans-45.sql` et `avec-45.sql`, les captures) ; la session du site
 vient de `c43/session-site.mjs`. Le journal local refuse toute
 suppression : les sept lignes de la recette y restent.
+
+### Lot 3, la saisie et la révélation (11 décembre 2026)
+
+Sur `feat/ux-45-codes`, rien en production.
+
+- **Les données** : `codes_enabled` lu avec la configuration et gardé dans
+  son cache (`codesEnabled`, éteint si la base est sans le 45) ;
+  `useCodesOpen` dit si la collection et les codes sont allumés. Dans
+  `@bento-pop/supabase-mobile/bento`, le catalogue lit le code d'une case
+  d'épisode (`parseEpisodeCode`) et l'épisode à venir d'une case masquée
+  (`upcomingEpisode`, seulement dans une série d'épisodes).
+- **`src/lib/codes.ts`**, sans React ni réseau : la saisie (majuscules,
+  accents ôtés, espaces et tirets enlevés, 4 à 12 signes), son affichage
+  (« K7MX-2QPA » pour une carte, un mot de l'émission tel quel), la valeur
+  lue signe par signe, la phrase et la suite de chaque refus, la
+  révélation, les phrases des cases d'épisode. 28 tests dans
+  `codes.test.ts`.
+- **L'album** : la pilule « J'ai un code » en haut de Collection (v01), la
+  ligne « Les codes de l'émission » dans les premières vignettes (v02), la
+  case d'épisode (v07) : ouverte, sa feuille dit l'épisode, la fenêtre au
+  présent et propose « J'ai un code » ; finie, au passé et sans bouton ; à
+  venir, « DÈS LE 17 DÉC. » dans la case, « À venir » dans la feuille, et
+  le lecteur d'écran lit « Son code s'ouvre le 17 décembre ».
+- **`app/code.tsx`** (q01, q03) : le champ `CodeInput` du design (signes
+  espacés, curseur à soi comme les cases du 35), « Valider » dès quatre
+  signes, « Vérification… » pendant l'envoi, la touche du clavier qui
+  valide aussi. Les six refus sous le champ avec leur suite : inconnu,
+  expiré (« Voir la vignette » ouvre la boîte sur sa case), déjà à toi
+  (« Voir la vignette » ouvre sa fiche, ou « Garder mon compte » s'il
+  attend), carte déjà servie (« Un souci avec ta carte ? Écris-nous »),
+  trop d'essais (champ et bouton grisés jusqu'à l'heure dite, puis rendus
+  seuls), éteint. Plus la phrase d'une vérification qui n'a pas abouti.
+- **La révélation** (q02, D22) : `VignetteReveal`, sorti de
+  `CapsuleOpening`, sert aux deux ; `CodeReveal` y met l'étiquette « Code
+  de l'épisode 142 » ou « Code d'une carte », la note « Ajoutée à ta
+  collection. » ou celle du double (D23), les confettis d'une brillante
+  nouvelle, et « Voir dans l'album ».
+- **La recette** sur iPhone 17 Pro contre la pile c42 (Metro 8095), un
+  compte anonyme puis gardé : v01, v02, v07 dans ses trois états, q01 vide
+  et avec une carte collée, les six refus, la nouvelle, la brillante, le
+  double, la capsule ouverte après coup, « trop d'essais » qui se lève
+  seul à l'heure dite, 130 et 200 % changés écran ouvert, l'arbre
+  VoiceOver (champ, refus en indication et annoncé, cases).
+- **Reste pour le lot 5** : l'iPhone SE, le Pixel 8 et TalkBack. Le Pixel 8
+  a démarré, mais la machine, chargée par d'autres travaux, le faisait
+  tourner trop lentement pour une recette.
+
+**Ce que la recette a corrigé.**
+
+- Le curseur du champ vide touchait le « R » de l'exemple : il se pose
+  juste devant (3 points d'écart mesurés à 200 %).
+- Valider fermait le clavier pendant la vérification, et la touche du
+  clavier le fermait après un refus : le champ reste ouvert, et une
+  réponse qui arrive après qu'on a changé le code est ignorée.
+- « Un souci avec ta carte ? Écris-nous » passait sur deux lignes en
+  bouton (35 signes) : c'est un lien souligné, sur une ligne.
+- La note de la révélation était grise sur le jaune, à l'encre sur le
+  dessin : elle passe à l'encre, pour la capsule aussi (sa note d'un
+  double ou d'une brillante).
+
+**Écarts au texte.**
+
+- **Le tiret** ne coupe que les codes qui ont l'air d'une carte (huit
+  signes au plus, sans 0, O, 1 ni I, avec un chiffre) : « ONIGIRIS » reste
+  entier.
+- **Un compte pas gardé** voit pour l'instant un écran « Une vignette
+  t'attend » à la place du formulaire, avec « Garder mon compte » ou
+  « Composer mon bento » : la feuille de q04, la remise par
+  `my_code_claims` et le toast viennent au lot 4.
+- **Codes éteints et code en attente** ont leur phrase, que le dessin ne
+  montrait pas : « Les codes ne marchent pas pour le moment. Réessaie plus
+  tard. » et « Tu as déjà utilisé ce code : ta vignette t'attend. Garde
+  ton compte pour la recevoir. »
+- **« Voir dans l'album »** suit le contenu au lieu d'être collé en bas
+  comme sur q02 : c'est la place de la révélation des capsules, validée au
+  44, que les deux partagent.
+
+**À retenir pour la suite.** Le banc du lot est dans
+`~/.cache/bento-recette/c45/lot3` : `banc-aller.sql` (la collection
+allumée, « Les répliques » en six épisodes, leurs codes, cinq cartes),
+`compte-garde.sql` (le compte du simulateur gardé), `banc-retour.sql`,
+`metro.sh`, les captures. Après `compte-garde.sql`, l'app garde un jeton
+anonyme jusqu'à son rafraîchissement : `refreshSession()` par le débogueur
+(`cdp-eval-ios.cjs` et `rafraichir-session.js`). Un code d'épisode du banc
+finit à sa date : en rejouant plus tard, décaler les fenêtres.

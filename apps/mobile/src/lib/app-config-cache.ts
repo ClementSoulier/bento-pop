@@ -34,6 +34,7 @@ const DEFAULTS: AppConfig = {
   guestClaimsEnabled: false,
   collectionEnabled: false,
   capsulesEnabled: false,
+  codesEnabled: false,
 };
 
 export function serializeAppConfig(config: AppConfig): string {

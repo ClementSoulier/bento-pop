@@ -75,6 +75,16 @@ export function capsulesOpenNow(): boolean {
   return collectionEnabledNow() && (useAppStatus.getState().config?.capsulesEnabled ?? false);
 }
 
+/**
+ * Les codes sont ouverts (chantier 45, D17) : la collection allumée et leur
+ * interrupteur. Éteints, « J'ai un code » disparaît de l'album et des cases.
+ */
+export function useCodesOpen(): boolean {
+  const collection = useCollectionEnabled();
+  const codes = useAppStatus((s) => s.config?.codesEnabled ?? false);
+  return collection && codes;
+}
+
 /** Un seul écouteur pour toute l'app : l'album se relit au retour au premier plan. */
 let listening: QueryClient | null = null;
 
