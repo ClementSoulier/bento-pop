@@ -273,6 +273,7 @@ Une vignette déjà dans l'album donne un double, comme une capsule.
 | Réponse         | Quand                                                      | Essai raté ? |
 | --------------- | ---------------------------------------------------------- | ------------ |
 | `unknown`       | aucun code, un code pas encore ouvert, un code coupé (D12) | oui          |
+|                 | sauf, coupé, pour qui l'avait déjà : `already_yours`       |              |
 | `expired`       | la fin est passée ; rend la date et la vignette            | non          |
 | `already_yours` | ce compte l'a déjà utilisé ; rend la vignette              | non          |
 | `card_used`     | la carte a servi à un autre compte                         | non          |
@@ -557,7 +558,7 @@ Chacun validé par Clément avant le suivant.
 | **D9**  | Le mot d'un épisode se garde en clair, lisible au back-office seulement (il se dit à l'antenne) ; une carte ne garde que son empreinte                                                                                                                                                                                                                                |
 | **D10** | Pas d'accent dans un mot : le back-office propose la forme sans accent, l'app retire les accents de la saisie                                                                                                                                                                                                                                                         |
 | **D11** | Le plafond est partagé avec les codes d'invité : la même table, 10 ratés par heure en tout                                                                                                                                                                                                                                                                            |
-| **D12** | Un mot pas encore ouvert ou coupé répond comme un mot inconnu, et compte comme un raté ; un code fini, déjà utilisé, ou une carte servie ne comptent pas                                                                                                                                                                                                              |
+| **D12** | Un mot pas encore ouvert ou coupé répond comme un mot inconnu, et compte comme un raté, sauf un mot coupé pour qui l'avait déjà utilisé ou mis de côté (amendé au lot 5) ; un code fini, déjà utilisé, ou une carte servie ne comptent pas                                                                                                                            |
 | **D13** | Tapé dans l'app, le code s'utilise d'un coup ; venu d'un lien, l'app demande d'abord (D31 de la roadmap)                                                                                                                                                                                                                                                              |
 | **D14** | Pour un compte pas gardé, la feuille « Une vignette t'attend » remplace le refus n° 6 de q03 ; son bouton est « Composer mon bento » sans profil, « Garder mon compte » avec                                                                                                                                                                                          |
 | **D15** | La remise se fait à la lecture, par `my_code_claims()`, collection allumée, même codes éteints ; un toast la dit                                                                                                                                                                                                                                                      |
@@ -900,3 +901,73 @@ et les relevés avant et après, `metro.sh`, `cap.sh`, les captures. Une
 adresse se tape sans souci de clavier par le presse-papiers (`simctl
 pbcopy`, appui long, « Paste »). Après `banc-retour.sql`, seules
 diffèrent 4 lignes du journal de connexion et un jeton de session.
+
+### Lot 5, la recette d'ensemble (11 et 12 décembre 2026)
+
+Sur `feat/ux-45-codes`, rien en production.
+
+- **Le banc** : la pile c42 remise à neuf, les migrations du 44 et du 45
+  rejouées, le back-office local, et deux épisodes de recette (143 et 144)
+  posés sur la base locale du site, retirés au ménage.
+- **Du back-office à l'album, de bout en bout** : la série « Les
+  répliques » créée en brouillon, sa vignette de réplique, puis publiée ;
+  le code DASHI de l'épisode 143 (la puce proposée, l'ouverture à l'heure
+  de l'épisode, la fin au septième jour ; seul l'épisode déjà publié est
+  proposé) ; la collection allumée par le back-office. Sur l'iPhone 17 Pro,
+  compte gardé : DASHI tapé, la révélation, la boîte complète et ses
+  confettis, le succès « Collectionneur » ; « DASH1 » dit « déjà utilisé »
+  (I et 1 pareils) ; « MISO » ne correspond à rien. Sur l'iPhone SE au plus
+  grand texte, compte anonyme : le lien à froid, « Une vignette t'attend »,
+  la mise de côté en base, « Plus tard » ; puis un profil, le lien rouvert
+  (rien en double), le vrai « Garder mon compte » (code lu dans Mailpit) et
+  le toast « Ta vignette de l'épisode 143 est arrivée ». Au back-office,
+  les compteurs suivent : 1 compte, 1 mis de côté et 1 essai raté (MISO,
+  pas DASH1), puis 2 comptes et 0 mis de côté. La coupure dit les 2 comptes
+  et la vignette mise de côté qui arrivera quand même.
+- **Les codes éteints** : « J'ai un code » disparaît de la collection au
+  lancement suivant ; le lien dit « Les codes ne marchent pas pour le
+  moment ».
+- **Grand texte et lecteurs d'écran** : le SE au plus grand texte (la
+  feuille défile, tout se lit, la barre d'onglets tient) ; le 17 Pro à
+  130 % (le refus par le lien tient) ; l'arbre VoiceOver de la feuille
+  (titre, phrase, deux boutons, rien de l'écran dessous) ; le Pixel 8 à
+  100 % et son arbre TalkBack (titre, dos décrit « Vignette de la série Les
+  répliques, courante », deux boutons, rien de Mon bento).
+- **La 2.0.0** (le JavaScript `ac5a21a` servi par un Metro 8096, dans le
+  même build de développement) contre la base migrée, collection et codes
+  allumés, des codes utilisés et mis de côté : Mon bento, Notifs (le succès
+  débloqué), Profil et La table s'affichent comme avant.
+- **Les contrôles** contre la pile remise à neuf : tous verts (175 dans
+  `check-codes.mjs`), sauf `check-popular-items` et `check-search-bentos`
+  (5 échecs chacun), qui attendent un catalogue et des bentos que le banc
+  remis à neuf n'a pas ; rien à voir avec le 45. La CI rejouée en local,
+  sans cache : lint, types, tests, builds et e2e de la landing verts.
+
+**Ce que la recette a corrigé.**
+
+- Un code coupé répondait « ne correspond à rien » même à qui l'avait déjà
+  utilisé ou mis de côté, et lui comptait un raté : rouvrir son lien après
+  la coupure donnait un message faux. Il dit maintenant « déjà utilisé » ou
+  « Une vignette t'attend », sans raté ; tous les autres lisent toujours
+  « ne correspond à rien », rien ne fuit (D12 amendée). Quatre contrôles de
+  plus dans `check-codes.mjs`.
+
+**Écarts et limites.**
+
+- **Le Pixel 8 à 200 %** n'a pas pu être vu : l'émulateur cale au passage
+  à 200 % sous la charge de la machine (deux essais). La feuille est la
+  même que sur iOS, vue au plus grand texte sur le SE.
+- **Une adresse inconnue de l'app** montre l'écran « Unmatched Route »
+  d'expo-router : il n'y a pas d'écran `+not-found`. C'est d'avant le 45.
+- **Le vrai lien `https://bento-pop.com/vignette/…`** attend le fichier
+  d'association du site et la vérification Android : au chantier 49.
+
+**À retenir pour la suite.** Le banc est dans
+`~/.cache/bento-recette/c45/lot5` : `remise-a-neuf.sh`, `controles.sh` et
+`controles-plus.sh` (les quatre contrôles qui demandent des variables),
+`jetons-vides.sql` (des comptes de banc aux jetons nuls cassaient la page
+Collection du back-office local ; propre au banc), `episodes-site.sql` et
+son retour, `compte-garde.sql`, `profil.sql`, les captures. Pour charger la
+2.0.0 dans le build de développement, le lien `expo-development-client` ne
+suffit pas : `defaults write com.bentopop.mobile RCT_jsLocation
+127.0.0.1:8096` dans le simulateur, puis relancer l'app.

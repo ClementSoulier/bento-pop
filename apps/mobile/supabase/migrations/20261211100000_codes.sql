@@ -361,7 +361,8 @@ $$;
 -- Le cœur des deux fonctions de l'app : `p_use` faux, l'aperçu ; vrai,
 -- l'usage. Un refus attendu se rend en `{"error": …}`, jamais en erreur.
 -- Le mot ne sort jamais (D9). L'ordre des refus : éteints, plafond, inconnu
--- (raté), déjà à soi, fini, carte servie.
+-- (raté), coupé (raté, sauf pour qui l'avait déjà), déjà à soi, fini, carte
+-- servie.
 create or replace function public.vignette_code_attempt(p_uid uuid, p_code text, p_use boolean)
 returns jsonb
 language plpgsql
@@ -403,9 +404,19 @@ begin
     select * into v_code from public.vignette_codes k where k.code_hash = v_hash;
   end if;
 
-  -- Inconnu, pas encore ouvert, coupé : la même réponse, et un raté (D12).
+  -- Inconnu, pas encore ouvert : la même réponse, et un raté (D12).
   -- Rien ne fuit avant l'épisode.
-  if v_code.id is null or v_code.opens_at > now() or v_code.cut_at is not null then
+  if v_code.id is null or v_code.opens_at > now() then
+    insert into public.guest_claim_attempts (user_id) values (p_uid);
+    return jsonb_build_object('error', 'unknown');
+  end if;
+
+  -- Coupé : la même réponse, et un raté, sauf pour qui l'avait déjà utilisé
+  -- ou mis de côté. Lui sait que le code existe, et sa vignette reste à lui
+  -- (D18) : il lit « déjà utilisé » plus bas, sans raté.
+  if v_code.cut_at is not null
+     and not exists (select 1 from public.vignette_code_claims c
+                     where c.code_id = v_code.id and c.user_id = p_uid) then
     insert into public.guest_claim_attempts (user_id) values (p_uid);
     return jsonb_build_object('error', 'unknown');
   end if;

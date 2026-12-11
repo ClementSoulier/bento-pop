@@ -32,8 +32,9 @@
  *       (D23), O et 0, I, L et 1, capitales, espaces et tirets (D1) ; le mot
  *       ne sort jamais (D9) ;
  *    6. le code fini (D12) ;
- *    7. le code coupé : il ne marche plus, ce qui est donné reste, la case
- *       reste visible, le mot ne revient pas (D8, D12, D16, D18) ;
+ *    7. le code coupé : il ne marche plus, sauf à redire « déjà utilisé » à
+ *       qui l'avait, ce qui est donné reste, la case reste visible, le mot
+ *       ne revient pas (D8, D12, D16, D18) ;
  *    8. les garde-fous des codes, des séries et des usages (D7, D10) ;
  *    9. les cartes, à usage unique, mises de côté comprises (D2, D3) ;
  *   10. le plafond, partagé avec les codes d'invité, et l'heure de reprise
@@ -703,6 +704,17 @@ async function run() {
     check('coupé : répond comme inconnu', err(await use(loose, W1)) === 'unknown');
     check('et compte comme un raté', attemptsOf(loose) === before + 1);
     clearAttempts(loose);
+    const keptBefore = attemptsOf(kept);
+    const mine = await use(kept, W1);
+    check(
+      "coupé : qui l'avait déjà lit « déjà utilisé », sans raté",
+      mine?.error === 'already_yours' &&
+        mine?.waiting === false &&
+        mine?.vignette?.vignette_id === e[1] &&
+        attemptsOf(kept) === keptBefore,
+      JSON.stringify(mine),
+    );
+    check("l'aperçu aussi", err(await preview(kept, W1)) === 'already_yours');
     check('ce qui est donné reste', copiesOf(kept, e[1]) === 1 && copiesOf(second, e[1]) === 1);
     const { row } = await catalogueRow(web, e[1]);
     check(
@@ -1099,6 +1111,16 @@ async function run() {
     );
     const cut = await call(admin, 'admin_cut_code', { p_code: c5, p_reason: 'Fin de la recette' });
     check('(puis il est coupé)', cut.error === null, cut.error ?? '');
+    const waiting = await use(bare, W5);
+    check(
+      "coupé : qui l'a mis de côté lit encore « t'attend »",
+      waiting?.error === 'already_yours' && waiting?.waiting === true,
+      JSON.stringify(waiting),
+    );
+    check(
+      'coupé : un autre lit « ne correspond à rien »',
+      err(await use(await anonymousMember('apres'), W5)) === 'unknown',
+    );
     await setConfig({ codes_enabled: false });
 
     await keep(loose);
