@@ -801,7 +801,7 @@ Sur `feat/ux-45-codes`, rien en production.
 - **Un compte pas gardé** voit pour l'instant un écran « Une vignette
   t'attend » à la place du formulaire, avec « Garder mon compte » ou
   « Composer mon bento » : la feuille de q04, la remise par
-  `my_code_claims` et le toast viennent au lot 4.
+  `my_code_claims` et le toast sont venus au lot 4, ci-dessous.
 - **Codes éteints et code en attente** ont leur phrase, que le dessin ne
   montrait pas : « Les codes ne marchent pas pour le moment. Réessaie plus
   tard. » et « Tu as déjà utilisé ce code : ta vignette t'attend. Garde
@@ -818,3 +818,85 @@ allumée, « Les répliques » en six épisodes, leurs codes, cinq cartes),
 anonyme jusqu'à son rafraîchissement : `refreshSession()` par le débogueur
 (`cdp-eval-ios.cjs` et `rafraichir-session.js`). Un code d'épisode du banc
 finit à sa date : en rejouant plus tard, décaler les fenêtres.
+
+### Lot 4, le lien et les comptes pas gardés (11 décembre 2026)
+
+Sur `feat/ux-45-codes`, rien en production.
+
+- **Le lien** : `app/vignette/[code].tsx`, une feuille posée sur l'écran
+  ouvert, comme le sondage. `codeFromLink` lit le code de l'adresse
+  (décodé, nettoyé comme la saisie, 4 à 12 signes, sinon « ne correspond
+  à rien » sans appel). `preview_vignette_code` lit le code sans le
+  consommer. Ouverte à froid, la feuille n'a rien dessous : un fond jaune,
+  et la fermer mène à l'accueil.
+- **Les deux feuilles de q04** (`CodeSheet`, avec le dos anonyme de la
+  vignette) : « Une vignette pour toi » pour un compte gardé, avec
+  « L'ajouter à ma collection » ou « Annuler », qui ne consomme rien ;
+  « Une vignette t'attend » pour un compte pas gardé, avec « Composer mon
+  bento » sans profil, « Garder mon compte » avec, et « Plus tard ». La
+  même feuille s'ouvre par-dessus le formulaire de q01 quand le code est
+  tapé.
+- **Les refus d'un lien** : titre « Ton code », la phrase de q03 et sa
+  suite (« Voir la vignette », « Garder mon compte », « Écris-nous »).
+- **La remise** (D15), dans `code-claims.ts` : chaque lecture de l'album
+  d'un compte gardé appelle d'abord `my_code_claims`, et « Garder mon
+  compte » le fait aussitôt. Ce qui arrive s'annonce par un toast, après
+  « Compte gardé » : « Ta vignette de l'épisode 142 est arrivée. », « La
+  vignette de ta carte est arrivée. », « Tes 2 vignettes mises de côté
+  sont arrivées. ». « Voir » ouvre la révélation pour une vignette
+  (`/code?remise=…`), la collection pour plusieurs.
+- **Android** : le filtre de `app.json` prend `/vignette/` à côté de
+  `/u/`, avec la vérification automatique ; `expo config --type
+  introspect` le montre dans le manifeste. Sur iOS, la recette passe par
+  `bentopop://vignette/…` : l'adresse `bento-pop.com/vignette/…` attend le
+  fichier d'association du site, au chantier 49.
+- **Les tests** : 8 de plus dans `codes.test.ts` (36), dont le filtre
+  Android lu dans `app.json`. App : 1 652 tests.
+- **La recette** sur iPhone 17 Pro contre la pile c42 (Metro 8095), avec
+  le compte du simulateur anonyme, puis avec un profil, puis gardé pour de
+  vrai (code lu dans Mailpit) : les deux feuilles, la mise de côté en
+  base, les deux toasts, la remise d'une carte au retour sur l'album et sa
+  révélation, l'ajout par un lien, « Annuler » qui ne consomme rien, les
+  refus (inconnu, expiré, déjà à toi, carte servie), « Voir la vignette »
+  qui remplace la feuille par l'album, le lien à froid, 200 %, l'arbre
+  VoiceOver (titre, dos décrit « Vignette de la série Les Popys,
+  courante », deux boutons, rien de l'écran dessous).
+- **Reste pour le lot 5** : l'iPhone SE, le Pixel 8 et TalkBack, et le
+  vrai lien `https://bento-pop.com/vignette/…` ouvert sur Android.
+
+**Ce que la recette a corrigé.**
+
+- La feuille se croyait ouverte à froid alors qu'un onglet était dessous
+  (fond jaune au lieu de l'écran) : `router.canGoBack()` répond encore
+  pour l'écran d'avant au premier rendu. Elle lit la pile de navigation.
+- Le même lien rouvert par un compte pas gardé donnait le refus rouge
+  « Tu as déjà utilisé ce code » : il redit « Une vignette t'attend »,
+  plus juste pour qui touche le lien deux fois.
+- Après un rechargement à chaud, une feuille fermée restait dans la pile,
+  invisible, et le lien suivant ne s'ouvrait plus : le drapeau qui dit la
+  feuille montée est remis à chaque montage. Propre au mode
+  développement, corrigé quand même.
+
+**Écarts au texte.**
+
+- **Un compte pas gardé** qui ouvre un lien voit son code mis de côté tout
+  de suite : la feuille « t'attend » n'a pas de bouton pour consentir, et
+  D3 veut la mise de côté en base.
+- **« La vignette de l'épisode 142 »** plutôt que « La réplique » du
+  dessin : la série d'un épisode peut être n'importe laquelle.
+- **Un refus par le lien** n'avait pas de dessin : titre « Ton code »,
+  phrase de q03.
+- **« Composer mon bento »** passe par l'accueil quand les conditions ne
+  sont pas encore acceptées.
+- **Le toast de la remise** n'avait pas de dessin : un toast de succès,
+  icône vignette, « Voir », 6 secondes.
+
+**À retenir pour la suite.** Le banc du lot est dans
+`~/.cache/bento-recette/c45/lot4` : `banc-aller.sql` (celui du lot 3),
+`profil.sql` (un profil, compte pas gardé), `claim-attente.sql` (une carte
+mise de côté), `banc-retour.sql` (qui défait aussi le vrai « Garder mon
+compte » : l'identité email et l'ancienne session anonyme), `comptes.sql`
+et les relevés avant et après, `metro.sh`, `cap.sh`, les captures. Une
+adresse se tape sans souci de clavier par le presse-papiers (`simctl
+pbcopy`, appui long, « Paste »). Après `banc-retour.sql`, seules
+diffèrent 4 lignes du journal de connexion et un jeton de session.

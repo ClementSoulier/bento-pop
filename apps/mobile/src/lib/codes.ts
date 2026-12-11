@@ -8,7 +8,9 @@ import {
   type UpcomingEpisodeCase,
 } from '@bento-pop/supabase-mobile/bento';
 import type {
+  MyCodeClaimRow,
   VignetteCodeAbout,
+  VignetteCodePreview,
   VignetteCodeRefusal,
   VignetteCodeUse,
   VignetteCodeVignette,
@@ -37,14 +39,35 @@ export const CODE_MAX_LENGTH = 12;
  * comme tapés : la base les lit comme le même signe (D1).
  */
 export function normalizeCodeInput(raw: string): string {
+  return cleanCode(raw).slice(0, CODE_MAX_LENGTH);
+}
+
+function cleanCode(raw: string): string {
   return raw
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[œŒ]/g, 'OE')
     .replace(/[æÆ]/g, 'AE')
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, CODE_MAX_LENGTH);
+    .replace(/[^A-Z0-9]/g, '');
+}
+
+/**
+ * Le code d'un lien `bento-pop.com/vignette/<code>` (q04), nettoyé comme une
+ * saisie ; `null` s'il ne peut pas être un code (trop court, trop long, ou
+ * plusieurs segments) : la feuille dit alors un code inconnu sans
+ * interroger la base, donc sans compter de raté.
+ */
+export function codeFromLink(raw: string | string[] | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  const code = cleanCode(decoded);
+  return code.length >= CODE_MIN_LENGTH && code.length <= CODE_MAX_LENGTH ? code : null;
 }
 
 /** Un code qu'on peut valider : assez de signes. */
@@ -119,7 +142,7 @@ export type CodeRefusalNext =
   | 'mail'
   /** Champ et bouton bloqués jusqu'à l'heure dite. */
   | 'locked'
-  /** Mis de côté, pas encore remis : garder son compte (D14, lot 4). */
+  /** Mis de côté, pas encore remis : garder son compte (D14). */
   | 'keep';
 
 export type CodeRefusalView = {
@@ -252,17 +275,18 @@ function parseCodeVignette(value: unknown): VignetteCodeVignette | null {
 }
 
 /**
- * Ce que rend `use_vignette_code`, vérifié : `null` pour une réponse que
- * cette version ne sait pas lire. Un refus sans ce qui sert à sa suite
- * (l'expiré sans sa vignette) se lit comme un code inconnu de forme : `null`.
+ * Un refus de `use_vignette_code` ou de `preview_vignette_code` : `undefined`
+ * quand la réponse n'en est pas un, `null` pour un refus illisible (l'expiré
+ * sans sa vignette, une erreur que cette version ne connaît pas).
  */
-export function parseCodeUse(data: unknown): VignetteCodeUse | null {
-  if (!isRecord(data)) return null;
-  const about = parseAbout(data.code);
-  const vignette = parseCodeVignette(data.vignette);
+function parseRefusal(
+  data: Record<string, unknown>,
+  about: VignetteCodeAbout | null,
+  vignette: VignetteCodeVignette | null,
+): VignetteCodeRefusal | null | undefined {
   switch (data.error) {
     case undefined:
-      break;
+      return undefined;
     case 'disabled':
     case 'unknown':
     case 'card_used':
@@ -278,6 +302,19 @@ export function parseCodeUse(data: unknown): VignetteCodeUse | null {
     default:
       return null;
   }
+}
+
+/**
+ * Ce que rend `use_vignette_code`, vérifié : `null` pour une réponse que
+ * cette version ne sait pas lire. Un refus sans ce qui sert à sa suite
+ * (l'expiré sans sa vignette) se lit comme un code inconnu de forme : `null`.
+ */
+export function parseCodeUse(data: unknown): VignetteCodeUse | null {
+  if (!isRecord(data)) return null;
+  const about = parseAbout(data.code);
+  const vignette = parseCodeVignette(data.vignette);
+  const refusal = parseRefusal(data, about, vignette);
+  if (refusal !== undefined) return refusal;
   if (!about || !vignette) return null;
   if (data.result === 'set_aside') {
     return { result: 'set_aside', code: about, vignette, has_profile: data.has_profile === true };
@@ -292,6 +329,62 @@ export function parseCodeUse(data: unknown): VignetteCodeUse | null {
     is_new: data.is_new === true,
     copies: copies !== null && copies > 0 ? copies : 1,
   };
+}
+
+/**
+ * Ce que rend `preview_vignette_code` (la feuille du lien, q04), vérifié
+ * comme `parseCodeUse` : un refus, ou ce que donnerait le code, sans rien
+ * consommer.
+ */
+export function parseCodePreview(data: unknown): VignetteCodePreview | null {
+  if (!isRecord(data)) return null;
+  const about = parseAbout(data.code);
+  const vignette = parseCodeVignette(data.vignette);
+  const refusal = parseRefusal(data, about, vignette);
+  if (refusal !== undefined) return refusal;
+  if (!about || !vignette || data.result !== undefined) return null;
+  return {
+    code: about,
+    vignette,
+    kept: data.kept === true,
+    has_profile: data.has_profile === true,
+  };
+}
+
+/**
+ * Ce que `my_code_claims` vient de remettre (D15), le plus ancien d'abord ;
+ * une ligne illisible est laissée de côté : la vignette est dans l'album, le
+ * toast ne la dit pas.
+ */
+export function parseDeliveredClaims(data: unknown): MyCodeClaimRow[] {
+  if (!Array.isArray(data)) return [];
+  const rows: MyCodeClaimRow[] = [];
+  for (const row of data) {
+    if (!isRecord(row)) continue;
+    const kind = row.code_kind;
+    const copies = whole(row.copies);
+    if (
+      !isText(row.claim_id) ||
+      (kind !== 'episode' && kind !== 'card') ||
+      !isText(row.vignette_id) ||
+      !isText(row.copy_id) ||
+      !isText(row.delivered_at)
+    ) {
+      continue;
+    }
+    rows.push({
+      claim_id: row.claim_id,
+      code_kind: kind,
+      episode_number: whole(row.episode_number),
+      episode_title: isText(row.episode_title) ? row.episode_title : null,
+      vignette_id: row.vignette_id,
+      copy_id: row.copy_id,
+      delivered_at: row.delivered_at,
+      is_new: row.is_new === true,
+      copies: copies !== null && copies > 0 ? copies : 1,
+    });
+  }
+  return rows;
 }
 
 /**
@@ -370,6 +463,82 @@ export function codeReveal({
       : `${badge}. Double : ${what}, ×${count}`,
     confetti: isNew && vignette.rarity === 'shiny',
   };
+}
+
+// ─── Le lien (q04) et la remise (D14, D15) ─────────────────────────────
+
+type CodeOrigin = Pick<VignetteCodeAbout, 'kind' | 'episode_number'>;
+
+/** « La vignette de l'épisode 142 », « La vignette de ta carte ». */
+function whichVignette(about: CodeOrigin): string {
+  if (about.kind === 'card') return 'La vignette de ta carte';
+  return about.episode_number === null
+    ? 'La vignette de cet épisode'
+    : `La vignette de l’épisode ${about.episode_number}`;
+}
+
+/** Ce que dit une feuille de q04 : sur-titre, titre, phrase et ses deux boutons. */
+export type CodeSheetView = {
+  eyebrow: string | null;
+  title: string;
+  body: string;
+  primary: string;
+  secondary: string;
+};
+
+/**
+ * « Une vignette pour toi » (q04) : la feuille d'un lien, compte gardé. Elle
+ * demande avant d'utiliser le code (D13) : ce que la vignette rejoint, et
+ * jusqu'à quand le code marche, au-dessus de son dos.
+ */
+export function codeOfferSheet(about: VignetteCodeAbout, seriesName: string): CodeSheetView {
+  const until = about.ends_at ? longDayLabel(about.ends_at) : null;
+  const rule =
+    about.kind === 'card'
+      ? 'Une carte ne marche qu’une fois.'
+      : `Ce code marche une fois par compte${until ? `, jusqu’au ${until}` : ''}.`;
+  return {
+    eyebrow: codeBadge(about),
+    title: 'Une vignette pour toi',
+    body: `${whichVignette(about)} rejoint ta collection, dans ${seriesName}. ${rule}`,
+    primary: 'L’ajouter à ma collection',
+    secondary: 'Annuler',
+  };
+}
+
+/**
+ * « Une vignette t'attend » (q04, D14) : un compte pas encore gardé, son code
+ * mis de côté, après un lien comme après la saisie. Sans profil, « Composer
+ * mon bento » ; avec, « Garder mon compte ».
+ */
+export function codeWaitingSheet(about: CodeOrigin, hasProfile: boolean): CodeSheetView {
+  const then = hasProfile ? 'Garde ton compte' : 'Compose ton bento et garde ton compte';
+  return {
+    eyebrow: codeBadge(about),
+    title: 'Une vignette t’attend',
+    body: `${whichVignette(about)} t’attend. ${then} : elle arrivera dans ta collection, même si tu le fais demain.`,
+    primary: hasProfile ? 'Garder mon compte' : 'Composer mon bento',
+    secondary: 'Plus tard',
+  };
+}
+
+/** Le titre de la feuille d'un lien refusé : la phrase de q03 dessous. */
+export const CODE_LINK_REFUSED_TITLE = 'Ton code';
+
+/**
+ * Le toast de la remise (§8.2) : « Ta vignette de l'épisode 142 est
+ * arrivée. » ; plusieurs, leur nombre.
+ */
+export function deliveredToast(
+  rows: readonly Pick<MyCodeClaimRow, 'code_kind' | 'episode_number'>[],
+): string | null {
+  const first = rows[0];
+  if (!first) return null;
+  if (rows.length > 1) return `Tes ${rows.length} vignettes mises de côté sont arrivées.`;
+  if (first.code_kind === 'card') return 'La vignette de ta carte est arrivée.';
+  return first.episode_number === null
+    ? 'Ta vignette mise de côté est arrivée.'
+    : `Ta vignette de l’épisode ${first.episode_number} est arrivée.`;
 }
 
 // ─── Les cases d'épisode (§6.5, v07) ────────────────────────────────────

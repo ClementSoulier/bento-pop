@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   parseCollectionCatalogue,
@@ -11,10 +13,14 @@ import {
   CODE_MAX_LENGTH,
   codeBadge,
   codeDisplay,
+  codeFromLink,
+  codeOfferSheet,
   codeRefusalView,
   codeReveal,
   codeSpokenValue,
   codeVignetteArt,
+  codeWaitingSheet,
+  deliveredToast,
   episodeCaseHow,
   episodeCaseName,
   episodeCodeEnded,
@@ -22,7 +28,9 @@ import {
   isCodeReady,
   longDayLabel,
   normalizeCodeInput,
+  parseCodePreview,
   parseCodeUse,
+  parseDeliveredClaims,
   retryHourLabel,
   upcomingEpisodeCase,
   upcomingEpisodeDate,
@@ -476,5 +484,149 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
       ),
       'Épisode 142, Les répliques, 2 sur 3, brillante, pas encore obtenue',
     );
+  });
+});
+
+describe('le lien bento-pop.com/vignette/… (q04, §8.3)', () => {
+  it('lit le code du lien comme une saisie', () => {
+    assert.equal(codeFromLink('K7MX2QPA'), 'K7MX2QPA');
+    assert.equal(codeFromLink('k7mx-2qpa'), 'K7MX2QPA');
+    assert.equal(codeFromLink('G%C3%A9n%C3%A9rique'), 'GENERIQUE');
+    assert.equal(codeFromLink('ramune'), 'RAMUNE');
+  });
+
+  it('écarte ce qui ne peut pas être un code, sans interroger la base', () => {
+    assert.equal(codeFromLink(undefined), null);
+    assert.equal(codeFromLink(['K7MX', '2QPA']), null);
+    assert.equal(codeFromLink('K7M'), null);
+    assert.equal(codeFromLink('ABCDEFGHJKLMN'), null);
+    assert.equal(codeFromLink('%E0%A4%A'), null);
+  });
+
+  it('l’aperçu : ce que donnerait le code, ou son refus', () => {
+    assert.deepEqual(parseCodePreview({ code: about, vignette, kept: true, has_profile: true }), {
+      code: about,
+      vignette,
+      kept: true,
+      has_profile: true,
+    });
+    assert.deepEqual(parseCodePreview({ code: about, vignette }), {
+      code: about,
+      vignette,
+      kept: false,
+      has_profile: false,
+    });
+    assert.deepEqual(parseCodePreview({ error: 'unknown' }), { error: 'unknown' });
+    assert.deepEqual(
+      parseCodePreview({ error: 'already_yours', code: about, vignette, waiting: false }),
+      { error: 'already_yours', code: about, vignette, waiting: false },
+    );
+    for (const data of [
+      null,
+      { error: 'expired', code: about },
+      { code: about },
+      { result: 'added', code: about, vignette, copy_id: 'c' },
+    ]) {
+      assert.equal(parseCodePreview(data), null, JSON.stringify(data));
+    }
+  });
+
+  it('« Une vignette pour toi » : la série, et jusqu’à quand le code marche', () => {
+    assert.deepEqual(codeOfferSheet(about, 'Les répliques'), {
+      eyebrow: 'Code de l’épisode 142',
+      title: 'Une vignette pour toi',
+      body: 'La vignette de l’épisode 142 rejoint ta collection, dans Les répliques. Ce code marche une fois par compte, jusqu’au mercredi 20 janvier.',
+      primary: 'L’ajouter à ma collection',
+      secondary: 'Annuler',
+    });
+    const card = codeOfferSheet(
+      { ...about, kind: 'card', episode_number: null, ends_at: null },
+      'Les Popys',
+    );
+    assert.equal(card.eyebrow, 'Code d’une carte');
+    assert.equal(
+      card.body,
+      'La vignette de ta carte rejoint ta collection, dans Les Popys. Une carte ne marche qu’une fois.',
+    );
+  });
+
+  it('« Une vignette t’attend » : composer d’abord sans profil, garder son compte avec (D14)', () => {
+    const fresh = codeWaitingSheet(about, false);
+    assert.equal(fresh.title, 'Une vignette t’attend');
+    assert.equal(
+      fresh.body,
+      'La vignette de l’épisode 142 t’attend. Compose ton bento et garde ton compte : elle arrivera dans ta collection, même si tu le fais demain.',
+    );
+    assert.equal(fresh.primary, 'Composer mon bento');
+    assert.equal(fresh.secondary, 'Plus tard');
+    const known = codeWaitingSheet({ kind: 'card', episode_number: null }, true);
+    assert.equal(
+      known.body,
+      'La vignette de ta carte t’attend. Garde ton compte : elle arrivera dans ta collection, même si tu le fais demain.',
+    );
+    assert.equal(known.primary, 'Garder mon compte');
+  });
+
+  it('le filtre Android ouvre /vignette/ comme /u/, vérifié (D20)', () => {
+    const app = JSON.parse(readFileSync(resolve(__dirname, '../../app.json'), 'utf8')) as {
+      expo: {
+        android: {
+          intentFilters: {
+            autoVerify?: boolean;
+            data: { scheme: string; host: string; pathPrefix: string }[];
+          }[];
+        };
+      };
+    };
+    const filter = app.expo.android.intentFilters.find((f) =>
+      f.data.some((d) => d.pathPrefix === '/u/'),
+    );
+    assert.equal(filter?.autoVerify, true);
+    assert.deepEqual(
+      filter?.data.map((d) => `${d.scheme}://${d.host}${d.pathPrefix}`),
+      ['https://bento-pop.com/u/', 'https://bento-pop.com/vignette/'],
+    );
+  });
+});
+
+describe('la remise des codes mis de côté (D15)', () => {
+  const row = {
+    claim_id: 'cl-1',
+    code_kind: 'episode',
+    episode_number: 142,
+    episode_title: 'Les nanars',
+    vignette_id: 'v-ep-5',
+    copy_id: 'cp-1',
+    delivered_at: '2027-01-15T09:00:00Z',
+    is_new: true,
+    copies: 1,
+  } as const;
+
+  it('lit ce que my_code_claims vient de remettre, sans les lignes illisibles', () => {
+    assert.deepEqual(parseDeliveredClaims([row]), [row]);
+    assert.deepEqual(parseDeliveredClaims(null), []);
+    assert.deepEqual(
+      parseDeliveredClaims([
+        { ...row, code_kind: 'salon' },
+        { ...row, copy_id: null },
+        'cl-2',
+        { ...row, claim_id: 'cl-3', episode_number: null, copies: 0 },
+      ]),
+      [{ ...row, claim_id: 'cl-3', episode_number: null, copies: 1 }],
+    );
+  });
+
+  it('le toast dit la vignette arrivée, ou leur nombre', () => {
+    assert.equal(deliveredToast([]), null);
+    assert.equal(deliveredToast([row]), 'Ta vignette de l’épisode 142 est arrivée.');
+    assert.equal(
+      deliveredToast([{ code_kind: 'card', episode_number: null }]),
+      'La vignette de ta carte est arrivée.',
+    );
+    assert.equal(
+      deliveredToast([{ code_kind: 'episode', episode_number: null }]),
+      'Ta vignette mise de côté est arrivée.',
+    );
+    assert.equal(deliveredToast([row, row]), 'Tes 2 vignettes mises de côté sont arrivées.');
   });
 });

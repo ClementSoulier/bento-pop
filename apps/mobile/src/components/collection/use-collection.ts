@@ -9,7 +9,6 @@ import {
   fetchAccountAlbumRaw,
   myAlbumKey,
 } from '@/lib/collection-actions';
-import { fetchMyAlbum } from '@/lib/collection-store';
 import {
   buildAlbum,
   holdingsFromAccount,
@@ -23,6 +22,7 @@ import type { VignetteLookup } from '@/lib/notifications';
 import { useAppStatus } from '@/state/app-status';
 import { useSession } from '@/state/session';
 import { supabase } from '@/supabase/client';
+import { readMyAlbum } from './code-claims';
 
 /**
  * Les crochets de la collection, chantier 43 (§8 de
@@ -119,7 +119,8 @@ export function useRefreshOnFocus(): void {
 /**
  * Son album (§8.1) : de la base, ou sa copie gardée hors connexion (D21).
  * `album` vaut `null` tant que rien n'est lu, collection éteinte ou sans
- * compte ; `offline` dit que c'est la copie.
+ * compte ; `offline` dit que c'est la copie. Chaque lecture remet d'abord
+ * les codes mis de côté d'un compte gardé (chantier 45, D15).
  */
 export function useMyAlbum() {
   const enabled = useCollectionEnabled();
@@ -128,7 +129,7 @@ export function useMyAlbum() {
   useEffect(() => refreshOnForeground(client), [client]);
   const query = useQuery({
     queryKey: myAlbumKey(userId ?? ''),
-    queryFn: () => fetchMyAlbum(supabase, userId ?? ''),
+    queryFn: () => readMyAlbum(userId ?? ''),
     enabled: enabled && userId !== null,
     staleTime: 30_000,
   });

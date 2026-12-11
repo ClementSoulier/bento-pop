@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CatalogueVignette } from '@bento-pop/supabase-mobile/bento';
 import type {
@@ -8,7 +8,7 @@ import type {
   VignetteCodeVignette,
 } from '@bento-pop/supabase-mobile/types';
 import { drawnVignette } from '@/lib/capsules';
-import { codeVignetteArt, parseCodeUse } from '@/lib/codes';
+import { codeVignetteArt, parseCodePreview, parseCodeUse } from '@/lib/codes';
 import type { Album, MyAlbumData } from '@/lib/collection';
 import { COLLECTION_QUERY_ROOT, myAlbumKey } from '@/lib/collection-actions';
 import { fetchMyAlbum } from '@/lib/collection-store';
@@ -19,9 +19,9 @@ import { supabase } from '@/supabase/client';
 
 /**
  * Les codes dans l'app, chantier 45 (§8.1 de `docs/UX-45-CODES.md`) :
- * utiliser un code tapé (D13 : d'un coup, sans aperçu), et ouvrir ses
- * écrans. L'aperçu d'un lien et la remise des codes mis de côté viennent au
- * lot 4.
+ * utiliser un code tapé (D13 : d'un coup, sans aperçu), prévisualiser celui
+ * d'un lien (q04), et ouvrir leurs écrans. La remise des codes mis de côté
+ * est dans `code-claims.ts`.
  */
 
 /** Ce qu'un code tapé a donné. */
@@ -32,7 +32,8 @@ export type CodeOutcome =
       series: { id: string; name: string; size: number };
       isNew: boolean;
       copies: number;
-      about: VignetteCodeAbout;
+      /** D'où vient la vignette : l'étiquette de la révélation. */
+      about: Pick<VignetteCodeAbout, 'kind' | 'episode_number'>;
       /** L'album relu : « Voir dans l'album » l'attend. */
       refreshed: Promise<void>;
     }
@@ -45,8 +46,52 @@ export type CodeOutcome =
     }
   | { kind: 'refused'; refusal: VignetteCodeRefusal };
 
+/** Ce que donnerait le code d'un lien (q04), sans rien consommer. */
+export type CodePreviewOutcome =
+  | {
+      kind: 'offer';
+      vignette: VignetteCodeVignette;
+      about: VignetteCodeAbout;
+      /** Un compte gardé : « L'ajouter » donnera la vignette tout de suite. */
+      kept: boolean;
+      hasProfile: boolean;
+    }
+  | { kind: 'refused'; refusal: VignetteCodeRefusal };
+
 /** La base n'a pas répondu, ou pas lisiblement : rien n'est dit du code. */
 export class CodeUseError extends Error {}
+
+/**
+ * Prévisualiser le code d'un lien (§6.2, q04) : ce que la vignette rejoint et
+ * si le compte est gardé, ou son refus, avec la même phrase que q03. Le
+ * compte anonyme naît ici s'il n'existe pas. Un code inconnu compte comme un
+ * raté, comme à la saisie. Lève `CodeUseError` sans réponse lisible.
+ */
+export function usePreviewCode() {
+  const ensureAccount = useSession((s) => s.ensureAccount);
+  return useCallback(
+    async (code: string): Promise<CodePreviewOutcome> => {
+      const account = await ensureAccount();
+      if (account.userId === null) throw new CodeUseError('pas de compte');
+      const { data, error } = await supabase.rpc('preview_vignette_code', { p_code: code });
+      if (error) throw new CodeUseError(error.message);
+      const result = parseCodePreview(data);
+      if (!result) throw new CodeUseError('réponse illisible');
+      if (result.error !== undefined) {
+        if (result.error === 'disabled') void useAppStatus.getState().refresh();
+        return { kind: 'refused', refusal: result };
+      }
+      return {
+        kind: 'offer',
+        vignette: result.vignette,
+        about: result.code,
+        kept: result.kept,
+        hasProfile: result.has_profile,
+      };
+    },
+    [ensureAccount],
+  );
+}
 
 /**
  * Utiliser un code (§6.2) : la base le vérifie et donne la vignette, ou la
@@ -122,20 +167,23 @@ export function openCodeScreen(): void {
 
 /**
  * « Voir la vignette » d'un refus (q03) : sa fiche quand elle est dans
- * l'album, sinon sa case vide, qui dit comment l'obtenir autrement.
+ * l'album, sinon sa case vide, qui dit comment l'obtenir autrement. Depuis
+ * la feuille d'un lien (q04), elle prend sa place (`replace`).
  */
 export function openCodeVignette(
   album: Album | null,
   vignette: { id: string; seriesId: string },
+  { replace = false }: { replace?: boolean } = {},
 ): void {
+  const go = (href: Href) => (replace ? router.replace(href) : router.push(href));
   const owned = album?.boxes.some((b) =>
     b.cases.some((c) => c.vignette.id === vignette.id && c.copies > 0),
   );
   if (owned) {
-    router.push({ pathname: '/album/vignette/[vignetteId]', params: { vignetteId: vignette.id } });
+    go({ pathname: '/album/vignette/[vignetteId]', params: { vignetteId: vignette.id } });
     return;
   }
-  router.push({
+  go({
     pathname: '/album/[seriesId]',
     params: { seriesId: vignette.seriesId, case: vignette.id },
   });
