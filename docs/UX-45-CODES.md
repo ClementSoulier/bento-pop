@@ -381,8 +381,8 @@ données par code la veille, par épisode (« Codes : 14 vignettes, épisode
   de code. Sa provenance se remplit d'elle-même si elle est vide (« Code de
   l'épisode 142 »).
 - **La fenêtre** : l'ouverture à la date de publication de l'épisode sur le
-  site (ou maintenant), la fin 7 jours plus tard, à 23 h 59 heure de Paris
-  (D21) ; les deux se changent tant que le code n'est pas fini.
+  site (ou maintenant), la fin le septième jour, celui de l'ouverture
+  compris, à 23 h 59 heure de Paris (D21) ; les deux se changent tant que le code n'est pas fini.
 - **Le suivi en direct** : comptes, mis de côté, premier et dernier usage.
 - **« Couper ce code »**, avec son motif, confirmé.
 
@@ -566,11 +566,84 @@ Chacun validé par Clément avant le suivant.
 | **D18** | Couper un code arrête les usages ; ce qui est donné ou mis de côté reste                                                                                                                                                                                                                                                                                              |
 | **D19** | Pas de push ni de ligne de Notifs pour un code : c'est le compte qui fait le geste ; le récap Discord gagne sa ligne                                                                                                                                                                                                                                                  |
 | **D20** | Le filtre Android de `/vignette/` part dans la build 2.5 ; le chemin iOS s'ajoute au site à la sortie (49), qui décide aussi du sort des iPhone restés en 2.0.0                                                                                                                                                                                                       |
-| **D21** | La fin d'un code d'épisode tombe à 23 h 59, heure de Paris, 7 jours après l'ouverture : la phrase « jusqu'au mercredi 20 janvier » dit vrai toute la journée                                                                                                                                                                                                          |
+| **D21** | La fin d'un code d'épisode tombe à 23 h 59, heure de Paris, le septième jour, celui de l'ouverture compris (dit le jeudi 14 janvier, il marche jusqu'au mercredi 20, comme v07) : la phrase « jusqu'au mercredi 20 janvier » dit vrai toute la journée                                                                                                                                                                                                          |
 | **D22** | La révélation de q02 est celle de la capsule, sortie en composant partagé, sans emballage ni tirage                                                                                                                                                                                                                                                                   |
 | **D23** | Un code utilisé pour une vignette déjà dans l'album donne un double, comme une capsule                                                                                                                                                                                                                                                                                |
 | **D24** | Le 45 est fusionné éteint, comme le 43 et le 44 : base et back-office en service, la collection éteinte, l'app dans la build 2.5                                                                                                                                                                                                                                      |
 
 ## 15. Livraisons
 
-Rien encore : la planification seule, le 11 décembre 2026.
+### Lot 1, la base (11 décembre 2026)
+
+Sur `feat/ux-45-codes`, rien en production.
+
+- **La migration** `20261211100000_codes.sql`, jouée et rejouée sur la pile
+  `bento-pop-c42` (API 54441) : l'interrupteur, les deux tables et leurs
+  garde-fous, l'aperçu et l'usage avec leurs refus, l'heure de reprise, la
+  remise des codes mis de côté, le catalogue qui masque les cases
+  d'épisode à venir, les gestes du back-office, la ligne du récap.
+- **`check-codes.mjs`** : 170 contrôles verts en 15 parties, passages
+  répétés. Il remet les interrupteurs comme il les a trouvés et efface
+  tout ce qu'il crée. La remise est éprouvée à deux lectures simultanées,
+  et à une remise tenue ouverte deux secondes pendant qu'une seconde
+  arrive : la seconde attend, puis ne remet rien.
+- **Les défauts introduits exprès** (`~/.cache/bento-recette/c45/defauts.py`) :
+  48 défauts, tous attrapés : l'interrupteur ignoré, un raté pas compté, un
+  code pas encore ouvert, coupé ou fini qui marche, les refus « déjà
+  utilisé » et « carte servie » retirés, un exemplaire à un compte pas
+  gardé, le plafond et l'heure de reprise, la remise sans verrou ou à un
+  compte pas gardé, le masque des cases d'épisode, le mot dans la réponse,
+  chaque garde-fou des tables, la fin par défaut au huitième jour ou à
+  l'heure de Londres, les droits, la RLS, la ligne du récap, les clés
+  étrangères. Au premier passage, deux étaient passés inaperçus (la remise
+  à un compte pas gardé, la remise sans verrou) : le script compte
+  désormais une erreur de la remise comme un échec, et tient une remise
+  ouverte pendant qu'une seconde arrive.
+- **La 2.0.0 ne voit rien** : l'empreinte des huit fonctions qu'elle lit
+  reste `113e881275a68316cea2b0ca20d1ddfb` ; aucune ligne de Notifs ne lit
+  les codes. Les scripts voisins passent contre la base migrée : collection,
+  capsules, réclamation des invités, succès, Notifs, et les 24 contrôles du
+  récap Discord.
+- **`check-codes.sql`**, pour la mise en service : la partie A avant la
+  migration, le reste après ; empreinte des fonctions du 45 sur la pile :
+  `cf2a20694469e5245531078464e3ef94`. Celle du 44 (partie 8 de `check-capsules.sql`) change avec
+  cette migration, qui redéfinit `collection_catalogue`,
+  `daily_recap_figures` et `daily_recap_text`.
+- **Les types** du paquet partagé : `app_config.codes_enabled`, les deux
+  tables, les huit fonctions ouvertes (trois à l'app, cinq au back-office,
+  plus deux aides), les réponses de l'aperçu et de l'usage, les trois
+  colonnes neuves du catalogue. Typage, lint et tests verts : l'app
+  (1 616 tests), le back-office (511) et le site (392).
+- **La doc du récap** (`docs/RECAP-DISCORD.md`) : la ligne des codes et sa
+  règle (D11 du récap).
+
+**Ce que la base a précisé.**
+
+- **La fin par défaut** (D21) : 23 h 59 min 59 s, heure de Paris, le
+  septième jour, celui de l'ouverture compris, comme v07 (dit le jeudi
+  14 janvier, il marche jusqu'au mercredi 20). L'heure d'été est comptée.
+- **L'ordre des refus** : éteints, plafond, inconnu, déjà utilisé, fini,
+  carte servie. Un compte qui a déjà utilisé un code fini lit donc « déjà
+  utilisé », et sa vignette, plutôt que « expiré ». « Déjà utilisé » dit
+  aussi si la vignette attend encore un compte gardé (`waiting`).
+- **Un code ouvert dont la série n'est pas sortie** répond comme inconnu,
+  sans compter de raté : c'est un oubli de l'équipe, que le back-office
+  signalera (lot 2).
+- **Une carte ne vise pas une légendaire** tant que le 46 ne pose pas leurs
+  numéros.
+- **Un accent n'est pas lu comme sa lettre** par la base : l'empreinte du
+  35 l'ignore. L'app retire les accents de la saisie (lot 3, D10).
+- **Le suivi** se lit par deux fonctions : `admin_code_stats` par code
+  d'épisode, `admin_code_attempts` pour les ratés de la journée et les
+  comptes bloqués. Le back-office a deux aides, `episode_code_default_end`
+  et `episode_code_word`, pour proposer la fin et dire si un mot est bon.
+- **La case d'un épisode** montre le code vivant, sinon le dernier coupé
+  après son ouverture, qui finit alors à sa coupure. Un code coupé avant
+  d'ouvrir ne montre rien.
+- **La ligne du récap** : « Vignettes par code : **14** (épisode 142 : 12,
+  cartes : 2), en attente : **3** », le détail et l'attente tus à zéro.
+
+**À retenir pour la suite.** La provenance remplie d'elle-même reste si le
+code est supprimé ou change de vignette avant d'ouvrir : le back-office la
+montre, l'équipe la corrige. Un code d'épisode ne se supprime pas une fois
+utilisé (`restrict`), il se coupe.

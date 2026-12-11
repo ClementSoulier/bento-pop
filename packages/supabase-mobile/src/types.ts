@@ -220,6 +220,10 @@ export type VignetteCopySource = 'gift' | 'capsule' | 'code' | 'event' | 'trade'
  * masquée par la base, `vignette_hidden` vrai ; son nom, son contenu, son
  * dos et sa provenance valent alors `null`, seuls restent sa case, sa teinte,
  * sa rareté et la date de son édition.
+ *
+ * Chantier 45 (D16) : la vignette d'une série d'épisode dont aucun code ne
+ * s'est ouvert arrive masquée de même ; `code_*` dit le code d'épisode de la
+ * case, sans jamais son mot.
  */
 export type CollectionCatalogueRow = {
   series_id: string;
@@ -256,8 +260,17 @@ export type CollectionCatalogueRow = {
   edition_id: number | null;
   /** Chantier 44 (D3) : la date de sortie de cette édition, pour la silhouette. */
   edition_released_at: string | null;
-  /** Chantier 44 (D20) : une édition pas encore sortie, masquée par la base. */
+  /**
+   * Chantier 44 (D20) : une édition pas encore sortie, masquée par la base.
+   * Chantier 45 (D16) : aussi une case d'épisode dont aucun code ne s'est ouvert.
+   */
   vignette_hidden: boolean;
+  /** Chantier 45 (§6.5) : le numéro de l'épisode du code de la case. */
+  code_episode_number: number | null;
+  /** Chantier 45 (§6.5) : l'ouverture du code de la case, la date d'une case à venir. */
+  code_opens_at: string | null;
+  /** Chantier 45 (§6.5) : sa fin, ou sa coupure si elle vient avant. */
+  code_ends_at: string | null;
 };
 
 /** Chantier 44 (§6.1) : d'où vient une capsule. */
@@ -308,6 +321,130 @@ export type OpenCapsuleRow = {
   is_new: boolean;
   /** Combien le compte en a, celui-ci compris : « ×4 ». */
   copies: number;
+};
+
+/** Chantier 45 (§6.1) : le code d'un épisode, ou la carte à usage unique du 46. */
+export type VignetteCodeKind = 'episode' | 'card';
+
+/**
+ * Chantier 45 (§6.3) : les refus attendus d'un code. `unknown` couvre aussi
+ * un code pas encore ouvert ou coupé, et compte comme un raté, comme
+ * `rate_limited` après dix ratés en une heure ; les autres ne comptent pas.
+ */
+export type VignetteCodeError =
+  | 'disabled'
+  | 'rate_limited'
+  | 'unknown'
+  | 'already_yours'
+  | 'expired'
+  | 'card_used';
+
+/** Chantier 45 : ce qu'une réponse dit d'un code, jamais son mot (D9). */
+export type VignetteCodeAbout = {
+  kind: VignetteCodeKind;
+  episode_number: number | null;
+  episode_title: string | null;
+  opens_at: string;
+  /** `null` pour une carte sans fin. */
+  ends_at: string | null;
+};
+
+/** Chantier 45 : la vignette que donne un code, pour l'aperçu et la révélation. */
+export type VignetteCodeVignette = {
+  vignette_id: string;
+  series_id: string;
+  series_name: string;
+  series_kind: VignetteSeriesKind;
+  series_tint: AchievementTint;
+  series_size: number;
+  number: number;
+  name: string;
+  rarity: VignetteRarity;
+  tint: AchievementTint;
+  provenance: string | null;
+};
+
+/** Chantier 45 : un refus attendu, avec ce qui sert à sa suite (q03). */
+export type VignetteCodeRefusal =
+  | { error: 'disabled' | 'unknown' | 'card_used' }
+  | { error: 'rate_limited'; retry_at: string | null }
+  | {
+      error: 'already_yours';
+      code: VignetteCodeAbout;
+      vignette: VignetteCodeVignette;
+      /** Mis de côté, pas encore remis : le compte n'est pas gardé. */
+      waiting: boolean;
+    }
+  | { error: 'expired'; code: VignetteCodeAbout; vignette: VignetteCodeVignette };
+
+/** Ce que rend `preview_vignette_code`, chantier 45 (§6.2) : sans rien consommer. */
+export type VignetteCodePreview =
+  | VignetteCodeRefusal
+  | {
+      error?: undefined;
+      code: VignetteCodeAbout;
+      vignette: VignetteCodeVignette;
+      /** Un membre gardé : le code donnera la vignette tout de suite. */
+      kept: boolean;
+      has_profile: boolean;
+    };
+
+/** Ce que rend `use_vignette_code`, chantier 45 (§6.2, §6.4). */
+export type VignetteCodeUse =
+  | VignetteCodeRefusal
+  | {
+      error?: undefined;
+      result: 'added';
+      code: VignetteCodeAbout;
+      vignette: VignetteCodeVignette;
+      copy_id: string;
+      /** Le premier exemplaire vivant de cette vignette : « Nouvelle ». */
+      is_new: boolean;
+      /** Combien le compte en a, celui-ci compris : « ×2 » (D23). */
+      copies: number;
+    }
+  | {
+      error?: undefined;
+      /** Un compte pas encore gardé : la vignette arrivera quand il le sera (D3). */
+      result: 'set_aside';
+      code: VignetteCodeAbout;
+      vignette: VignetteCodeVignette;
+      has_profile: boolean;
+    };
+
+/** Un code mis de côté que `my_code_claims` vient de remettre, chantier 45 (D15). */
+export type MyCodeClaimRow = {
+  claim_id: string;
+  code_kind: VignetteCodeKind;
+  episode_number: number | null;
+  episode_title: string | null;
+  vignette_id: string;
+  copy_id: string;
+  delivered_at: string;
+  is_new: boolean;
+  copies: number;
+};
+
+/** Le suivi d'un code d'épisode, `admin_code_stats`, chantier 45 (§6.7). */
+export type AdminCodeStatsRow = {
+  code_id: string;
+  word: string;
+  vignette_id: string;
+  episode_id: string;
+  episode_number: number | null;
+  episode_title: string;
+  opens_at: string;
+  ends_at: string;
+  cut_at: string | null;
+  cut_reason: string | null;
+  created_at: string;
+  created_by: string;
+  /** Les comptes qui l'ont reçu, mises de côté remises comprises. */
+  used: number;
+  /** Les mises de côté pas encore remises. */
+  waiting: number;
+  first_used_at: string | null;
+  last_used_at: string | null;
 };
 
 /** Un exemplaire vivant du compte connecté, `my_collection`, chantier 43. */
@@ -1026,6 +1163,12 @@ export type Database = {
            * attendent. Chantier 44, §6.7.
            */
           capsules_enabled: boolean;
+          /**
+           * Les codes, allumés par défaut ; ne comptent que la collection
+           * allumée. Éteints, aucun code ne marche ni ne se met de côté ;
+           * ceux déjà mis de côté arrivent quand même. Chantier 45, §6.6.
+           */
+          codes_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -1046,6 +1189,7 @@ export type Database = {
           guest_claims_enabled?: boolean;
           collection_enabled?: boolean;
           capsules_enabled?: boolean;
+          codes_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -1406,6 +1550,78 @@ export type Database = {
           copy_id?: string | null;
         };
         Update: Partial<Database['public']['Tables']['capsules']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 45 (§6.1) : les codes d'épisode et les cartes du 46. Sans
+       * accès client ; une empreinte unique pour toujours (D8), le mot en
+       * clair pour le back-office seulement (D9). Créés par les gestes
+       * `admin_*`, pas par une écriture directe.
+       */
+      vignette_codes: {
+        Row: {
+          id: string;
+          kind: VignetteCodeKind;
+          /** L'empreinte `guest_code_hash`, en `bytea` (`\x…`). */
+          code_hash: string;
+          word: string | null;
+          vignette_id: string;
+          /** L'épisode dans la base du site, recopié (D5). */
+          episode_id: string | null;
+          episode_number: number | null;
+          episode_title: string | null;
+          opens_at: string;
+          ends_at: string | null;
+          cut_at: string | null;
+          cut_reason: string | null;
+          created_at: string;
+          created_by: string;
+        };
+        Insert: {
+          id?: string;
+          kind: VignetteCodeKind;
+          code_hash: string;
+          word?: string | null;
+          vignette_id: string;
+          episode_id?: string | null;
+          episode_number?: number | null;
+          episode_title?: string | null;
+          opens_at?: string;
+          ends_at?: string | null;
+          cut_at?: string | null;
+          cut_reason?: string | null;
+          created_at?: string;
+          created_by: string;
+        };
+        Update: Partial<Database['public']['Tables']['vignette_codes']['Insert']>;
+        Relationships: [];
+      };
+      /**
+       * Chantier 45 (§6.1, §6.4) : les usages, un par compte et par code, un
+       * seul par carte ; sans remise, un code mis de côté par un compte pas
+       * encore gardé. Sans accès client.
+       */
+      vignette_code_claims: {
+        Row: {
+          id: string;
+          code_id: string;
+          code_kind: VignetteCodeKind;
+          /** Le compte d'`auth.users`, avec ou sans profil. */
+          user_id: string;
+          claimed_at: string;
+          copy_id: string | null;
+          delivered_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          code_id: string;
+          code_kind: VignetteCodeKind;
+          user_id: string;
+          claimed_at?: string;
+          copy_id?: string | null;
+          delivered_at?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['vignette_code_claims']['Insert']>;
         Relationships: [];
       };
       /** Chantier 24 (D8) : la date de lecture de sa zone, sans accès client. */
@@ -2196,6 +2412,97 @@ export type Database = {
       admin_set_edition_vignette: {
         Args: { p_edition: number; p_vignette: string | null };
         Returns: number;
+      };
+      /**
+       * Chantier 45 (§6.2) : ce que donnerait un code, sans rien consommer
+       * (la feuille du lien, q04). Un code inconnu compte comme un raté.
+       */
+      preview_vignette_code: {
+        Args: { p_code: string };
+        Returns: VignetteCodePreview;
+      };
+      /**
+       * Chantier 45 (§6.2, §6.4) : utilise un code ; l'exemplaire pour un
+       * compte gardé, la mise de côté sinon.
+       */
+      use_vignette_code: {
+        Args: { p_code: string };
+        Returns: VignetteCodeUse;
+      };
+      /**
+       * Chantier 45 (D15) : remet au compte gardé ses codes mis de côté, la
+       * collection allumée, même codes éteints ; rend ce qui vient d'arriver.
+       */
+      my_code_claims: {
+        Args: Record<string, never>;
+        Returns: MyCodeClaimRow[];
+      };
+      /**
+       * Chantier 45 (§6.7) : crée le code d'un épisode ; rend son
+       * identifiant. Fenêtre par défaut : de maintenant au septième jour à
+       * 23 h 59, heure de Paris (D21). Service-role seulement ; `22023` pour
+       * un mot invalide ou déjà servi, une vignette ou un épisode qui ont
+       * déjà leur code, une vignette hors série d'épisode.
+       */
+      admin_create_episode_code: {
+        Args: {
+          p_word: string;
+          p_vignette: string;
+          p_episode_id: string;
+          p_episode_number: number | null;
+          p_episode_title: string;
+          p_admin: string;
+          p_opens_at?: string | null;
+          p_ends_at?: string | null;
+        };
+        Returns: string;
+      };
+      /**
+       * Chantier 45 (§6.7) : la fenêtre tant que le code n'est pas fini, le
+       * mot ou la vignette tant qu'il n'est pas ouvert ; `null` garde la
+       * valeur. Service-role seulement.
+       */
+      admin_update_episode_code: {
+        Args: {
+          p_code: string;
+          p_word?: string | null;
+          p_vignette?: string | null;
+          p_opens_at?: string | null;
+          p_ends_at?: string | null;
+        };
+        Returns: void;
+      };
+      /** Chantier 45 (§6.7, D18) : coupe un code, avec son motif. Service-role seulement. */
+      admin_cut_code: {
+        Args: { p_code: string; p_reason: string };
+        Returns: void;
+      };
+      /** Chantier 45 (§6.7) : le suivi des codes d'épisode. Service-role seulement. */
+      admin_code_stats: {
+        Args: Record<string, never>;
+        Returns: AdminCodeStatsRow[];
+      };
+      /**
+       * Chantier 45 (§6.7) : les essais ratés de la journée et les comptes
+       * bloqués, codes d'invité compris (D11). Service-role seulement.
+       */
+      admin_code_attempts: {
+        Args: Record<string, never>;
+        Returns: Array<{ failed_last_day: number; blocked_now: number }>;
+      };
+      /** Chantier 45 (D21) : la fin par défaut d'un code d'épisode. Service-role seulement. */
+      episode_code_default_end: {
+        Args: { p_opens_at: string };
+        Returns: string;
+      };
+      /**
+       * Chantier 45 (D10) : le mot en capitales, sans espace ni tiret ;
+       * `null` s'il ne fait pas de 4 à 12 lettres sans accent ou chiffres.
+       * Service-role seulement.
+       */
+      episode_code_word: {
+        Args: { p_word: string };
+        Returns: string | null;
       };
       /**
        * Chantier 12 (D2, D3, D5, D18) : écrit, remplace ou, vide, efface le
