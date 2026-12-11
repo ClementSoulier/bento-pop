@@ -2119,3 +2119,15 @@ export function codeDisplay(code: string): string {
 export function codeSpokenValue(code: string): string {
   return code.split('').join(' ');
 }
+
+// ─── Chantier 48 : l'adresse d'une boîte partagée ───────────────────────
+
+/**
+ * Le chemin de la page d'une boîte complète sur le site (§8 de
+ * `docs/UX-48-WEB.md`), que le site sert et que l'app partage : hors de
+ * `/u/` (D5), le pseudo en minuscules comme pour un bento, la série par son
+ * identifiant, qui survit à un changement de nom (D12).
+ */
+export function sharedBoxPath(pseudo: string, seriesId: string): string {
+  return `/boite/${pseudo.trim().toLowerCase()}/${seriesId}`;
+}

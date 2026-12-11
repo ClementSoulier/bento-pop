@@ -4,7 +4,7 @@ import type { View } from 'react-native';
 import { Image } from 'expo-image';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
-import { shareBento, type ShareOutcome } from './share';
+import { shareBento, shareBox, type ShareOutcome } from './share';
 
 /**
  * Précharge les URLs distantes pour qu'elles soient présentes au moment du
@@ -72,14 +72,18 @@ export async function shareBentoImage(
 /**
  * Partage une vignette ou une boîte complète (chantier 43, v13) : l'image
  * de `ShareCollectionCard`, capturée comme celle du bento. Son repli partage
- * l'adresse du profil, où se voit la collection.
+ * la page de la boîte quand elle en a une (chantier 48, D10), sinon l'adresse
+ * du profil, où se voit la collection.
  */
 export async function shareCollectionImage(
   pseudo: string,
   ref: RefObject<View | null>,
   imageUrls: string[] = [],
+  box: { id: string; name: string } | null = null,
 ): Promise<ShareOutcome> {
-  return captureAndShare(ref, imageUrls, `@${pseudo} · Bento Pop`, () => shareBento(pseudo));
+  return captureAndShare(ref, imageUrls, `@${pseudo} · Bento Pop`, () =>
+    box ? shareBox(pseudo, box) : shareBento(pseudo),
+  );
 }
 
 async function captureAndShare(

@@ -240,6 +240,8 @@ autres bentos, mais pas encore sa collection : c'est le premier écran du
   5 dans la collection de @theo.pixel », la boîte ouverte, « Voir sa
   collection » vers la page du compte, et « Compose le tien ». Une boîte
   pas complète, un compte pas gardé, la collection éteinte : la page 404.
+  Un compte gardé sans bento publié a sa boîte aussi, sans « Voir sa
+  collection » : sa page ne la montre pas.
 - **L'aperçu de lien** : `opengraph-image.tsx` de la route, 1200 × 630,
   d'après w02 ; ni doubles ni « Nouvelle ».
 - **Dans l'app (2.5)** : le repli de « Partager la boîte » partage cette
@@ -319,19 +321,21 @@ les captures de chaque lot sont à relire au retour de Clément.
 
 ## 14. Décisions
 
-| #       | Décision                                                                                                                                                                                                  |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **D1**  | La page `/vignette/…` ne lit pas la base : un dos anonyme, sans série ni rareté, pour que le site ne rende pas les codes devinables (D11, D12 du 45). **(à relire)** : w03 montrait la série et la rareté |
-| **D2**  | Les badges officiels des stores attendent leurs fichiers, téléchargés par Clément depuis les kits d'Apple et de Google ; d'ici là, les boutons d'aujourd'hui. **(à relire)**                              |
-| **D3**  | « Sa collection » ne paraît qu'avec au moins une vignette (D31 du 43)                                                                                                                                     |
-| **D4**  | La phrase sur les vignettes de « Compose le tien » ne paraît que collection allumée, pour ne rien promettre avant la 2.5                                                                                  |
-| **D5**  | L'adresse d'une boîte partagée est `/boite/<pseudo>/<série>`, hors de `/u/`, que la 2.0.0 ouvre                                                                                                           |
-| **D6**  | `/vignette/*` entre dans le fichier d'association d'iOS au 49, avec la sortie de la 2.5 : déclaré plus tôt, il ouvrirait la 2.0.0 sur un écran qu'elle ne connaît pas                                     |
-| **D7**  | Le dessin de la vignette et de la boîte passe du back-office à `@bento-pop/ui`, partagé avec le site ; le back-office ne change pas                                                                       |
-| **D8**  | `buildAlbum` et la règle du code d'un lien passent dans `@bento-pop/supabase-mobile/bento`, lus par l'app et le site                                                                                      |
-| **D9**  | Les quatre lots s'enchaînent sans validation intermédiaire, sur la consigne de Clément du 11 décembre ; tout se relit à son retour, rien ne part en production sans son accord                            |
-| **D10** | Le repli de « Partager la boîte » partage l'adresse de la boîte, `/boite/<pseudo>/<série>`, et non plus celle du profil (amende D38 du 43). **(à relire)**                                                |
-| **D11** | La page `/vignette/…` n'a ni « Ouvrir dans l'app » ni l'adresse dans la bannière de Safari avant le 49 : la 2.0.0 s'ouvrirait sur un écran d'erreur. **(à relire)**                                       |
+| #       | Décision                                                                                                                                                                                                                    |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **D1**  | La page `/vignette/…` ne lit pas la base : un dos anonyme, sans série ni rareté, pour que le site ne rende pas les codes devinables (D11, D12 du 45). **(à relire)** : w03 montrait la série et la rareté                   |
+| **D2**  | Les badges officiels des stores attendent leurs fichiers, téléchargés par Clément depuis les kits d'Apple et de Google ; d'ici là, les boutons d'aujourd'hui. **(à relire)**                                                |
+| **D3**  | « Sa collection » ne paraît qu'avec au moins une vignette (D31 du 43)                                                                                                                                                       |
+| **D4**  | La phrase sur les vignettes de « Compose le tien » ne paraît que collection allumée, pour ne rien promettre avant la 2.5                                                                                                    |
+| **D5**  | L'adresse d'une boîte partagée est `/boite/<pseudo>/<série>`, hors de `/u/`, que la 2.0.0 ouvre                                                                                                                             |
+| **D6**  | `/vignette/*` entre dans le fichier d'association d'iOS au 49, avec la sortie de la 2.5 : déclaré plus tôt, il ouvrirait la 2.0.0 sur un écran qu'elle ne connaît pas                                                       |
+| **D7**  | Le dessin de la vignette et de la boîte passe du back-office à `@bento-pop/ui`, partagé avec le site ; le back-office ne change pas                                                                                         |
+| **D8**  | `buildAlbum` et la règle du code d'un lien passent dans `@bento-pop/supabase-mobile/bento`, lus par l'app et le site                                                                                                        |
+| **D9**  | Les quatre lots s'enchaînent sans validation intermédiaire, sur la consigne de Clément du 11 décembre ; tout se relit à son retour, rien ne part en production sans son accord                                              |
+| **D10** | Le repli de « Partager la boîte » partage l'adresse de la boîte, `/boite/<pseudo>/<série>`, et non plus celle du profil (amende D38 du 43). **(à relire)**                                                                  |
+| **D11** | La page `/vignette/…` n'a ni « Ouvrir dans l'app » ni l'adresse dans la bannière de Safari avant le 49 : la 2.0.0 s'ouvrirait sur un écran d'erreur. **(à relire)**                                                         |
+| **D12** | Dans `/boite/<pseudo>/<série>`, la série est son identifiant, comme l'écran d'une boîte dans l'app : l'adresse survit à un changement de nom. Un nom lisible dans l'adresse demanderait une colonne de plus. **(à relire)** |
+| **D13** | La page d'une boîte ne s'indexe pas : c'est une page de partage, la page du compte garde sa propre règle. **(à relire)**                                                                                                    |
 
 ## 15. Livraisons
 
@@ -396,3 +400,26 @@ les captures de chaque lot sont à relire au retour de Clément.
 - **Tests** : 3 unitaires (le code, les stores) ; 4 e2e (le code nettoyé
   sans lecture de la base, l'en-tête, les 404, le store du téléphone).
   Captures dans `~/.cache/bento-recette/c48/lot2`.
+
+### Lot 3, la boîte partagée (12 décembre 2026)
+
+- **L'adresse** : `sharedBoxPath`, dans le paquet partagé, pour que l'app
+  partage ce que le site sert. La série par son identifiant (D12). Une
+  autre casse et un ancien pseudo redirigent vers la bonne adresse.
+- **La page** `src/app/boite/[pseudo]/[serie]/page.tsx` : « Boîte
+  complète », le nom, « 5 sur 5 dans la collection de @theo.pixel », la
+  boîte ouverte au dessin du design, « Voir sa collection », « Compose le
+  tien ». Revalidée toutes les 5 minutes, pas indexée (D13).
+- **L'aperçu de lien** (w02) : 1200 × 630, en JPEG. Satori ne lit pas la
+  feuille du dessin : la boîte est redessinée à la même géométrie, de 1 à 9
+  cases, avec les teintes et les pictogrammes du noyau. Les cinq contenus
+  d'une vignette y sont ; les images viennent du Supabase du site, ajouté
+  aux hôtes permis. Un échec rend l'image de marque, partagée avec l'aperçu
+  d'un compte. Vu au banc
+  avec une photo pleine, une photo posée comme une détourée, une image 16:9
+  et des répliques ; les grandes cases portent leur nom, comme le dessin.
+- **L'app** : le repli de « Partager la boîte » partage l'adresse de la
+  boîte (D10), pour un compte gardé seulement ; les autres et une vignette
+  seule partagent le profil, comme avant. L'image reste le partage normal.
+- **Tests** : 7 unitaires, 5 e2e. Captures et aperçus dans
+  `~/.cache/bento-recette/c48/lot3`.

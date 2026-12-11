@@ -125,10 +125,12 @@ const ACHIEVEMENT_CATALOGUE = [
  * page les range ; une série d'épisodes dont la case à venir est masquée par
  * la base (45), qui doit garder sa boîte.
  */
+export const BOX_POPYS = '48000000-0000-4000-8000-00000000000a';
+export const BOX_BANDE = '48000000-0000-4000-8000-00000000000b';
 const COLLECTION_SERIES = [
-  { id: 'serie-popys', name: 'Les Popys', kind: 'permanent', position: 10, tint: 'sakura', size: 3 },
-  { id: 'serie-bande', name: 'La bande', kind: 'permanent', position: 20, tint: 'ume', size: 2 },
-  { id: 'serie-episodes', name: 'Les répliques', kind: 'episode', position: 30, tint: 'yolk', size: 2 },
+  { id: BOX_POPYS, key: 'serie-popys', name: 'Les Popys', kind: 'permanent', position: 10, tint: 'sakura', size: 3 },
+  { id: BOX_BANDE, key: 'serie-bande', name: 'La bande', kind: 'permanent', position: 20, tint: 'ume', size: 2 },
+  { id: '48000000-0000-4000-8000-00000000000c', key: 'serie-episodes', name: 'Les répliques', kind: 'episode', position: 30, tint: 'yolk', size: 2 },
 ] as const;
 const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
   Array.from({ length: series.size }, (_, i) => {
@@ -144,7 +146,7 @@ const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
       series_tint: series.tint,
       series_size: series.size,
       series_in_capsules: false,
-      vignette_id: `${series.id}-${i + 1}`,
+      vignette_id: `${series.key}-${i + 1}`,
       number: i + 1,
       name: hidden ? null : `${series.name} ${i + 1}`,
       content: hidden ? null : series.kind === 'episode' ? 'quote' : 'popy',
@@ -170,7 +172,8 @@ const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
 /**
  * Ce que possède chaque compte, tel que `account_collection_of` le rend :
  * `keremasan` a toutes les Popys (dont une en double) et une de la bande ;
- * rien pour les autres, comme un compte pas gardé.
+ * `brouillon`, sans bento publié, a toutes les Popys, sa boîte se partage
+ * quand même ; rien pour les autres, comme un compte pas gardé.
  */
 const COLLECTIONS: Record<string, { vignette_id: string; copies: number; first_obtained_at: string }[]> = {
   keremasan: [
@@ -179,6 +182,11 @@ const COLLECTIONS: Record<string, { vignette_id: string; copies: number; first_o
     { vignette_id: 'serie-popys-3', copies: 1, first_obtained_at: '2026-12-03T10:00:00.000Z' },
     { vignette_id: 'serie-bande-2', copies: 1, first_obtained_at: '2026-12-04T10:00:00.000Z' },
   ],
+  brouillon: [1, 2, 3].map((n) => ({
+    vignette_id: `serie-popys-${n}`,
+    copies: 1,
+    first_obtained_at: '2026-12-05T10:00:00.000Z',
+  })),
 };
 
 /** Un appel de `record_bento_visit_web`, tel que la landing l'envoie. */
@@ -932,6 +940,8 @@ function ilikeMatches(pattern: string, value: string): boolean {
 
 export function startStub(port: number): Promise<Server> {
   let requests = 0;
+  /** Le chemin de chaque requête comptée, pour dire laquelle une page a faite en trop. */
+  let paths: string[] = [];
   let failing = false;
   let before20 = false;
   let before21 = false;
@@ -950,7 +960,7 @@ export function startStub(port: number): Promise<Server> {
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
 
     if (url.pathname === '/__stats') {
-      return json(res, 200, { requests });
+      return json(res, 200, { requests, paths });
     }
     if (url.pathname === '/__visits') {
       return json(res, 200, visitCalls);
@@ -963,6 +973,7 @@ export function startStub(port: number): Promise<Server> {
     }
     if (url.pathname === '/__reset') {
       requests = 0;
+      paths = [];
       failing = false;
       before20 = false;
       before21 = false;
@@ -1071,6 +1082,7 @@ export function startStub(port: number): Promise<Server> {
     }
 
     requests += 1;
+    paths.push(url.pathname);
 
     if (failing) {
       return json(res, 500, { message: 'stub en panne simulée' });

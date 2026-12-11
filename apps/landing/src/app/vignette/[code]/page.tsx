@@ -8,6 +8,7 @@ import '@bento-pop/ui/vignette.css';
 import { BentoPageShell } from '@/components/bento/BentoPageShell';
 import { StampLink } from '@/components/StampButton';
 import { CopyCodeButton } from '@/components/vignette/CopyCodeButton';
+import { fredokaSemiCondensed } from '@/components/vignette/font';
 import { popyImage } from '@/lib/bento/popy';
 import { APP_STORE_URL, IOS_APP_ID, PLAY_STORE_URL } from '@/lib/bento/stores';
 import { pageCode, storeChoice } from '@/lib/vignette/page';
@@ -98,7 +99,7 @@ export default async function VignettePage({ params }: PageProps) {
         <div className="grid grid-cols-[minmax(0,150px)_minmax(0,1fr)] items-center gap-5">
           <div
             aria-hidden
-            className={`mbp-scope ${styles.back}`}
+            className={`${fredokaSemiCondensed.variable} mbp-scope ${styles.back}`}
             dangerouslySetInnerHTML={{ __html: anonymousBackHTML() }}
           />
           <div className="min-w-0">
@@ -139,7 +140,7 @@ export default async function VignettePage({ params }: PageProps) {
             <p>Un pseudo et une adresse : ta collection te suit, même sur un autre téléphone.</p>
           </Step>
           <Step number={3} title="Saisis ce code">
-            <p>Dans l’app : Collection, puis « J’ai un code ».</p>
+            <p>{'Dans l’app\u00a0: Collection, puis «\u00a0J’ai un code\u00a0».'}</p>
             <div className="mt-4 rounded-[24px] border-[4px] border-bento-ink bg-bento-cream p-5 shadow-stamp">
               <p className="font-display-sm text-[12px] tracking-[0.14em] text-bento-ink/70">
                 Ton code

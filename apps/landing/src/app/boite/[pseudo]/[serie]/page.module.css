@@ -1,0 +1,39 @@
+/*
+ * La boîte de la page partagée (chantier 48, w02). Le dessin du design se
+ * mesure en points fixes (360, `BOX_WIDTH`) : `zoom` le cale sur sa colonne,
+ * l'écran moins ses deux marges de 20 sur téléphone, la moitié du contenu
+ * sur ordinateur.
+ */
+.box {
+  zoom: 0.77;
+}
+
+@media (min-width: 360px) {
+  .box {
+    zoom: 0.88;
+  }
+}
+
+@media (min-width: 375px) {
+  .box {
+    zoom: 0.93;
+  }
+}
+
+@media (min-width: 390px) {
+  .box {
+    zoom: 0.97;
+  }
+}
+
+@media (min-width: 414px) {
+  .box {
+    zoom: 1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .box {
+    zoom: 1.25;
+  }
+}

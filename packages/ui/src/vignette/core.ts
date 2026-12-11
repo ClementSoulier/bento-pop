@@ -22,7 +22,8 @@ import {
 import type { VignetteRarity } from '@bento-pop/supabase-mobile/types';
 
 /** Pictogrammes Phosphor (MIT), par « nom/graisse » : ceux du 43. */
-const PICTO = {
+/** Les pictogrammes Phosphor (MIT) du dessin ; l'aperçu d'une boîte partagée du site les reprend. */
+export const PICTO = {
   'circle/fill': '<path d="M232,128A104,104,0,1,1,128,24,104.13,104.13,0,0,1,232,128Z"/>',
   'diamond/fill':
     '<path d="M240,128a15.85,15.85,0,0,1-4.67,11.28l-96.05,96.06a16,16,0,0,1-22.56,0h0l-96-96.06a16,16,0,0,1,0-22.56l96.05-96.06a16,16,0,0,1,22.56,0l96.05,96.06A15.85,15.85,0,0,1,240,128Z"/>',

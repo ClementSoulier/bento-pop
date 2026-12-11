@@ -1,28 +1,11 @@
 import '@bento-pop/ui/vignette.css';
-import localFont from 'next/font/local';
 import logo from '@bento-pop/brand/assets/logo/bento-pop.png';
-import {
-  isAchievementPopy,
-  optimizedImageUrl,
-  type AlbumBox,
-} from '@bento-pop/supabase-mobile/bento';
-import { boxHTML, toCoreVignette, type BoxItem } from '@bento-pop/ui/vignette';
+import type { AlbumBox } from '@bento-pop/supabase-mobile/bento';
+import { boxHTML } from '@bento-pop/ui/vignette';
+import { boxItems, optimizedVignetteImage, vignettePopySrc } from '@/components/vignette/draw';
+import { fredokaSemiCondensed } from '@/components/vignette/font';
 import type { PublicCollection } from '@/lib/bento/collection';
-import { popyImage } from '@/lib/bento/popy';
 import styles from './BentoCollection.module.css';
-
-/**
- * Fredoka SemiCondensed, la police des noms sur les vignettes, comme dans
- * l'app et au back-office. Pas préchargée : elle ne sert qu'à l'étagère, sous
- * le pli, et le dessin tient avec Fredoka en attendant.
- */
-const fredokaSemiCondensed = localFont({
-  src: '../../../../../packages/brand/assets/fonts/google/fredoka-semicondensed-bold.ttf',
-  weight: '700',
-  variable: '--font-fredoka-sc',
-  display: 'swap',
-  preload: false,
-});
 
 /**
  * La largeur d'une boîte de l'étagère, en points. Le dessin du design se
@@ -35,26 +18,14 @@ const BOX_WIDTH = 140;
 const CASE_IMAGE_PIXELS = 128;
 const COVER_IMAGE_PIXELS = BOX_WIDTH * 2;
 
-const optimized = (raw: string | null, pixels: number): string | null =>
-  raw && /^https:\/\//.test(raw) ? optimizedImageUrl('', raw, pixels) : null;
-
-const popySrc = (mood: string): string => popyImage(isAchievementPopy(mood) ? mood : 'content').src;
-
 /** Une boîte de l'étagère, au dessin du design : ses cases, ou son couvercle quand elle est complète. */
 function shelfBoxHTML(box: AlbumBox): string {
-  const items: BoxItem[] = box.cases.map((c) => ({
-    ...toCoreVignette(
-      { ...c.vignette, imageUrl: optimized(c.vignette.imageUrl, CASE_IMAGE_PIXELS) },
-      box.series,
-    ),
-    empty: c.copies === 0,
-  }));
   return boxHTML(
     {
       title: box.series.name,
       tint: box.series.tint,
-      items,
-      illustration: optimized(box.series.coverUrl, COVER_IMAGE_PIXELS),
+      items: boxItems(box, CASE_IMAGE_PIXELS),
+      illustration: optimizedVignetteImage(box.series.coverUrl, COVER_IMAGE_PIXELS),
     },
     {
       width: BOX_WIDTH,
@@ -62,7 +33,7 @@ function shelfBoxHTML(box: AlbumBox): string {
       header: false,
       lid: box.complete ? 'closed' : 'none',
       static: true,
-      popySrc,
+      popySrc: vignettePopySrc,
       logoSrc: logo.src,
     },
   );

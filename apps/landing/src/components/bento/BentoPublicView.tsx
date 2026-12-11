@@ -32,7 +32,7 @@ import { mainBentoCases, publicCases } from './cases';
  * premier ajustement.
  */
 
-const CALL_TO_ACTION_BLURB =
+export const CALL_TO_ACTION_BLURB =
   'Six cases, six choix : ton film, ta série, ton artiste, ta chanson, ton créateur et ton lieu. Gratuit, sans compte à créer.';
 
 /**
@@ -40,7 +40,7 @@ const CALL_TO_ACTION_BLURB =
  * (chantier 48, w01, D4) : avant la 2.5, elle promettrait ce que l'app ne
  * montre pas encore.
  */
-const COLLECTION_BLURB =
+export const COLLECTION_BLURB =
   'Garde ton compte, et tu gagnes aussi des vignettes : une capsule par semaine, les codes de l’émission, les éditions et les salons.';
 
 /** Le compte existe, son bento n'est pas en ligne. */

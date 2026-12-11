@@ -171,6 +171,8 @@ export type BentoLookup =
     }
   | {
       readonly kind: 'unpublished';
+      /** Le compte : une boîte complète se partage sans bento publié (chantier 48). */
+      readonly ownerId: string;
       readonly pseudo: string;
       readonly displayName: string | null;
       readonly avatar: string | null;
@@ -388,6 +390,7 @@ export async function lookupPublicBento(
   if (!bento?.published_at) {
     return {
       kind: 'unpublished',
+      ownerId: user.id,
       pseudo: user.pseudo,
       displayName: user.display_name,
       avatar: user.avatar ?? null,

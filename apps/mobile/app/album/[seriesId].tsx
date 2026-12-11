@@ -314,7 +314,7 @@ function SeriesBox({
     () => boxCases(box).map((c) => ({ ...c, copies: 1, isNew: false })),
     [box],
   );
-  const sharing = useCollectionShare();
+  const sharing = useCollectionShare(box.complete ? box.series : null);
   const canShare = own && box.complete && sharing.pseudo !== null;
 
   const pressCase = (index: number) => {

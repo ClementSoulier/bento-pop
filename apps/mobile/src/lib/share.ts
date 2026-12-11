@@ -1,4 +1,5 @@
 import { Platform, Share } from 'react-native';
+import { sharedBoxPath } from '@bento-pop/supabase-mobile/bento';
 
 /**
  * Partage d'un bento via le share natif de la plateforme.
@@ -40,6 +41,14 @@ export function publicBentoUrl(
   return isPrimary || !slug ? compte : `${compte}/${slug}`;
 }
 
+/**
+ * Adresse d'une boîte complète sur le site (chantier 48, D10) : une page qui
+ * la montre, avec son aperçu de lien.
+ */
+export function publicBoxUrl(pseudo: string, seriesId: string): string {
+  return `${SITE}${sharedBoxPath(pseudo, seriesId)}`;
+}
+
 /** Idem sans le protocole, pour l'afficher sur l'image de partage. */
 export function publicBentoLabel(
   pseudo: string,
@@ -56,8 +65,23 @@ export async function shareBento(
 ): Promise<ShareOutcome> {
   const url = publicBentoUrl(pseudo, slug, isPrimary);
   const title = `Mon Bento Pop · @${pseudo}`;
-  const message = `Mon Bento Pop @${pseudo} 🍱\n${url}`;
+  return shareLink(title, `Mon Bento Pop @${pseudo} 🍱\n${url}`, url);
+}
 
+/** La boîte complète d'une série, par l'adresse de sa page (chantier 48, D10). */
+export async function shareBox(
+  pseudo: string,
+  series: { id: string; name: string },
+): Promise<ShareOutcome> {
+  const url = publicBoxUrl(pseudo, series.id);
+  return shareLink(
+    `${series.name} · @${pseudo}`,
+    `J’ai complété la boîte «\u00a0${series.name}\u00a0» 🍱\n${url}`,
+    url,
+  );
+}
+
+async function shareLink(title: string, message: string, url: string): Promise<ShareOutcome> {
   if (Platform.OS === 'web') {
     const nav = typeof navigator !== 'undefined' ? navigator : null;
     if (nav?.share) {
