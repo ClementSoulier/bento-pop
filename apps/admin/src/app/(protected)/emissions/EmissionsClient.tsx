@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Field, FormGrid, Modal } from '@/components/Modal';
+import { CODE_STATE_BADGES, CODE_STATE_LABELS, shortMoment, type CodeState } from '@/lib/codes';
 import { StatusBadge } from '@/components/StatusBadge';
 import { PencilIcon, PlusIcon, TrashIcon } from '@/components/icons';
 import { AudioField } from '@/components/episodes/AudioField';
@@ -63,9 +65,20 @@ export type ShowEpisodeRow = {
   audio_image_url: string;
 };
 
+/** Le code de vignette d'un épisode (chantier 45, §7.3), lu dans la base de l'app. */
+export type EpisodeCodeBrief = {
+  id: string;
+  word: string;
+  state: CodeState;
+  opensAt: string;
+  endsAt: string;
+};
+
 type EmissionsClientProps = {
   episodes: ShowEpisodeRow[];
   team: TeamMemberOption[];
+  /** Les codes par épisode ; `null` si la base de l'app ne les donne pas. */
+  codes: Record<string, EpisodeCodeBrief> | null;
 };
 
 const STATUS_FILTERS = [
@@ -76,7 +89,7 @@ const STATUS_FILTERS = [
 
 type StatusFilter = (typeof STATUS_FILTERS)[number]['value'];
 
-export function EmissionsClient({ episodes, team }: EmissionsClientProps) {
+export function EmissionsClient({ episodes, team, codes }: EmissionsClientProps) {
   const [editing, setEditing] = useState<ShowEpisodeRow | 'new' | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
@@ -203,6 +216,7 @@ export function EmissionsClient({ episodes, team }: EmissionsClientProps) {
         open={editing !== null}
         episode={editing === 'new' ? null : editing}
         team={team}
+        codes={codes}
         onClose={() => setEditing(null)}
       />
     </>
@@ -219,11 +233,13 @@ function ShowEpisodeEditor({
   open,
   episode,
   team,
+  codes,
   onClose,
 }: {
   open: boolean;
   episode: ShowEpisodeRow | null;
   team: TeamMemberOption[];
+  codes: Record<string, EpisodeCodeBrief> | null;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -366,6 +382,9 @@ function ShowEpisodeEditor({
       }
     >
       <form id="show-episode-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+        {episode && codes ? (
+          <EpisodeCodeLine episodeId={episode.id} code={codes[episode.id] ?? null} />
+        ) : null}
         <SectionTitle>Métadonnées</SectionTitle>
         <FormGrid>
           <Field full label="Titre" error={errors.title?.message}>
@@ -498,6 +517,57 @@ function ShowEpisodeEditor({
         ) : null}
       </form>
     </Modal>
+  );
+}
+
+/**
+ * Le code de vignette de l'épisode (chantier 45, §7.3) : son mot, sa fenêtre
+ * et son état, vers l'onglet Codes ; sinon, ou s'il a été coupé, de quoi en
+ * créer un, l'épisode choisi.
+ */
+function EpisodeCodeLine({
+  episodeId,
+  code,
+}: {
+  episodeId: string;
+  code: EpisodeCodeBrief | null;
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-admin-input border border-admin-border bg-admin-surface-2 px-3 py-2 text-[12px]">
+      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-admin-muted">
+        Code de vignette
+      </span>
+      {code ? (
+        <>
+          <span className="font-mono text-[13px] font-semibold tracking-[0.1em]">{code.word}</span>
+          <span className={CODE_STATE_BADGES[code.state]}>{CODE_STATE_LABELS[code.state]}</span>
+          <span className="text-admin-muted">
+            {shortMoment(code.opensAt)} au {shortMoment(code.endsAt)}
+          </span>
+          <Link href={`/collection/codes/${code.id}`} className="ml-auto underline">
+            Voir dans l’onglet Codes
+          </Link>
+          {code.state === 'cut' ? (
+            <Link
+              href={`/collection/codes/nouveau?episode=${episodeId}`}
+              className="admin-btn admin-btn-sm"
+            >
+              Créer un nouveau code
+            </Link>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <span className="text-admin-muted">Aucun.</span>
+          <Link
+            href={`/collection/codes/nouveau?episode=${episodeId}`}
+            className="admin-btn admin-btn-sm ml-auto"
+          >
+            Créer le code de cet épisode
+          </Link>
+        </>
+      )}
+    </div>
   );
 }
 

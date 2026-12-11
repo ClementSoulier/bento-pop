@@ -1108,6 +1108,82 @@ export async function loadSeries(
   };
 }
 
+/** Une vignette avec sa série et la taille de sa boîte, pour son aperçu au cadre. */
+export type VignetteInBox = { vignette: VignetteRow; series: SeriesRow; size: number };
+
+/**
+ * Des vignettes par leurs identifiants, avec leur série et la taille de sa
+ * boîte (chantier 45, l'onglet Codes). Sans les exemplaires : `copies` à 0.
+ */
+export async function loadVignettesById(
+  db: MobileClient,
+  ids: readonly string[],
+): Promise<Map<string, VignetteInBox>> {
+  const wanted = [...new Set(ids)];
+  if (wanted.length === 0) return new Map();
+  const { data, error } = await db.from('vignettes').select(VIGNETTE_COLUMNS).in('id', wanted);
+  if (error) fail('lecture des vignettes', error);
+  const rows = data ?? [];
+  const seriesIds = [...new Set(rows.map((v) => v.series_id))];
+  if (seriesIds.length === 0) return new Map();
+  const series = await readSeries('lecture des séries', (columns) =>
+    db.from('vignette_series').select(columns).in('id', seriesIds),
+  );
+  const sizes = await readAll<{ series_id: string }>(
+    (from, to) =>
+      db
+        .from('vignettes')
+        .select('series_id')
+        .in('series_id', seriesIds)
+        .order('id')
+        .range(from, to),
+    'lecture des boîtes',
+  );
+  const bySeries = new Map(series.map((s) => [s.id, seriesFromDb(s)]));
+  const out = new Map<string, VignetteInBox>();
+  for (const v of rows) {
+    const s = bySeries.get(v.series_id);
+    if (!s) continue;
+    out.set(v.id, {
+      vignette: vignetteFromDb(v, 0, false),
+      series: s,
+      size: sizes.filter((r) => r.series_id === v.series_id).length,
+    });
+  }
+  return out;
+}
+
+/** Les séries d'un type, dans l'ordre de l'album, avec leurs cases dans l'ordre. */
+export async function loadSeriesOfKind(
+  db: MobileClient,
+  kind: VignetteSeriesKind,
+): Promise<{ series: SeriesRow; vignettes: VignetteRow[] }[]> {
+  const series = await readSeries('lecture des séries', (columns) =>
+    db.from('vignette_series').select(columns).eq('kind', kind).order('position').order('name'),
+  );
+  if (series.length === 0) return [];
+  const vignettes = await readAll<DbVignette>(
+    (from, to) =>
+      db
+        .from('vignettes')
+        .select(VIGNETTE_COLUMNS)
+        .in(
+          'series_id',
+          series.map((s) => s.id),
+        )
+        .order('number')
+        .order('id')
+        .range(from, to),
+    'lecture des vignettes',
+  );
+  return series.map((s) => ({
+    series: seriesFromDb(s),
+    vignettes: vignettes
+      .filter((v) => v.series_id === s.id)
+      .map((v) => vignetteFromDb(v, 0, false)),
+  }));
+}
+
 /** Crée une série, en brouillon, à la suite des autres ; rend son identifiant. */
 export async function createSeries(db: MobileClient, input: SeriesInput): Promise<Done<string>> {
   const checked = validateSeriesInput(input);

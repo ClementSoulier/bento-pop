@@ -647,3 +647,89 @@ Sur `feat/ux-45-codes`, rien en production.
 code est supprimé ou change de vignette avant d'ouvrir : le back-office la
 montre, l'équipe la corrige. Un code d'épisode ne se supprime pas une fois
 utilisé (`restrict`), il se coupe.
+
+### Lot 2, le back-office (11 décembre 2026)
+
+Sur `feat/ux-45-codes`, rien en production.
+
+- **L'onglet Codes** (`/collection/codes`, entre Capsules et Suivi) :
+  l'interrupteur avec l'état de la collection, les codes d'épisode du plus
+  récent au plus ancien (mot, épisode, vignette dans son cadre, fenêtre,
+  état, comptes, mis de côté), l'alerte d'un code ouvert ou à venir dont la
+  série n'est pas sortie, les essais ratés de la journée et les comptes
+  bloqués.
+- **Un code d'épisode** (`/collection/codes/nouveau`, puis
+  `/collection/codes/[id]`) : l'épisode pris dans Émissions (brouillons
+  compris, marqués), le mot tapé ou pris parmi quatre idées tirées d'une
+  liste de 56 mots, vérifié à la frappe (« Libre. », déjà servi même tapé
+  autrement, forme sans accent proposée), la case d'une série d'épisode
+  avec son aperçu (les cases qui ont un code sont grisées et le disent), la
+  fenêtre en deux champs : l'ouverture (date et heure de Paris) et le
+  dernier jour, qui finit à 23 h 59. Ouverture et fin suivent l'épisode
+  choisi tant qu'on n'y touche pas. La page d'un code montre le suivi ;
+  avant l'ouverture, mot, case, ouverture et fin changent ; ouvert, la fin
+  seule ; « Couper ce code » demande un motif (200 signes) et dit ce qui
+  reste donné.
+- **Émissions** : l'éditeur d'un épisode montre son code (mot, état,
+  fenêtre) avec le lien vers l'onglet ; sans code, « Créer le code de cet
+  épisode » ouvre le formulaire, épisode et fenêtre préremplis ; après une
+  coupure, « Créer un nouveau code ».
+- **La fiche d'un compte** : « Ses codes », chaque code utilisé ou mis de
+  côté, sa date, la vignette, la remise ou l'attente d'un compte gardé,
+  l'exemplaire retiré.
+- **Le journal** : `collection.code_cree`, `collection.code_modifie` (les
+  champs changés, l'ancien mot), `collection.code_coupe` (motif, comptes,
+  mis de côté), l'interrupteur sous `reglages.app`. Les quatre actions sont
+  dans `audit-coverage.test.ts` (67 actions couvertes).
+- **`src/lib/codes.test.ts`** : 21 tests, dont l'heure de Paris (hiver,
+  été, les deux changements d'heure, minuit), l'empreinte d'un mot (le
+  sha256 de la base) et les refus en phrases. Le back-office passe à 532
+  tests.
+- **`scripts/check-codes-bo.ts`** : 57 contrôles verts contre la pile c42.
+  L'empreinte d'un mot est celle de `guest_code_hash`, un mot accepté ou
+  refusé comme par `episode_code_word`, la fin proposée celle de
+  `episode_code_default_end` sur sept instants (été, hiver, autour de
+  minuit). Puis les cases à choisir, la création et ses quatre refus, le
+  suivi, deux usages (un compte gardé, un pas gardé), la fiche d'un
+  compte, les changements selon l'état, la coupure, le mot qui ne revient
+  jamais, et une base sans le 45.
+- **La recette au navigateur** contre les piles locales (l'app sur c42, le
+  site sur c43site avec trois épisodes de test, dont un brouillon, en
+  session simulée) : chaque geste joué et relu en base et au journal. Puis
+  le back-office sur une base sans le 45 (tables, colonne et fonctions
+  masquées, puis rendues) : l'onglet Codes le dit, la fiche d'un compte et
+  Émissions marchent sans en parler.
+
+**Ce que la recette a corrigé.**
+
+- Le fil d'Ariane disait « codes éteints » quand seule la collection
+  l'était : il dit « sans effet, collection éteinte ».
+- Un refus du serveur restait affiché après qu'on avait changé le mot : il
+  part dès qu'un champ change.
+- Une case quittée avant l'ouverture gardait « Code de l'épisode… » écrit
+  par la base : le back-office la vide, si personne n'y a touché. Une
+  provenance écrite à la main reste.
+- Le journal d'un mot changé ne gardait pas l'ancien.
+- Après une coupure, l'éditeur d'un épisode ne proposait rien.
+
+**Écarts au texte.**
+
+- **L'épisode d'un code ne change pas** : la base ne le permet pas. Avant
+  l'ouverture, on coupe et on recrée ; un code coupé avant d'ouvrir ne
+  montre rien dans l'app.
+- **Un code fini garde son épisode et sa case** tant qu'il n'est pas coupé
+  (les deux contraintes de la base comptent les codes pas coupés). Le
+  formulaire le dit : « déjà le code ONIGIRI ».
+- **La fenêtre** se saisit en ouverture et dernier jour, plutôt qu'en deux
+  instants : la fin est toujours 23 h 59 min 59 s, heure de Paris.
+- **« Créé par »** garde l'adresse de l'admin, comme les codes d'invité
+  du 35.
+
+**À retenir pour la suite.** Sur la pile c42, quarante comptes créés en
+SQL le 10 décembre avaient des jetons vides (`null`) : le service d'auth
+ne listait plus les comptes et la page Séries plantait en local. Comblés
+par des chaînes vides le 11, sur c42 seulement. Le montage du lot est dans
+`~/.cache/bento-recette/c45` (`monter-bo.sh`, `bo-recette.sh` sur le port
+3145, `sans-45.sql` et `avec-45.sql`, les captures) ; la session du site
+vient de `c43/session-site.mjs`. Le journal local refuse toute
+suppression : les sept lignes de la recette y restent.
