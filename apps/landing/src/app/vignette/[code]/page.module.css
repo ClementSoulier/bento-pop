@@ -1,0 +1,8 @@
+/*
+ * Le dos anonyme de la page d'une vignette (chantier 48, w03, D1) : sans la
+ * pastille de rareté, que la page ne connaît pas. La feuille du dessin la
+ * pose en `!important` : il en faut autant pour la retirer.
+ */
+.back :global(.mbp-vg__pill) {
+  display: none !important;
+}

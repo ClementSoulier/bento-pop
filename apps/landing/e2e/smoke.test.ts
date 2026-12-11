@@ -917,6 +917,55 @@ describe('sa collection', () => {
 });
 
 /**
+ * Chantier 48 (w03) : la page d'une vignette, `/vignette/<code>`, pour qui
+ * n'a pas l'app. Elle ne lit pas la base (D1), ne s'indexe pas, ne met
+ * jamais le code dans son titre, et propose le store du téléphone.
+ */
+describe('la page d’une vignette', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
+  const page = (path: string, userAgent?: string) =>
+    fetch(`${APP_URL}${path}`, { redirect: 'manual', headers: userAgent ? { 'user-agent': userAgent } : {} });
+  const stores = (html: string) => ({
+    apple: html.includes('apps.apple.com'),
+    google: html.includes('play.google.com/store'),
+  });
+
+  it('montre le code nettoyé comme l’app, sans lire la base', async () => {
+    const before = (await stubStats()).requests;
+    const res = await page('/vignette/k7mx-2qpa');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('Une vignette t’attend'));
+    assert.ok(html.includes('>K7MX-2QPA</span>'), 'le code en grand, coupé comme la carte');
+    assert.ok(html.includes('K 7 M X 2 Q P A'), 'lu signe par signe');
+    assert.ok(html.includes('Copier le code'));
+    assert.ok(html.includes('mbp-vg__panel--dos'), 'le dos d\u2019une vignette, au dessin du design');
+    assert.equal((await stubStats()).requests, before, 'aucune lecture de la base (D1)');
+  });
+
+  it('jamais indexée, jamais le code dans le titre ni l’aperçu', async () => {
+    const html = await (await page('/vignette/RAMUNE')).text();
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+    const head = /<head>[\s\S]*?<\/head>/.exec(html)?.[0] ?? '';
+    assert.ok(head.includes('<title>Une vignette t’attend · Bento Pop</title>'));
+    assert.ok(!head.includes('RAMUNE'), 'le code reste hors de l’en-tête');
+    assert.match(head, /<meta name="apple-itunes-app" content="app-id=\d+"\/>/, 'la bannière sans adresse (D11)');
+  });
+
+  it('un lien qui ne peut pas être un code : 404', async () => {
+    assert.equal((await page('/vignette/K7M')).status, 404);
+    assert.equal((await page('/vignette/ABCDEFGHJKLMN')).status, 404);
+  });
+
+  it('le store du téléphone, les deux ailleurs', async () => {
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', IPHONE)).text()), { apple: true, google: false });
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', ANDROID)).text()), { apple: false, google: true });
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE')).text()), { apple: true, google: true });
+  });
+});
+
+/**
  * Chantier 19 : les épisodes que l'app range dans « La table ». Le bouchon
  * rend aussi un épisode programmé et un épisode sans date, sans filtrer :
  * c'est à la route de les écarter, et elle doit aussi demander à la base le

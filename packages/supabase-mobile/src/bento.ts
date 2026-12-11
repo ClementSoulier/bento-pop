@@ -2047,3 +2047,75 @@ export function parseOpenedCapsule(data: unknown): OpenedCapsule | null {
   const copies = typeof r.copies === 'number' && Number.isInteger(r.copies) && r.copies > 0 ? r.copies : 1;
   return { capsuleId, vignetteId, copyId, isNew: r.is_new === true, copies };
 }
+
+// ─── Chantier 45, partagé au 48 : la règle d'un code ───────────────────
+
+/** Un mot d'épisode fait de 4 à 12 signes (D1, D10) ; une carte du 46, 8. */
+export const CODE_MIN_LENGTH = 4;
+export const CODE_MAX_LENGTH = 12;
+
+/**
+ * Le code tel que l'app l'envoie : capitales, sans accent, sans espace, sans
+ * tiret, ni rien d'autre qu'une lettre ou un chiffre (« k7mx-2qpa » donne
+ * « K7MX2QPA », « Générique » donne « GENERIQUE »). O et 0, I, L et 1 restent
+ * comme tapés : la base les lit comme le même signe (D1).
+ */
+export function normalizeCodeInput(raw: string): string {
+  return cleanCode(raw).slice(0, CODE_MAX_LENGTH);
+}
+
+function cleanCode(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[œŒ]/g, 'OE')
+    .replace(/[æÆ]/g, 'AE')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+}
+
+/**
+ * Le code d'un lien `bento-pop.com/vignette/<code>` (q04), nettoyé comme une
+ * saisie ; `null` s'il ne peut pas être un code (trop court, trop long, ou
+ * plusieurs segments) : la feuille dit alors un code inconnu sans
+ * interroger la base, donc sans compter de raté.
+ */
+export function codeFromLink(raw: string | string[] | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  const code = cleanCode(decoded);
+  return code.length >= CODE_MIN_LENGTH && code.length <= CODE_MAX_LENGTH ? code : null;
+}
+
+/** Un code qu'on peut valider : assez de signes. */
+export function isCodeReady(code: string): boolean {
+  return code.length >= CODE_MIN_LENGTH;
+}
+
+/**
+ * Une carte du 46 : son alphabet n'a ni 0, ni O, ni 1, ni I, et porte un
+ * chiffre. Un mot de l'émission en a rarement un.
+ */
+const CARD_LIKE = /^[2-9A-HJ-NP-Z]+$/;
+
+/**
+ * Le code tel que le champ le montre (§8.1) : « K7MX-2QPA » pour une carte,
+ * coupé en deux dès le cinquième signe comme sur la carte imprimée ; un mot
+ * de l'émission tel qu'il a été tapé, même de huit lettres (« ONIGIRIS » ne
+ * devient pas « ONIG-IRIS »).
+ */
+export function codeDisplay(code: string): string {
+  if (code.length < 5 || code.length > 8) return code;
+  if (!CARD_LIKE.test(code) || !/[2-9]/.test(code)) return code;
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
+}
+
+/** Ce que lit le lecteur d'écran : la valeur signe par signe (§8.4). */
+export function codeSpokenValue(code: string): string {
+  return code.split('').join(' ');
+}

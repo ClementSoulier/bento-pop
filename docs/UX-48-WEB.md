@@ -225,8 +225,9 @@ autres bentos, mais pas encore sa collection : c'est le premier écran du
   seulement celui du téléphone, lu dans l'agent du navigateur au rendu.
 - **Pas indexée** (`noindex`), jamais dans le plan du site ; son aperçu de
   lien est celui du site, sans le code dans le titre.
-- **« Ouvrir dans l'app »** en haut, comme sur la page d'un compte : un
-  lien `bentopop://vignette/<code>`.
+- **Pas de « Ouvrir dans l'app »** avant le 49 (D11) : la 2.0.0 ne connaît
+  pas `/vignette/…`, le lien l'ouvrirait sur un écran d'erreur. La bannière
+  de Safari ouvre l'app sans adresse ; la personne saisit le code.
 
 ## 8. La boîte partagée (w02)
 
@@ -330,6 +331,7 @@ les captures de chaque lot sont à relire au retour de Clément.
 | **D8**  | `buildAlbum` et la règle du code d'un lien passent dans `@bento-pop/supabase-mobile/bento`, lus par l'app et le site                                                                                      |
 | **D9**  | Les quatre lots s'enchaînent sans validation intermédiaire, sur la consigne de Clément du 11 décembre ; tout se relit à son retour, rien ne part en production sans son accord                            |
 | **D10** | Le repli de « Partager la boîte » partage l'adresse de la boîte, `/boite/<pseudo>/<série>`, et non plus celle du profil (amende D38 du 43). **(à relire)**                                                |
+| **D11** | La page `/vignette/…` n'a ni « Ouvrir dans l'app » ni l'adresse dans la bannière de Safari avant le 49 : la 2.0.0 s'ouvrirait sur un écran d'erreur. **(à relire)**                                       |
 
 ## 15. Livraisons
 
@@ -372,3 +374,25 @@ les captures de chaque lot sont à relire au retour de Clément.
 - **Tests** : 6 unitaires sur `siteCollection` ; le bouchon de l'e2e apprend
   les deux fonctions et un compte d'avant la migration du 43
   (`avant.quarantehuit`) ; 3 e2e de plus, 98 sur 98.
+
+### Lot 2, la page d'une vignette (12 décembre 2026)
+
+- **La règle du code** : `normalizeCodeInput`, `codeFromLink`,
+  `codeDisplay`, `codeSpokenValue` et leurs bornes passent de l'app au
+  paquet partagé ; l'app les réexporte, ses tests ne changent pas.
+- **La page** `src/app/vignette/[code]/page.tsx` : le dos d'une vignette
+  anonyme (le dessin du design, sans la pastille de rareté), « Une vignette
+  t'attend », l'encadré, les trois étapes, le code en grand (« K7MX-2QPA »,
+  lu signe par signe) et « Copier le code ». Rendue à chaque visite, sans
+  lire la base ; un code mal formé donne 404, un lien mal encodé est refusé
+  par Next (400). Pas indexée, le code jamais dans l'en-tête.
+- **Les stores** : celui du téléphone (iPhone, Android), les deux ailleurs,
+  par l'agent du navigateur (`storeChoice`). Les boutons d'aujourd'hui en
+  attendant les badges officiels (D2).
+- **« Copier le code »** copie le code sans tiret ; sans presse-papiers, il
+  copie une sélection, que les navigateurs intégrés laissent souvent passer ;
+  sinon il dit de le recopier. « Code copié » se lit au lecteur d'écran par
+  une zone polie. Vu au banc : la copie par sélection a pris le relais.
+- **Tests** : 3 unitaires (le code, les stores) ; 4 e2e (le code nettoyé
+  sans lecture de la base, l'en-tête, les 404, le store du téléphone).
+  Captures dans `~/.cache/bento-recette/c48/lot2`.
