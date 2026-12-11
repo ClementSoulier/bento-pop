@@ -1,0 +1,334 @@
+# Chantier 48 · Le web
+
+> Spécification et planification écrites dans la nuit du 11 au 12 décembre
+> 2026, à partir de la tête du 45 (`3c4b072`, `feat/ux-45-codes`, pas encore
+> fusionnée) et de lectures de la production en lecture seule, projet « My
+> Bento Pop ». Aucune écriture en production.
+>
+> **Ce que demande la roadmap** ([`ROADMAP-2-5-COLLECTION.md`](./ROADMAP-2-5-COLLECTION.md),
+> chantier 48, jalon B) : l'album sur la page d'un compte de bento-pop.com,
+> l'image de partage d'une boîte complète, la page `/vignette/…` sans l'app.
+> Écrans w01 à w03 livrés le 7 décembre, recalés sur le vrai site (D41 à
+> D43 de la roadmap). Effort S, sortie par redéploiement du site.
+>
+> **Planifié en l'absence de Clément**, sur sa consigne du 11 décembre au
+> soir : « continue tout ce que tu peux sans moi, en enchaînant un maximum
+> de développement (je suis tes recommandations) ». Chaque point qu'il
+> aurait tranché en QCM est pris à l'option recommandée et marqué
+> **(à relire)** au §14 : il peut en changer chacun à son retour, rien
+> n'étant en production.
+>
+> Cf. [le chantier 43](./UX-43-ALBUM-VIGNETTES.md) pour le catalogue, la
+> boîte et le cadre de la vignette ; [le chantier 45](./UX-45-CODES.md) pour
+> les codes et le lien `/vignette/…` ; [le chantier 42](./UX-42-SUCCES-VISIBLES.md)
+> pour la section « Succès » du site, que « Sa collection » imite.
+
+---
+
+## 1. Intention
+
+### 1.1 Le besoin
+
+Dans l'app, la page d'un autre compte montre sa collection (v10). Sur
+bento-pop.com, la page d'un compte montre son bento, ses succès et ses
+autres bentos, mais pas encore sa collection : c'est le premier écran du
+48 (w01). Les deux autres servent les liens qui sortent de l'app :
+
+- **w03** : le lien `bento-pop.com/vignette/<code>`, imprimé en QR sur une
+  carte ou posé sous une vidéo, ouvre l'app quand elle est installée
+  (build 2.5). Sinon, il ouvre cette page, qui dit quoi faire : installer
+  l'app, garder son compte, saisir le code.
+- **w02** : l'aperçu de lien d'une boîte complète partagée.
+
+### 1.2 Mesuré le 12 décembre 2026, en production
+
+- **139 profils, dont 11 comptes gardés.**
+- **La collection est éteinte** ; une seule série, « Les Popys », en
+  brouillon, 9 vignettes ; aucun exemplaire donné.
+- Le site lit déjà la base de l'app pour la page d'un compte : le bento,
+  les visites, les abonnés, les réseaux et les succès.
+
+### 1.3 Ce qui rend le chantier simple
+
+- **La base a tout prévu au 43** : `collection_catalogue(p_owner)` et
+  `account_collection_of(p_user)` sont ouvertes aux visiteurs, « la
+  collection d'un autre (v10) et celle du site (48) ». La seconde ne rend
+  rien pour un compte pas gardé, et toutes deux ne rendent rien collection
+  éteinte. Le 45 y a ajouté les cases d'épisode à venir, masquées aux
+  visiteurs. **Aucune migration.**
+- **Le paquet partagé** `@bento-pop/supabase-mobile/bento` lit déjà le
+  catalogue (`parseCollectionCatalogue`) et donne les libellés (« 23
+  vignettes sur 42 », « 7/9 », ceux du lecteur d'écran), pour l'app, le
+  back-office et le site.
+- **Le dessin existe en web** : le back-office dessine la vignette et la
+  boîte au cadre du design (`lib/vignette/core.ts`, `app/vignette.css`,
+  `VignetteFrame`), repris du noyau que le design a livré « pour l'app, le
+  back-office, le site et l'impression ».
+- **La section « Succès » du site** (42) est le modèle de « Sa
+  collection » : même intitulé, même compte à droite, même carte crème.
+
+## 2. Objectif et critères de succès
+
+1. Sur la page d'un compte gardé, collection allumée, « Sa collection »
+   suit « Succès » : « 31 vignettes sur 42 », la barre, les boîtes
+   complètes, puis l'étagère, trois boîtes par rangée sur ordinateur, deux
+   sur téléphone (w01).
+2. « Compose le tien » gagne sa phrase sur les vignettes, collection
+   allumée seulement.
+3. `bento-pop.com/vignette/<code>` affiche la page w03 : le dos d'une
+   vignette, « Une vignette t'attend », les trois étapes, le code en grand
+   et « Copier le code ».
+4. Une boîte complète a son adresse sur le site, avec son aperçu de lien
+   1200 × 630 (w02) ; « Partager la boîte » s'en sert quand l'image ne part
+   pas.
+5. Collection éteinte, le site est exactement celui d'aujourd'hui, sauf la
+   page `/vignette/…`, qui n'existait pas.
+6. Rien ne change pour la 2.0.0 : aucun lien qu'elle ouvre ne mène à un
+   écran qu'elle ne connaît pas.
+
+## 3. Périmètre
+
+**Dans le 48 :**
+
+- w01 : « Sa collection » et la phrase de « Compose le tien » ;
+- w03 : la page `/vignette/<code>` ;
+- w02 : la page d'une boîte complète et son aperçu de lien ; le repli de
+  « Partager la boîte » dans l'app (2.5) ;
+- le dessin de la vignette et de la boîte, partagé entre le back-office et
+  le site ;
+- les tests et la recette au navigateur.
+
+**Hors du 48 :**
+
+- **les badges officiels d'Apple et de Google** (D42 de la roadmap) : leurs
+  fichiers viennent des kits d'Apple et de Google, que Clément télécharge
+  (D2) ; d'ici là, les boutons du site restent ceux d'aujourd'hui ;
+- **la déclaration de `/vignette/*` dans le fichier d'association d'iOS**
+  (`apple-app-site-association`) : au 49, avec la sortie de la 2.5 (D6) ;
+- la carte imprimée et sa page (46), l'échange (47).
+
+## 4. Ce que disent le code et la base
+
+### 4.1 La base de l'app
+
+- `collection_catalogue(p_owner uuid)` : les séries sorties, et les
+  retirées chez qui en possède une vignette, avec leurs vignettes ; rien
+  collection éteinte. Les cases d'épisode à venir y sont masquées
+  (`vignette_hidden`) pour qui n'est pas de l'équipe.
+- `account_collection_of(p_user uuid)` : ce que possède un compte, par
+  vignette (`copies`, `first_obtained_at`) ; rien pour un compte pas gardé,
+  rien collection éteinte.
+- Les images des vignettes sont sur le Supabase du site (bucket
+  `vignettes`, public), servies par bento-pop.com. Le contenu « photo
+  pleine » (43, lot 4 bis) est à connaître du site.
+
+### 4.2 Le site
+
+- **La page d'un compte** (`src/app/u/[pseudo]/page.tsx`) : rendue au
+  serveur, revalidée toutes les 5 minutes, elle lit en parallèle les
+  visites, les abonnés, les réseaux et les succès
+  (`src/lib/bento/queries.ts`, client anonyme de la base de l'app). Une
+  fonction absente répond comme vide (`MISSING_FUNCTION`), la page tient
+  sans la migration d'un chantier.
+- **L'ordre de la page** (`BentoPublishedView`) : l'identité, le bento,
+  « Compose le tien » (`BentoCallToAction`, deux boutons maison vers les
+  stores), les pourquoi, les crédits, « Succès » (`BentoAchievements`),
+  « Ses autres bentos », « Signaler ce bento ».
+- **Les aperçus de lien** : `opengraph-image.tsx` par route, en
+  `ImageResponse`, Gasoek One lue sur le disque et convertie en JPEG par
+  sharp ; chaque route d'image déclare sa police dans
+  `outputFileTracingIncludes` (`next.config.ts`), sinon la build autonome
+  ne l'embarque pas.
+- **Les boutons des stores** : deux boutons maison (`StampLink`), sans
+  lecture de l'agent du navigateur, pour garder la page en cache
+  (`lib/bento/stores.ts`). Aucun badge officiel dans le dépôt.
+- **Les tests** : `tsx --test` sur `src/**/*.test.ts` ; l'e2e construit le
+  site contre un bouchon de PostgREST (`e2e/stub.ts`, port 4599), qui
+  répond 404 à une fonction qu'il ne connaît pas.
+- **Les liens de l'app** : le fichier d'association d'iOS déclare `/u/*`
+  seulement ; l'app Android 2.0.0 prend `/u/`, la 2.5 aussi `/vignette/`
+  (45, lot 4).
+
+### 4.3 L'app
+
+- « Partager la boîte » (43, D38) partage une image au format story ;
+  quand la capture échoue ou qu'aucune feuille de partage n'existe, elle se
+  replie sur l'adresse du profil (`shareCollectionImage`).
+
+## 5. Le design
+
+Écrans `docs/design-2-5/ecrans/png/w01-page-compte-ordinateur.png`,
+`w01-page-compte-mobile.png`, `w02-apercu-lien.png`,
+`w03-page-vignette.png` ; règles au chantier 48 de
+[`LISEZMOI-2-5.md`](./design-2-5/LISEZMOI-2-5.md).
+
+- **w01** : « Sa collection » juste après « Succès », dans une carte crème
+  comme elle : « 31 vignettes sur 42 », la barre, « 2 boîtes complètes »,
+  puis l'étagère. Pas de bouton. La phrase de « Compose le tien » :
+  « Garde ton compte, et tu gagnes aussi des vignettes : une capsule par
+  semaine, les codes de l'émission, les éditions et les salons. »
+- **w03** : aux couleurs du site, même en-tête et même pied de page ; le
+  dos de la vignette, « Une vignette t'attend », trois étapes (installer,
+  garder son compte, saisir le code), le code en grand avec « Copier le
+  code » en secondaire, et l'encadré : le lien ne survit pas à
+  l'installation, le code ne marche qu'une fois. Pas de lien différé (D43
+  de la roadmap).
+- **w02** : la boîte complète, le logo, « Boîte complète », le nom de la
+  série, « 5 sur 5 dans la collection de @theo.pixel », l'adresse du
+  profil. Ni doubles ni « Nouvelle ».
+
+## 6. La collection sur la page d'un compte (w01)
+
+- **La lecture** : `readCollection(userId)` lit ensemble
+  `collection_catalogue(p_owner)` et `account_collection_of(p_user)`, comme
+  `readAchievements`. Une erreur ou une fonction absente donne une
+  collection vide, la page ne change pas.
+- **L'album** : la fonction de l'app qui fait l'album (`buildAlbum`, sans
+  React ni réseau) passe dans le paquet partagé, pour que l'app et le site
+  comptent de la même façon : une série retirée sans vignette ne paraît
+  pas, une boîte est complète quand toutes ses cases sont obtenues.
+- **Quand la section paraît** : collection allumée, compte gardé, au moins
+  une vignette (D3, qui reprend D31 du 43 : « une carte « 0 vignette »
+  n'apprend rien au visiteur »). Sinon rien, comme « Succès » sans succès.
+- **L'étagère** : chaque boîte au dessin du back-office, son nom et sa
+  progression (« 4/6 », ou « Complète » avec la coche) ; une boîte
+  complète montre son couvercle, les autres leurs cases, vides ou pleines.
+  Trois par rangée sur ordinateur, deux sur téléphone. Les cases d'épisode
+  à venir restent des silhouettes, comme la base les rend.
+- **Le lecteur d'écran** : la section « Sa collection », « 31 vignettes
+  sur 42 », chaque boîte lue par son libellé du paquet partagé (« Les
+  Popys, 7 vignettes sur 9 »).
+- **« Compose le tien »** : sa phrase sur les vignettes, collection allumée
+  seulement (D4). Le site le sait sans appel de plus : le catalogue est
+  vide collection éteinte.
+
+## 7. La page d'une vignette (w03)
+
+- **L'adresse** : `/vignette/<code>`. Le code est nettoyé comme dans l'app
+  (`codeFromLink` du 45 : décodé, majuscules, sans espace ni tiret, 4 à 12
+  signes). Cette règle passe dans le paquet partagé, l'app et le site la
+  lisent au même endroit. Un code mal formé mène à la page 404.
+- **Aucune lecture de la base** (D1) : la page ne vérifie pas le code. Le
+  site n'a pas de session, donc pas de plafond d'essais par compte : une
+  page qui dirait la série d'un code rendrait la liste des codes
+  devinable, contre D11 et D12 du 45. Le dos est donc celui d'une vignette
+  anonyme (le logo, « Une vignette t'attend »), sans série ni rareté ; la
+  phrase dit « Une vignette à garder dans l'app Mon Bento Pop. ». L'app,
+  elle, dit la vérité dès que le code est saisi.
+- **Le code** s'écrit en grand, par groupes de quatre quand il en a huit
+  (« K7MX-2QPA »), tel quel sinon (« RAMUNE ») ; « Copier le code » le
+  copie sans le tiret, et dit « Code copié » à l'écran et au lecteur
+  d'écran.
+- **Les étapes** : 1. Installe Mon Bento Pop (les boutons des stores) ; 2. Garde ton compte ; 3. Saisis ce code (« Dans l'app : Collection, puis
+  « J'ai un code » »).
+- **Le bouton du store** : les deux sur ordinateur ; sur téléphone,
+  seulement celui du téléphone, lu dans l'agent du navigateur au rendu.
+- **Pas indexée** (`noindex`), jamais dans le plan du site ; son aperçu de
+  lien est celui du site, sans le code dans le titre.
+- **« Ouvrir dans l'app »** en haut, comme sur la page d'un compte : un
+  lien `bentopop://vignette/<code>`.
+
+## 8. La boîte partagée (w02)
+
+- **L'adresse** : `/boite/<pseudo>/<série>`, hors de `/u/` (D5). Le
+  fichier d'association d'iOS déclare `/u/*` et l'app Android prend
+  `/u/` : une adresse sous `/u/` ouvrirait la 2.0.0 sur un écran qu'elle ne
+  connaît pas.
+- **La page** : rendue au serveur, revalidée toutes les 5 minutes. Pour une
+  boîte complète d'un compte gardé : son nom, « Boîte complète », « 5 sur
+  5 dans la collection de @theo.pixel », la boîte ouverte, « Voir sa
+  collection » vers la page du compte, et « Compose le tien ». Une boîte
+  pas complète, un compte pas gardé, la collection éteinte : la page 404.
+- **L'aperçu de lien** : `opengraph-image.tsx` de la route, 1200 × 630,
+  d'après w02 ; ni doubles ni « Nouvelle ».
+- **Dans l'app (2.5)** : le repli de « Partager la boîte » partage cette
+  adresse plutôt que celle du profil (D10, qui amende D38 du 43). L'image
+  story reste le partage normal.
+- **Le bouton du store** de la page w03 lit l'agent du navigateur : la page
+  est rendue à chaque visite, ce qui ne coûte rien, elle ne lit pas la
+  base. La page d'un compte, elle, garde ses deux boutons et son cache.
+
+## 9. Le dessin partagé
+
+Le noyau du back-office (`apps/admin/src/lib/vignette/core.ts`) et sa
+feuille (`apps/admin/src/app/vignette.css`) passent dans `@bento-pop/ui`
+(`vignette/core.ts`, `vignette/vignette.css`), que le back-office et le
+site importent (D7). Un seul dessin, celui du design, au lieu de deux
+copies qui divergeraient. Le back-office ne change pas d'un pixel : ses
+écrans de collection se comparent avant et après.
+
+## 10. Compatibilité et mise en service
+
+- **Aucune migration**, aucune variable nouvelle.
+- **Collection éteinte** (la production aujourd'hui) : la page d'un compte
+  et « Compose le tien » ne changent pas ; `/boite/…` répond 404 ;
+  `/vignette/…` s'affiche, ce qui est voulu : la 2.0.0 ne prend pas ce
+  lien.
+- **La 2.0.0** : les liens qu'elle ouvre ne changent pas (`/u/*`).
+- **L'ordre** : le 45 fusionné d'abord (cette branche part de lui), puis la
+  PR du 48 ; à la fusion, le site et le back-office se reconstruisent
+  seuls. Vérifier en lecture la page d'un compte et `/vignette/TEST` en
+  production, collection éteinte. Un accord de Clément à chaque étape.
+- **Au 49** : `/vignette/*` dans le fichier d'association d'iOS, avec la
+  sortie de la 2.5.
+
+## 11. Le banc
+
+- La pile locale de l'app (c42), collection allumée, une série complète et
+  une incomplète, un compte gardé, un compte pas gardé ; le site en
+  développement contre elle.
+- Les e2e du site (`apps/landing/e2e`), étendus à « Sa collection », à
+  `/vignette/…` et à `/boite/…` ; le bouchon apprend
+  `collection_catalogue` et `account_collection_of`, et garde un compte
+  « avant la migration » qui ne les a pas.
+- Chromium et WebKit, ordinateur et téléphone, zoom à 200 % ; VoiceOver de
+  Safari sur le simulateur iPhone.
+
+## 12. Les lots
+
+Enchaînés sans validation intermédiaire, sur la consigne du 11 décembre ;
+les captures de chaque lot sont à relire au retour de Clément.
+
+1. **Le dessin partagé et la collection sur la page d'un compte** :
+   `@bento-pop/ui/vignette`, le back-office sur lui (comparé au pixel),
+   `buildAlbum` dans le paquet partagé, `readCollection`, « Sa
+   collection », la phrase de « Compose le tien » ; tests, e2e, captures.
+2. **La page d'une vignette** : la règle du code dans le paquet partagé,
+   `/vignette/<code>`, « Copier le code », le bouton du store selon le
+   téléphone ; tests, e2e, captures.
+3. **La boîte partagée** : `/boite/<pseudo>/<série>`, son aperçu de lien,
+   le repli de « Partager la boîte » dans l'app ; tests, e2e, captures.
+4. **La recette d'ensemble** : Chromium et WebKit, téléphone et
+   ordinateur, 200 %, VoiceOver ; collection éteinte puis allumée ; la CI
+   rejouée en local.
+
+## 13. Définition de terminé
+
+1. « Sa collection » paraît sur la page d'un compte gardé qui a des
+   vignettes, collection allumée, et nulle part ailleurs.
+2. La phrase de « Compose le tien » suit la collection.
+3. `/vignette/<code>` montre w03, sans lire la base ; un code mal formé
+   donne 404.
+4. `/boite/<pseudo>/<série>` montre une boîte complète et son aperçu
+   1200 × 630 ; tout autre cas donne 404.
+5. Le back-office dessine ses vignettes comme avant, au pixel.
+6. Collection éteinte, la page d'un compte est identique à aujourd'hui.
+7. Lecteur d'écran, 200 %, téléphone et ordinateur ; la CI locale verte.
+8. La fusion et la vérification en production, sur les accords de Clément.
+
+## 14. Décisions
+
+| #       | Décision                                                                                                                                                                                                  |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **D1**  | La page `/vignette/…` ne lit pas la base : un dos anonyme, sans série ni rareté, pour que le site ne rende pas les codes devinables (D11, D12 du 45). **(à relire)** : w03 montrait la série et la rareté |
+| **D2**  | Les badges officiels des stores attendent leurs fichiers, téléchargés par Clément depuis les kits d'Apple et de Google ; d'ici là, les boutons d'aujourd'hui. **(à relire)**                              |
+| **D3**  | « Sa collection » ne paraît qu'avec au moins une vignette (D31 du 43)                                                                                                                                     |
+| **D4**  | La phrase sur les vignettes de « Compose le tien » ne paraît que collection allumée, pour ne rien promettre avant la 2.5                                                                                  |
+| **D5**  | L'adresse d'une boîte partagée est `/boite/<pseudo>/<série>`, hors de `/u/`, que la 2.0.0 ouvre                                                                                                           |
+| **D6**  | `/vignette/*` entre dans le fichier d'association d'iOS au 49, avec la sortie de la 2.5 : déclaré plus tôt, il ouvrirait la 2.0.0 sur un écran qu'elle ne connaît pas                                     |
+| **D7**  | Le dessin de la vignette et de la boîte passe du back-office à `@bento-pop/ui`, partagé avec le site ; le back-office ne change pas                                                                       |
+| **D8**  | `buildAlbum` et la règle du code d'un lien passent dans `@bento-pop/supabase-mobile/bento`, lus par l'app et le site                                                                                      |
+| **D9**  | Les quatre lots s'enchaînent sans validation intermédiaire, sur la consigne de Clément du 11 décembre ; tout se relit à son retour, rien ne part en production sans son accord                            |
+| **D10** | Le repli de « Partager la boîte » partage l'adresse de la boîte, `/boite/<pseudo>/<série>`, et non plus celle du profil (amende D38 du 43). **(à relire)**                                                |
+
+## 15. Livraisons
