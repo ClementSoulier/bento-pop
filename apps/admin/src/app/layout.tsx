@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
-import './vignette.css';
+import '@bento-pop/ui/vignette.css';
 
 /**
  * Gasoek One, la police d'affiche depuis le 1er décembre 2026, à la place

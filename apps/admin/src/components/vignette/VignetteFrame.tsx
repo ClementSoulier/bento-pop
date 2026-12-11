@@ -6,12 +6,13 @@ import {
   type BoxItem,
   type CoreVignette,
   type VignetteOptions,
-} from '@/lib/vignette/core';
+} from '@bento-pop/ui/vignette';
 
 /**
  * Une vignette au cadre du design (chantier 43, §7.1) : le HTML du noyau
- * (`lib/vignette/core.ts`), tout texte échappé, et la feuille
- * `app/vignette.css`, dont les jetons vivent sous `.mbp-scope`.
+ * (`@bento-pop/ui/vignette`, partagé avec le site depuis le chantier 48),
+ * tout texte échappé, et la feuille `@bento-pop/ui/vignette.css`, dont les
+ * jetons vivent sous `.mbp-scope`.
  */
 export function VignetteFrame({
   vignette,

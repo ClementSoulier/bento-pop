@@ -118,6 +118,69 @@ const ACHIEVEMENT_CATALOGUE = [
   active: true,
 }));
 
+/**
+ * Le catalogue de la collection, chantier 48, tel que `collection_catalogue`
+ * le rend à la clé anonyme, une ligne par vignette : « Les Popys », trois
+ * cases, et « La bande », deux cases, rendues dans le désordre pour que la
+ * page les range ; une série d'épisodes dont la case à venir est masquée par
+ * la base (45), qui doit garder sa boîte.
+ */
+const COLLECTION_SERIES = [
+  { id: 'serie-popys', name: 'Les Popys', kind: 'permanent', position: 10, tint: 'sakura', size: 3 },
+  { id: 'serie-bande', name: 'La bande', kind: 'permanent', position: 20, tint: 'ume', size: 2 },
+  { id: 'serie-episodes', name: 'Les répliques', kind: 'episode', position: 30, tint: 'yolk', size: 2 },
+] as const;
+const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
+  Array.from({ length: series.size }, (_, i) => {
+    const hidden = series.kind === 'episode' && i === 1;
+    return {
+      series_id: series.id,
+      series_name: series.name,
+      series_intro: null,
+      series_kind: series.kind,
+      series_position: series.position,
+      series_retired: false,
+      series_cover_url: null,
+      series_tint: series.tint,
+      series_size: series.size,
+      series_in_capsules: false,
+      vignette_id: `${series.id}-${i + 1}`,
+      number: i + 1,
+      name: hidden ? null : `${series.name} ${i + 1}`,
+      content: hidden ? null : series.kind === 'episode' ? 'quote' : 'popy',
+      popy: series.kind === 'episode' || hidden ? null : 'content',
+      image_url: null,
+      quote_text: series.kind === 'episode' && !hidden ? 'On va faire simple.' : null,
+      quote_episode: null,
+      quote_date: null,
+      tint: 'yolk',
+      rarity: 'common',
+      provenance: null,
+      back_text: null,
+      edition_id: null,
+      edition_released_at: null,
+      vignette_hidden: hidden,
+      code_episode_number: hidden ? 142 : null,
+      code_opens_at: null,
+      code_ends_at: null,
+    };
+  }),
+).reverse();
+
+/**
+ * Ce que possède chaque compte, tel que `account_collection_of` le rend :
+ * `keremasan` a toutes les Popys (dont une en double) et une de la bande ;
+ * rien pour les autres, comme un compte pas gardé.
+ */
+const COLLECTIONS: Record<string, { vignette_id: string; copies: number; first_obtained_at: string }[]> = {
+  keremasan: [
+    { vignette_id: 'serie-popys-1', copies: 2, first_obtained_at: '2026-12-01T10:00:00.000Z' },
+    { vignette_id: 'serie-popys-2', copies: 1, first_obtained_at: '2026-12-02T10:00:00.000Z' },
+    { vignette_id: 'serie-popys-3', copies: 1, first_obtained_at: '2026-12-03T10:00:00.000Z' },
+    { vignette_id: 'serie-bande-2', copies: 1, first_obtained_at: '2026-12-04T10:00:00.000Z' },
+  ],
+};
+
 /** Un appel de `record_bento_visit_web`, tel que la landing l'envoie. */
 export type VisitCall = { p_bento: string; p_fingerprint: string; p_secret: string };
 
@@ -833,6 +896,15 @@ export const USERS: StubUser[] = [
     display_name: null,
     bentos: { id: bentoId(25), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: false, bento_items: fullItems },
   },
+  {
+    // Réservé au test du repli d'avant la migration du chantier 43 : la base
+    // ne connaît pas `collection_catalogue`, la page doit se rendre comme
+    // avant, sans « Sa collection » ni la phrase des vignettes. En fin de
+    // liste et à lui seul, pour la raison de `avant.vingtcinq`.
+    pseudo: 'avant.quarantehuit',
+    display_name: null,
+    bentos: { id: bentoId(26), slug: 'mon-bento', is_primary: true, published_at: YEAR, is_featured: false, bento_items: fullItems },
+  },
 ];
 
 /**
@@ -869,6 +941,7 @@ export function startStub(port: number): Promise<Server> {
   let before27 = false;
   let before35 = false;
   let before42 = false;
+  let before43 = false;
   const visitCalls: VisitCall[] = [];
   const episodeQueries: EpisodeQuery[] = [];
   const blogQueries: EpisodeQuery[] = [];
@@ -899,6 +972,7 @@ export function startStub(port: number): Promise<Server> {
       before27 = false;
       before35 = false;
       before42 = false;
+      before43 = false;
       visitCalls.length = 0;
       episodeQueries.length = 0;
       blogQueries.length = 0;
@@ -938,6 +1012,10 @@ export function startStub(port: number): Promise<Server> {
     }
     if (url.pathname === '/__avant-42') {
       before42 = true;
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/__avant-43') {
+      before43 = true;
       return json(res, 200, { ok: true });
     }
 
@@ -1133,6 +1211,18 @@ export function startStub(port: number): Promise<Server> {
             });
           }
           return json(res, 200, ACHIEVEMENT_CATALOGUE);
+        }
+        // Chantier 48 : le catalogue de la collection et ce que possède un
+        // compte, deux fonctions du chantier 43 ; avant sa migration,
+        // PostgREST ne les trouve pas.
+        if (fn === 'collection_catalogue' || fn === 'account_collection_of') {
+          if (before43) {
+            return json(res, 404, { code: 'PGRST202', message: `Could not find the function public.${fn}` });
+          }
+          if (fn === 'collection_catalogue') return json(res, 200, COLLECTION_CATALOGUE);
+          const asked = String((args as { p_user?: string }).p_user ?? '');
+          const user = USERS.find((_, i) => userId(i + 1) === asked);
+          return json(res, 200, (user && COLLECTIONS[user.pseudo.toLowerCase()]) ?? []);
         }
         return json(res, 404, { message: 'fonction non bouchonnée', path: url.pathname });
       });

@@ -10,6 +10,7 @@ import type {
   VignetteSeriesKind,
   CapsuleOrigin,
   CapsuleWeekTrigger,
+  AccountCollectionRow,
 } from './types';
 
 /**
@@ -1659,6 +1660,153 @@ export function vignetteAccessibilityLabel(
     if (state.isNew) parts.push('nouvelle');
   }
   return parts.join(', ');
+}
+
+// ─── Chantier 43, partagé au 48 : ce que possède un compte, l'album ─────
+
+/**
+ * Ce qu'un compte possède d'une vignette. L'album de l'app et celui du site
+ * (chantier 48) sortent de `buildAlbum`, pour compter de la même façon.
+ */
+export type Holding = {
+  /** Ses exemplaires vivants, au moins un. */
+  copies: number;
+  /** « Nouvelle » : un exemplaire pas encore vu (D20) ; jamais pour un autre compte. */
+  isNew: boolean;
+  /** Son premier exemplaire, pour la fiche de la vignette. */
+  firstObtainedAt: string;
+  /** D'où vient ce premier exemplaire ; inconnu pour un autre compte. */
+  firstSource: VignetteCopySource | null;
+};
+
+/** Par identifiant de vignette. */
+export type Holdings = ReadonlyMap<string, Holding>;
+
+const isNonEmptyText = (value: unknown): value is string => typeof value === 'string' && value !== '';
+
+/** Ce qu'un autre compte possède, tel que `account_collection_of` le rend. */
+export function parseAccountCollection(data: unknown): AccountCollectionRow[] {
+  if (!Array.isArray(data)) return [];
+  const rows: AccountCollectionRow[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    if (!isNonEmptyText(r.vignette_id) || !isNonEmptyText(r.first_obtained_at)) continue;
+    if (typeof r.copies !== 'number' || !Number.isInteger(r.copies) || r.copies < 1) continue;
+    rows.push({
+      vignette_id: r.vignette_id,
+      copies: r.copies,
+      first_obtained_at: r.first_obtained_at,
+    });
+  }
+  return rows;
+}
+
+/** Ce que possède un autre compte : jamais « Nouvelle », c'est la sienne. */
+export function holdingsFromAccount(rows: readonly AccountCollectionRow[]): Map<string, Holding> {
+  const holdings = new Map<string, Holding>();
+  for (const row of rows) {
+    holdings.set(row.vignette_id, {
+      copies: row.copies,
+      isNew: false,
+      firstObtainedAt: row.first_obtained_at,
+      firstSource: null,
+    });
+  }
+  return holdings;
+}
+
+/** « ×3 » : le nombre d'exemplaires, posé sur la case au-delà d'un. */
+export function copiesBadge(copies: number): string | null {
+  return copies > 1 ? `×${copies}` : null;
+}
+
+/** Une case d'une boîte : la vignette, obtenue ou non. */
+export type AlbumCase = {
+  vignette: CatalogueVignette;
+  /** Zéro : la case est vide. */
+  copies: number;
+  isNew: boolean;
+  /** « ×3 », ou `null` pour zéro ou un exemplaire. */
+  badge: string | null;
+  firstObtainedAt: string | null;
+  firstSource: VignetteCopySource | null;
+  accessibilityLabel: string;
+};
+
+/** Une boîte de l'étagère : une série, ses cases et sa progression. */
+export type AlbumBox = {
+  series: CatalogueSeries;
+  cases: AlbumCase[];
+  /** Ses vignettes obtenues, chacune comptée une fois. */
+  owned: number;
+  /** Toutes ses cases sont obtenues : la boîte se ferme. */
+  complete: boolean;
+  /** Une de ses vignettes est « Nouvelle ». */
+  hasNew: boolean;
+  /** « 7/9 ». */
+  progressLabel: string;
+  /** « Les Popys, 7 vignettes sur 9 ». */
+  accessibilityLabel: string;
+};
+
+export type Album = {
+  boxes: AlbumBox[];
+  /** Les vignettes obtenues de l'album, chacune comptée une fois. */
+  owned: number;
+  /** Toutes les cases de l'album. */
+  total: number;
+  completeBoxes: number;
+  /** Les vignettes « Nouvelle ». */
+  newCount: number;
+  /** « 23 vignettes sur 42 ». */
+  countLabel: string;
+};
+
+/**
+ * L'album d'un compte : chaque série du catalogue, dans son ordre, et ses
+ * cases. Une série retirée ne paraît que chez qui en possède une vignette ;
+ * la base le fait déjà, l'album le refait pour une copie gardée du catalogue.
+ */
+export function buildAlbum(catalogue: readonly CatalogueSeries[], holdings: Holdings): Album {
+  const boxes: AlbumBox[] = [];
+  for (const series of catalogue) {
+    const cases = series.vignettes.map((vignette): AlbumCase => {
+      const held = holdings.get(vignette.id);
+      const copies = held?.copies ?? 0;
+      const isNew = copies > 0 && (held?.isNew ?? false);
+      return {
+        vignette,
+        copies,
+        isNew,
+        badge: copiesBadge(copies),
+        firstObtainedAt: held?.firstObtainedAt ?? null,
+        firstSource: held?.firstSource ?? null,
+        accessibilityLabel: vignetteAccessibilityLabel(vignette, series, { copies, isNew }),
+      };
+    });
+    const owned = cases.filter((c) => c.copies > 0).length;
+    if (series.retired && owned === 0) continue;
+    boxes.push({
+      series,
+      cases,
+      owned,
+      complete: owned === series.size,
+      hasNew: cases.some((c) => c.isNew),
+      progressLabel: boxProgressLabel(owned, series.size),
+      accessibilityLabel: boxAccessibilityLabel(series.name, owned, series.size),
+    });
+  }
+  const owned = boxes.reduce((n, b) => n + b.owned, 0);
+  const total = boxes.reduce((n, b) => n + b.series.size, 0);
+  return {
+    boxes,
+    owned,
+    total,
+    completeBoxes: boxes.filter((b) => b.complete).length,
+    newCount: boxes.reduce((n, b) => n + b.cases.filter((c) => c.isNew).length, 0),
+    countLabel: collectionCountLabel(owned, total),
+  };
 }
 
 /** Le numéro d'une légendaire et son tirage, « 37/200 » (chantier 46). */

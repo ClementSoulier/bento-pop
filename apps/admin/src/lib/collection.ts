@@ -39,7 +39,7 @@ import type {
   VignetteSeriesKind,
   VignetteSeriesStatus,
 } from '@bento-pop/supabase-mobile/types';
-import type { BoxItem, CoreVignette, Rarete } from './vignette/core';
+import { toCoreVignette, type BoxItem, type CoreVignette } from '@bento-pop/ui/vignette';
 
 export type MobileClient = SupabaseClient<Database>;
 
@@ -81,13 +81,6 @@ export const CONTENT_LABELS: Record<VignetteContent, string> = {
   full: 'Une photo pleine',
   wide: 'Une image 16:9',
   quote: 'Une réplique',
-};
-
-const RARITY_TO_CORE: Record<VignetteRarity, Rarete> = {
-  common: 'courante',
-  rare: 'rare',
-  shiny: 'brillante',
-  legendary: 'legendaire',
 };
 
 export const SOURCE_LABELS: Record<VignetteCopySource, string> = {
@@ -501,50 +494,11 @@ export function plural(n: number, one: string, many: string): string {
 /** « Ép. 138 · 17 déc. 2026 », ce que la réplique affiche sous son texte, comme dans l'app. */
 export const quoteMeta = vignetteQuoteMeta;
 
-/** Une vignette du back-office, dans les mots du dessin du design. */
-export function toCoreVignette(
-  v: Pick<
-    VignetteValues,
-    | 'name'
-    | 'content'
-    | 'popy'
-    | 'imageUrl'
-    | 'quoteText'
-    | 'quoteEpisode'
-    | 'quoteDate'
-    | 'tint'
-    | 'rarity'
-    | 'provenance'
-    | 'backText'
-  > & { number?: number | null },
-  series: { name: string; size: number },
-): CoreVignette {
-  const kind =
-    v.content === 'cutout'
-      ? 'photo'
-      : v.content === 'full'
-        ? 'full'
-        : v.content === 'wide'
-          ? 'image'
-          : v.content === 'quote'
-            ? 'quote'
-            : 'popy';
-  return {
-    kind,
-    mood: v.popy,
-    src: v.imageUrl,
-    quote: v.quoteText,
-    quoteMeta: quoteMeta(v.quoteEpisode, v.quoteDate),
-    name: v.name,
-    series: series.name,
-    number: v.number ?? null,
-    total: series.size,
-    rarity: RARITY_TO_CORE[v.rarity],
-    tint: v.tint,
-    back: v.backText,
-    provenance: v.provenance,
-  };
-}
+/**
+ * Une vignette du back-office, dans les mots du dessin du design : la même
+ * conversion que le site, dans le paquet partagé depuis le chantier 48.
+ */
+export { toCoreVignette };
 
 // ─── La fiche d'une vignette ─────────────────────────────────────────────
 

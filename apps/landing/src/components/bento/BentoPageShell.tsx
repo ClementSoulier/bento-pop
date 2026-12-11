@@ -72,7 +72,16 @@ export function BentoPageShell({
  * approximative poserait un problème de conformité. Les remplacer par les
  * badges officiels plus tard ne touchera que ce composant.
  */
-export function BentoCallToAction({ heading, blurb }: { heading: string; blurb: string }) {
+export function BentoCallToAction({
+  heading,
+  blurb,
+  more,
+}: {
+  heading: string;
+  blurb: string;
+  /** Une phrase de plus, sous la première : les vignettes, collection allumée (chantier 48). */
+  more?: string;
+}) {
   return (
     <section
       aria-labelledby="bento-cta"
@@ -82,6 +91,7 @@ export function BentoCallToAction({ heading, blurb }: { heading: string; blurb: 
         {heading}
       </h2>
       <p className="mt-2 text-[14px] leading-[1.5] text-bento-ink/80">{blurb}</p>
+      {more ? <p className="mt-2 text-[14px] leading-[1.5] text-bento-ink/80">{more}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2.5">
         <StampLink
           href={APP_STORE_URL}

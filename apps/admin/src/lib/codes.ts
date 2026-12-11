@@ -28,7 +28,7 @@ import {
   type MobileClient,
   type VignetteInBox,
 } from './collection';
-import type { CoreVignette } from './vignette/core';
+import type { CoreVignette } from '@bento-pop/ui/vignette';
 
 // ─── Le mot ──────────────────────────────────────────────────────────────
 

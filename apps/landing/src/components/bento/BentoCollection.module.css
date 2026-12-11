@@ -1,0 +1,52 @@
+/*
+ * Une boîte de l'étagère de « Sa collection » (chantier 48, w01). Le dessin
+ * du design se mesure en points fixes (140, `BOX_WIDTH`) : `zoom` le cale sur
+ * sa colonne, la plus étroite de chaque palier de largeur. Deux boîtes par
+ * rangée sur téléphone, la carte plafonnée à 420 dès 460 de large ; trois
+ * au-delà de 640, dans 420 puis 460 points dès 1024.
+ */
+.box {
+  zoom: 0.82;
+}
+
+@media (min-width: 360px) {
+  .box {
+    zoom: 0.96;
+  }
+}
+
+@media (min-width: 375px) {
+  .box {
+    zoom: 1.02;
+  }
+}
+
+@media (min-width: 390px) {
+  .box {
+    zoom: 1.07;
+  }
+}
+
+@media (min-width: 414px) {
+  .box {
+    zoom: 1.16;
+  }
+}
+
+@media (min-width: 460px) {
+  .box {
+    zoom: 1.32;
+  }
+}
+
+@media (min-width: 640px) {
+  .box {
+    zoom: 0.85;
+  }
+}
+
+@media (min-width: 1024px) {
+  .box {
+    zoom: 0.95;
+  }
+}

@@ -8,12 +8,18 @@
  * l'impression : mêmes classes, mêmes mesures (`--u`, un millimètre de la
  * carte de 63 × 88), même texte pour le lecteur d'écran. Tapé, et réduit à ce
  * que montre le 43 : ni la carte à code ni la carte imprimée (46), ni les
- * dégradés des maquettes. La feuille qui va avec est `src/app/vignette.css`.
+ * dégradés des maquettes. La feuille qui va avec est `vignette.css`, à côté.
  *
- * Rend du HTML, tout texte échappé par `esc` : le composant `VignetteFrame`
- * l'insère tel quel.
+ * Rend du HTML, tout texte échappé par `esc` : le back-office (`VignetteFrame`)
+ * et le site (chantier 48) l'insèrent tel quel. Déplacé du back-office au
+ * paquet partagé au 48, sans changer une ligne du dessin.
  */
-import { BOX_ROWS } from '@bento-pop/supabase-mobile/bento';
+import {
+  BOX_ROWS,
+  vignetteQuoteMeta,
+  type CatalogueVignette,
+} from '@bento-pop/supabase-mobile/bento';
+import type { VignetteRarity } from '@bento-pop/supabase-mobile/types';
 
 /** Pictogrammes Phosphor (MIT), par « nom/graisse » : ceux du 43. */
 const PICTO = {
@@ -373,4 +379,61 @@ export function boxHTML(
     `<div class="mbp-vgb${mini ? ' mbp-vgb--mini' : ''}${lidClosed ? ' is-closed' : ''}" data-tint="${t}">${head}` +
     `<div class="mbp-vgb__wrap" style="width: ${W}px;"><div class="mbp-plate${mini ? ' mbp-plate--mini' : ''} mbp-vgb__plate" ${plateStyle}${plateA}>${rows}</div>${lidHTML}</div></div>`
   );
+}
+
+/** Les raretés de la base, dans les mots du design. */
+const RARITY_TO_CORE: Record<VignetteRarity, Rarete> = {
+  common: 'courante',
+  rare: 'rare',
+  shiny: 'brillante',
+  legendary: 'legendaire',
+};
+
+/**
+ * Une vignette de la base (le back-office, le catalogue du site), dans les
+ * mots du dessin du design. Du back-office au paquet partagé au chantier 48,
+ * pour que le site dessine la même vignette.
+ */
+export function toCoreVignette(
+  v: Pick<
+    CatalogueVignette,
+    | 'name'
+    | 'content'
+    | 'popy'
+    | 'imageUrl'
+    | 'quoteText'
+    | 'quoteEpisode'
+    | 'quoteDate'
+    | 'tint'
+    | 'rarity'
+    | 'provenance'
+    | 'backText'
+  > & { number?: number | null },
+  series: { name: string; size: number },
+): CoreVignette {
+  const kind =
+    v.content === 'cutout'
+      ? 'photo'
+      : v.content === 'full'
+        ? 'full'
+        : v.content === 'wide'
+          ? 'image'
+          : v.content === 'quote'
+            ? 'quote'
+            : 'popy';
+  return {
+    kind,
+    mood: v.popy,
+    src: v.imageUrl,
+    quote: v.quoteText,
+    quoteMeta: vignetteQuoteMeta(v.quoteEpisode, v.quoteDate),
+    name: v.name,
+    series: series.name,
+    number: v.number ?? null,
+    total: series.size,
+    rarity: RARITY_TO_CORE[v.rarity],
+    tint: v.tint,
+    back: v.backText,
+    provenance: v.provenance,
+  };
 }

@@ -855,6 +855,68 @@ describe('les succès', () => {
 });
 
 /**
+ * Chantier 48 (w01) : « Sa collection » après « Succès », comptée comme
+ * l'album de l'app, cachée sans vignette (D3) ; « Compose le tien » gagne sa
+ * phrase collection allumée (D4) ; la page d'avant tant que la base n'a pas
+ * la migration du 43.
+ */
+describe('sa collection', () => {
+  /** La section, ou `null` quand la page n'en a pas. */
+  const section = (html: string) =>
+    /<section aria-labelledby="bento-collection"[\s\S]*?<\/section>/.exec(html)?.[0] ?? null;
+  /** Ce que le lecteur d'écran lit de chaque boîte. */
+  const boxes = (html: string) =>
+    [...html.matchAll(/<span class="sr-only">([\s\S]*?)<\/span>/g)].map((m) => text(m[1] ?? ''));
+  /** Le texte d'un bout de page, sans balises ni espaces insécables. */
+  const text = (html: string) =>
+    html
+      .replace(/<!-- -->/g, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const blurb = 'tu gagnes aussi des vignettes';
+
+  it('montre le compte, les boîtes complètes et l’étagère, après les succès', async () => {
+    const page = await (await get('/u/keremasan')).text();
+    const html = section(page);
+    assert.ok(html, 'la section doit être là');
+    assert.ok(page.indexOf('id="bento-succes"') < page.indexOf('id="bento-collection"'), 'après « Succès »');
+    assert.ok(text(html).includes('Sa collection 4 vignettes sur 7 4 vignettes sur 7 1 boîte complète'));
+    assert.deepEqual(boxes(html), [
+      'Les Popys, 3 vignettes sur 3, complète',
+      'La bande, 1 vignette sur 2',
+      'Les répliques, 0 vignette sur 2',
+    ]);
+    assert.ok(!html.includes('×2'), 'ni doubles sur l\u2019étagère');
+    // Le dessin du design : le couvercle de la boîte complète, les cases des autres.
+    assert.equal((html.match(/class="mbp-vgb__lid[" ]/g) ?? []).length, 1);
+    assert.ok(html.includes('class="mbp-scope'), 'les jetons du dessin');
+    assert.ok(page.includes(blurb), '« Compose le tien » parle des vignettes');
+  });
+
+  it('sans vignette : la phrase, pas la section (D3, D4)', async () => {
+    const page = await (await get('/u/buyt.k')).text();
+    assert.equal(section(page), null);
+    assert.ok(page.includes(blurb));
+  });
+
+  it('rend la page d’avant quand la base ne connaît pas encore la collection', async () => {
+    await fetch(`${STUB_URL}/__avant-43`);
+    try {
+      const res = await get('/u/avant.quarantehuit');
+      assert.equal(res.status, 200);
+      const page = await res.text();
+      assert.ok(page.includes('Interstellar'), 'la page doit se rendre');
+      assert.equal(section(page), null, 'aucune collection avant la migration');
+      assert.ok(!page.includes(blurb), 'ni la phrase des vignettes');
+    } finally {
+      await resetStub();
+    }
+  });
+});
+
+/**
  * Chantier 19 : les épisodes que l'app range dans « La table ». Le bouchon
  * rend aussi un épisode programmé et un épisode sans date, sans filtrer :
  * c'est à la route de les écarter, et elle doit aussi demander à la base le

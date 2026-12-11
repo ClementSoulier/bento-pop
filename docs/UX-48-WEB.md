@@ -332,3 +332,43 @@ les captures de chaque lot sont à relire au retour de Clément.
 | **D10** | Le repli de « Partager la boîte » partage l'adresse de la boîte, `/boite/<pseudo>/<série>`, et non plus celle du profil (amende D38 du 43). **(à relire)**                                                |
 
 ## 15. Livraisons
+
+### Lot 1, le dessin partagé et « Sa collection » (12 décembre 2026)
+
+- **Le dessin partagé** : le noyau et la feuille du back-office passent dans
+  `@bento-pop/ui` (`@bento-pop/ui/vignette`, `@bento-pop/ui/vignette.css`),
+  avec la conversion d'une vignette de la base vers le dessin
+  (`toCoreVignette`). Le paquet dépend désormais de
+  `@bento-pop/supabase-mobile` (trois lignes au fichier de verrouillage). Le
+  back-office les importe de là, sans rien changer : la feuille est identique
+  hors commentaires, et l'ancien noyau et le nouveau rendent le même HTML sur
+  402 vignettes et boîtes comparées (contenus, raretés, faces, cases vides,
+  tailles, couvercles).
+- **L'album partagé** : `Holding`, `parseAccountCollection`,
+  `holdingsFromAccount`, `copiesBadge` et `buildAlbum` passent de l'app au
+  paquet partagé ; l'app les réexporte, ses écrans ne changent pas (1 652
+  tests verts).
+- **Le site** : `readCollection` lit le catalogue et ce que possède le compte
+  avec les succès ; `siteCollection` (`lib/bento/collection.ts`) les compte
+  par `buildAlbum`. Les cases à venir, masquées par la base, prennent un nom
+  simple pour garder leur boîte. « Sa collection » (`BentoCollection`) suit
+  « Succès », sur les deux routes d'un compte ; « Compose le tien » gagne sa
+  phrase collection allumée.
+- **L'étagère** : chaque boîte au dessin du design, en petit, couvercle fermé
+  quand elle est complète, sans doubles ni « Nouvelle ». Le dessin se mesure
+  en points fixes (140) ; `zoom` le cale sur sa colonne, par paliers de
+  largeur (`BentoCollection.module.css`) : mesuré de 320 à 1 440 points, la
+  boîte remplit sa colonne à un point près (8 points de jeu à 430), sans
+  débordement. Les images des vignettes passent par l'optimiseur du site.
+- **Le lecteur d'écran** : l'intitulé « Sa collection », « 20 vignettes sur
+  25 », « 2 boîtes complètes », puis chaque boîte par son libellé, « La
+  bande, 5 vignettes sur 5, complète » ; le dessin est muet.
+- **Vérifié sur le banc** (pile locale c42, `~/.cache/bento-recette/c48`,
+  `banc.sql` et son retour `banc-retour.sql`) : un compte gardé, deux boîtes
+  complètes, deux incomplètes et une vide ; collection allumée, la section et
+  la phrase ; compte pas gardé, la phrase seule ; collection éteinte, ni l'une
+  ni l'autre, pour les deux comptes. Captures téléphone et ordinateur dans
+  `~/.cache/bento-recette/c48/lot1`.
+- **Tests** : 6 unitaires sur `siteCollection` ; le bouchon de l'e2e apprend
+  les deux fonctions et un compte d'avant la migration du 43
+  (`avant.quarantehuit`) ; 3 e2e de plus, 98 sur 98.
