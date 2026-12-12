@@ -454,6 +454,9 @@ les captures de chaque lot sont à relire au retour de Clément.
 - **La 2.0.0** : ce chantier ne touche ni au fichier d'association d'iOS ni
   aux liens d'Android. `/vignette/` côté Android vient du 45, et n'existe
   que dans une build 2.5.
+- **En cache depuis le 12 décembre** : il manquait `generateStaticParams`,
+  même vide, et chaque visite relisait la base. Trouvé au 49 ; l'e2e tient
+  désormais la deuxième visite à zéro lecture.
 - **Les lectures** : une boîte trouvée coûte 3 lectures de la base. Une
   redirection ou une page introuvable fait les siennes deux fois, comme
   `/u/<ancien pseudo>` avant ce chantier ; l'e2e qui compte les lectures de

@@ -39,6 +39,15 @@ const CASE_IMAGE_PIXELS = 384;
 
 type PageProps = { params: Promise<{ pseudo: string; serie: string }> };
 
+/**
+ * Aucune boîte au build : elles naissent des partages. La liste, même vide,
+ * est ce qui dit à Next de garder la page en cache après sa première visite ;
+ * sans elle, `revalidate` ne fait rien et chaque visite relit la base.
+ */
+export function generateStaticParams(): Array<{ pseudo: string; serie: string }> {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { pseudo: requested, serie } = await params;
   if (needsCanonicalRedirect(requested)) return {};

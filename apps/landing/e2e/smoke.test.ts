@@ -1004,6 +1004,12 @@ describe('la boîte partagée', () => {
     assert.match(metaOf(html, 'twitter:image') ?? '', /\/twitter-image\/boite/);
   });
 
+  it('se garde en cache : la deuxième visite ne lit plus la base', async () => {
+    await resetStub();
+    assert.equal((await get(`/boite/keremasan/${BOX_POPYS}`)).status, 200);
+    assert.equal((await stubStats()).requests, 0);
+  });
+
   it('son aperçu est un JPEG de 1200 × 630, distinct de l’image de marque', async () => {
     const image = async (path: string) => {
       const res = await fetch(`${APP_URL}${path}`);
@@ -1038,9 +1044,11 @@ describe('la boîte partagée', () => {
   });
 
   it('redirige la casse et l’ancien pseudo vers la même boîte', async () => {
-    const upper = await get(`/boite/Keremasan/${BOX_POPYS}`);
+    // Un pseudo à part : le disque d'un Mac ignore la casse, et rendrait la
+    // page déjà gardée de `keremasan`, comme pour `/u/` plus haut.
+    const upper = await get(`/boite/MaJuScUlE/${BOX_POPYS}`);
     assert.equal(upper.status, 308);
-    assert.ok(upper.headers.get('location')?.endsWith(`/boite/keremasan/${BOX_POPYS}`));
+    assert.ok(upper.headers.get('location')?.endsWith(`/boite/majuscule/${BOX_POPYS}`));
     const moved = await get(`/boite/ancien.nom/${BOX_POPYS}`);
     assert.equal(moved.status, 308);
     assert.ok(moved.headers.get('location')?.endsWith(`/boite/nouveau.nom/${BOX_POPYS}`));
