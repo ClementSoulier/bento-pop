@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useTheme } from '@/design';
 import { CodeReveal } from '@/components/collection/CodeReveal';
 import { CodeSheet } from '@/components/collection/CodeSheet';
@@ -31,6 +31,7 @@ import {
   type CodeRefusalView,
 } from '@/lib/codes';
 import { errorFeedback } from '@/lib/haptics';
+import { setLinkSheetOnTop } from '@/lib/link-sheet';
 import { openStore } from '@/lib/open-store';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useOfflineInset } from '@/lib/use-offline-inset';
@@ -80,11 +81,25 @@ const LEAVE_FALLBACK_MS = 1_000;
  * - Un refus s'écrit avec la phrase de q03, et sa suite. Le même lien
  *   rouvert par un compte pas gardé redit « Une vignette t'attend ».
  *
+ * Un second lien ouvert pendant que la feuille est devant (la carte
+ * suivante, le QR du stand visé une deuxième fois) la reprend à zéro avec son
+ * code, au lieu d'en empiler une autre (46, `lib/link-sheet.ts`).
+ *
  * Ouverte à froid par le lien, la route est seule : un fond jaune sous la
  * feuille, et l'entrée de l'app (`/`) à sa fermeture.
  */
 export default function VignetteCodeLink() {
   const { code: raw } = useLocalSearchParams<{ code?: string | string[] }>();
+  useFocusEffect(
+    useCallback(() => {
+      setLinkSheetOnTop(true);
+      return () => setLinkSheetOnTop(false);
+    }, []),
+  );
+  return <LinkSheet key={String(raw)} raw={raw} />;
+}
+
+function LinkSheet({ raw }: { raw: string | string[] | undefined }) {
   const code = useMemo(() => codeFromLink(raw), [raw]);
   const codesOpen = useCodesOpen();
   const openLink = useOpenCodeLink();
