@@ -371,6 +371,11 @@ Deux interrupteurs de plus, après « Apparaître dans la recherche » :
   **Masquer** ou **Rétablir**. La liste se parcourt en une minute, sans
   attendre qu'un signalement arrive.
 
+**Depuis le 12/12/2026**, les commentaires ont leur page, `/commentaires`,
+dans la section « App Mon Bento Pop » du menu : filtres Tous, Signalés et
+Masqués, recherche par mot ou par auteur, et le motif choisi en un clic.
+L'ancienne adresse de l'onglet y mène.
+
 ### 5.8 Le mail à l'équipe (D11, D12)
 
 « Bento Pop · 2 signalements à modérer » : pour chacun, la cible, le motif et

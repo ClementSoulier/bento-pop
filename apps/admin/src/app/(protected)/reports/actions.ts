@@ -115,6 +115,7 @@ export async function hideComment(input: {
     };
 
   revalidatePath('/reports');
+  revalidatePath('/commentaires');
   await logAdminAction(admin, {
     action: 'moderation.commentaire_masque',
     target: parsed.data.commentId,
@@ -177,6 +178,7 @@ export async function restoreComment(input: { commentId: string }): Promise<Acti
   if (error) return { ok: false, error: error.message };
 
   revalidatePath('/reports');
+  revalidatePath('/commentaires');
   await logAdminAction(admin, {
     action: 'moderation.commentaire_retabli',
     target: parsed.data.commentId,
@@ -324,6 +326,7 @@ export async function banUser(input: { targetUserId: string; reason: string }): 
     .eq('target_pseudo', profile.pseudo);
 
   revalidatePath('/reports');
+  revalidatePath('/commentaires');
   revalidatePath('/bentos');
   revalidatePath('/utilisateurs');
   await logAdminAction(admin, {

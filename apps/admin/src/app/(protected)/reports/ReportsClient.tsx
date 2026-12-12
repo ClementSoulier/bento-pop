@@ -10,7 +10,6 @@ import {
   dismissReport,
   hideComment,
   hideWhy,
-  restoreComment,
   restoreWhy,
 } from './actions';
 
@@ -45,16 +44,6 @@ export type ReportRow = {
   reviewedBy: string | null;
 };
 
-export type CommentRow = {
-  id: string;
-  body: string;
-  status: 'visible' | 'hidden';
-  hiddenReason: string | null;
-  createdAt: string;
-  authorPseudo: string;
-  bento: { slug: string; isPrimary: boolean; ownerPseudo: string | null } | null;
-};
-
 /** Un pourquoi de l'onglet du même nom, chantier 12 (D9). */
 export type WhyRow = {
   id: string;
@@ -69,10 +58,9 @@ export type WhyRow = {
 };
 
 type Props = {
-  tab: 'reports' | 'comments' | 'whys';
+  tab: 'reports' | 'whys';
   pending: ReportRow[];
   handled: ReportRow[];
-  comments: CommentRow[];
   whys: WhyRow[];
   /** Faux tant que le mail à l'équipe n'est pas en service (D11). */
   mailReady: boolean;
@@ -95,11 +83,12 @@ const dateTime = (iso: string) =>
   });
 
 /**
- * La modération, chantier 22 (§5.7) : Signalements et Commentaires.
+ * La modération, chantier 22 (§5.7) : Signalements et Pourquoi. Les
+ * commentaires ont leur page, `/commentaires`.
  * Remplace la liste des signalements du MVP, qui ne connaissait que des
  * bentos et des pseudos, sans motif.
  */
-export function ModerationClient({ tab, pending, handled, comments, whys, mailReady }: Props) {
+export function ModerationClient({ tab, pending, handled, whys, mailReady }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -108,9 +97,6 @@ export function ModerationClient({ tab, pending, handled, comments, whys, mailRe
       <nav className="flex gap-2" aria-label="Onglets de la modération">
         <TabLink href="/reports" active={tab === 'reports'}>
           Signalements ({pending.length})
-        </TabLink>
-        <TabLink href="/reports?onglet=commentaires" active={tab === 'comments'}>
-          Commentaires
         </TabLink>
         <TabLink href="/reports?onglet=pourquoi" active={tab === 'whys'}>
           Pourquoi
@@ -156,15 +142,6 @@ export function ModerationClient({ tab, pending, handled, comments, whys, mailRe
             ))}
           </Section>
         </>
-      ) : tab === 'comments' ? (
-        <Section
-          title={`Les ${comments.length} derniers commentaires`}
-          empty="Aucun commentaire pour l'instant."
-        >
-          {comments.map((c) => (
-            <CommentLine key={c.id} comment={c} setError={setError} />
-          ))}
-        </Section>
       ) : (
         <Section
           title={`Les ${whys.length} derniers pourquoi`}
@@ -445,77 +422,6 @@ function HandledRow({ report }: { report: ReportRow }) {
           : '?'}
         {report.reviewedBy ? ` par ${report.reviewedBy}` : ''}
       </span>
-    </div>
-  );
-}
-
-function CommentLine({
-  comment,
-  setError,
-}: {
-  comment: CommentRow;
-  setError: (e: string | null) => void;
-}) {
-  const [pending, startTransition] = useTransition();
-  const hidden = comment.status === 'hidden';
-
-  const onToggle = () => {
-    if (hidden) {
-      startTransition(async () => {
-        const res = await restoreComment({ commentId: comment.id });
-        setError(res.ok ? null : res.error);
-      });
-      return;
-    }
-    const reason = window.prompt(
-      'Motif du masquage, que son auteur verra sous son commentaire :',
-      'Contraire aux règles',
-    );
-    if (!reason?.trim()) return;
-    startTransition(async () => {
-      const res = await hideComment({ commentId: comment.id, reason: reason.trim() });
-      setError(res.ok ? null : res.error);
-    });
-  };
-
-  return (
-    <div className={`flex items-start gap-4 px-4 py-3 ${hidden ? 'opacity-60' : ''}`}>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <span className="font-semibold">@{comment.authorPseudo}</span>
-          <span className="font-mono text-[10px] text-admin-muted">
-            {dateTime(comment.createdAt)}
-          </span>
-          {comment.bento ? (
-            <a
-              href={publicBentoUrl(
-                comment.bento.ownerPseudo ?? '',
-                comment.bento.slug,
-                comment.bento.isPrimary,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-[10px] underline text-admin-muted"
-            >
-              sous le bento de @{comment.bento.ownerPseudo ?? '?'} ↗
-            </a>
-          ) : null}
-          {hidden ? (
-            <span className="rounded-full border border-bento-ink px-2 py-px font-mono text-[9px] uppercase">
-              masqué{comment.hiddenReason ? ` · ${comment.hiddenReason}` : ''}
-            </span>
-          ) : null}
-        </div>
-        <p className="mt-1 text-[13px]">{comment.body}</p>
-      </div>
-      <button
-        type="button"
-        onClick={onToggle}
-        disabled={pending}
-        className={hidden ? buttonQuiet : `${buttonStrong} bg-bento-yellow`}
-      >
-        {hidden ? 'Rétablir' : 'Masquer'}
-      </button>
     </div>
   );
 }
