@@ -216,4 +216,29 @@ des succès passent toujours par-dessus.
 Les fonctions du 45 ne sont pas réécrites : `vignette_code_attempt` reconnaît
 le jeton du stand avant de chercher un code, et pose le numéro d'une carte.
 
+### Lot 2, l'app (12 décembre 2026)
+
+L'album montre un salon en cours : sa carte sous le compte, sa boîte en tête
+de l'étagère, ses jours et son lieu dans la série, son badge et le sceau
+numéroté sur la vignette. Le QR du stand ouvre directement la révélation,
+« Exemplaire 37 sur 200, à ton nom », avec les confettis. Les cinq refus ont
+leur Popy, leur titre et leur suite.
+
+**Écarts avec le dessin, à relire** :
+
+- la pastille « Légendaire » de la carte de l'album est au-dessus du titre,
+  pas à gauche : le texte y gagne toute la largeur ;
+- aucun refus ne parle d'échanger un double avant le 47 ;
+- « Toutes sont parties » ne dit pas « les 200 exemplaires » : il peut rester
+  des cartes ;
+- une carte qui ne peut pas servir à son porteur le dit : « Cette carte n'a
+  pas servi : offre-la ! ».
+
+Une carte lue avant son jour répond « Ce code ne correspond à rien », comme
+un code d'épisode pas encore ouvert (D12) : l'équipe ne donne que les cartes
+du jour.
+
+Vu sur iPhone SE, au réglage d'origine et au plus grand texte. Android et
+VoiceOver restent pour la recette d'ensemble (lot 6).
+
 **Rien n'est joué en production.**

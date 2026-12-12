@@ -1404,6 +1404,33 @@ export type CatalogueVignette = {
    * et sa provenance sont ceux de la case à venir, « Épisode 142 ».
    */
   episodeCode?: EpisodeCodeCase;
+  /**
+   * Chantier 46 (§3.7) : le salon de sa série, pour le badge posé sur
+   * l'image ; pour une légendaire, son jour et son tirage.
+   */
+  event?: VignetteEvent;
+};
+
+/** Chantier 46 : le salon d'une vignette, tel que le catalogue le dit. */
+export type VignetteEvent = {
+  /** 18 signes au plus : le badge, à la place du logo. */
+  name: string;
+  logoUrl: string | null;
+  /** Le jour où elle se donne, `AAAA-MM-JJ` ; `null` tant qu'il n'est pas choisi. */
+  day: string | null;
+  /** Son tirage, pour « 37/200 ». */
+  total: number | null;
+};
+
+/** Chantier 46 (§3.1) : le salon d'une série d'événement. */
+export type SeriesEvent = {
+  name: string;
+  place: string;
+  stand: string | null;
+  /** Ses jours, `AAAA-MM-JJ`, à Paris. */
+  startsOn: string;
+  endsOn: string;
+  logoUrl: string | null;
 };
 
 /** Chantier 45 (§6.5) : le code d'épisode d'une case, tel que le catalogue le dit. */
@@ -1436,6 +1463,8 @@ export type CatalogueSeries = {
   size: number;
   /** Chantier 44 (§6.5) : ses vignettes sortent des capsules ; faux sans la colonne. */
   inCapsules: boolean;
+  /** Chantier 46 : son salon, pour une série d'événement qui a le sien. */
+  event?: SeriesEvent;
   vignettes: CatalogueVignette[];
 };
 
@@ -1486,6 +1515,7 @@ export function parseCollectionCatalogue(
     if (!s) {
       const name = optionalText(r.series_name);
       const kind = r.series_kind;
+      const event = parseSeriesEvent(r);
       s = {
         id: seriesId,
         name: name ?? '',
@@ -1497,6 +1527,7 @@ export function parseCollectionCatalogue(
         tint: isAchievementTint(r.series_tint) ? r.series_tint : 'yolk',
         size,
         inCapsules: r.series_in_capsules === true,
+        ...(event ? { event } : {}),
         vignettes: [],
       };
       series.set(seriesId, s);
@@ -1572,6 +1603,16 @@ export function parseCollectionCatalogue(
       provenance: optionalText(r.provenance),
       backText: optionalText(r.back_text),
       ...(episodeCode ? { episodeCode } : {}),
+      ...(s.event
+        ? {
+            event: {
+              name: s.event.name,
+              logoUrl: s.event.logoUrl,
+              day: calendarDate(r.event_day),
+              total: episodeNumberOf(r.event_total),
+            },
+          }
+        : {}),
     });
   }
   return [...series.values()]
@@ -1584,6 +1625,26 @@ const episodeNumberOf = (value: unknown): number | null =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 
 const isDate = (value: string | null): value is string => value !== null && !Number.isNaN(Date.parse(value));
+
+/** Une date du calendrier, `AAAA-MM-JJ`, ou `null`. */
+const calendarDate = (value: unknown): string | null =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : null;
+
+/** Le salon d'une ligne du catalogue (chantier 46, §3.7) : rien sans son nom, son lieu et ses jours. */
+function parseSeriesEvent(r: Record<string, unknown>): SeriesEvent | undefined {
+  const name = optionalText(r.event_name);
+  const place = optionalText(r.event_place);
+  const startsOn = calendarDate(r.event_starts_on);
+  const endsOn = calendarDate(r.event_ends_on);
+  if (!name || !place || !startsOn || !endsOn) return undefined;
+  return { name, place, stand: optionalText(r.event_stand), startsOn, endsOn, logoUrl: optionalText(r.event_logo_url) };
+}
+
+/** « 37/200 » : le numéro d'une légendaire, quand son tirage est connu (chantier 46). */
+export function vignetteSerial(vignette: Pick<CatalogueVignette, 'event'>, serial: number | null | undefined): VignetteSerial | null {
+  const total = vignette.event?.total ?? null;
+  return serial && total ? { number: serial, total } : null;
+}
 
 /**
  * Le code d'épisode d'une ligne du catalogue (chantier 45, §6.5) : son
@@ -1677,6 +1738,8 @@ export type Holding = {
   firstObtainedAt: string;
   /** D'où vient ce premier exemplaire ; inconnu pour un autre compte. */
   firstSource: VignetteCopySource | null;
+  /** Chantier 46 : le numéro de ce premier exemplaire, pour une légendaire. */
+  serial?: number | null;
 };
 
 /** Par identifiant de vignette. */
@@ -1697,6 +1760,7 @@ export function parseAccountCollection(data: unknown): AccountCollectionRow[] {
       vignette_id: r.vignette_id,
       copies: r.copies,
       first_obtained_at: r.first_obtained_at,
+      serial: episodeNumberOf(r.serial),
     });
   }
   return rows;
@@ -1711,6 +1775,7 @@ export function holdingsFromAccount(rows: readonly AccountCollectionRow[]): Map<
       isNew: false,
       firstObtainedAt: row.first_obtained_at,
       firstSource: null,
+      serial: row.serial,
     });
   }
   return holdings;
@@ -1731,6 +1796,8 @@ export type AlbumCase = {
   badge: string | null;
   firstObtainedAt: string | null;
   firstSource: VignetteCopySource | null;
+  /** Chantier 46 : « 37/200 », le sceau d'une légendaire obtenue. */
+  serial: VignetteSerial | null;
   accessibilityLabel: string;
 };
 
@@ -1775,6 +1842,7 @@ export function buildAlbum(catalogue: readonly CatalogueSeries[], holdings: Hold
       const held = holdings.get(vignette.id);
       const copies = held?.copies ?? 0;
       const isNew = copies > 0 && (held?.isNew ?? false);
+      const serial = vignetteSerial(vignette, held?.serial);
       return {
         vignette,
         copies,
@@ -1782,7 +1850,8 @@ export function buildAlbum(catalogue: readonly CatalogueSeries[], holdings: Hold
         badge: copiesBadge(copies),
         firstObtainedAt: held?.firstObtainedAt ?? null,
         firstSource: held?.firstSource ?? null,
-        accessibilityLabel: vignetteAccessibilityLabel(vignette, series, { copies, isNew }),
+        serial,
+        accessibilityLabel: vignetteAccessibilityLabel(vignette, series, { copies, isNew, serial }),
       };
     });
     const owned = cases.filter((c) => c.copies > 0).length;

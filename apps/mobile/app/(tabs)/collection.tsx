@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/design';
 import { shelfBoxes } from '@/components/collection/album-view';
 import { CapsuleSection } from '@/components/collection/CapsuleSection';
+import { EventCard } from '@/components/collection/EventCard';
 import { useRefetchCapsules } from '@/components/collection/use-capsules';
 import { openCodeScreen } from '@/components/collection/use-codes';
 import {
@@ -27,6 +28,7 @@ import {
 import { tableSideInset } from '@/components/feed';
 import { keptEmail } from '@/lib/account';
 import { HAVE_A_CODE } from '@/lib/codes';
+import { liveEvent } from '@/lib/events';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useSession } from '@/state/session';
 
@@ -47,7 +49,8 @@ import { useSession } from '@/state/session';
  * Chantier 44 : la carte de la capsule sous le compte (k01, k02, k09, v02).
  * Chantier 45 (v01) : « J'ai un code », une pilule à droite du titre, les
  * codes ouverts ; un compte pas encore gardé l'a aussi, son code se met de
- * côté (D14). La collection coupée pendant qu'il est à l'écran, La table le
+ * côté (D14). Chantier 46 (e01) : un salon en cours a sa carte, et sa boîte
+ * passe en tête de l'étagère. La collection coupée pendant qu'il est à l'écran, La table le
  * remplace : son onglet a quitté la barre.
  */
 export default function CollectionTab() {
@@ -58,7 +61,17 @@ export default function CollectionTab() {
   const focused = useIsFocused();
   const kept = useSession((s) => keptEmail(s.user) !== null);
   const { album, isLoading, isError, refetch } = useMyAlbum();
-  const boxes = useMemo(() => (album ? shelfBoxes(album) : []), [album]);
+  // L'heure, relue à chaque retour sur l'onglet : un salon commence et finit
+  // sans que l'album change (chantier 46).
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (focused) setNow(Date.now());
+  }, [focused]);
+  const boxes = useMemo(() => (album ? shelfBoxes(album, now) : []), [album, now]);
+  const events = useMemo(
+    () => (album?.boxes ?? []).filter((b) => !b.complete && liveEvent(b, now) !== null),
+    [album, now],
+  );
   const refetchCapsules = useRefetchCapsules();
   const pull = usePulledRefresh(
     useCallback(() => Promise.all([refetch(), refetchCapsules()]), [refetch, refetchCapsules]),
@@ -105,6 +118,16 @@ export default function CollectionTab() {
               </>
             ) : (
               <KeepAccountCard />
+            )}
+            {events.map(({ series }) =>
+              series.event ? (
+                <EventCard
+                  key={series.id}
+                  series={series}
+                  event={series.event}
+                  onPress={() => open(series.id)}
+                />
+              ) : null,
             )}
             <View style={{ gap: 14 }}>
               <SectionHeader title={kept && album.owned > 0 ? 'Tes boîtes' : 'Ce qui t’attend'} />

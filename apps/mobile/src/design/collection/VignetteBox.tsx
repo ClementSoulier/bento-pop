@@ -11,7 +11,7 @@ import { Text } from '../Text';
 import { useTheme } from '../theme';
 import { palette } from '../tokens';
 import { BOX_BADGE, BOX_LID, boxLayout, lidAccessibilityLabel, lidMeta } from './box-geometry';
-import { Dots, Vignette, remoteSource, type VignetteArt } from './Vignette';
+import { Dots, Vignette, remoteSource, type VignetteArt, type VignetteProps } from './Vignette';
 import { tintTones } from './vignette-geometry';
 
 /** Une case d'une boîte : la vignette, obtenue ou non, et ce qui se pose dessus. */
@@ -23,6 +23,8 @@ export type BoxCase = {
   copies: number;
   /** « Nouvelle » (D20). */
   isNew: boolean;
+  /** Le sceau d'une légendaire numérotée (chantier 46). */
+  serial?: VignetteProps['serial'];
   /** Tout ce que la case dit au lecteur d'écran (`vignetteAccessibilityLabel`). */
   accessibilityLabel: string;
   /** Une image du paquet à la place de l'adresse : le catalogue de dev. */
@@ -194,6 +196,7 @@ function BoxCell({
       width={width}
       size={size}
       empty={!item.owned}
+      serial={item.serial}
       still={still}
       imageSource={item.imageSource}
       hidden

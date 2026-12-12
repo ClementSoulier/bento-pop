@@ -5,8 +5,8 @@ import { useTheme } from '../theme';
 export type StatusPillProps = {
   /** « En ligne » par défaut. */
   label?: string;
-  /** `live` en ligne, `pending` en attente. */
-  tone?: 'live' | 'pending';
+  /** `live` en ligne, `pending` en attente, `over` terminé (chantier 46). */
+  tone?: 'live' | 'pending' | 'over';
 };
 
 /**
@@ -15,7 +15,11 @@ export type StatusPillProps = {
  */
 export function StatusPill({ label = 'En ligne', tone = 'live' }: StatusPillProps) {
   const { colors, palette, radius } = useTheme();
-  const live = tone === 'live';
+  const look = {
+    live: { background: colors['status-live-bg'], dot: colors.success },
+    pending: { background: colors['accent-soft'], dot: palette['yolk-600'] },
+    over: { background: colors['bg-sunken'], dot: colors['text-secondary'] },
+  }[tone];
   return (
     <View
       style={{
@@ -26,7 +30,7 @@ export function StatusPill({ label = 'En ligne', tone = 'live' }: StatusPillProp
         paddingLeft: 8,
         paddingRight: 10,
         borderRadius: radius.full,
-        backgroundColor: live ? colors['status-live-bg'] : colors['accent-soft'],
+        backgroundColor: look.background,
       }}
     >
       <View
@@ -34,7 +38,7 @@ export function StatusPill({ label = 'En ligne', tone = 'live' }: StatusPillProp
           width: 8,
           height: 8,
           borderRadius: 4,
-          backgroundColor: live ? colors.success : palette['yolk-600'],
+          backgroundColor: look.dot,
         }}
       />
       <Text variant="label-s">{label}</Text>

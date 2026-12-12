@@ -11,6 +11,7 @@ import {
   useTheme,
 } from '@/design';
 import { EMPTY_CASE_IN_CAPSULES, ODDS_LINK, type CapsuleOdd } from '@/lib/capsules';
+import type { SeriesEvent } from '@bento-pop/supabase-mobile/bento';
 import { episodeCaseHow, episodeCodeEnded } from '@/lib/codes';
 import {
   UPCOMING_LABEL,
@@ -18,6 +19,7 @@ import {
   upcomingCaseHow,
   type AlbumCase,
 } from '@/lib/collection';
+import { eventCaseHow } from '@/lib/events';
 
 /** La vignette de la feuille, en taille M : la provenance s'y imprime. */
 const SHEET_VIGNETTE_WIDTH = 140;
@@ -26,7 +28,11 @@ const SHEET_VIGNETTE_WIDTH = 140;
 export const NOT_YET_OWNED = 'Pas encore obtenue';
 
 /** Une case vide qu'on touche, avec sa série. */
-export type EmptyCase = { case: AlbumCase; series: { name: string; size: number } };
+export type EmptyCase = {
+  case: AlbumCase;
+  /** `event` : le salon de la série (chantier 46). */
+  series: { name: string; size: number; event?: SeriesEvent };
+};
 
 /**
  * La feuille d'une case vide (chantier 43, lot 5, v07) : la silhouette, son
@@ -41,6 +47,9 @@ export type EmptyCase = { case: AlbumCase; series: { name: string; size: number 
  * Chantier 45 (v07) : une case d'épisode dit le code dit à l'antenne et
  * jusqu'à quand il marche ; son code ouvert, « J'ai un code » en pied. Celle
  * dont le code n'est pas encore ouvert dit « À venir ».
+ *
+ * Chantier 46 (e01) : une légendaire de salon dit son jour, le QR de l'écran
+ * et les cartes ; après, quand elle se donnait.
  */
 export function EmptyCaseSheet({
   shown,
@@ -71,7 +80,9 @@ export function EmptyCaseSheet({
         ? episodeCaseHow(episode, now)
         : capsules
           ? EMPTY_CASE_IN_CAPSULES
-          : (vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.');
+          : shown?.series.event && vignette.rarity === 'legendary'
+            ? eventCaseHow(vignette, shown.series.event, now)
+            : (vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.');
   const upcoming = Boolean(vignette?.upcomingAt || episode?.upcoming);
   return (
     <Sheet

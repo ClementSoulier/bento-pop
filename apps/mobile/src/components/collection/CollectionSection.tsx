@@ -95,9 +95,10 @@ function Section({
 }) {
   const items = useMemo(
     () =>
-      latestVignettes(album, { withoutPopys }).map(({ vignette, series }) => ({
+      latestVignettes(album, { withoutPopys }).map(({ vignette, series, serial }) => ({
         key: vignette.id,
         vignette,
+        serial,
         series: { name: series.name, size: series.size },
       })),
     [album, withoutPopys],

@@ -1,6 +1,7 @@
 import { vignetteAccessibilityLabel } from '@bento-pop/supabase-mobile/bento';
 import type { BoxCase, ShelfBox } from '@/design';
 import type { Album, AlbumBox } from '@/lib/collection';
+import { eventUntilLabel, liveEvent, liveEventsFirst } from '@/lib/events';
 
 /**
  * De l'album de la bibliothèque aux composants du design (chantier 43,
@@ -20,10 +21,15 @@ export function boxCases(box: AlbumBox, fresh?: ReadonlySet<string>): BoxCase[] 
       owned: c.copies > 0,
       copies: c.copies,
       isNew,
+      serial: c.serial,
       accessibilityLabel:
         isNew === c.isNew
           ? c.accessibilityLabel
-          : vignetteAccessibilityLabel(c.vignette, box.series, { copies: c.copies, isNew }),
+          : vignetteAccessibilityLabel(c.vignette, box.series, {
+              copies: c.copies,
+              isNew,
+              serial: c.serial,
+            }),
     };
   });
 }
@@ -34,18 +40,26 @@ export function boxSeries(box: AlbumBox) {
   return { name, size, tint, coverUrl };
 }
 
-/** Les boîtes de l'étagère, dans l'ordre de l'album. */
-export function shelfBoxes(album: Album): ShelfBox[] {
-  return album.boxes.map((box) => ({
-    key: box.series.id,
-    series: boxSeries(box),
-    cases: boxCases(box),
-    complete: box.complete,
-    progressLabel: box.progressLabel,
-    accessibilityLabel: box.complete
-      ? `${box.series.name}, boîte complète`
-      : box.accessibilityLabel,
-  }));
+/**
+ * Les boîtes de l'étagère, dans l'ordre de l'album. Avec `now`, la boîte d'un
+ * salon en cours passe en tête, « 1/4 · jusqu'au 11 juillet » (chantier 46,
+ * e01) ; elle reprend sa place ensuite.
+ */
+export function shelfBoxes(album: Album, now?: number): ShelfBox[] {
+  const boxes = now === undefined ? album.boxes : liveEventsFirst(album.boxes, now);
+  return boxes.map((box) => {
+    const event = now === undefined ? null : liveEvent(box, now);
+    const until = event ? eventUntilLabel(event) : null;
+    const spoken = box.complete ? `${box.series.name}, boîte complète` : box.accessibilityLabel;
+    return {
+      key: box.series.id,
+      series: boxSeries(box),
+      cases: boxCases(box),
+      complete: box.complete,
+      progressLabel: until ? `${box.progressLabel} · ${until}` : box.progressLabel,
+      accessibilityLabel: until ? `${spoken}, ${until}` : spoken,
+    };
+  });
 }
 
 /** Les vignettes « Nouvelle » d'une boîte, gardées à son ouverture. */

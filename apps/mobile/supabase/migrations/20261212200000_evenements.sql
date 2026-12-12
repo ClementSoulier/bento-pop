@@ -563,6 +563,7 @@ declare
   v_standing record;
   v_stand record;
   v_total integer;
+  v_event_name text;
 begin
   if p_uid is null then
     raise exception 'vignette_code_needs_session' using errcode = '42501';
@@ -634,12 +635,16 @@ begin
   end if;
 
   -- Le numéro d'une carte de salon, et son tirage (chantier 46).
-  select d.total into v_total from public.vignette_event_days d where d.vignette_id = v_code.vignette_id;
+  select d.total, e.name into v_total, v_event_name
+  from public.vignette_event_days d
+  join public.vignette_events e on e.series_id = d.series_id
+  where d.vignette_id = v_code.vignette_id;
 
   v_about := jsonb_build_object(
     'kind', v_code.kind,
     'serial', v_code.serial,
     'total', case when v_code.serial is null then null else v_total end,
+    'event_name', case when v_code.serial is null then null else v_event_name end,
     'episode_number', v_code.episode_number,
     'episode_title', v_code.episode_title,
     'opens_at', v_code.opens_at,
