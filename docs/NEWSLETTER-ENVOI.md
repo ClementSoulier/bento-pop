@@ -79,7 +79,7 @@ RLS : les admins lisent et écrivent les numéros (`is_admin()`), un numéro ne 
 
 1. « Envoyer aux inscrits » : le serveur aligne les contacts du segment Resend sur la table des inscrits (crée les manquants, efface ceux qui n'y sont plus), à 4 requêtes par seconde pour laisser de la marge aux codes de l'app, puis rend le nombre de destinataires.
 2. Confirmation : « Envoyer « objet » à 142 inscrits ? » (ou « … le samedi 6 décembre à 9 h ? »).
-3. Écriture conditionnelle brouillon → envoi (D4), création du Broadcast (segment, expéditeur, réponse, objet, HTML et texte retouchés), puis envoi ou programmation. Le nombre de destinataires est gardé.
+3. Écriture conditionnelle brouillon → envoi (D4), création du Broadcast (segment, expéditeur, réponse, objet, HTML et texte retouchés), puis envoi ou programmation. Le nombre de destinataires est gardé. Le nom interne du Broadcast, lu au seul tableau de bord de Resend, est « Newsletter du JJ/MM/AAAA · début de l'objet » : Resend refuse un nom de plus de 70 caractères (422 constaté le 11/12/2026, absent de sa documentation), alors que l'objet du mail part entier, jusqu'à 150 caractères.
 4. Si Resend refuse avant d'avoir rien accepté, le numéro redevient brouillon avec l'erreur. Si la réponse se perd en route, le numéro reste « en cours d'envoi » avec « Réessayer », qui relance le même Broadcast : Resend n'envoie jamais deux fois un même Broadcast.
 
 **Webhook** `POST https://bento-pop.com/api/newsletter/resend`, sur la landing (qui a déjà le service-role) :
