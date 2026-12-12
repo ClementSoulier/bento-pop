@@ -1698,6 +1698,9 @@ export type Database = {
           cut_reason: string | null;
           created_at: string;
           created_by: string;
+          /** Chantier 46 : le lot d'une carte, et le numéro imprimé dessus. */
+          lot_id: string | null;
+          serial: number | null;
         };
         Insert: {
           id?: string;

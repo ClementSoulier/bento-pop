@@ -17,6 +17,15 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@bento-pop/supabase-mobile/types';
 import { parisDay } from '../src/lib/codes';
 import {
+  createCardLot,
+  cutCard,
+  cutCardLot,
+  loadCards,
+  loadPrintDeck,
+  type CardFile,
+  type CardVault,
+} from '../src/lib/fair-cards';
+import {
   createSeries,
   createVignette,
   setSeriesStatus,
@@ -69,6 +78,18 @@ const check = (label: string, ok: boolean, detail = '') => {
   if (ok) passes += 1;
   else failures += 1;
   console.log(`  ${ok ? 'ok   ' : 'ÉCHEC'} ${label}${detail ? `  (${detail})` : ''}`);
+};
+
+/** Un coffre en mémoire : celui du site n'existe pas dans cette pile. */
+const files = new Map<string, CardFile>();
+const vault: CardVault = {
+  read: async (id) => files.get(id) ?? null,
+  create: async (file) => {
+    if (files.has(file.vignetteId)) return false;
+    files.set(file.vignetteId, file);
+    return true;
+  },
+  replace: async (file) => void files.set(file.vignetteId, file),
 };
 
 const tag = randomUUID().slice(0, 4).toUpperCase();
@@ -171,12 +192,10 @@ async function main() {
   check('l’ancien ne montre plus rien', (dead.data ?? []).length === 0);
 
   console.log('Ce qui est figé');
-  const lot = await db.rpc('admin_create_card_lot', {
-    p_vignette: a.id,
-    p_codes: ['2', '3', '4', '5'].map((c) => `${tag.replace(/[01]/g, 'Z')}ZZZ${c}`.slice(0, 8)),
-    p_admin: 'check-fairs-bo',
-  });
-  check('un lot de 4 cartes', lot.error === null, lot.error?.message);
+  const drawn = fair.legendaries[0];
+  if (!drawn) throw new Error('légendaire absente');
+  const lot = await createCardLot(db, vault, drawn, 'check-fairs-bo');
+  check('un lot de 4 cartes', lot.ok, lot.ok ? '' : lot.error);
   fair = await read();
   check(
     'sa ligne est figée, l’autre non',
@@ -191,6 +210,50 @@ async function main() {
   check('le nom et l’autre ligne, si', (await save(renamed, fair)) === null);
   fair = await read();
   check('relus', fair.sheet?.name === `Fête ${tag}` && fair.legendaries[1]?.total === 6);
+
+  console.log('Les cartes');
+  const [withCards, without] = fair.legendaries;
+  if (!withCards?.lotId || !without || !fair.sheet) throw new Error('lot absent');
+  const { sheet } = fair;
+  const again = await createCardLot(db, vault, { ...withCards, lotId: null }, 'check-fairs-bo');
+  check('un seul lot par légendaire', !again.ok, again.ok ? 'accepté' : again.error);
+  const none = await createCardLot(db, vault, without, 'check-fairs-bo');
+  check('pas de lot sans carte prévue', !none.ok, none.ok ? 'accepté' : none.error);
+  let deck = await loadPrintDeck(db, vault, withCards, sheet);
+  check(
+    'à imprimer : les derniers numéros, codes de la base',
+    deck.ok &&
+      deck.cards.map((c) => c.back.serial).join() === '7/10,8/10,9/10,10/10' &&
+      deck.left === 0,
+    deck.ok ? '' : deck.error,
+  );
+  let cards = await loadCards(db, withCards.lotId);
+  const second = cards[1];
+  check(
+    'quatre cartes, aucune utilisée',
+    cards.length === 4 && cards.every((c) => c.state === 'free') && second?.serial === 8,
+  );
+  const cutOne = await cutCard(db, second?.codeId ?? '', 'tombée du carton');
+  deck = await loadPrintDeck(db, vault, withCards, sheet);
+  check(
+    'une carte coupée ne s’imprime plus',
+    cutOne.ok && deck.ok && deck.cards.map((c) => c.serial).join() === '7,9,10' && deck.left === 1,
+  );
+  const file = await vault.read(withCards.id);
+  if (!file) throw new Error('coffre vide');
+  const swapped = { ...file, codes: [...file.codes].reverse() };
+  const wrong = await loadPrintDeck(db, { ...vault, read: async () => swapped }, withCards, sheet);
+  check('des codes qui ne sont pas ceux du lot : rien à imprimer', !wrong.ok);
+  const rest = await cutCardLot(db, withCards.lotId, 'carton perdu');
+  cards = await loadCards(db, withCards.lotId);
+  check(
+    'le lot coupé : les trois autres',
+    rest.ok && rest.value === 3 && cards.every((c) => c.state === 'cut'),
+    rest.ok ? '' : rest.error,
+  );
+  check('son motif reste', cards[1]?.cutReason === 'tombée du carton');
+  const empty = await loadPrintDeck(db, vault, withCards, sheet);
+  check('plus rien à imprimer, et c’est dit', !empty.ok, empty.ok ? '' : empty.error);
 }
 
 async function cleanup() {

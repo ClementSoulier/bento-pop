@@ -171,7 +171,8 @@ si Rob le retouche. Chaque ouverture est journalisée.
 Un accord de Clément par étape, après le 45 et le 48 :
 
 1. la migration mobile `20261212200000_evenements.sql` ;
-2. la migration du site, pour le bucket privé ;
+2. la migration du site, `20261212210000_bucket_cartes.sql`, pour le bucket
+   privé ;
 3. le back-office et le site redéployés ;
 4. l'app, dans la build 2.5 si elle n'est pas partie, sinon à distance ;
 5. **un essai complet sur un faux salon d'un jour**, en brouillon d'abord,
@@ -286,3 +287,32 @@ L'album et la boîte partagée du site montrent le sceau « 37/200 » et
 l'étiquette du salon ; l'aperçu de lien, le numéro seul.
 
 **Rien n'est joué en production.**
+
+### Lot 5, les cartes (12 décembre 2026)
+
+Sur la page du salon, « Les cartes à code » : créer le lot d'une légendaire,
+l'imprimer, voir l'état de chaque numéro, couper une carte ou tout le lot.
+
+**Les codes vont au coffre avant la base.** Une coupure entre les deux laisse
+un fichier sans lot, que l'essai suivant reprend ; l'inverse aurait laissé
+un lot dont personne n'a les codes. Le coffre est le bucket privé
+`vignette-cards` du Supabase du site : aucune règle, donc la session d'un
+admin n'y lit rien, seul le serveur du back-office l'ouvre.
+
+**Rien ne s'imprime sans preuve.** La page compare chaque code du coffre à
+l'empreinte de la base ; au premier écart, elle refuse. Elle laisse de côté
+les cartes coupées et celles déjà utilisées : une carte réimprimée qui ne
+donne plus rien serait pire que pas de carte. Chaque ouverture va au journal.
+
+**Un lot coupé ne se refait pas** : ses numéros sont perdus (E7). La fenêtre
+le dit avant de couper.
+
+Contrôlé sur le PDF sorti par Chrome, pour un lot de 50 : 100 pages, et sur
+chaque verso le QR, le code en clair et le numéro concordent. Le QR et sa
+tuile sont aux cotes de e05, à 0,05 mm près. La page du PDF fait 69,17 ×
+93,81 mm : Chrome arrondit, le PDF du design a le même écart. Il reste dans
+le fond perdu, mais **le dire à l'imprimeur**.
+
+**Pas vu** : une carte sur du papier.
+
+**Rien n'est joué en production**, ni la migration du site.

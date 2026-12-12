@@ -16,9 +16,11 @@ import {
 } from '@/lib/fairs';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { createServerClient } from '@/lib/supabase/server';
+import { loadCards, type FairCard } from '@/lib/fair-cards';
 import { CollectionTabs } from '../../CollectionTabs';
 import { NotConfigured } from '../../Notices';
 import { FairsNotReady } from '../NotReady';
+import { CardsCard } from './CardsCard';
 import { FairSheet } from './FairSheet';
 import { StandCard } from './StandCard';
 
@@ -77,6 +79,13 @@ export default async function FairPage({ params }: { params: Promise<{ id: strin
   if (!fair) notFound();
 
   const { sheet } = fair;
+  const cards: Record<string, FairCard[]> = Object.fromEntries(
+    await Promise.all(
+      fair.legendaries.flatMap((l) =>
+        l.lotId ? [loadCards(mobile, l.lotId).then((list) => [l.id, list] as const)] : [],
+      ),
+    ),
+  );
   const warnings = fairWarnings({
     collectionOn,
     codesOn,
@@ -129,6 +138,13 @@ export default async function FairPage({ params }: { params: Promise<{ id: strin
           />
         ) : null}
         <FairSheet fair={fair} agenda={agendaChoices(agenda)} />
+        {sheet && fair.legendaries.some((l) => l.cards > 0) ? (
+          <CardsCard
+            seriesId={fair.seriesId}
+            legendaries={fair.legendaries.filter((l) => l.cards > 0)}
+            cards={cards}
+          />
+        ) : null}
       </div>
     </PageShell>
   );

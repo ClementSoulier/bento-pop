@@ -25,7 +25,10 @@ const rel = (f: string) => relative(SRC, f);
 const TOKEN_ROUTES = new Set(['lib/push/runtime.ts']);
 
 test('chaque page protégée appelle requireAdmin', () => {
-  const pages = all.filter((f) => rel(f).startsWith('app/(protected)/') && f.endsWith('page.tsx'));
+  // `(impression)` : hors du gabarit du back-office, mais des codes en clair (chantier 46).
+  const pages = all.filter(
+    (f) => /^app\/\((protected|impression)\)\//.test(rel(f)) && f.endsWith('page.tsx'),
+  );
   assert.ok(pages.length > 20, `pages trouvées : ${pages.length}`);
   const missing = pages
     .filter((f) => !/await requireAdmin\(\)/.test(readFileSync(f, 'utf8')))

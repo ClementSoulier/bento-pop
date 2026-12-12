@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { logAdminAction } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth';
+import { checkCutReason } from '@/lib/codes';
+import { createCardLot, cutCard, cutCardLot, loadCards } from '@/lib/fair-cards';
+import { openCardVault } from '@/lib/fair-vault';
 import {
   STAND_STATE_LABELS,
   loadFair,
@@ -11,6 +14,8 @@ import {
   saveFair,
   setStandState,
   validateFair,
+  type Fair,
+  type FairLegendary,
 } from '@/lib/fairs';
 import { createMobileClient } from '@/lib/supabase/mobile';
 
@@ -140,6 +145,127 @@ export async function rotateStandAction(seriesId: string): Promise<ActionResult>
     action: 'collection.stand_lien_revoque',
     target: fair.sheet.name,
     details: { serie: id.data },
+  });
+  return res;
+}
+
+const reasonSchema = z.string().max(400);
+
+type WithLegendary =
+  | {
+      ok: true;
+      value: {
+        mobile: NonNullable<ReturnType<typeof createMobileClient>>;
+        fair: Fair;
+        legendary: FairLegendary;
+      };
+    }
+  | { ok: false; error: string };
+
+/** Une légendaire d'un salon, relue avant d'agir sur ses cartes. */
+async function legendaryOf(seriesId: string, vignetteId: string): Promise<WithLegendary> {
+  const id = idSchema.safeParse(seriesId);
+  const vignette = idSchema.safeParse(vignetteId);
+  if (!id.success || !vignette.success) return { ok: false, error: 'Geste invalide.' };
+  const mobile = createMobileClient();
+  if (!mobile) return NOT_CONFIGURED;
+  const fair = await loadFair(mobile, id.data);
+  if (!fair) return GONE;
+  const legendary = fair.legendaries.find((l) => l.id === vignette.data);
+  if (!legendary) return { ok: false, error: 'Cette légendaire n’existe plus.' };
+  return { ok: true, value: { mobile, fair, legendary } };
+}
+
+/** Crée les cartes d'une légendaire : leurs codes au coffre, leurs empreintes à la base. */
+export async function createCardLotAction(
+  seriesId: string,
+  vignetteId: string,
+): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const found = await legendaryOf(seriesId, vignetteId);
+  if (!found.ok) return found;
+  const { mobile, fair, legendary } = found.value;
+  const vault = openCardVault();
+  if (!vault) return { ok: false, error: 'La clé de service du site n’est pas configurée.' };
+  let res;
+  try {
+    res = await createCardLot(mobile, vault, legendary, admin.email);
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Le coffre ne répond pas.',
+    };
+  }
+  if (!res.ok) return res;
+  refresh(fair.seriesId);
+  await logAdminAction(admin, {
+    action: 'collection.cartes_creees',
+    target: legendary.name,
+    details: {
+      serie: fair.seriesId,
+      salon: fair.sheet?.name ?? fair.seriesName,
+      lot: res.value,
+      cartes: legendary.cards,
+      numeros: `${legendary.total - legendary.cards + 1} à ${legendary.total}`,
+    },
+  });
+  return { ok: true, value: undefined };
+}
+
+/** Coupe toutes les cartes pas encore utilisées d'un lot, avec son motif. */
+export async function cutCardLotAction(
+  seriesId: string,
+  vignetteId: string,
+  reason: string,
+): Promise<ActionResult<number>> {
+  const admin = await requireAdmin();
+  const motif = checkCutReason(reasonSchema.catch('').parse(reason));
+  if (!motif.ok) return motif;
+  const found = await legendaryOf(seriesId, vignetteId);
+  if (!found.ok) return found;
+  const { mobile, fair, legendary } = found.value;
+  if (!legendary.lotId) return { ok: false, error: 'Ce lot n’existe plus.' };
+  const res = await cutCardLot(mobile, legendary.lotId, motif.value);
+  if (!res.ok) return res;
+  refresh(fair.seriesId);
+  await logAdminAction(admin, {
+    action: 'collection.cartes_coupees',
+    target: legendary.name,
+    details: {
+      serie: fair.seriesId,
+      lot: legendary.lotId,
+      motif: motif.value,
+      coupees: res.value,
+      deja_utilisees: legendary.cardsUsed,
+    },
+  });
+  return res;
+}
+
+/** Coupe une carte perdue ou volée, par son numéro. */
+export async function cutCardAction(
+  seriesId: string,
+  vignetteId: string,
+  serial: number,
+  reason: string,
+): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const motif = checkCutReason(reasonSchema.catch('').parse(reason));
+  if (!motif.ok) return motif;
+  const found = await legendaryOf(seriesId, vignetteId);
+  if (!found.ok) return found;
+  const { mobile, fair, legendary } = found.value;
+  if (!legendary.lotId) return { ok: false, error: 'Ce lot n’existe plus.' };
+  const card = (await loadCards(mobile, legendary.lotId)).find((c) => c.serial === serial);
+  if (!card) return { ok: false, error: 'Cette carte n’existe plus.' };
+  if (card.state !== 'free') return { ok: false, error: 'Cette carte a déjà servi ou est coupée.' };
+  const res = await cutCard(mobile, card.codeId, motif.value);
+  if (!res.ok) return res;
+  refresh(fair.seriesId);
+  await logAdminAction(admin, {
+    action: 'collection.carte_coupee',
+    target: `${legendary.name}, n° ${serial}`,
+    details: { serie: fair.seriesId, lot: legendary.lotId, motif: motif.value },
   });
   return res;
 }

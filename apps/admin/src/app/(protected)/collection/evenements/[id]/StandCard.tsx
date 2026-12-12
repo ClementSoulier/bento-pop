@@ -221,7 +221,7 @@ export function StandCard({
         <p className="text-[14px]">
           {confirm === 'revoke'
             ? 'L’écran ouvert avec ce lien s’éteint, et le QR qu’il montrait ne vaut plus rien. Il faudra ouvrir le nouveau lien sur la télé. À faire si le lien a circulé.'
-            : 'L’écran affiche « Merci, à bientôt », et plus aucun QR ne marche. Les cartes déjà données marchent toujours. Pour un simple creux, la pause suffit.'}
+            : 'L’écran remercie et dit que le salon est terminé, et plus aucun QR ne marche. Les cartes déjà données marchent toujours. Pour un simple creux, la pause suffit.'}
         </p>
       </Modal>
     </section>
