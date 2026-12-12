@@ -169,6 +169,11 @@ Un accord de Clément par étape, après le 46 :
 3. l'app, dans la build 2.5 si elle n'est pas partie, sinon à distance ;
 4. un essai entre deux comptes de l'équipe, puis l'interrupteur.
 
+La branche `feat/ux-49-jour-j` touche la même page que ce chantier,
+`vignette/[code]/page.tsx`. Un seul conflit à la fusion, sur ses imports :
+garder ceux d'ici, et `appVignetteLink` et `smartAppBanner` du jour J à la
+place d'`IOS_APP_ID`.
+
 ## 9. Les lots
 
 1. La base et ses contrôles.

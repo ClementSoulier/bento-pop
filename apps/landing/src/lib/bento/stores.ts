@@ -27,14 +27,6 @@ export function appDeepLink(pseudo: string): string {
 }
 
 /**
- * Lien profond vers l'échange en vrai d'un QR (chantier 47, §5), pour la même
- * raison. L'app y est à jour ou dit quoi faire.
- */
-export function tradeDeepLink(token: string): string {
-  return `bentopop://echange/${encodeURIComponent(token)}`;
-}
-
-/**
  * Contenu de la bannière Smart App d'iOS.
  *
  * Safari l'affiche nativement en haut de page, gratuitement, et gère
@@ -44,4 +36,12 @@ export function tradeDeepLink(token: string): string {
  */
 export function smartAppBanner(canonicalUrl: string): string {
   return `app-id=${IOS_APP_ID}, app-argument=${canonicalUrl}`;
+}
+
+/**
+ * Lien profond vers l'échange en vrai d'un QR (chantier 47, §5), pour la même
+ * raison. L'app y est à jour ou dit quoi faire.
+ */
+export function tradeDeepLink(token: string): string {
+  return `bentopop://echange/${encodeURIComponent(token)}`;
 }
