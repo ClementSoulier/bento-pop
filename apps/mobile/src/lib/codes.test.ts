@@ -148,6 +148,22 @@ describe('les refus (q03)', () => {
     });
     assert.equal(waiting.next, 'keep');
     assert.match(waiting.message, /t’attend/);
+    assert.equal(waiting.compose, false);
+  });
+
+  it('sans bento, une vignette qui attend invite d’abord à composer', () => {
+    const typed = codeRefusalView(
+      { error: 'already_yours', code: about, vignette, waiting: true },
+      false,
+    );
+    const scanned = codeRefusalView(
+      { error: 'event_owned', code: { ...about, kind: 'event' }, vignette, waiting: true },
+      false,
+    );
+    for (const view of [typed, scanned]) {
+      assert.equal(view.compose, true);
+      assert.match(view.message, /ompose ton bento et garde ton compte pour la recevoir/);
+    }
   });
 
   it('une carte servie mène à l’équipe', () => {

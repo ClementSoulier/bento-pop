@@ -316,3 +316,41 @@ le fond perdu, mais **le dire à l'imprimeur**.
 **Pas vu** : une carte sur du papier.
 
 **Rien n'est joué en production**, ni la migration du site.
+
+### Lot 6, la recette d'ensemble (12 décembre 2026)
+
+La boucle entière, sur la pile locale : salon et lot créés au back-office,
+PDF sorti par Chrome, code d'une carte lu sur le verso, lien ouvert sur
+l'iPhone SE et le Pixel 8, exemplaires **153** et **155** dans l'album avec
+leur sceau, comptes nommés dans le suivi du lot, et 47 cartes sur 50 encore à
+imprimer.
+
+Quatre défauts trouvés et corrigés :
+
+- **les feuilles s'empilaient** : un second lien ouvert sans fermer le
+  premier (la carte suivante, le QR du stand visé une deuxième fois) se
+  posait par-dessus. La vignette fermée, l'ancien refus revenait, et la fiche
+  s'ouvrait en carte flottante. La feuille devant est reprise avec le nouveau
+  code (`lib/link-sheet.ts`) ;
+- **une demande avalée** : le lien ouvert pendant « Garde ton bento » la
+  faisait disparaître sur iPhone sans réponse, et plus aucune demande ne se
+  montrait ensuite. Elle attend maintenant que la vignette soit refermée ;
+- **« Garder mon compte » sans bento** : une vignette mise de côté invitait à
+  garder un compte qui n'a encore rien à garder. C'est « Composer mon bento »
+  d'abord, sur la feuille du lien comme sur « J'ai un code » ;
+- **une réimpression** ressortait les cartes déjà utilisées (lot 5).
+
+Les deux premiers venaient du 45, dont la feuille n'est pas encore en ligne.
+
+Rejoué : les cinq contrôles de la base (620 vérifications), les 30 du
+back-office, la suite de bout en bout du site (118), les tests de l'app, du
+back-office et du site.
+
+**Vu** : iPhone SE ; Pixel 8, texte à 100 % et les refus à 200 % ; l'arbre
+d'accessibilité d'Android, qui dit le numéro d'exemplaire.
+
+**Pas vu** : une carte sur du papier ; une vraie télé ou une vraie tablette au
+stand ; un vrai logo de salon ; VoiceOver écouté ; le vrai lien `https` lu par
+l'appareil photo, qui demande le site en ligne.
+
+**Rien n'est joué en production.**

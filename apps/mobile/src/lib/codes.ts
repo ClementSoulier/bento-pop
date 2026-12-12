@@ -119,8 +119,12 @@ export type CodeRefusalView = {
   lockedUntil?: number;
 };
 
-/** La phrase d'un refus et sa suite (q03 ; le refus n° 6 ne paraît plus, D14). */
-export function codeRefusalView(refusal: VignetteCodeRefusal): CodeRefusalView {
+/**
+ * La phrase d'un refus et sa suite (q03 ; le refus n° 6 ne paraît plus, D14).
+ * `hasProfile` : sans bento, on ne garde pas encore son compte ; une vignette
+ * qui attend invite donc d'abord à composer.
+ */
+export function codeRefusalView(refusal: VignetteCodeRefusal, hasProfile = true): CodeRefusalView {
   switch (refusal.error) {
     case 'unknown':
       return { message: 'Ce code ne correspond à rien. Vérifie les lettres.', next: 'retry' };
@@ -135,9 +139,11 @@ export function codeRefusalView(refusal: VignetteCodeRefusal): CodeRefusalView {
     case 'already_yours':
       return refusal.waiting
         ? {
-            message:
-              'Tu as déjà utilisé ce code : ta vignette t’attend. Garde ton compte pour la recevoir.',
+            message: `Tu as déjà utilisé ce code : ta vignette t’attend. ${
+              hasProfile ? 'Garde ton compte' : 'Compose ton bento et garde ton compte'
+            } pour la recevoir.`,
             next: 'keep',
+            compose: !hasProfile,
           }
         : {
             message: 'Tu as déjà utilisé ce code : sa vignette est dans ta collection.',
@@ -193,7 +199,7 @@ export function codeRefusalView(refusal: VignetteCodeRefusal): CodeRefusalView {
         seriesId: refusal.vignette.series_id,
       };
     case 'event_owned':
-      return eventOwnedView(refusal);
+      return eventOwnedView(refusal, hasProfile);
     case 'needs_account':
       return {
         title: 'Garde ton compte d’abord',
@@ -214,6 +220,7 @@ export function codeRefusalView(refusal: VignetteCodeRefusal): CodeRefusalView {
  */
 function eventOwnedView(
   refusal: Extract<VignetteCodeRefusal, { error: 'event_owned' }>,
+  hasProfile: boolean,
 ): CodeRefusalView {
   const { code, vignette, waiting } = refusal;
   const gift = code.kind === 'card' ? ' Cette carte n’a pas servi : offre-la !' : '';
@@ -221,8 +228,11 @@ function eventOwnedView(
     return {
       title: 'Tu as déjà celle-ci',
       popy: 'content',
-      message: `${vignette.name} t’attend : garde ton compte pour la recevoir. Une par personne.${gift}`,
+      message: `${vignette.name} t’attend : ${
+        hasProfile ? 'garde' : 'compose ton bento et garde'
+      } ton compte pour la recevoir. Une par personne.${gift}`,
       next: 'keep',
+      compose: !hasProfile,
     };
   }
   const which =

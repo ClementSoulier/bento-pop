@@ -58,6 +58,8 @@ type Stage =
   | { kind: 'too_old'; code: string }
   | { kind: 'added'; outcome: Added };
 
+const hasProfile = () => useSession.getState().profile !== null;
+
 /** Une seconde au plus pour la sortie de la feuille, comme le signalement. */
 const LEAVE_FALLBACK_MS = 1_000;
 
@@ -183,12 +185,12 @@ function LinkSheet({ raw }: { raw: string | string[] | undefined }) {
               setAside: {
                 vignette: refusal.vignette,
                 about: refusal.code,
-                hasProfile: useSession.getState().profile !== null,
+                hasProfile: hasProfile(),
               },
             });
             return;
           }
-          refuse(codeRefusalView(refusal), 'code' in refusal ? refusal.code : null);
+          refuse(codeRefusalView(refusal, hasProfile()), 'code' in refusal ? refusal.code : null);
           return;
         }
         if (seen.kept) {
@@ -200,7 +202,7 @@ function LinkSheet({ raw }: { raw: string | string[] | undefined }) {
         if (!current) return;
         if (used.kind === 'set_aside') setStage({ kind: 'waiting', setAside: used });
         else if (used.kind === 'added') setStage({ kind: 'added', outcome: used });
-        else refuse(codeRefusalView(used.refusal));
+        else refuse(codeRefusalView(used.refusal, hasProfile()));
       } catch (error) {
         console.warn('[codes] lien', error);
         if (!current) return;
@@ -225,7 +227,7 @@ function LinkSheet({ raw }: { raw: string | string[] | undefined }) {
         errorFeedback();
         setStage({
           kind: 'refused',
-          view: codeRefusalView(used.refusal),
+          view: codeRefusalView(used.refusal, hasProfile()),
           about: 'code' in used.refusal ? used.refusal.code : offer.about,
         });
       }
