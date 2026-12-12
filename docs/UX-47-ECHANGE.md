@@ -136,7 +136,8 @@ siennes.
 ## 5. Le site
 
 `bento-pop.com/echange/<jeton>` pour qui n'a pas l'app : ce qui se passe, les
-deux stores, « Ouvrir dans l'app ». La page ne lit pas la base.
+deux stores, « J'ai l'app : ouvrir » sur un téléphone. La page ne lit pas la
+base.
 
 ## 6. Le back-office
 
@@ -162,7 +163,7 @@ Chaque geste est journalisé.
 Un accord de Clément par étape, après le 46 :
 
 1. la migration mobile `20261213100000_echanges.sql`, qui pose l'interrupteur
-   **éteint** ;
+   **éteint**, puis `check-trades.sql` en lecture seule ;
 2. le back-office et le site redéployés, **jamais avant la migration** : les
    envois de push lisent la colonne `push_tokens.trades`, qu'elle ajoute ;
 3. l'app, dans la build 2.5 si elle n'est pas partie, sinon à distance ;
@@ -194,3 +195,91 @@ Un accord de Clément par étape, après le 46 :
 | **T11** | Un compte coupé : lui lit pourquoi, les autres lisent le refus neutre                                                                                                                                                                     |
 | **T12** | Le compteur « échanges réussis » existe pour un succès, sans en créer                                                                                                                                                                     |
 | **T13** | L'histoire se lit sur ses propres vignettes ; chez un autre compte, la date seule, comme au 43                                                                                                                                            |
+| **T14** | Un QR que personne n'a lu n'entre pas au journal du back-office ; un échange en vrai abandonné n'entre pas dans « Mes échanges »                                                                                                          |
+| **T15** | L'interrupteur est dans l'onglet Échanges, comme celui des codes dans le sien. L'allumer donne aussitôt les succès déjà mérités par le compteur « échanges »                                                                              |
+| **T16** | Annuler, couper et rendre demandent un motif pris dans une liste, plus une précision facultative                                                                                                                                          |
+| **T17** | Le réglage « Échanges » ne se montre que si les échanges sont ouverts ; le canal Android n'est créé que dans une app 2.5                                                                                                                  |
+| **T18** | Le temps restant se compte sur l'heure de la base, pas sur celle du téléphone                                                                                                                                                             |
+| **T19** | Une app d'avant la 2.5 qui ouvre le lien lit « Mets l'app à jour pour échanger »                                                                                                                                                          |
+| **T20** | La page du site ne lit pas la base : elle ne dit ni qui, ni quoi, et fait demander un nouveau code, car deux minutes ne suffisent pas pour installer l'app                                                                                |
+| **T21** | « Exporter mes données » porte la collection entière (vignettes, capsules, codes, échanges), même quand l'équipe a tout mis en pause. Elle y manquait depuis le 43 ; les motifs de l'équipe n'y sont pas                                  |
+
+**Écarts avec le dessin, à relire** :
+
+- « Avec qui » avance d'un toucher, sans « Continuer ». Un abonné qui n'a
+  aucun double pour moi ne se touche pas ; le champ de recherche est toujours
+  là (x02) ;
+- toucher une vignette de « Mes doubles » ouvre sa fiche (x01) ;
+- l'entrée depuis Collection n'était pas dessinée : une carte « Échanger tes
+  doubles » ou « Tes échanges », sous les capsules ;
+- dès 130 % de taille de texte, l'état passe sous le texte (x04), et « Mes
+  échanges » sous le titre (x01) ;
+- « Échange fait » : le dessin se contredit entre l'image et l'animation. J'ai
+  suivi l'animation, la vignette reçue à gauche (x06) ;
+- en vrai, choisir son double n'était pas dessiné : l'écran reprend la
+  première étape de x02, avec « Montrer mon code ». Le temps écoulé, « Montrer
+  un nouveau code ». Les trente dernières secondes se disent aussi sur
+  « Chacun confirme » (x05) ;
+- le QR garde autour de lui la marge blanche que demande la norme, plus large
+  que sur le dessin ;
+- quitter l'écran du QR annule l'échange ;
+- « Son histoire » est une partie de la fiche de la vignette, montrée dès le
+  premier échange ; avant, « Obtenue » dit déjà tout (x07) ;
+- sur un petit téléphone, les deux boutons de la fiche passent l'un sous
+  l'autre, le jaune au-dessus ;
+- sans bento, le refus dit « Compose ton bento d'abord » (x08).
+
+## 11. Journal
+
+Développé le 12 décembre 2026, en l'absence de Clément, sur la branche
+`feat/ux-47-echange`, posée sur le 46. **Rien n'est en ligne.**
+
+### Lot 1, la base
+
+Migration `20261213100000_echanges.sql`, jouée sur la base locale seulement.
+`apps/mobile/scripts/check-trades.mjs` la passe de bout en bout, avec de vrais
+comptes ; `check-trades.sql` la contrôle en lecture seule, à jouer après la
+mise en service, avec l'empreinte attendue.
+
+### Lots 2 à 4, l'app
+
+À distance, en vrai, l'histoire, Notifs, le push et son réglage. Vus entre un
+iPhone SE et un Pixel 8, de la proposition à l'échange fait, dans les deux
+sens. Le push affiché est un push simulé : aucun n'est parti d'Expo.
+
+### Lot 5, le back-office et le site
+
+- `apps/admin/scripts/check-trades-bo.ts` : 21 contrôles contre la base
+  locale. Au navigateur : le journal et ses filtres, une annulation, un
+  compte coupé puis rendu, l'interrupteur éteint puis rallumé, et ce que
+  l'app en dit à chaque fois.
+- La page `/echange/<jeton>`, vue sur ordinateur et sur iPhone SE ; son
+  bouton ouvre bien l'app. Les parties communes avec la page d'une vignette
+  sont partagées (`components/vignette/AppInvite.tsx`).
+- Les pages « Confidentialité » et « Suppression du compte » disent ce que
+  les échanges gardent et montrent.
+
+### Lot 6, la recette d'ensemble
+
+Vu, entre l'iPhone SE et le Pixel 8 à 200 % de taille de texte :
+
+- un code laissé expirer, « Montrer un nouveau code », puis l'échange fait ;
+- un code lu à une seconde de la fin : l'autre apprend qu'il ne marche plus
+  en continuant, rien ne change de mains ;
+- son propre code, un code qui n'existe pas, les échanges en pause ;
+- sans réseau : montrer un code dit « Pas de réponse », ouvrir un lien propose
+  « Réessayer ».
+
+Trouvé et corrigé :
+
+- au plus grand texte, « Mes doubles » se coupait au milieu du mot, la place
+  prise par « Mes échanges » ;
+- sur la fiche d'une vignette, une valeur trop longue passait à la ligne calée
+  à droite, sous des valeurs calées à gauche ;
+- sur iPhone, VoiceOver disait « radio button, unchecked » en anglais sur les
+  vignettes à choisir. Le contrôle qui devait l'empêcher ne voyait pas un rôle
+  choisi selon le cas : il le voit maintenant.
+
+**Pas vu** : un push parti d'Expo, le lien `https` lu par un vrai appareil
+photo, VoiceOver et TalkBack écoutés, un code déjà pris par quelqu'un d'autre
+(vérifié sur la base seulement), deux vrais téléphones.

@@ -330,7 +330,9 @@ function Fact({
         {label}
       </Text>
       {value ? (
-        <Text variant="label-l" style={{ flexShrink: 1, textAlign: 'right' }}>
+        // Trop longue pour la ligne, elle passe dessous : calée à gauche, sous
+        // son libellé, comme les autres.
+        <Text variant="label-l" style={{ flexShrink: 1 }}>
           {value}
         </Text>
       ) : (

@@ -1,5 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { radioA11y } from '@/lib/a11y-states';
 import { usePress } from '../actions/usePress';
 import { Icon } from '../Icon';
 import { Text } from '../Text';
@@ -87,10 +88,13 @@ function Cell({
   const { pressed, onPressIn, onPressOut } = usePress();
   const scale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.03 * pressed.value }] }));
   const out = RING.line + RING.fill + RING.gap;
+  const a11y = choosing
+    ? radioA11y(selected, Platform.OS)
+    : { role: 'button' as const, state: undefined };
   return (
     <Pressable
-      accessibilityRole={choosing ? 'radio' : 'button'}
-      accessibilityState={choosing ? { checked: selected } : undefined}
+      accessibilityRole={a11y.role}
+      accessibilityState={a11y.state}
       accessibilityLabel={item.accessibilityLabel}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
