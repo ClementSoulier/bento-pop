@@ -21,13 +21,21 @@ export const dynamic = 'force-dynamic';
 
 const SOURCES: VignetteCopySource[] = ['gift', 'capsule', 'code', 'event', 'trade'];
 
+/** D'où vient chaque provenance, et l'onglet qui la suit. */
+const SOURCE_PAGES: Record<VignetteCopySource, { href: string; text: string }> = {
+  gift: { href: '/utilisateurs', text: 'depuis la fiche d’un compte' },
+  capsule: { href: '/collection/capsules', text: 'ouvertes dans l’app, voir Capsules' },
+  code: { href: '/collection/codes', text: 'codes d’épisode et cartes, voir Codes' },
+  event: { href: '/collection/evenements', text: 'au stand d’un salon, voir Événements' },
+  trade: { href: '/collection/echanges', text: 'reçues d’un autre compte, voir Échanges' },
+};
+
 const n = (value: number) => value.toLocaleString('fr-FR');
 
 /**
  * Le suivi de la collection (§7.1) : séries sorties, exemplaires distribués,
- * boîtes complètes, comptes qui collectionnent. Les capsules ont leur onglet
- * (chantier 44) ; codes et échanges s'y ajouteront avec leurs chantiers
- * (§12.9 de la roadmap).
+ * boîtes complètes, comptes qui collectionnent. Capsules, codes, salons et
+ * échanges ont chacun leur onglet (chantiers 44 à 47).
  */
 export default async function CollectionStatsPage() {
   await requireAdmin();
@@ -116,15 +124,9 @@ export default async function CollectionStatsPage() {
                     {n(stats.bySource[source])}
                   </td>
                   <td className="px-4 py-2.5 text-[11px] text-admin-muted">
-                    {source === 'gift' ? (
-                      'depuis la fiche d’un compte'
-                    ) : source === 'capsule' ? (
-                      <Link href="/collection/capsules" className="underline">
-                        ouvertes dans l’app, voir Capsules
-                      </Link>
-                    ) : (
-                      'avec son chantier, plus tard'
-                    )}
+                    <Link href={SOURCE_PAGES[source].href} className="underline">
+                      {SOURCE_PAGES[source].text}
+                    </Link>
                   </td>
                 </tr>
               ))}

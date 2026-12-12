@@ -208,6 +208,27 @@ const EXPECTED: Expected[] = [
     fn: 'cutCardAction',
     action: 'collection.carte_coupee',
   },
+  // Chantier 47 : les échanges
+  {
+    file: 'collection/echanges/actions.ts',
+    fn: 'setTradesSwitchAction',
+    action: 'reglages.app',
+  },
+  {
+    file: 'collection/echanges/actions.ts',
+    fn: 'voidTradeAction',
+    action: 'collection.echange_annule',
+  },
+  {
+    file: 'collection/echanges/actions.ts',
+    fn: 'suspendTradesAction',
+    action: 'collection.echange_coupe',
+  },
+  {
+    file: 'collection/echanges/actions.ts',
+    fn: 'restoreTradesAction',
+    action: 'collection.echange_rendu',
+  },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
   { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
@@ -266,7 +287,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 73);
+  assert.equal(EXPECTED.length, 77);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

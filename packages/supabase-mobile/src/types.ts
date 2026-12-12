@@ -1899,6 +1899,44 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['vignette_code_claims']['Insert']>;
         Relationships: [];
       };
+      /**
+       * Chantier 47 (§3.1) : les échanges de vignettes. Sans accès client :
+       * l'app passe par ses fonctions, le back-office lit en service-role et
+       * n'écrit que par `admin_void_trade` et `admin_set_trade_ban`.
+       */
+      vignette_trades: {
+        Row: {
+          id: string;
+          mode: 'remote' | 'live';
+          status: 'open' | 'done' | 'refused' | 'cancelled' | 'expired' | 'voided';
+          /** `null` : le compte n'existe plus, ou personne n'a encore lu le QR. */
+          from_user: string | null;
+          to_user: string | null;
+          give_vignette: string;
+          get_vignette: string | null;
+          give_copy: string | null;
+          get_copy: string | null;
+          token_hash: string | null;
+          from_ok_at: string | null;
+          to_ok_at: string | null;
+          created_at: string;
+          expires_at: string;
+          closed_at: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+          void_reason: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /** Chantier 47 (§3.1) : les comptes dont l'équipe a coupé l'échange. */
+      vignette_trade_bans: {
+        Row: { user_id: string; reason: string; created_at: string; created_by: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       /** Chantier 24 (D8) : la date de lecture de sa zone, sans accès client. */
       notification_reads: {
         Row: { user_id: string; seen_at: string };
@@ -2775,6 +2813,41 @@ export type Database = {
       my_vignette_history: {
         Args: { p_vignette: string };
         Returns: VignetteHistoryRow | null;
+      };
+      /**
+       * Chantier 47 : la collection du compte connecté, pour « Exporter mes
+       * données ». Ni les motifs de l'équipe, ni les exemplaires retirés.
+       */
+      my_collection_export: {
+        Args: Record<string, never>;
+        Returns: {
+          vignettes: Array<{
+            series: string;
+            number: number;
+            name: string;
+            rarity: VignetteRarity;
+            serial: number | null;
+            source: VignetteCopySource;
+            obtained_at: string;
+          }>;
+          capsules: Array<{ origin: string; granted_at: string; opened_at: string | null }>;
+          codes: Array<{
+            kind: VignetteCodeKind;
+            word: string | null;
+            vignette: string;
+            claimed_at: string;
+            delivered_at: string | null;
+          }>;
+          trades: Array<{
+            mode: string;
+            status: string;
+            with: string | null;
+            gave: string;
+            received: string;
+            created_at: string;
+            closed_at: string | null;
+          }>;
+        };
       };
       /** Chantier 47 (§6) : annule un échange fait, chacun retrouve le sien. Service-role seulement. */
       admin_void_trade: {

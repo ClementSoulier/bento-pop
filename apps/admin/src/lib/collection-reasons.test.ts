@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GIFT_REASONS, MOTIF_DETAIL_MAX, REVOKE_REASONS, composeMotif } from './collection-reasons';
+import {
+  GIFT_REASONS,
+  MOTIF_DETAIL_MAX,
+  REVOKE_REASONS,
+  TRADE_BAN_REASONS,
+  TRADE_UNBAN_REASONS,
+  VOID_TRADE_REASONS,
+  composeMotif,
+} from './collection-reasons';
 
 describe('composeMotif', () => {
   it('écrit le libellé en clair, et la précision après', () => {
@@ -27,7 +35,13 @@ describe('composeMotif', () => {
   });
 
   it('a des identifiants uniques dans chaque liste', () => {
-    for (const list of [GIFT_REASONS, REVOKE_REASONS]) {
+    for (const list of [
+      GIFT_REASONS,
+      REVOKE_REASONS,
+      VOID_TRADE_REASONS,
+      TRADE_BAN_REASONS,
+      TRADE_UNBAN_REASONS,
+    ]) {
       assert.equal(new Set(list.map((r) => r.id)).size, list.length);
       assert.ok(list.some((r) => r.id === 'autre'));
     }
