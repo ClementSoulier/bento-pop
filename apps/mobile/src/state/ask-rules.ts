@@ -49,8 +49,16 @@ export function removeAsk(queue: readonly QueuedAsk[], id: number): QueuedAsk[] 
  * disparaître sur iOS sans qu'on y ait répondu : la file la croyait à
  * l'écran, et plus rien ne se montrait après elle. Sur Android, elle couvrait
  * la vignette.
+ *
+ * Les écrans de l'échange (47) de même : en vrai, chacun a deux minutes, et
+ * l'autre attend en face.
  */
-export const ASK_BLOCKING_ROUTES: ReadonlySet<string> = new Set(['search-modal', 'vignette']);
+export const ASK_BLOCKING_ROUTES: ReadonlySet<string> = new Set([
+  'search-modal',
+  'vignette',
+  'trades',
+  'echange',
+]);
 
 /**
  * Le temps laissé à iOS pour finir de fermer une route qui bloquait, après que

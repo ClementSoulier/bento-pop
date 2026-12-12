@@ -8,7 +8,6 @@ import {
   EmptyState,
   Screen,
   SearchField,
-  Skeleton,
   Steps,
   Text,
   TopBar,
@@ -25,7 +24,8 @@ import {
 } from '@/components/collection/use-trades';
 import { TradeFooter, useTradeSide } from '@/components/trades/TradeFooter';
 import { useTradeRefusal } from '@/components/trades/TradeRefusalSheet';
-import { doubleItem, spareItem, tradeSide } from '@/components/trades/trade-items';
+import { GiveStep, LoadError, Wait, inPlay } from '@/components/trades/steps';
+import { spareItem, tradeSide } from '@/components/trades/trade-items';
 import { leaveTrades, useTradesGuard } from '@/components/trades/trade-nav';
 import { selectionFeedback, successFeedback } from '@/lib/haptics';
 import { TAB_HREFS } from '@/lib/tab-routes';
@@ -33,7 +33,6 @@ import {
   filterPartners,
   partnerLine,
   tradeSummaryLabel,
-  type MyDouble,
   type Trade,
   type TradePartner,
   type TradeSpare,
@@ -275,14 +274,6 @@ export default function ProposeTradeScreen() {
   );
 }
 
-/** Le refus « déjà en jeu », que la base dirait, avec l'échange qui tient ce double. */
-const inPlay = (held: Trade) => ({
-  error: 'in_play' as const,
-  tradeId: held.id,
-  pseudo: held.other?.pseudo ?? null,
-  trade: held,
-});
-
 /** Ses doubles, sans ceux que je lui ai déjà demandés : la base refuserait la même demande. */
 function notAskedYet(
   offers: readonly TradeSpare[],
@@ -295,58 +286,6 @@ function notAskedYet(
       .map((t) => t.get?.vignette.id),
   );
   return offers.filter((o) => !asked.has(o.vignette.id));
-}
-
-function GiveStep({
-  doubles,
-  isLoading,
-  isError,
-  refetch,
-  width,
-  selected,
-  onSelect,
-}: {
-  doubles: MyDouble[] | null;
-  isLoading: boolean;
-  isError: boolean;
-  refetch: () => void;
-  width: number;
-  selected: string | null;
-  onSelect: (id: string) => void;
-}) {
-  if (!doubles) {
-    return isError ? (
-      <LoadError what="tes doubles" onRetry={refetch} />
-    ) : isLoading ? (
-      <Wait />
-    ) : null;
-  }
-  if (doubles.length === 0) {
-    return (
-      <View style={{ paddingTop: 48 }}>
-        <EmptyState
-          mood="content"
-          title="Pas encore de double"
-          message="Un double, c’est un deuxième exemplaire de la même vignette. Les capsules en donnent souvent."
-        />
-      </View>
-    );
-  }
-  return (
-    <>
-      <Text variant="body-l" color="text-secondary">
-        Seulement tes doubles : tu gardes toujours un exemplaire.
-      </Text>
-      <View style={{ paddingTop: 12 }}>
-        <VignetteGrid
-          items={doubles.map(doubleItem)}
-          width={width}
-          selected={selected}
-          onPress={onSelect}
-        />
-      </View>
-    </>
-  );
 }
 
 function PartnerStep({
@@ -476,25 +415,5 @@ function GetStep({
         />
       </View>
     </>
-  );
-}
-
-const Wait = () => (
-  <View style={{ paddingTop: 12 }}>
-    <Skeleton kind="list" rows={4} />
-  </View>
-);
-
-function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
-  return (
-    <View style={{ paddingTop: 48 }}>
-      <EmptyState
-        mood="gene"
-        message={`On n’arrive pas à charger ${what}. Vérifie ta connexion et réessaie.`}
-        action="Réessayer"
-        actionVariant="secondary"
-        onAction={onRetry}
-      />
-    </View>
   );
 }

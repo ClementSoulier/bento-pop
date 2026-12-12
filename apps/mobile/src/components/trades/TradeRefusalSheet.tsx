@@ -1,6 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { AskSheet } from '@/design';
+import { TAB_HREFS } from '@/lib/tab-routes';
+import { openStore } from '@/lib/open-store';
+import { useSession } from '@/state/session';
 import { tradeRefusalView, type TradeRefusalInfo, type TradeRefusalView } from '@/lib/trades';
 import type { TradeMode } from '@/supabase/types';
 
@@ -21,11 +24,16 @@ export function useTradeRefusal({
   const [visible, setVisible] = useState(false);
   const after = useRef<(() => void) | null>(null);
 
-  const show = useCallback((refusal: TradeRefusalInfo, mode: TradeMode = 'remote') => {
+  const showView = useCallback((next: TradeRefusalView) => {
     after.current = null;
-    setView(tradeRefusalView(refusal, mode));
+    setView(next);
     setVisible(true);
   }, []);
+  const show = useCallback(
+    (refusal: TradeRefusalInfo, mode: TradeMode = 'remote') =>
+      showView(tradeRefusalView(refusal, mode, useSession.getState().profile !== null)),
+    [showView],
+  );
 
   const closeWith = (next: (() => void) | null) => {
     after.current = next;
@@ -41,7 +49,18 @@ export function useTradeRefusal({
         if (!tradeId) return closeWith(leave);
         return closeWith(() => router.push({ pathname: '/trades/[tradeId]', params: { tradeId } }));
       case 'keep':
-        return closeWith(() => router.push('/account/keep'));
+        return closeWith(() => {
+          // L'écran qui n'a plus rien à montrer cède sa place : y revenir n'aurait pas de sens.
+          if (leave) router.replace('/account/keep');
+          else router.push('/account/keep');
+        });
+      case 'compose':
+        return closeWith(() =>
+          // Les règles d'abord, si elles attendent : l'entrée de l'app y mène.
+          router.canGoBack() ? router.dismissTo(TAB_HREFS.compose) : router.replace('/'),
+        );
+      case 'update':
+        return openStore();
       case 'reload':
         return closeWith(() => {
           onReload?.();
@@ -70,5 +89,5 @@ export function useTradeRefusal({
     />
   ) : null;
 
-  return { show, sheet, open: visible };
+  return { show, showView, sheet, open: visible };
 }

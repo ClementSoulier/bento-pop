@@ -567,7 +567,7 @@ async function run() {
       'un jeton de 12 signes, deux minutes (D39)',
       live.result === 'started' &&
         /^[A-HJ-NP-Z2-9]{12}$/.test(live.token) &&
-        Math.abs(new Date(live.trade.expires_at) - Date.now() - 120_000) < 5_000,
+        Math.abs(new Date(live.trade.expires_at) - new Date(live.trade.now) - 120_000) < 5_000,
       live.token,
     );
     check(

@@ -417,7 +417,10 @@ as $$
     'created_at', t.created_at,
     'expires_at', t.expires_at,
     'closed_at', coalesce(t.voided_at, t.closed_at,
-                          case when t.expires_at <= now() then t.expires_at end)
+                          case when t.expires_at <= now() then t.expires_at end),
+    -- L'heure de la base : en vrai, deux minutes se comptent avec elle, pas
+    -- avec un téléphone mal réglé.
+    'now', now()
   )
   from public.vignette_trades t
   cross join lateral (

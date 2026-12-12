@@ -109,8 +109,14 @@ function parseAccount(data: unknown): TradeAccount | null {
   };
 }
 
-/** Un échange tel que `trade_row` le rend ; `null` s'il est illisible. */
-export function parseTrade(data: unknown): Trade | null {
+/**
+ * Un échange tel que `trade_row` le rend ; `null` s'il est illisible.
+ *
+ * En vrai, la fin se compte en secondes : elle passe à l'heure du téléphone,
+ * par celle de la base à la lecture (`received`). Un téléphone en avance de
+ * trois minutes disait un code fini avant de l'avoir montré.
+ */
+export function parseTrade(data: unknown, received: number = Date.now()): Trade | null {
   const r = record(data);
   if (!r || !isText(r.id) || !isInstant(r.created_at) || !isInstant(r.expires_at)) return null;
   const mode = MODES.find((m) => m === r.mode);
@@ -134,13 +140,18 @@ export function parseTrade(data: unknown): Trade | null {
     meOk: r.me_ok === true,
     otherOk: r.other_ok === true,
     createdAt: r.created_at,
-    expiresAt: r.expires_at,
+    expiresAt:
+      mode === 'live' && isInstant(r.now)
+        ? new Date(Date.parse(r.expires_at) - Date.parse(r.now) + received).toISOString()
+        : r.expires_at,
     closedAt: isInstant(r.closed_at) ? r.closed_at : null,
   };
 }
 
 export function parseTrades(data: unknown): Trade[] {
-  return Array.isArray(data) ? data.map(parseTrade).filter((t): t is Trade => t !== null) : [];
+  return Array.isArray(data)
+    ? data.map((row) => parseTrade(row)).filter((t): t is Trade => t !== null)
+    : [];
 }
 
 /** Un double libre de l'autre (x02-3), ou le mien à donner en vrai (x05-2). */
@@ -412,9 +423,10 @@ export type TradeRefusalView = {
   secondary?: string;
   /**
    * Ce que fait le bouton : fermer, ouvrir la proposition qui tient ce
-   * double, garder son compte, ou relire ce qui a changé.
+   * double, garder son compte, composer d'abord, mettre l'app à jour, ou
+   * relire ce qui a changé.
    */
-  next: 'close' | 'see' | 'keep' | 'reload';
+  next: 'close' | 'see' | 'keep' | 'compose' | 'update' | 'reload';
   /** `see` : la proposition. */
   tradeId?: string;
 };
@@ -459,8 +471,15 @@ export function parseTradeRefusal(data: unknown): TradeRefusalInfo | null {
   };
 }
 
-/** La feuille d'un refus (x08) ; ceux que le design ne dessine pas suivent sa forme. */
-export function tradeRefusalView(refusal: TradeRefusalInfo, mode: TradeMode): TradeRefusalView {
+/**
+ * La feuille d'un refus (x08) ; ceux que le design ne dessine pas suivent sa
+ * forme. Sans bento, il n'y a pas encore de compte à garder.
+ */
+export function tradeRefusalView(
+  refusal: TradeRefusalInfo,
+  mode: TradeMode,
+  hasProfile = true,
+): TradeRefusalView {
   const ok = { primary: 'Compris', next: 'close' } as const;
   switch (refusal.error) {
     case 'not_mutual':
@@ -510,6 +529,17 @@ export function tradeRefusalView(refusal: TradeRefusalInfo, mode: TradeMode): Tr
             message: 'Un échange en vrai le tient encore. Réessaie dans deux minutes.',
           };
     case 'needs_account':
+      if (!hasProfile) {
+        return {
+          icon: 'squares-four',
+          title: 'Compose ton bento d’abord',
+          message:
+            'Un échange, c’est un double contre un double. Compose ton bento, garde ton compte, et tes vignettes arrivent.',
+          primary: 'Composer mon bento',
+          secondary: 'Plus tard',
+          next: 'compose',
+        };
+      }
       return {
         icon: 'shield-check',
         title: 'Garde ton compte pour échanger',
@@ -613,6 +643,16 @@ export function tradeRefusalView(refusal: TradeRefusalInfo, mode: TradeMode): Tr
   }
 }
 
+/** Le lien d'un échange dans une app d'avant la 2.5 (chantier 49, D3). */
+export const TRADE_TOO_OLD_VIEW: TradeRefusalView = {
+  icon: 'arrows-clockwise',
+  title: 'Mets l’app à jour pour échanger',
+  message: 'Les échanges arrivent avec la nouvelle version. Après, demande à voir un nouveau code.',
+  primary: 'Mettre à jour',
+  secondary: 'Plus tard',
+  next: 'update',
+};
+
 /** Le message d'une panne de réseau, en toast : rien n'a changé. */
 export const TRADE_NETWORK_ERROR = 'Pas de réponse. Vérifie ta connexion et réessaie.';
 
@@ -620,6 +660,9 @@ export const TRADE_NETWORK_ERROR = 'Pas de réponse. Vérifie ta connexion et r�
 
 /** Le jeton d'un QR d'échange : 12 signes sans O, I, 0 ni 1. */
 const TOKEN = /^[A-HJ-NP-Z2-9]{12}$/;
+
+/** Ce que porte le QR de x05-1 : la page du site, qui ouvre l'app. */
+export const liveUrl = (token: string): string => `https://bento-pop.com/echange/${token}`;
 
 export function liveToken(raw: unknown): string | null {
   const token = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
@@ -640,6 +683,40 @@ export function liveCaption(seconds: number): string {
     rest > 0 ? `${rest}${minutes > 0 ? '' : ' s'}` : null,
   ];
   return `Ce code marche encore ${parts.filter(Boolean).join(' ')}`;
+}
+
+/** À la fin de la confirmation, ce qui reste se dit aussi. */
+const HURRY_FROM = 30;
+
+export const confirmCaption = (seconds: number): string | null =>
+  seconds > 0 && seconds <= HURRY_FROM ? `Encore ${seconds}\u00a0s pour confirmer` : null;
+
+/** Un échange en vrai qui s'arrête avant d'être fait : l'autre l'a annulé, ou le temps a passé. */
+export function liveEndView(t: Pick<Trade, 'status' | 'other'>): TradeRefusalView | null {
+  const who = t.other ? `@${t.other.pseudo}` : 'L’autre personne';
+  switch (t.status) {
+    case 'cancelled':
+    case 'refused':
+    case 'voided':
+      return {
+        icon: 'x-circle',
+        title: 'Échange annulé',
+        message: `${who} a arrêté l’échange. Ton double reste à toi.`,
+        primary: 'Compris',
+        next: 'close',
+      };
+    case 'expired':
+      return {
+        icon: 'hourglass-medium',
+        title: 'Le temps est passé',
+        message: 'Vous aviez 2 minutes pour confirmer. Vos doubles restent à vous : recommencez.',
+        primary: 'Compris',
+        next: 'close',
+      };
+    case 'open':
+    case 'done':
+      return null;
+  }
 }
 
 // ─── L'échange fait (x06) ───────────────────────────────────────────────
@@ -700,9 +777,11 @@ function originWords(
 export function historySteps(history: VignetteHistoryRow): HistoryStep[] {
   const { origin, moves } = history;
   const [title, how] = originWords(origin, history.serial !== null);
+  // Offerte : le compte l'a reçue, il ne l'a pas donnée.
+  const to = origin.source === 'gift' ? 'À' : 'Par';
   const by = origin.me
-    ? 'Par toi'
-    : `Par ${origin.pseudo ? `@${origin.pseudo}` : 'un autre compte'}`;
+    ? `${to} toi`
+    : `${to} ${origin.pseudo ? `@${origin.pseudo}` : 'un autre compte'}`;
   const who = (name: string | null) => (name ? `@${name}` : 'un autre compte');
   return [
     { icon: 'star', title, body: `${[by, fullDay(origin.at), how].filter(Boolean).join(', ')}.` },

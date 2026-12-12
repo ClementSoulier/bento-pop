@@ -26,6 +26,7 @@ import { OffscreenShare, useCollectionShare } from '@/components/collection/Coll
 import { useAccountAlbum, useMyAlbum, useTradesOpen } from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
 import { RouteTabBar } from '@/components/RouteTabBar';
+import { TradeHistory } from '@/components/trades/TradeHistory';
 import { shortDateLabel } from '@/lib/achievements';
 import { RARITY_LABELS } from '@bento-pop/supabase-mobile/bento';
 import {
@@ -243,6 +244,7 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
             <Fact label="Exemplaires" value={copiesLine(c.copies)} />
           )}
         </View>
+        {own ? <TradeHistory vignetteId={c.vignette.id} /> : null}
         {/* Côte à côte, comme v05 ; sinon l'un sous l'autre, le jaune au-dessus. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap-reverse', gap: 10, marginTop: 8 }}>
           {canShare ? (

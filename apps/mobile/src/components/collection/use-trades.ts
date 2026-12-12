@@ -1,22 +1,27 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { COLLECTION_QUERY_ROOT } from '@/lib/collection-actions';
 import { errorFeedback } from '@/lib/haptics';
 import {
   answerTrade,
   cancelTrade,
+  chooseLiveTrade,
+  confirmLiveTrade,
+  fetchHistory,
   fetchMyTrades,
   fetchOffers,
   fetchPartners,
   fetchTrade,
+  historyKey,
   myTradesKey,
   offersKey,
   partnersKey,
   proposeTrade,
+  startLiveTrade,
   tradeKey,
   type TradeOutcome,
 } from '@/lib/trade-actions';
-import { TRADE_NETWORK_ERROR, myDoubles, type Trade } from '@/lib/trades';
+import { TRADE_NETWORK_ERROR, doneLine, myDoubles, secondsLeft, type Trade } from '@/lib/trades';
 import { useAppStatus } from '@/state/app-status';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
@@ -62,7 +67,7 @@ export function useMyDoubles() {
 }
 
 /** Un échange (x03) : d'abord tel que la liste le connaît, puis relu. */
-export function useTrade(tradeId: string | undefined, { refetchMs }: { refetchMs?: number } = {}) {
+export function useTrade(tradeId: string | undefined) {
   const open = useTradesOpen();
   const client = useQueryClient();
   const userId = useSession((s) => s.user?.id ?? null);
@@ -73,7 +78,74 @@ export function useTrade(tradeId: string | undefined, { refetchMs }: { refetchMs
     placeholderData: () =>
       client.getQueryData<Trade[]>(myTradesKey(userId ?? ''))?.find((t) => t.id === tradeId),
     staleTime: 0,
-    refetchInterval: refetchMs,
+  });
+}
+
+/** Chaque téléphone relit l'échange en vrai : l'autre a choisi, confirmé ou annulé (§3.6). */
+const LIVE_POLL_MS = 1_500;
+
+/**
+ * Un échange en vrai, relu tant qu'il est ouvert. Le quitter l'annule : le
+ * double se libère aussitôt, et l'autre, en face, le sait. Fait entre-temps,
+ * un toast le dit.
+ */
+export function useLiveTrade(started: Trade | null): Trade | null {
+  const client = useQueryClient();
+  const userId = useSession((s) => s.user?.id ?? null);
+  const id = started?.id ?? null;
+  const { data } = useQuery({
+    queryKey: tradeKey(userId ?? '', id ?? ''),
+    queryFn: () => fetchTrade(supabase, id ?? ''),
+    enabled: userId !== null && id !== null,
+    initialData: started ?? undefined,
+    staleTime: 0,
+    refetchInterval: (query) => (query.state.data?.status === 'open' ? LIVE_POLL_MS : false),
+  });
+  const trade = id === null ? null : (data ?? started);
+
+  const latest = useRef(trade);
+  latest.current = trade;
+  useEffect(
+    () => () => {
+      const left = latest.current;
+      if (left?.status !== 'open') return;
+      void cancelTrade(supabase, left.id)
+        .then((outcome) => {
+          const after = outcome.kind === 'ok' ? outcome.trade : outcome.refusal.trade;
+          if (after?.status === 'done') {
+            useToast.getState().show(`Échange fait. ${doneLine(after)}`, { variant: 'success' });
+          }
+        })
+        .catch((error: unknown) => console.warn('[trades] quitter', error))
+        .finally(() => void client.invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] }));
+    },
+    // Un échange par identifiant : changer de code laisse la base annuler l'ancien.
+    [client],
+  );
+  return trade;
+}
+
+/** Les secondes qui restent, à la seconde. */
+export function useSecondsLeft(expiresAt: string | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!expiresAt) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [expiresAt]);
+  return expiresAt ? secondsLeft(expiresAt, now) : 0;
+}
+
+/** L'histoire de mon exemplaire (x07), l'échange ouvert. */
+export function useVignetteHistory(vignetteId: string, enabled: boolean) {
+  const open = useTradesOpen();
+  const userId = useSession((s) => s.user?.id ?? null);
+  return useQuery({
+    queryKey: historyKey(userId ?? '', vignetteId),
+    queryFn: () => fetchHistory(supabase, vignetteId),
+    enabled: open && enabled && userId !== null,
+    staleTime: 60_000,
   });
 }
 
@@ -138,7 +210,7 @@ export function useTradeGesture() {
   );
 }
 
-/** Proposer, accepter, refuser, annuler : les gestes à distance. */
+/** Proposer, accepter, refuser, annuler, et les trois gestes de l'échange en vrai. */
 export function useTradeGestures() {
   const gesture = useTradeGesture();
   return useMemo(
@@ -148,6 +220,11 @@ export function useTradeGestures() {
       answer: (tradeId: string, accept: boolean) =>
         gesture(() => answerTrade(supabase, tradeId, accept)),
       cancel: (tradeId: string) => gesture(() => cancelTrade(supabase, tradeId)),
+      start: (give: string) => gesture(() => startLiveTrade(supabase, give)),
+      choose: (token: string, give: string) =>
+        gesture(() => chooseLiveTrade(supabase, token, give)),
+      confirm: (tradeId: string, get: string) =>
+        gesture(() => confirmLiveTrade(supabase, tradeId, get)),
     }),
     [gesture],
   );

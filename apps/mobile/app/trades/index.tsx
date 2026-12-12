@@ -19,7 +19,8 @@ import { leaveTrades, useTradesGuard } from '@/components/trades/trade-nav';
 /**
  * « Mes doubles », chantier 47 (x01) : ce que je peux échanger, deux
  * vignettes par rangée, leur nombre en coin. « Proposer un échange » ouvre
- * le parcours ; toucher une vignette ouvre sa fiche, qui le propose aussi.
+ * le parcours à distance, « En vrai » le QR à montrer ; toucher une vignette
+ * ouvre sa fiche, qui propose aussi l'échange.
  * « Mes échanges », en haut, dès qu'il y en a un.
  */
 export default function MyDoublesScreen() {
@@ -100,12 +101,22 @@ export default function MyDoublesScreen() {
       </ScrollView>
       {some ? (
         <TradeFooter>
-          <Button
-            variant="primary"
-            block
-            label="Proposer un échange"
-            onPress={() => router.push('/trades/propose')}
-          />
+          {/* Côte à côte, comme x01 ; sinon l'un sous l'autre, le jaune au-dessus. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap-reverse', gap: 10 }}>
+            <Button
+              variant="secondary"
+              label="En vrai"
+              accessibilityHint="Montre un code à lire, face à face"
+              onPress={() => router.push('/trades/live')}
+              style={{ flexGrow: 1 }}
+            />
+            <Button
+              variant="primary"
+              label="Proposer un échange"
+              onPress={() => router.push('/trades/propose')}
+              style={{ flexGrow: 1 }}
+            />
+          </View>
         </TradeFooter>
       ) : null}
     </Screen>

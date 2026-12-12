@@ -642,6 +642,8 @@ export type TradeRow = {
   created_at: string;
   expires_at: string;
   closed_at: string | null;
+  /** L'heure de la base, pour compter les deux minutes d'un échange en vrai. */
+  now: string;
 };
 
 /** Chantier 47 (§3.4) : pourquoi un échange ne se fait pas. */

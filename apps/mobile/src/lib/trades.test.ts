@@ -3,12 +3,16 @@ import { describe, it } from 'node:test';
 import type { TradeError, VignetteHistoryRow } from '@/supabase/types';
 import { buildAlbum, holdingsFromMine, parseAppCatalogue, parseMyCollection } from './collection';
 import {
+  TRADE_TOO_OLD_VIEW,
+  confirmCaption,
   deadlineLine,
   doneLine,
   filterPartners,
   historySteps,
   liveCaption,
+  liveEndView,
   liveToken,
+  liveUrl,
   myDoubles,
   parseHistory,
   parsePartners,
@@ -409,6 +413,45 @@ describe('en vrai (x05)', () => {
     assert.equal(liveCaption(0), 'Ce code ne marche plus');
   });
 
+  it('le QR porte la page du site, et l’app relit le même jeton', () => {
+    const url = liveUrl('ABCDEFGH2345');
+    assert.equal(url, 'https://bento-pop.com/echange/ABCDEFGH2345');
+    assert.equal(liveToken(url.split('/').at(-1)), 'ABCDEFGH2345');
+  });
+
+  it('les deux minutes se comptent à l’heure de la base, pas à celle du téléphone', () => {
+    const live = { mode: 'live', expires_at: at(0.05), now: at(0) };
+    // Un téléphone en avance d'une heure : il reste toujours trois minutes.
+    const late = parseTrade(raw(live), NOW + 3_600_000);
+    assert.equal(secondsLeft(late?.expiresAt ?? '', NOW + 3_600_000), 180);
+    // À distance, la date s'affiche : elle reste celle de la base.
+    assert.equal(parseTrade(raw({ now: at(0) }), NOW + 3_600_000)?.expiresAt, at(48));
+  });
+
+  it('la fin de la confirmation se dit à partir de trente secondes', () => {
+    assert.equal(confirmCaption(31), null);
+    assert.equal(flat(confirmCaption(30) ?? ''), 'Encore 30 s pour confirmer');
+    assert.equal(confirmCaption(0), null);
+  });
+
+  it('un échange qui s’arrête dit pourquoi ; fait ou ouvert, rien', () => {
+    assert.equal(liveEndView(trade({ status: 'open' })), null);
+    assert.equal(liveEndView(trade({ status: 'done' })), null);
+    assert.match(
+      liveEndView(trade({ status: 'cancelled' }))?.message ?? '',
+      /^@sam\.joue a arrêté/,
+    );
+    assert.equal(liveEndView(trade({ status: 'expired' }))?.title, 'Le temps est passé');
+  });
+
+  it('sans bento, un lien mène à composer ; une app trop ancienne, à sa mise à jour', () => {
+    const refusal = parseTradeRefusal({ error: 'needs_account' });
+    assert.ok(refusal);
+    assert.equal(tradeRefusalView(refusal, 'live').next, 'keep');
+    assert.equal(tradeRefusalView(refusal, 'live', false).next, 'compose');
+    assert.equal(TRADE_TOO_OLD_VIEW.next, 'update');
+  });
+
   it('l’échange fait', () => {
     assert.equal(
       doneLine(trade()),
@@ -469,7 +512,7 @@ describe('l’histoire d’un exemplaire (x07)', () => {
     const [step] = historySteps(
       history({ origin: { source: 'gift', at: '2026-12-31T23:30:00Z', me: true } }),
     );
-    assert.match(step?.body ?? '', /le 1er janvier 2027/);
+    assert.match(step?.body ?? '', /^À toi, le 1er janvier 2027/);
   });
 
   it('une origine illisible ne se montre pas', () => {
