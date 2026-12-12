@@ -2576,6 +2576,8 @@ export type Database = {
           p_starts_on: string;
           p_ends_on: string;
           p_logo_url: string | null;
+          /** Tous les jours du salon ; absent, les jours ne changent pas. */
+          p_days?: { vignette_id: string; day: string; total: number; cards: number }[];
         };
         Returns: void;
       };

@@ -339,6 +339,41 @@ async function run() {
     check('la suivante, le lendemain', second.error === null, second.error ?? '');
     const shrink = await saveEvent(s, { p_ends_on: day(0) });
     check('le salon ne raccourcit pas sous un jour prévu', shrink.error !== null, shrink.error);
+    const days = (a, b) => [
+      { vignette_id: v1, day: a, total: 5, cards: 2 },
+      { vignette_id: v2, day: b, total: 4, cards: 3 },
+    ];
+    const read = () =>
+      psql(
+        `select string_agg(d.day::text, ',' order by v.number) from public.vignette_event_days d join public.vignettes v on v.id = d.vignette_id where d.series_id = '${s}'`,
+      );
+    const moved = await saveEvent(s, {
+      p_starts_on: day(20),
+      p_ends_on: day(22),
+      p_days: days(day(20), day(21)),
+    });
+    check(
+      "un salon entier se décale d'un geste, fiche et jours ensemble",
+      moved.error === null && read() === `${day(20)},${day(21)}`,
+      moved.error ?? read(),
+    );
+    const swapped = await saveEvent(s, { p_days: days(day(1), day(0)) });
+    check(
+      "deux jours s'échangent d'un geste",
+      swapped.error === null && read() === `${day(1)},${day(0)}`,
+      swapped.error ?? read(),
+    );
+    const half = await saveEvent(s, { p_name: 'Moitié', p_days: days(day(0), day(0)) });
+    check(
+      "refusé, rien n'a changé : ni la fiche, ni les jours",
+      half.error !== null &&
+        read() === `${day(1)},${day(0)}` &&
+        psql(`select name from public.vignette_events where series_id = '${s}'`) === 'Faux Salon',
+      half.error ?? read(),
+    );
+    const alien = await saveEvent(sPlain, { p_days: days(day(0), day(1)) });
+    check("les jours d'une autre série sont refusés", alien.error !== null, alien.error);
+    await saveEvent(s, { p_days: days(day(0), day(1)) });
     const rarity = refused(`update public.vignettes set rarity = 'rare' where id = '${v1}'`);
     check('une légendaire de salon le reste', rarity !== null, rarity ?? 'acceptée');
   }

@@ -241,4 +241,25 @@ du jour.
 Vu sur iPhone SE, au réglage d'origine et au plus grand texte. Android et
 VoiceOver restent pour la recette d'ensemble (lot 6).
 
+### Lot 3, le back-office (12 décembre 2026)
+
+Collection, onglet **Événements** : la liste des salons, et la page d'un
+salon avec l'écran du stand (ouvrir, pause, arrêter, copier ou révoquer le
+lien), le suivi qui se relit seul toutes les dix secondes pendant le salon,
+la fiche et les stocks. Un bandeau dit avant l'ouverture ce qui bloquerait :
+collection ou codes éteints, série pas sortie, légendaire sans jour, jour
+sans vignette.
+
+**La fiche et les stocks s'enregistrent d'un seul geste**, ou pas du tout :
+`admin_save_event` a gagné `p_days`. Séparés, les garde-fous de la base
+refusaient de décaler un salon entier, ou d'échanger deux jours. Changer le
+premier jour décale tout le reste.
+
+L'agenda du site a une ligne par date : les lignes du même titre qui se
+suivent font un seul salon à proposer.
+
+Contrôlé par `fairs.test.ts` et `scripts/check-fairs-bo.ts` (21 contrôles
+contre la pile locale), et vu dans Chrome : un salon rempli depuis l'agenda,
+décalé, ouvert, puis scanné par l'iPhone SE ; le chiffre a suivi.
+
 **Rien n'est joué en production.**

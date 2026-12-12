@@ -1051,10 +1051,15 @@ begin
 end;
 $$;
 
--- Créer ou changer l'événement d'une série. L'écran garde son état et son lien.
+-- Créer ou changer l'événement d'une série. L'écran garde son état et son
+-- lien. `p_days`, quand il est donné, est le tableau de tous les jours du
+-- salon, `[{vignette_id, day, total, cards}]` : la fiche et les stocks
+-- s'enregistrent ensemble, ou pas du tout. C'est ce qui permet de décaler un
+-- salon entier, ou d'échanger deux jours : séparés, les garde-fous refusent.
+drop function if exists public.admin_save_event(uuid, uuid, text, text, text, date, date, text);
 create or replace function public.admin_save_event(
   p_series uuid, p_agenda uuid, p_name text, p_place text, p_stand text,
-  p_starts_on date, p_ends_on date, p_logo_url text
+  p_starts_on date, p_ends_on date, p_logo_url text, p_days jsonb default null
 )
 returns void
 language plpgsql
@@ -1062,24 +1067,46 @@ volatile
 security definer
 set search_path = ''
 as $$
+declare
+  v_day record;
 begin
+  -- Un jour dont aucun numéro n'est parti n'a rien à garder : il se récrit.
+  -- Un jour figé reste, et son garde-fou refuse qu'il change.
+  if p_days is not null then
+    delete from public.vignette_event_days d
+    where d.series_id = p_series and d.qr_given = 0
+      and not exists (select 1 from public.vignette_card_lots l where l.vignette_id = d.vignette_id);
+  end if;
+
   update public.vignette_events e
   set agenda_id = p_agenda, name = btrim(p_name), place = btrim(p_place),
       stand = nullif(btrim(p_stand), ''), starts_on = p_starts_on, ends_on = p_ends_on,
       logo_url = nullif(btrim(p_logo_url), '')
   where e.series_id = p_series;
-  if found then
-    return;
+  if not found then
+    insert into public.vignette_events (
+      series_id, agenda_id, name, place, stand, starts_on, ends_on, logo_url,
+      stand_key, stand_code, stand_secret
+    )
+    values (
+      p_series, p_agenda, btrim(p_name), btrim(p_place), nullif(btrim(p_stand), ''), p_starts_on,
+      p_ends_on, nullif(btrim(p_logo_url), ''),
+      public.stand_new_key(), public.stand_new_code(), extensions.gen_random_bytes(32)
+    );
   end if;
-  insert into public.vignette_events (
-    series_id, agenda_id, name, place, stand, starts_on, ends_on, logo_url,
-    stand_key, stand_code, stand_secret
-  )
-  values (
-    p_series, p_agenda, btrim(p_name), btrim(p_place), nullif(btrim(p_stand), ''), p_starts_on,
-    p_ends_on, nullif(btrim(p_logo_url), ''),
-    public.stand_new_key(), public.stand_new_code(), extensions.gen_random_bytes(32)
-  );
+
+  for v_day in
+    select * from jsonb_to_recordset(coalesce(p_days, '[]'::jsonb))
+      as d (vignette_id uuid, day date, total integer, cards integer)
+  loop
+    if not exists (
+      select 1 from public.vignettes v where v.id = v_day.vignette_id and v.series_id = p_series
+    ) then
+      raise exception 'vignette_event_days : il faut une légendaire de cette série'
+        using errcode = '22023';
+    end if;
+    perform public.admin_set_event_day(v_day.vignette_id, v_day.day, v_day.total, v_day.cards);
+  end loop;
 end;
 $$;
 
@@ -1295,7 +1322,7 @@ revoke all on function public.my_code_claims() from public, anon, authenticated;
 revoke all on function public.stand_screen(text) from public, anon, authenticated;
 revoke all on function public.collection_catalogue(uuid) from public, anon, authenticated;
 revoke all on function public.account_collection_of(uuid) from public, anon, authenticated;
-revoke all on function public.admin_save_event(uuid, uuid, text, text, text, date, date, text) from public, anon, authenticated;
+revoke all on function public.admin_save_event(uuid, uuid, text, text, text, date, date, text, jsonb) from public, anon, authenticated;
 revoke all on function public.admin_set_event_day(uuid, date, integer, integer) from public, anon, authenticated;
 revoke all on function public.admin_set_stand_state(uuid, text) from public, anon, authenticated;
 revoke all on function public.admin_rotate_stand(uuid) from public, anon, authenticated;
@@ -1309,7 +1336,7 @@ grant execute on function public.my_code_claims() to authenticated;
 grant execute on function public.stand_screen(text) to anon, authenticated;
 grant execute on function public.collection_catalogue(uuid) to anon, authenticated;
 grant execute on function public.account_collection_of(uuid) to anon, authenticated;
-grant execute on function public.admin_save_event(uuid, uuid, text, text, text, date, date, text) to service_role;
+grant execute on function public.admin_save_event(uuid, uuid, text, text, text, date, date, text, jsonb) to service_role;
 grant execute on function public.admin_set_event_day(uuid, date, integer, integer) to service_role;
 grant execute on function public.admin_set_stand_state(uuid, text) to service_role;
 grant execute on function public.admin_rotate_stand(uuid) to service_role;
@@ -1346,8 +1373,8 @@ comment on function public.collection_catalogue(uuid) is
   'Chantiers 43 à 46 : les séries sorties et leurs vignettes, plus les séries retirées que possède le compte donné ; l''édition à venir et l''épisode sans code ouvert masqués ; le salon d''une série d''événement ; rien collection éteinte.';
 comment on function public.account_collection_of(uuid) is
   'Chantiers 43 et 46 : les vignettes d''un compte gardé, leur nombre, leur première date, et le numéro d''une légendaire.';
-comment on function public.admin_save_event(uuid, uuid, text, text, text, date, date, text) is
-  'Chantier 46 (§6) : crée ou change le salon d''une série. Back-office seulement.';
+comment on function public.admin_save_event(uuid, uuid, text, text, text, date, date, text, jsonb) is
+  'Chantier 46 (§6) : crée ou change le salon d''une série, avec ses jours et ses tirages, d''un seul geste. Back-office seulement.';
 comment on function public.admin_set_event_day(uuid, date, integer, integer) is
   'Chantier 46 (§6) : le jour et le tirage d''une légendaire. Back-office seulement.';
 comment on function public.admin_set_stand_state(uuid, text) is
