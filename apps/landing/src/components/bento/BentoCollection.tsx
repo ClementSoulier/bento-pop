@@ -63,7 +63,8 @@ function SealCheck({ className }: { className: string }) {
  * Rendu au serveur, sans script. Rien collection éteinte, pour un compte pas
  * gardé ou sans vignette (D3) : la page reste celle d'avant. Le lecteur
  * d'écran lit le compte, puis chaque boîte par son libellé, « Les Popys, 7
- * vignettes sur 9 » ; le dessin, lui, est muet.
+ * vignettes sur 9 » ; le dessin, lui, est muet. Chaque phrase tient dans un
+ * seul texte : React en fait un par variable, et Safari les lirait un par un.
  */
 export function BentoCollection({ collection }: { collection: PublicCollection | null }) {
   if (!collection) return null;
@@ -80,21 +81,16 @@ export function BentoCollection({ collection }: { collection: PublicCollection |
         >
           Sa collection
         </h2>
-        <p
-          aria-hidden
-          data-count
-          className="text-[12px] font-extrabold tabular-nums text-bento-ink/70"
-        >
+        <p data-count className="text-[12px] font-extrabold tabular-nums text-bento-ink/70">
           {countLabel}
         </p>
       </div>
       <div className="mt-3 rounded-[22px] border-[2.5px] border-bento-ink bg-bento-cream px-4 pb-5 pt-4 shadow-stamp lg:max-w-[460px]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="text-bento-ink">
+          <p aria-hidden className="text-bento-ink">
             <span className="text-[24px] font-extrabold tabular-nums leading-none">{owned}</span>
             <span className="text-[15px] text-bento-ink/70">
-              {' '}
-              vignette{owned > 1 ? 's' : ''} sur {total}
+              {` vignette${owned > 1 ? 's' : ''} sur ${total}`}
             </span>
           </p>
           {completeLabel ? (
@@ -138,8 +134,7 @@ export function BentoCollection({ collection }: { collection: PublicCollection |
                 )}
               </p>
               <span className="sr-only">
-                {box.accessibilityLabel}
-                {box.complete ? ', complète' : ''}
+                {`${box.accessibilityLabel}${box.complete ? ', complète' : ''}`}
               </span>
             </li>
           ))}

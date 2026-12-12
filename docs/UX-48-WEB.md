@@ -423,3 +423,40 @@ les captures de chaque lot sont à relire au retour de Clément.
   seule partagent le profil, comme avant. L'image reste le partage normal.
 - **Tests** : 7 unitaires, 5 e2e. Captures et aperçus dans
   `~/.cache/bento-recette/c48/lot3`.
+
+### Lot 4, la recette d'ensemble (12 décembre 2026)
+
+- **Corrigé, à 320 points** : le titre de la page d'une vignette et un code
+  long (jusqu'à 12 signes) sortaient de l'écran. Le dos se réduit sous 375
+  points, et le code prend la taille qui tient sur une ligne, d'après son
+  nombre de signes (`page.module.css`). Le défaut échappait à la mesure du
+  défilement horizontal, que la page coupe : on mesure désormais le bord du
+  texte lui-même.
+- **Corrigé, au lecteur d'écran** : React fait un texte par variable, et
+  Safari les présentait un par un (« 20 », « vignette », « 25 »). Les
+  phrases de « Sa collection », d'une boîte et des étapes tiennent chacune
+  dans un seul texte ; « , complète » est lu avec sa boîte. La légende cachée
+  d'une boîte, qui répétait la phrase du haut, est retirée.
+- **Les écrans** : Chromium à 320, 360, 390, 640, 768 et 1 024 points ; la
+  largeur de 640 points vaut un écran de 1 280 agrandi à 200 %. Aucun texte
+  ne dépasse.
+- **Safari**, sur le simulateur iPhone SE : les trois pages, le bouton de
+  l'App Store seul, « Copier le code », et le presse-papiers relu
+  (`K7MX2QPA`). L'ordre et les libellés ont été relevés avec `idb`, dans
+  l'arbre que VoiceOver lit ; **VoiceOver lui-même n'a pas été écouté**.
+- **Au clavier** : « Copier le code » montre le contour du site.
+- **Collection éteinte** : « Sa collection » et la phrase de « Compose le
+  tien » disparaissent, `/boite/…` donne 404, son aperçu devient l'image de
+  marque, `/vignette/…` reste. Rallumée, tout revient.
+- **L'app** : le repli de « Partager la boîte », forcé le temps du contrôle
+  sur la build de développement iOS, partage bien
+  `bento-pop.com/boite/<pseudo>/<série>`, que le site du banc sert.
+- **La 2.0.0** : ce chantier ne touche ni au fichier d'association d'iOS ni
+  aux liens d'Android. `/vignette/` côté Android vient du 45, et n'existe
+  que dans une build 2.5.
+- **Les lectures** : une boîte trouvée coûte 3 lectures de la base. Une
+  redirection ou une page introuvable fait les siennes deux fois, comme
+  `/u/<ancien pseudo>` avant ce chantier ; l'e2e qui compte les lectures de
+  `/vignette/…` passe donc avant ceux de la boîte.
+- **La CI rejouée en local** : lint, types et tests de tout le dépôt, 408
+  tests du site, 107 e2e, la build du site et celle du back-office, verts.

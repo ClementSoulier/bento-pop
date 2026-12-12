@@ -10,7 +10,7 @@ import { CALL_TO_ACTION_BLURB, COLLECTION_BLURB } from '@/components/bento/Bento
 import { StampLink } from '@/components/StampButton';
 import { boxItems, optimizedVignetteImage, vignettePopySrc } from '@/components/vignette/draw';
 import { fredokaSemiCondensed } from '@/components/vignette/font';
-import { boxDescription, boxOwnerLine, boxPath, boxTitle } from '@/lib/bento/box';
+import { boxDescription, boxPath, boxTitle } from '@/lib/bento/box';
 import { getCompleteBox } from '@/lib/bento/box-lookup';
 import { bentoPath } from '@/lib/bento/metadata';
 import { canonicalPseudo, needsCanonicalRedirect } from '@/lib/bento/pseudo';
@@ -106,13 +106,13 @@ export default async function SharedBoxPage({ params }: PageProps) {
           <p className="inline-block -rotate-2 rounded-[12px] bg-bento-ink px-3.5 py-1.5 font-display-sm text-[13px] tracking-[0.08em] text-bento-yellow">
             Boîte complète
           </p>
-          <h1 className="mt-4 font-display text-[clamp(36px,9vw,64px)] text-bento-ink">
+          <h1 className="mt-4 font-display text-[clamp(36px,9vw,64px)] text-bento-ink [overflow-wrap:anywhere]">
             {box.series.name}
           </h1>
           <p className="mt-3 text-[18px] font-bold leading-[1.4] text-bento-ink">
-            {box.series.size} sur {box.series.size} dans la collection de{' '}
+            {`${box.series.size} sur ${box.series.size} dans la collection de `}
             <Link href={accountPath} className="underline underline-offset-4">
-              @{pseudo}
+              {`@${pseudo}`}
             </Link>
           </p>
           {hasCollectionPage ? (
@@ -121,13 +121,12 @@ export default async function SharedBoxPage({ params }: PageProps) {
             </div>
           ) : null}
         </div>
-        <figure className="flex justify-center lg:order-1">
+        <div className="flex justify-center lg:order-1">
           <div
             className={`${fredokaSemiCondensed.variable} mbp-scope ${styles.box}`}
             dangerouslySetInnerHTML={{ __html: sharedBoxHTML(box) }}
           />
-          <figcaption className="sr-only">{boxOwnerLine(box, pseudo)}</figcaption>
-        </figure>
+        </div>
       </div>
       <div className="mx-auto mt-12 w-full max-w-[420px]">
         <BentoCallToAction

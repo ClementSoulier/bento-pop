@@ -984,6 +984,7 @@ describe('la page d’une vignette', () => {
 describe('la boîte partagée', () => {
   const metaOf = (html: string, key: string) =>
     new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`).exec(html)?.[1] ?? null;
+  const words = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '');
 
   it('montre la boîte complète, à qui elle est, et mène à sa collection', async () => {
     const res = await get(`/boite/keremasan/${BOX_POPYS}`);
@@ -991,7 +992,7 @@ describe('la boîte partagée', () => {
     const html = await res.text();
     assert.match(html, /<h1[^>]*>Les Popys<\/h1>/);
     assert.ok(html.includes('Boîte complète'));
-    assert.ok(html.includes('3 sur 3 dans la collection de @Keremasan'), 'la légende du dessin');
+    assert.ok(words(html).includes('3 sur 3 dans la collection de @Keremasan'), 'à qui elle est');
     assert.ok(html.includes('href="/u/keremasan#bento-collection"'), '« Voir sa collection »');
     assert.ok(html.includes('Compose le tien'));
     assert.equal((html.match(/class="mbp-vgb__case"/g) ?? []).length, 3, 'ses trois cases');
@@ -1020,7 +1021,7 @@ describe('la boîte partagée', () => {
     const res = await get(`/boite/brouillon/${BOX_POPYS}`);
     assert.equal(res.status, 200);
     const html = await res.text();
-    assert.ok(html.includes('3 sur 3 dans la collection de @brouillon'));
+    assert.ok(words(html).includes('3 sur 3 dans la collection de @brouillon'));
     assert.ok(!html.includes('Voir sa collection'));
   });
 

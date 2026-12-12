@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -78,7 +78,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
       </span>
       <div className="min-w-0 pt-1">
         <h2 className="text-[19px] font-extrabold leading-[1.2] text-bento-ink">
-          <span className="sr-only">Étape {number} : </span>
+          <span className="sr-only">{`Étape ${number} : `}</span>
           {title}
         </h2>
         <div className="mt-2 text-[16px] leading-[1.45] text-bento-ink">{children}</div>
@@ -96,14 +96,14 @@ export default async function VignettePage({ params }: PageProps) {
   return (
     <BentoPageShell>
       <div className="mx-auto w-full max-w-[560px]">
-        <div className="grid grid-cols-[minmax(0,150px)_minmax(0,1fr)] items-center gap-5">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
           <div
             aria-hidden
             className={`${fredokaSemiCondensed.variable} mbp-scope ${styles.back}`}
             dangerouslySetInnerHTML={{ __html: anonymousBackHTML() }}
           />
           <div className="min-w-0">
-            <h1 className="font-display text-[clamp(30px,8vw,44px)] text-bento-ink">
+            <h1 className="font-display text-[clamp(26px,8vw,44px)] text-bento-ink">
               Une vignette t’attend
             </h1>
             <p className="mt-3 text-[16px] leading-[1.45] text-bento-ink">
@@ -147,7 +147,8 @@ export default async function VignettePage({ params }: PageProps) {
               </p>
               <p
                 data-code
-                className="mt-2 font-body text-[clamp(30px,9vw,42px)] font-bold leading-none tracking-[0.12em] text-bento-ink"
+                className={`mt-2 font-body font-bold leading-none tracking-[0.12em] text-bento-ink ${styles.code}`}
+                style={{ '--signes': code.display.length } as CSSProperties}
               >
                 <span aria-hidden>{code.display}</span>
                 <span className="sr-only">{code.spoken}</span>
