@@ -51,6 +51,11 @@ export const SOCIAL_CHANNEL: Record<PushSocialSort, string> = {
   like: 'likes',
   comment: 'comments',
   followed_bento: 'following',
+  // Chantier 47 (T9) : l'app 2.5 crée ce canal ; avant elle, rien ne part.
+  trade_offer: 'trades',
+  trade_accepted: 'trades',
+  trade_refused: 'trades',
+  trade_expired: 'trades',
 };
 
 /**
@@ -166,6 +171,9 @@ export type SocialTextInput = {
   cases: number | null;
   comment_body: string | null;
   likes: number | null;
+  /** Chantier 47 : ce que le destinataire donne, et ce qu'il reçoit. */
+  trade_give: string | null;
+  trade_get: string | null;
 };
 
 const NUMBERS = [
@@ -236,13 +244,46 @@ export function socialText(input: SocialTextInput): PushText {
         title: who ? `${who} a publié son ${bento}` : `Un compte que tu suis a publié son ${bento}`,
         body: discoverCases(input.cases),
       };
+    // Les échanges, chantier 47 (x09) : ce que tu donnes, puis ce que tu reçois.
+    case 'trade_offer': {
+      const pair = tradePair(input.trade_give, input.trade_get);
+      return {
+        title: who ? `${who} te propose un échange` : "Un échange t'est proposé",
+        body: `${pair ? `${pair}. ` : ''}Tu as 3 jours pour répondre.`,
+      };
+    }
+    case 'trade_accepted': {
+      const get = shorten(input.trade_get ?? '', PUSH_TITLE_MAX);
+      return {
+        title: 'Échange accepté',
+        body: `${who ?? "L'autre compte"} a accepté${get ? ` : ${get} est dans ta collection.` : '.'}`,
+      };
+    }
+    case 'trade_refused':
+      return {
+        title: 'Échange refusé',
+        body: `${who ?? "L'autre compte"} a refusé. Ton double est de nouveau libre.`,
+      };
+    case 'trade_expired': {
+      const give = shorten(input.trade_give ?? '', PUSH_TITLE_MAX);
+      return {
+        title: 'Proposition expirée',
+        body: `${who ?? "L'autre compte"} n'a pas répondu. ${give || 'Ton double'} est de nouveau libre.`,
+      };
+    }
   }
+}
+
+/** « La nuit des nanars contre Yanis Okafor », ou rien s'il manque un nom. */
+function tradePair(give: string | null, get: string | null): string {
+  const [a, b] = [shorten(give ?? '', PUSH_TITLE_MAX), shorten(get ?? '', PUSH_TITLE_MAX)];
+  return a && b ? `${a} contre ${b}` : '';
 }
 
 /**
  * Ce que porte un push social pour son tap (D15), des identifiants
- * seulement : l'app ouvre ses abonnés, la page d'un bento ou ses
- * commentaires.
+ * seulement : l'app ouvre ses abonnés, la page d'un bento, ses commentaires
+ * ou un échange.
  */
 export function socialData(input: {
   kind: PushSocialSort;
@@ -251,6 +292,7 @@ export function socialData(input: {
   bento_slug: string | null;
   bento_owner_pseudo: string | null;
   comment_id: string | null;
+  trade_id: string | null;
 }): Record<string, string> {
   const pick = (entries: [string, string | null][]) =>
     Object.fromEntries(
@@ -273,6 +315,11 @@ export function socialData(input: {
         ['pseudo', input.bento_owner_pseudo],
         ['slug', input.bento_slug],
       ]);
+    case 'trade_offer':
+    case 'trade_accepted':
+    case 'trade_refused':
+    case 'trade_expired':
+      return pick([['tradeId', input.trade_id]]);
   }
 }
 

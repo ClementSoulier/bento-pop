@@ -205,6 +205,7 @@ const appareil = (id: string, over: Partial<PushTokenRow> = {}): PushTokenRow =>
   social_comments: true,
   social_following: true,
   achievements: true,
+  trades: true,
   last_seen_at: hier,
   revoked_at: null,
   ...over,
@@ -584,6 +585,9 @@ describe('les push sociaux (chantier 40)', () => {
     comment_id: null,
     comment_body: null,
     likes: null,
+    trade_id: null,
+    trade_give: null,
+    trade_get: null,
     ...over,
   });
 
@@ -679,6 +683,58 @@ describe('les push sociaux (chantier 40)', () => {
     assert.deepEqual(state.skipped, [{ ids: ['ev-1'], reason: 'no_device' }]);
     assert.deepEqual(state.tickets, []);
     assert.deepEqual(state.sent, []);
+  });
+
+  it('un échange (chantier 47) : seulement vers une app 2.5, où « Échanges » est allumé', async () => {
+    const propose = (recipient: string, id: string) =>
+      geste({
+        kind: 'trade_offer',
+        event_ids: [id],
+        recipient_id: recipient,
+        trade_id: 'trade-1',
+        trade_give: 'Popy diable',
+        trade_get: 'Popy intello',
+      });
+    const { state, store } = fausseBase({
+      social: [propose('a', 'ev-a'), propose('b', 'ev-b'), propose('c', 'ev-c')],
+      tokens: [
+        appareil('tel-a', { user_id: 'a' }),
+        appareil('tel-b', { user_id: 'b' }),
+        appareil('tel-c', { user_id: 'c', trades: false }),
+      ],
+      appVersions: { a: '2.5.0', b: '2.0.0', c: '2.5.0' },
+    });
+    const { calls, sender } = fauxExpo();
+    await notifySocial({ ids: ['ev-a', 'ev-b', 'ev-c'] }, deps(store, sender));
+    assert.deepEqual(calls.sent, [
+      [
+        {
+          to: 'ExponentPushToken[tel-a]',
+          title: '@lea te propose un échange',
+          body: 'Popy diable contre Popy intello. Tu as 3 jours pour répondre.',
+          data: { type: 'trade_offer', tradeId: 'trade-1' },
+          channelId: 'trades',
+          sound: 'default',
+          priority: 'default',
+        },
+      ],
+    ]);
+    assert.deepEqual(state.skipped, [{ ids: ['ev-b', 'ev-c'], reason: 'no_device' }]);
+  });
+
+  it('versions illisibles : les échanges sont rendus au journal', async () => {
+    const { state, store } = fausseBase({
+      social: [geste({ kind: 'trade_refused', trade_id: 'trade-1' })],
+      tokens: [appareil('iphone')],
+    });
+    const cassee: PushStore = {
+      ...store,
+      appVersions: async () => {
+        throw new Error('connexion perdue');
+      },
+    };
+    await assert.rejects(notifySocial({ ids: ['ev-1'] }, deps(cassee, fauxExpo().sender)));
+    assert.deepEqual(state.released, [['ev-1']]);
   });
 
   it('rien de pris par la base : rien ne part', async () => {

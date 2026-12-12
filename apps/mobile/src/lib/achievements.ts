@@ -358,6 +358,7 @@ const GESTURES: Readonly<Record<AchievementCounter, AchievementGesture | null>> 
   // La collection : le geste vers l'onglet viendra avec ses écrans (43, lot 5).
   distinct_vignettes: null,
   complete_boxes: null,
+  trades: null,
 };
 
 /** Le bouton du geste, « Proposer un item », ou `null`. */

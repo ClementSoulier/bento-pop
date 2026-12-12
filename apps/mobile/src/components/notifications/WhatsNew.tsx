@@ -331,6 +331,10 @@ function openTarget(
       // Chantier 43 : la vignette donnée attend dans l'album ; chantier 44, la capsule.
       go(TAB_HREFS.collection);
       return;
+    case 'trade':
+      // Chantier 47 (x03) : l'échange, à sa réponse ou à sa fin.
+      go(TAB_HREFS.collection);
+      return;
   }
 }
 
@@ -351,6 +355,8 @@ function hintOf(target: NotificationTarget | null): string | undefined {
     case 'collection':
     case 'capsules':
       return 'Ouvre ta collection';
+    case 'trade':
+      return "Ouvre l'échange";
     default:
       return undefined;
   }
@@ -375,6 +381,8 @@ function medallionOf(avatar: NotificationAvatar): {
       return { kind: avatar.kind };
     case 'refused':
       return { kind: 'refused' };
+    case 'trade':
+      return { kind: 'trade' };
     case 'achievement':
       return { kind: 'achievement', mood: avatar.popy, color: avatar.tint };
     case 'account': {

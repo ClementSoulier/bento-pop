@@ -24,7 +24,7 @@ const MAX_TICKETS_PER_TICK = 3 * PAGE;
 
 // D'un seul tenant : supabase-js lit les colonnes dans le type de la chaîne.
 const TOKEN_COLUMNS =
-  'id, user_id, token, transactional, editorial, social_followers, social_likes, social_comments, social_following, achievements, last_seen_at, revoked_at';
+  'id, user_id, token, transactional, editorial, social_followers, social_likes, social_comments, social_following, achievements, trades, last_seen_at, revoked_at';
 
 function fail(what: string, error: { message: string } | null): void {
   if (error) throw new Error(`${what} : ${error.message}`);

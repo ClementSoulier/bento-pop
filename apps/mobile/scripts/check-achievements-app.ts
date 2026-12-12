@@ -90,7 +90,7 @@ async function main() {
   const collectionOpen = config?.collection_enabled === true;
   const expected = (table ?? [])
     .filter((a) => a.active || ownedKeys.has(a.key))
-    .filter((a) => collectionOpen || !['distinct_vignettes', 'complete_boxes'].includes(a.counter))
+    .filter((a) => collectionOpen || !['distinct_vignettes', 'complete_boxes', 'trades'].includes(a.counter))
     .map((a) => a.key);
   check('lu en base, sans repli', catalogue.source === 'base');
   check(

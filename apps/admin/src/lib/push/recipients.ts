@@ -26,6 +26,8 @@ export type PushTokenRow = {
   social_following: boolean;
   /** Chantier 42 (D2) : « Succès », allumé par défaut. */
   achievements: boolean;
+  /** Chantier 47 (T9) : « Échanges », allumé par défaut. */
+  trades: boolean;
   last_seen_at: string;
   revoked_at: string | null;
 };
@@ -33,14 +35,23 @@ export type PushTokenRow = {
 /** L'interrupteur de chaque sorte sociale (D3 du 40). */
 export const SOCIAL_SETTING: Record<
   PushSocialSort,
-  'social_followers' | 'social_likes' | 'social_comments' | 'social_following'
+  'social_followers' | 'social_likes' | 'social_comments' | 'social_following' | 'trades'
 > = {
   follow: 'social_followers',
   follow_request: 'social_followers',
   like: 'social_likes',
   comment: 'social_comments',
   followed_bento: 'social_following',
+  trade_offer: 'trades',
+  trade_accepted: 'trades',
+  trade_refused: 'trades',
+  trade_expired: 'trades',
 };
+
+/** Les sortes des échanges (47) : une app d'avant la 2.5 ne saurait pas les ouvrir. */
+export function isTradeSort(sort: PushSocialSort): boolean {
+  return SOCIAL_SETTING[sort] === 'trades';
+}
 
 /** Compare deux versions « X.Y.Z », comme `version.ts` de l'app. */
 function compareVersions(a: string, b: string): number {

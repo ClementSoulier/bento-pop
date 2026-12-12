@@ -17,6 +17,7 @@ import {
 import {
   type PushTokenRow,
   isCollectionAppVersion,
+  isTradeSort,
   selectRecipients,
   staleCutoff,
 } from './recipients';
@@ -430,6 +431,16 @@ export type SocialOutcome = {
   errors: string[];
 };
 
+/** Les versions d'app des comptes qui échangent ; en échec, les gestes attendent le battement. */
+async function appVersionsOf(deps: PushDeps, userIds: string[], pushes: PushSocialMessage[]) {
+  try {
+    return await deps.store.appVersions([...new Set(userIds)]);
+  } catch (error) {
+    await deps.store.releaseSocial(pushes.flatMap((p) => p.event_ids)).catch(() => undefined);
+    throw error;
+  }
+}
+
 /**
  * Envoie ce que la base a décidé : les appareils du destinataire où la sorte
  * est allumée (§5.3, D26), le texte du §5.1, un ticket relié à son geste.
@@ -456,14 +467,17 @@ async function deliverSocial(deps: PushDeps, now: Date, pushes: PushSocialMessag
     throw error;
   }
 
+  // Chantier 47 (T9) : un échange ne s'annonce qu'à une app qui l'ouvre.
+  const traders = pushes.filter((p) => isTradeSort(p.kind)).map((p) => p.recipient_id);
+  const versions = traders.length > 0 ? await appVersionsOf(deps, traders, pushes) : null;
+
   const sent: { token: PushTokenRow; push: PushSocialMessage }[] = [];
   const withoutDevice: string[] = [];
   for (const push of pushes) {
-    const recipients = selectRecipients(
-      { kind: 'social', sort: push.kind, recipientId: push.recipient_id },
-      tokens,
-      now,
-    );
+    const opens = !isTradeSort(push.kind) || isCollectionAppVersion(versions?.get(push.recipient_id));
+    const recipients = opens
+      ? selectRecipients({ kind: 'social', sort: push.kind, recipientId: push.recipient_id }, tokens, now)
+      : [];
     if (recipients.length === 0) {
       outcome.noDevice += 1;
       withoutDevice.push(...push.event_ids);

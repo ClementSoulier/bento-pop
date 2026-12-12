@@ -1027,8 +1027,9 @@ export function achievementLabel(key: AchievementKey): string {
 // ─── Chantier 42 : les succès en base ────────────────────────────────────
 
 /**
- * Les neuf compteurs, dans l'ordre où le back-office les propose (§6.2 de la
- * spécification ; les deux de la collection au 43, §6.6). La liste est tenue
+ * Les dix compteurs, dans l'ordre où le back-office les propose (§6.2 de la
+ * spécification ; les deux de la collection au 43, §6.6 ; celui des échanges
+ * au 47). La liste est tenue
  * par la base : un compteur neuf demande une migration et du code.
  */
 export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
@@ -1041,6 +1042,7 @@ export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'account_days',
   'distinct_vignettes',
   'complete_boxes',
+  'trades',
 ];
 
 export type AchievementCounterMeta = {
@@ -1098,6 +1100,7 @@ export const ACHIEVEMENT_COUNTER_META: Readonly<Record<AchievementCounter, Achie
     many: 'boîtes complètes',
     action: null,
   },
+  trades: { label: 'Échanges de vignettes réussis (collection)', one: 'échange', many: 'échanges', action: null },
 };
 
 /** Les neuf Popys d'une médaille, les fichiers `popy-<nom>.png` de la marque. */

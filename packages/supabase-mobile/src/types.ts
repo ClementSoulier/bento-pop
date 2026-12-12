@@ -173,7 +173,9 @@ export type AchievementCounter =
   | 'comments'
   | 'account_days'
   | 'distinct_vignettes'
-  | 'complete_boxes';
+  | 'complete_boxes'
+  /** Chantier 47 (T12) : les échanges faits, à distance et en vrai. */
+  | 'trades';
 
 /** Les neuf Popys d'une médaille, les fichiers de `packages/brand/assets/mascot`. */
 export type AchievementPopy =
@@ -594,6 +596,127 @@ export type AchievementProgressRow = {
   value: number;
 };
 
+/** Chantier 47 (§3.1) : à distance entre abonnés mutuels, ou en vrai par QR. */
+export type TradeMode = 'remote' | 'live';
+
+/** Chantier 47 (§3.1) : `voided`, un échange fait que l'équipe a annulé. */
+export type TradeStatus = 'open' | 'done' | 'refused' | 'cancelled' | 'expired' | 'voided';
+
+/** Chantier 47 (x02-2) : un abonné mutuel, `trade_partners`. */
+export type TradePartnerRow = {
+  user_id: string;
+  pseudo: string;
+  display_name: string | null;
+  avatar: string | null;
+  /** Combien de vignettes différentes il possède. */
+  vignettes: number;
+  /** Combien de ses doubles libres me manquent. */
+  offers: number;
+  /** Il a déjà la vignette que je propose. */
+  has_give: boolean;
+};
+
+/**
+ * Chantier 47 (§3.2) : un échange vu par le compte connecté, `trade_row`. Ce
+ * que je donne et ce que je reçois ont les colonnes de
+ * `collection_catalogue`, à relire par `parseTrade`.
+ */
+export type TradeRow = {
+  id: string;
+  mode: TradeMode;
+  status: TradeStatus;
+  /** C'est moi qui ai proposé. */
+  mine: boolean;
+  /** `null` : pas encore là (en vrai), ou compte supprimé. */
+  other: { id: string; pseudo: string; display_name: string | null; avatar: string | null } | null;
+  give: CollectionCatalogueRow | null;
+  get: CollectionCatalogueRow | null;
+  /** Combien j'ai de celle que je donne, et de celle que je reçois. */
+  give_copies: number;
+  get_copies: number;
+  /** L'autre a déjà celle que je donne. */
+  other_has: boolean;
+  /** En vrai : qui a confirmé. */
+  me_ok: boolean;
+  other_ok: boolean;
+  created_at: string;
+  expires_at: string;
+  closed_at: string | null;
+};
+
+/** Chantier 47 (§3.4) : pourquoi un échange ne se fait pas. */
+export type TradeError =
+  | 'disabled'
+  | 'needs_account'
+  | 'suspended'
+  | 'impossible'
+  | 'not_mutual'
+  | 'daily_limit'
+  | 'other_limit'
+  | 'proposal_limit'
+  | 'not_double'
+  | 'in_play'
+  | 'gone'
+  | 'closed'
+  | 'unknown'
+  /** En vrai seulement : le QR lu, ou ce qu'il montre, ne va plus. */
+  | 'own'
+  | 'taken'
+  | 'stale'
+  | 'changed';
+
+export type TradeRefusal = {
+  error: TradeError;
+  /** `closed`, `changed` : l'échange tel qu'il est maintenant. */
+  trade?: TradeRow | null;
+  /** `in_play` : la proposition qui tient ce double, et à qui. */
+  trade_id?: string | null;
+  pseudo?: string | null;
+};
+
+/** Chantier 47 (x02-3, x05-2) : un double libre, et combien son compte en a. */
+export type TradeSpareRow = {
+  vignette: CollectionCatalogueRow;
+  copies: number;
+  /** En vrai : l'autre l'a déjà. */
+  other_has?: boolean;
+};
+
+/** Chantier 47 : ce que rendent les gestes d'un échange. */
+export type TradeResult = {
+  error?: undefined;
+  result: 'proposed' | 'done' | 'refused' | 'cancelled' | 'started' | 'chosen' | 'confirmed';
+  trade: TradeRow;
+  /** `started` seulement : le jeton du QR, une seule fois. */
+  token?: string;
+};
+
+/**
+ * Chantier 47 (x07, D40) : l'histoire de l'exemplaire que montre la fiche
+ * d'une vignette, `my_vignette_history`. Un pseudo `null` se lit « un autre
+ * compte ».
+ */
+export type VignetteHistoryRow = {
+  copy_id: string;
+  serial: number | null;
+  origin: {
+    source: VignetteCopySource;
+    at: string;
+    me: boolean;
+    pseudo: string | null;
+    event_name: string | null;
+    episode_number: number | null;
+  };
+  moves: {
+    at: string;
+    mode: TradeMode;
+    from_me: boolean;
+    from: string | null;
+    to_me: boolean;
+    to: string | null;
+  }[];
+};
+
 /** Les sortes de la zone de notifications, chantier 24 (§2 de la spécification). */
 export type NotificationKind =
   | 'like'
@@ -623,7 +746,16 @@ export type NotificationKindV2 =
    * Chantier 44 (D17) : une capsule reçue, `week|`, `edition|<titre>` ou
    * `gift|` en détail ; celle d'un succès se dit sur la ligne du succès.
    */
-  | 'capsule';
+  | 'capsule'
+  /**
+   * Chantier 47 (§3.8) : les échanges, en détail `[échange, ce que je donne,
+   * ce que je reçois]` en JSON. `trade_voided` : annulé par l'équipe (T10).
+   */
+  | 'trade_offer'
+  | 'trade_accepted'
+  | 'trade_refused'
+  | 'trade_expired'
+  | 'trade_voided';
 
 /**
  * Une ligne de `list_notifications`, chantier 24 : un sujet et sa moitié,
@@ -673,8 +805,17 @@ export type BentoCommentRow = {
   can_delete: boolean;
 };
 
-/** Les cinq sortes de push sociaux, chantier 40 (§5.1). */
-export type PushSocialSort = 'follow' | 'follow_request' | 'like' | 'comment' | 'followed_bento';
+/** Les cinq sortes de push sociaux, chantier 40 (§5.1), et les quatre des échanges (47). */
+export type PushSocialSort =
+  | 'follow'
+  | 'follow_request'
+  | 'like'
+  | 'comment'
+  | 'followed_bento'
+  | 'trade_offer'
+  | 'trade_accepted'
+  | 'trade_refused'
+  | 'trade_expired';
 
 /** Pourquoi un geste social n'est pas parti (`push_social_events.skipped`). */
 export type PushSocialSkip =
@@ -712,6 +853,10 @@ export type PushSocialMessage = {
   comment_body: string | null;
   /** Les auteurs distincts d'un push de j'aime, 1 pour un j'aime seul. */
   likes: number | null;
+  /** Chantier 47 : l'échange, ce que le destinataire donne et ce qu'il reçoit. */
+  trade_id: string | null;
+  trade_give: string | null;
+  trade_get: string | null;
 };
 
 export type Database = {
@@ -1266,6 +1411,8 @@ export type Database = {
            * ceux déjà mis de côté arrivent quand même. Chantier 45, §6.6.
            */
           codes_enabled: boolean;
+          /** Les échanges de vignettes, éteints par défaut (T4). Chantier 47. */
+          trades_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -1287,6 +1434,7 @@ export type Database = {
           collection_enabled?: boolean;
           capsules_enabled?: boolean;
           codes_enabled?: boolean;
+          trades_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -1851,6 +1999,8 @@ export type Database = {
           social_following: boolean;
           /** Chantier 42 (D2) : les succès débloqués. Allumé par défaut. */
           achievements: boolean;
+          /** Chantier 47 (T9) : les échanges de vignettes. Allumé par défaut. */
+          trades: boolean;
           created_at: string;
           last_seen_at: string;
           revoked_at: string | null;
@@ -1867,10 +2017,11 @@ export type Database = {
           social_comments?: boolean;
           social_following?: boolean;
           achievements?: boolean;
+          trades?: boolean;
           last_seen_at?: string;
           revoked_at?: string | null;
         };
-        /** Le client ne peut modifier que ses sept interrupteurs. */
+        /** Le client ne peut modifier que ses huit interrupteurs. */
         Update: Partial<Database['public']['Tables']['push_tokens']['Insert']>;
         Relationships: [];
       };
@@ -1961,6 +2112,8 @@ export type Database = {
           actor_id: string;
           bento_id: string | null;
           comment_id: string | null;
+          /** Chantier 47 : l'échange, pour ses quatre sortes. */
+          trade_id: string | null;
           created_at: string;
           sent_at: string | null;
           skipped: PushSocialSkip | null;
@@ -1971,6 +2124,7 @@ export type Database = {
           actor_id: string;
           bento_id?: string | null;
           comment_id?: string | null;
+          trade_id?: string | null;
           sent_at?: string | null;
           skipped?: PushSocialSkip | null;
         };
@@ -2562,6 +2716,73 @@ export type Database = {
       open_vignette_link: {
         Args: { p_code: string };
         Returns: VignetteCodeUse | VignetteCodePreview;
+      };
+      /** Chantier 47 (x02-2) : les abonnés mutuels, ceux qui ont quelque chose pour moi d'abord. */
+      trade_partners: {
+        Args: { p_give?: string | null };
+        Returns: TradePartnerRow[];
+      };
+      /** Chantier 47 (x02-3) : les doubles d'un abonné mutuel qui me manquent. */
+      trade_offers: {
+        Args: { p_user: string };
+        Returns: TradeRefusal | { error?: undefined; offers: TradeSpareRow[] };
+      };
+      /** Chantier 47 (§3.5) : un double contre un double, trois jours pour répondre (D37). */
+      propose_trade: {
+        Args: { p_to: string; p_give: string; p_get: string };
+        Returns: TradeRefusal | TradeResult;
+      };
+      answer_trade: {
+        Args: { p_trade: string; p_accept: boolean };
+        Returns: TradeRefusal | TradeResult;
+      };
+      /** Chantier 47 : sa proposition, ou un échange en vrai des deux côtés. */
+      cancel_trade: {
+        Args: { p_trade: string };
+        Returns: TradeRefusal | TradeResult;
+      };
+      /** Chantier 47 (x04) : ceux qui attendent, puis les 50 derniers finis. */
+      my_trades: {
+        Args: Record<string, never>;
+        Returns: TradeRow[];
+      };
+      my_trade: {
+        Args: { p_trade: string };
+        Returns: TradeRow | null;
+      };
+      /** Chantier 47 (§3.6) : un QR de deux minutes (D39) ; le précédent s'annule. */
+      start_live_trade: {
+        Args: { p_give: string };
+        Returns: TradeRefusal | TradeResult;
+      };
+      /** Chantier 47 (x05-2) : le QR lu, et mes doubles à donner en retour. */
+      read_live_trade: {
+        Args: { p_token: string };
+        Returns: TradeRefusal | { error?: undefined; trade: TradeRow; choices: TradeSpareRow[] };
+      };
+      choose_live_trade: {
+        Args: { p_token: string; p_give: string };
+        Returns: TradeRefusal | TradeResult;
+      };
+      /** Chantier 47 (x05-3) : `p_get`, la vignette que montre l'écran. La seconde confirmation fait l'échange. */
+      confirm_live_trade: {
+        Args: { p_trade: string; p_get: string };
+        Returns: TradeRefusal | TradeResult;
+      };
+      /** Chantier 47 (x07) : l'histoire de mon exemplaire ; `null` si je ne l'ai pas. */
+      my_vignette_history: {
+        Args: { p_vignette: string };
+        Returns: VignetteHistoryRow | null;
+      };
+      /** Chantier 47 (§6) : annule un échange fait, chacun retrouve le sien. Service-role seulement. */
+      admin_void_trade: {
+        Args: { p_trade: string; p_reason: string; p_admin: string };
+        Returns: void;
+      };
+      /** Chantier 47 (§6) : coupe ou rend l'échange à un compte. Service-role seulement. */
+      admin_set_trade_ban: {
+        Args: { p_user: string; p_on: boolean; p_reason: string; p_admin: string };
+        Returns: void;
       };
       /** Chantier 46 (§3.5) : l'écran du stand, par la clé de son lien ; vide sans elle. */
       stand_screen: {
