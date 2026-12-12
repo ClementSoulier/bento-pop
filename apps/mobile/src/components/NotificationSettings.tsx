@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { useTradesOpen } from '@/components/collection/use-collection';
 import { List, ListRow, type IconName } from '@/design';
 import {
   LINE_SETTING,
@@ -32,6 +33,7 @@ const LINE_ICON: Record<NotificationLine, IconName> = {
   comments: 'chat-circle',
   following: 'users-three',
   achievements: 'medal',
+  trades: 'arrows-left-right',
 };
 
 /**
@@ -41,7 +43,8 @@ const LINE_ICON: Record<NotificationLine, IconName> = {
  * « Les éditions » depuis le 17, « Abonnés », « J’aime », « Commentaires » et
  * « Comptes suivis » depuis le 40 (D3), « Succès » depuis le 42 (D2), chacun
  * ne coupant que la sienne (D26 du 40). « Succès » ne se montre que si la
- * base le connaît (D12 du 42). Couper un type dans l'app ne retire pas l'autorisation du système, et
+ * base le connaît (D12 du 42), « Échanges » que si l'échange est ouvert (T9 du
+ * 47). Couper un type dans l'app ne retire pas l'autorisation du système, et
  * l'inverse non plus : la section dit lequel des deux bloque, plutôt que de
  * montrer des interrupteurs qui ne serviraient à rien.
  *
@@ -55,6 +58,7 @@ export function NotificationSettings() {
   const [section, setSection] = useState<NotificationSection | null>(null);
   const [busy, setBusy] = useState(false);
   const showToast = useToast((s) => s.show);
+  const tradesOpen = useTradesOpen();
 
   const load = useCallback(async () => {
     try {
@@ -63,12 +67,12 @@ export function NotificationSettings() {
         permission.granted ? readDeviceSettings().catch(() => null) : Promise.resolve(null),
         readChannelBlocks().catch(() => NO_CHANNEL_BLOCKS),
       ]);
-      setSection(notificationSection({ permission, device, channels }));
+      setSection(notificationSection({ permission, device, channels, tradesOpen }));
     } catch (e) {
       console.warn('[profil] notifications', e);
       setSection({ state: 'unavailable' });
     }
-  }, []);
+  }, [tradesOpen]);
 
   // À chaque passage sur l'onglet, et au retour des réglages du téléphone,
   // où tout a pu changer.
