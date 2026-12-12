@@ -123,14 +123,17 @@ const ACHIEVEMENT_CATALOGUE = [
  * le rend à la clé anonyme, une ligne par vignette : « Les Popys », trois
  * cases, et « La bande », deux cases, rendues dans le désordre pour que la
  * page les range ; une série d'épisodes dont la case à venir est masquée par
- * la base (45), qui doit garder sa boîte.
+ * la base (45), qui doit garder sa boîte ; un salon d'une légendaire de 200
+ * exemplaires (46).
  */
 export const BOX_POPYS = '48000000-0000-4000-8000-00000000000a';
 export const BOX_BANDE = '48000000-0000-4000-8000-00000000000b';
+export const BOX_SALON = '46000000-0000-4000-8000-00000000000d';
 const COLLECTION_SERIES = [
   { id: BOX_POPYS, key: 'serie-popys', name: 'Les Popys', kind: 'permanent', position: 10, tint: 'sakura', size: 3 },
   { id: BOX_BANDE, key: 'serie-bande', name: 'La bande', kind: 'permanent', position: 20, tint: 'ume', size: 2 },
   { id: '48000000-0000-4000-8000-00000000000c', key: 'serie-episodes', name: 'Les répliques', kind: 'episode', position: 30, tint: 'yolk', size: 2 },
+  { id: BOX_SALON, key: 'serie-salon', name: 'Japan Expo 2027', kind: 'event', position: 40, tint: 'ume', size: 1 },
 ] as const;
 const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
   Array.from({ length: series.size }, (_, i) => {
@@ -156,9 +159,17 @@ const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
       quote_episode: null,
       quote_date: null,
       tint: 'yolk',
-      rarity: 'common',
+      rarity: series.kind === 'event' ? 'legendary' : 'common',
       provenance: null,
       back_text: null,
+      event_name: series.kind === 'event' ? series.name : null,
+      event_place: series.kind === 'event' ? 'Paris Nord Villepinte' : null,
+      event_stand: null,
+      event_starts_on: series.kind === 'event' ? '2027-07-01' : null,
+      event_ends_on: series.kind === 'event' ? '2027-07-04' : null,
+      event_logo_url: null,
+      event_day: series.kind === 'event' ? '2027-07-01' : null,
+      event_total: series.kind === 'event' ? 200 : null,
       edition_id: null,
       edition_released_at: null,
       vignette_hidden: hidden,
@@ -173,21 +184,49 @@ const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
  * Ce que possède chaque compte, tel que `account_collection_of` le rend :
  * `keremasan` a toutes les Popys (dont une en double) et une de la bande ;
  * `brouillon`, sans bento publié, a toutes les Popys, sa boîte se partage
- * quand même ; rien pour les autres, comme un compte pas gardé.
+ * quand même, et l'exemplaire 37 de la légendaire du salon ; rien pour les
+ * autres, comme un compte pas gardé.
  */
-const COLLECTIONS: Record<string, { vignette_id: string; copies: number; first_obtained_at: string }[]> = {
+const COLLECTIONS: Record<
+  string,
+  { vignette_id: string; copies: number; first_obtained_at: string; serial?: number }[]
+> = {
   keremasan: [
     { vignette_id: 'serie-popys-1', copies: 2, first_obtained_at: '2026-12-01T10:00:00.000Z' },
     { vignette_id: 'serie-popys-2', copies: 1, first_obtained_at: '2026-12-02T10:00:00.000Z' },
     { vignette_id: 'serie-popys-3', copies: 1, first_obtained_at: '2026-12-03T10:00:00.000Z' },
     { vignette_id: 'serie-bande-2', copies: 1, first_obtained_at: '2026-12-04T10:00:00.000Z' },
   ],
-  brouillon: [1, 2, 3].map((n) => ({
-    vignette_id: `serie-popys-${n}`,
-    copies: 1,
-    first_obtained_at: '2026-12-05T10:00:00.000Z',
-  })),
+  brouillon: [
+    ...[1, 2, 3].map((n) => ({
+      vignette_id: `serie-popys-${n}`,
+      copies: 1,
+      first_obtained_at: '2026-12-05T10:00:00.000Z',
+    })),
+    { vignette_id: 'serie-salon-1', copies: 1, first_obtained_at: '2026-12-06T10:00:00.000Z', serial: 37 },
+  ],
 };
+
+/** L'écran du stand (46), par clé ; aucune ligne pour une autre, comme la base. */
+export const STAND_LIVE = 'a'.repeat(32);
+export const STAND_PAUSED = 'b'.repeat(32);
+const STANDS: Record<string, object> = Object.fromEntries(
+  [STAND_LIVE, STAND_PAUSED].map((key) => [
+    key,
+    {
+      state: key === STAND_LIVE ? 'live' : 'paused',
+      event_name: 'Japan Expo 2027',
+      logo_url: null,
+      vignette_name: 'Popy au stand',
+      popy: 'content',
+      total: 200,
+      remaining: 113,
+      last_day: false,
+      token: key === STAND_LIVE ? 'YDBLKGUVM536' : null,
+      token_seconds_left: key === STAND_LIVE ? 22.4 : null,
+    },
+  ]),
+);
 
 /** Un appel de `record_bento_visit_web`, tel que la landing l'envoie. */
 export type VisitCall = { p_bento: string; p_fingerprint: string; p_secret: string };
@@ -1244,6 +1283,10 @@ export function startStub(port: number): Promise<Server> {
           const asked = String((args as { p_user?: string }).p_user ?? '');
           const user = USERS.find((_, i) => userId(i + 1) === asked);
           return json(res, 200, (user && COLLECTIONS[user.pseudo.toLowerCase()]) ?? []);
+        }
+        if (fn === 'stand_screen') {
+          const stand = STANDS[String((args as { p_key?: string }).p_key ?? '')];
+          return json(res, 200, stand ? [stand] : []);
         }
         return json(res, 404, { message: 'fonction non bouchonnée', path: url.pathname });
       });

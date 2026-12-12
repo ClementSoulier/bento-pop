@@ -11,7 +11,8 @@ export default function robots(): MetadataRoute.Robots {
         // cette landing), mais on bloque par précaution `/api/` et `/admin/`
         // au cas où un rewrite/proxy les exposerait un jour ici.
         // `/blog/apercu/` : aperçus signés des brouillons, jamais à explorer.
-        disallow: ['/api/', '/admin/', '/blog/apercu/'],
+        // `/stand/` : les écrans des salons, au lien secret (chantier 46).
+        disallow: ['/api/', '/admin/', '/blog/apercu/', '/stand/'],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

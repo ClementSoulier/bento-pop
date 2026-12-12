@@ -262,4 +262,27 @@ Contrôlé par `fairs.test.ts` et `scripts/check-fairs-bo.ts` (21 contrôles
 contre la pile locale), et vu dans Chrome : un salon rempli depuis l'agenda,
 décalé, ouvert, puis scanné par l'iPhone SE ; le chiffre a suivi.
 
+### Lot 4, l'écran du stand (12 décembre 2026)
+
+`/stand/<clé>` et son état `/stand/<clé>/etat`, jamais en cache, jamais
+indexés, sans référent. La page tient à l'échelle de l'écran : le dessin de
+la télé, ou celui de la tablette en portrait.
+
+**Un QR ne périme jamais à l'écran.** Sans réponse depuis huit secondes, il
+laisse la place à « Connexion perdue, on réessaie », alors que son jeton
+valait encore. La même règle couvre une tablette qui sort de veille.
+
+Trois états de plus que le dessin : **« C'est pour bientôt »** avant
+l'ouverture, « Ce lien ne marche plus » quand le lien est révoqué pendant
+que l'écran tourne, et un bouton « Plein écran » qui ne paraît qu'au
+mouvement de la souris. « Merci, Japan Expo ! » ne parle pas d'échange avant
+le chantier 47.
+
+**Notre QR** (`packages/ui/src/qr`) : le décodeur de macOS a relu à
+l'identique 29 textes dessinés, versions 1 à 6, et les deux captures de
+l'écran, même réduites à 800 pixels de large.
+
+L'album et la boîte partagée du site montrent le sceau « 37/200 » et
+l'étiquette du salon ; l'aperçu de lien, le numéro seul.
+
 **Rien n'est joué en production.**

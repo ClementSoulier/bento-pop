@@ -18,6 +18,7 @@ import {
   BOX_ROWS,
   vignetteQuoteMeta,
   type CatalogueVignette,
+  type VignetteSerial,
 } from '@bento-pop/supabase-mobile/bento';
 import type { VignetteRarity } from '@bento-pop/supabase-mobile/types';
 
@@ -102,6 +103,9 @@ export type CoreVignette = {
   provenance?: string | null;
   /** « 37/200 », une légendaire (46). */
   serial?: string | null;
+  /** Le salon qui la donne (46) : son logo, sinon son nom. */
+  eventLogo?: string | null;
+  eventName?: string | null;
 };
 
 export type VignetteOptions = {
@@ -237,8 +241,12 @@ export function vignetteHTML(v: CoreVignette, o: VignetteOptions): string {
     const ghost =
       empty && v.number != null ? `<span class="mbp-vg__ghost">${esc(v.number)}</span>` : '';
     const num = v.number != null && v.total != null ? ` · ${esc(v.number)}/${esc(v.total)}` : '';
+    const fair =
+      !empty && (v.eventLogo || v.eventName)
+        ? `<span class="mbp-vg__event">${v.eventLogo ? `<img src="${esc(v.eventLogo)}" alt="">` : esc(v.eventName)}</span>`
+        : '';
     inner =
-      `<span class="mbp-vg__art"><span class="mbp-vg__stage">${contentHTML(v, o, empty)}</span>${pillHTML(r)}${ghost}${glint}</span>` +
+      `<span class="mbp-vg__art"><span class="mbp-vg__stage">${contentHTML(v, o, empty)}</span>${pillHTML(r)}${fair}${ghost}${glint}</span>` +
       `<span class="mbp-vg__label"><span class="mbp-vg__series">${esc(v.series)}${num}</span>` +
       (empty
         ? `<span class="mbp-vg__prov">${esc(v.provenance || 'Pas encore obtenue')}</span>`
@@ -409,8 +417,10 @@ export function toCoreVignette(
     | 'rarity'
     | 'provenance'
     | 'backText'
-  > & { number?: number | null },
+  > & { number?: number | null; event?: CatalogueVignette['event'] },
   series: { name: string; size: number },
+  /** Le numéro de l'exemplaire d'une légendaire de salon (46). */
+  serial?: VignetteSerial | null,
 ): CoreVignette {
   const kind =
     v.content === 'cutout'
@@ -436,5 +446,8 @@ export function toCoreVignette(
     tint: v.tint,
     back: v.backText,
     provenance: v.provenance,
+    serial: serial ? `${serial.number}/${serial.total}` : null,
+    eventLogo: v.event?.logoUrl ?? null,
+    eventName: v.event?.name ?? null,
   };
 }
