@@ -14,7 +14,7 @@ export default function SuppressionComptePage() {
     <LegalPage
       eyebrow="Compte utilisateur"
       title={'Supprimer\nmon compte.'}
-      updatedAt="27/10/2026"
+      updatedAt="12/12/2026"
     >
       <section>
         <h2>1. Depuis l’app mobile (recommandé)</h2>
@@ -83,13 +83,14 @@ export default function SuppressionComptePage() {
           <li>
             Tout ce que tu as écrit ou fait dans l’app : tes pourquoi, tes
             commentaires, tes j’aime, tes abonnements et tes abonnés, tes
-            réseaux, tes succès, tes blocages, tes anciens pseudos, tes
-            appareils de notification et les données techniques de tes
-            lancements.
+            réseaux, tes succès, ta collection de vignettes et tes capsules,
+            tes blocages, tes anciens pseudos, tes appareils de notification
+            et les données techniques de tes lancements.
           </li>
           <li>
             L’URL publique <code>bento-pop.com/u/&lt;pseudo&gt;</code> renvoie
-            une page « introuvable » immédiatement après suppression.
+            une page « introuvable » immédiatement après suppression, et la
+            page d’une boîte que tu aurais partagée aussi.
           </li>
         </ul>
         <p>

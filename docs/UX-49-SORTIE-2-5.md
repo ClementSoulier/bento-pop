@@ -149,20 +149,20 @@ séries** : à faire quand l'équipe les aura publiées.
 
 Chaque ligne attend l'accord de Clément.
 
-| #   | Quoi                                                                       | Qui                 | Pourquoi à ce moment                                                                                                                                                                |
-| --- | -------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Fusionner le 45, jouer sa migration en production, vérifier le back-office | agent, sur accord   | §10 du 45                                                                                                                                                                           |
-| 2   | Fusionner le 48, puis cette branche                                        | agent, sur accord   | les textes doivent être en ligne avant la revue                                                                                                                                     |
-| 3   | Publier une mise à jour à distance de la **2.0.0**                         | agent, sur accord   | elle porte l'écran des adresses inconnues et celui de `/vignette/…` aux iPhone restés en 2.0.0. **Avant** de changer la version : après, les mises à jour ne visent plus que la 2.5 |
-| 4   | Préparer les séries, leurs images, les vignettes des éditions              | l'équipe            | rien à montrer sinon                                                                                                                                                                |
-| 5   | Passer `version` à `2.5.0` dans `app.json`                                 | agent               | la dernière modification avant la build                                                                                                                                             |
-| 6   | Les builds de production, puis la recette sur de vrais téléphones          | agent, puis Clément | §8                                                                                                                                                                                  |
-| 7   | Créer le code de revue, remplir les fiches, les captures                   | agent et Clément    | §6                                                                                                                                                                                  |
-| 8   | Allumer la collection au back-office                                       | Clément             | le jour de l'envoi (D5)                                                                                                                                                             |
-| 9   | Envoyer en revue                                                           | Clément             |                                                                                                                                                                                     |
-| 10  | Les deux stores servent la 2.5 : fusionner `feat/ux-49-jour-j`             | agent, sur accord   | §3.2                                                                                                                                                                                |
-| 11  | `ios_latest_version` et `android_latest_version` à `2.5.0` au back-office  | Clément             | l'invitation à mettre à jour, jamais un blocage (D2)                                                                                                                                |
-| 12  | Relire un lien `/vignette/…` sur un iPhone et un Android                   | Clément             | Apple garde l'ancien fichier jusqu'à un jour                                                                                                                                        |
+| #   | Quoi                                                                        | Qui                 | Pourquoi à ce moment                                                                                                                                                                |
+| --- | --------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Fusionner le 45, jouer sa migration en production, vérifier le back-office  | agent, sur accord   | §10 du 45                                                                                                                                                                           |
+| 2   | Fusionner le 48, puis cette branche, et jouer sa migration `20261212100000` | agent, sur accord   | les textes doivent être en ligne avant la revue ; la migration rend vraie la promesse de la page de suppression                                                                     |
+| 3   | Publier une mise à jour à distance de la **2.0.0**                          | agent, sur accord   | elle porte l'écran des adresses inconnues et celui de `/vignette/…` aux iPhone restés en 2.0.0. **Avant** de changer la version : après, les mises à jour ne visent plus que la 2.5 |
+| 4   | Préparer les séries, leurs images, les vignettes des éditions               | l'équipe            | rien à montrer sinon                                                                                                                                                                |
+| 5   | Passer `version` à `2.5.0` dans `app.json`                                  | agent               | la dernière modification avant la build                                                                                                                                             |
+| 6   | Les builds de production, puis la recette sur de vrais téléphones           | agent, puis Clément | §8                                                                                                                                                                                  |
+| 7   | Créer le code de revue, remplir les fiches, les captures                    | agent et Clément    | §6                                                                                                                                                                                  |
+| 8   | Allumer la collection au back-office                                        | Clément             | le jour de l'envoi (D5)                                                                                                                                                             |
+| 9   | Envoyer en revue                                                            | Clément             |                                                                                                                                                                                     |
+| 10  | Les deux stores servent la 2.5 : fusionner `feat/ux-49-jour-j`              | agent, sur accord   | §3.2                                                                                                                                                                                |
+| 11  | `ios_latest_version` et `android_latest_version` à `2.5.0` au back-office   | Clément             | l'invitation à mettre à jour, jamais un blocage (D2)                                                                                                                                |
+| 12  | Relire un lien `/vignette/…` sur un iPhone et un Android                    | Clément             | Apple garde l'ancien fichier jusqu'à un jour                                                                                                                                        |
 
 ## 8. La recette sur la build des stores
 
@@ -217,3 +217,28 @@ Toutes prises à l'option recommandée, **à relire**.
   (`~/.cache/bento-recette/c49/lot1/metro-2-0-0.sh`) : app à jour, 2.5 au
   store, par-dessus La table, à froid, et au plus grand texte. **Pas vu** :
   Android, et VoiceOver écouté.
+
+### Lot 2, les textes et la suppression (12 décembre 2026)
+
+- **Confidentialité** : ce qui est gardé de la collection, d'où vient une
+  vignette ou une capsule, ce que les autres voient, pourquoi et jusqu'à
+  quand. **Mentions légales** (§6) : rien ne s'achète, le hasard et ses
+  chances affichées, aucune valeur en argent, ce que l'équipe peut retirer.
+  **Suppression** : la collection et la page d'une boîte partent avec le
+  compte. Relus contre les tables du 43, du 44 et du 45.
+- **Trouvé en écrivant** : la page promettait « introuvable immédiatement »,
+  et c'était faux depuis le début. La base ne prévenait pas le site d'une
+  suppression ; la page restait en cache jusqu'à cinq minutes. Prouvé en
+  local, dans une transaction annulée : aucune demande ne partait.
+- **Corrigé des deux côtés** : `users_leave_landing`, avant la suppression
+  (`20261212100000_suppression_previent_le_site.sql`, rejouable, sans lien
+  avec le 45), et `lib/revalidate-plan.ts`, où la page d'un compte emporte
+  les boîtes partagées, que la base ne connaît pas. Un compte sans rien de
+  public n'envoie rien.
+- **Corrigé aussi, rangé au 48** : la page d'une boîte n'était pas gardée en
+  cache, chaque visite relisait la base.
+- **Vérifié** : landing, lint, types, 410 tests, e2e 112 sur 112, dont un
+  compte supprimé de bout en bout. La migration a tourné deux fois sur la
+  pile c42, avec ses contrôles. **Pas joué en production.**
+- **Reste vrai** : un aperçu déjà posté dans une conversation reste chez
+  Discord ou WhatsApp, qui en gardent leur propre copie.
