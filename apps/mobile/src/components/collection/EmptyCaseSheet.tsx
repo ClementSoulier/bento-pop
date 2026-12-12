@@ -11,6 +11,7 @@ import {
   useTheme,
 } from '@/design';
 import { EMPTY_CASE_IN_CAPSULES, ODDS_LINK, type CapsuleOdd } from '@/lib/capsules';
+import { episodeCaseHow, episodeCodeEnded } from '@/lib/codes';
 import {
   UPCOMING_LABEL,
   seriesNumberLine,
@@ -36,6 +37,10 @@ export type EmptyCase = { case: AlbumCase; series: { name: string; size: number 
  * capsule, avec les chances, et « Ce que contient une capsule » en pied. La
  * silhouette datée d'une édition à venir (D3) dit « À venir », et quand elle
  * sort.
+ *
+ * Chantier 45 (v07) : une case d'épisode dit le code dit à l'antenne et
+ * jusqu'à quand il marche ; son code ouvert, « J'ai un code » en pied. Celle
+ * dont le code n'est pas encore ouvert dit « À venir ».
  */
 export function EmptyCaseSheet({
   shown,
@@ -43,6 +48,7 @@ export function EmptyCaseSheet({
   onClose,
   onHidden,
   capsules,
+  onCode,
 }: {
   shown: EmptyCase | null;
   visible: boolean;
@@ -50,18 +56,37 @@ export function EmptyCaseSheet({
   onHidden?: () => void;
   /** La vignette peut sortir d'une capsule : ses chances, et le détail. */
   capsules?: { odds: readonly CapsuleOdd[]; onOdds: () => void } | null;
+  /** Chantier 45 (v07) : son code d'épisode marche, « J'ai un code ». */
+  onCode?: (() => void) | null;
 }) {
   const { colors } = useTheme();
   const vignette = shown?.case.vignette;
+  const now = Date.now();
+  const episode = vignette?.episodeCode ?? null;
+  const how = !vignette
+    ? ''
+    : vignette.upcomingAt
+      ? upcomingCaseHow(vignette.upcomingAt)
+      : episode && !(capsules && episodeCodeEnded(episode, now))
+        ? episodeCaseHow(episode, now)
+        : capsules
+          ? EMPTY_CASE_IN_CAPSULES
+          : (vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.');
+  const upcoming = Boolean(vignette?.upcomingAt || episode?.upcoming);
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
       onHidden={onHidden}
       footer={
-        capsules ? (
+        capsules || onCode ? (
           <SheetFooter>
-            <Button block variant="secondary" label={ODDS_LINK} onPress={capsules.onOdds} />
+            {onCode ? (
+              <Button block variant="primary" label="J’ai un code" onPress={onCode} />
+            ) : null}
+            {capsules ? (
+              <Button block variant="secondary" label={ODDS_LINK} onPress={capsules.onOdds} />
+            ) : null}
           </SheetFooter>
         ) : undefined
       }
@@ -92,10 +117,7 @@ export function EmptyCaseSheet({
               gap: 10,
             }}
           >
-            <StatusPill
-              label={vignette.upcomingAt ? UPCOMING_LABEL : NOT_YET_OWNED}
-              tone="pending"
-            />
+            <StatusPill label={upcoming ? UPCOMING_LABEL : NOT_YET_OWNED} tone="pending" />
             <RarityPill rarity={vignette.rarity} />
           </View>
           <View
@@ -110,13 +132,7 @@ export function EmptyCaseSheet({
             <Text variant="label-l" accessibilityRole="header">
               Comment l’obtenir
             </Text>
-            <Text variant="body">
-              {vignette.upcomingAt
-                ? upcomingCaseHow(vignette.upcomingAt)
-                : capsules
-                  ? EMPTY_CASE_IN_CAPSULES
-                  : (vignette.provenance ?? 'L’équipe dira bientôt comment l’obtenir.')}
-            </Text>
+            <Text variant="body">{how}</Text>
             {capsules ? <CapsuleOdds odds={capsules.odds} style={{ marginTop: 4 }} /> : null}
           </View>
         </View>

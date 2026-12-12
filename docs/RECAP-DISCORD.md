@@ -6,6 +6,8 @@ Depuis le chantier 43 (9 décembre 2026), trois de plus sur les dernières 24 h 
 
 Depuis le chantier 44 (10 décembre 2026), deux de plus, capsules allumées : les capsules données, par provenance, et les capsules ouvertes (D10).
 
+Depuis le chantier 45, une ligne de plus, collection allumée : les vignettes remises par code, par épisode, et les codes en attente d'un compte gardé (D11).
+
 ## 1. Le message
 
 ```
@@ -18,12 +20,13 @@ Sur les dernières 24 h :
 • 🍱 Boîtes complétées : **1**
 • 🎁 Capsules données : **7** (semaine 3, succès 2, édition 1, offertes 1)
 • 🔓 Capsules ouvertes : **5**
+• 🔑 Vignettes par code : **14** (épisode 142 : 12, cartes : 2), en attente : **3**
 Catalogue en ce moment :
 • 🗂️ À valider : **0**
 • 🖼️ Sans illustration : **17**
 ```
 
-Collection éteinte, les lignes des vignettes et des boîtes n'y sont pas : le récap ne parle pas d'une collection que personne ne voit. Les lignes des capsules non plus, ni quand les capsules seules sont éteintes.
+Collection éteinte, les lignes des vignettes et des boîtes n'y sont pas : le récap ne parle pas d'une collection que personne ne voit. Les lignes des capsules non plus, ni quand les capsules seules sont éteintes. La ligne des codes suit la collection seule : codes éteints, les codes mis de côté arrivent encore, et se comptent.
 
 Rien que des nombres : aucun pseudo, aucune adresse, aucun titre. Discord ne reçoit aucune donnée personnelle, comme pour la newsletter (NEWSLETTER.md, D4).
 
@@ -41,6 +44,7 @@ Rien que des nombres : aucun pseudo, aucune adresse, aucun titre. Discord ne re�
 | D8 | **Boîtes complétées = celles dont la dernière vignette est arrivée dans les 24 h** (D40 du 43) : chaque vignette de la série a un exemplaire non retiré, la boîte datée de la dernière obtenue, comme Collectionneur. Collection allumée seulement. |
 | D9 | **Un texte écrit d'un jeu de chiffres** (`daily_recap_text`, un jsonb) : une ligne par chiffre présent. Les chantiers suivants (capsules ouvertes, codes, échanges, §12.9 de la roadmap 2.5) y ajoutent les leurs sans changer de signature ni rien supprimer. |
 | D10 | **Capsules données = celles arrivées dans les 24 h, par provenance ; capsules ouvertes = celles ouvertes dans les 24 h** (§9 du 44). Une capsule compte à son arrivée, celles du passé posées à l'allumage comprises (D1 du 44) : le premier récap après l'allumage les compte toutes. Les provenances à zéro ne s'écrivent pas. Capsules allumées seulement (`capsules_open()`, la collection et son interrupteur). |
+| D11 | **Vignettes par code = usages remis dans les 24 h, par épisode, les cartes ensemble ; en attente = codes mis de côté dans les 24 h par un compte pas encore gardé** (§6.8 du 45). Un code mis de côté puis remis le même jour compte dans les deux. Le détail et l'attente à zéro ne s'écrivent pas. Les numéros d'épisode ne sont pas des données personnelles. Collection allumée seulement, même codes éteints (D15 du 45). |
 
 ## 3. Fonctionnement
 
@@ -63,6 +67,11 @@ Migration `apps/mobile/supabase/migrations/20261209200000_capsules.sql` (chantie
 
 - `daily_recap_capsule_counts(p_at)` rend les capsules données par provenance (semaine, succès, édition, offertes), les capsules ouvertes et l'état des capsules ;
 - `daily_recap_figures` et `daily_recap_text` gardent leurs signatures et gagnent les deux lignes des capsules, après les boîtes.
+
+Migration `apps/mobile/supabase/migrations/20261211100000_codes.sql` (chantier 45, partie 9), sur « My Bento Pop » :
+
+- `daily_recap_code_counts(p_at)` rend les vignettes remises par code, les codes mis de côté, le détail par épisode et l'état de la collection ;
+- `daily_recap_figures` et `daily_recap_text` gardent leurs signatures et gagnent la ligne des codes, après les capsules.
 
 Rien ne se supprime, le travail `recap-discord` et le secret restent les mêmes. Aperçu du texte du moment, sans rien poster :
 
@@ -92,13 +101,15 @@ Tout se joue sur **« My Bento Pop »**, ref `ggjgktbcqumfxrixcdyx`, sur supabas
 
 Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-office.
 
+**Chantier 45.** Rien à jouer à part : la partie 9 de la migration des codes. L'aperçu rend le même texte qu'avant tant que la collection est éteinte.
+
 **Chantier 44.** Rien à jouer à part : la partie 10 de la migration des capsules. L'aperçu `select public.daily_recap_text(now(), public.daily_recap_figures());` rend le même texte qu'avant tant que la collection est éteinte.
 
 **Chantier 43.** Coller tout le fichier `20261209100000_recap_discord_collection.sql` dans un nouvel onglet vide, puis Run. Résultat attendu : « Success. No rows returned ». Puis l'aperçu, en lecture seule : `select public.daily_recap_text(now(), public.daily_recap_figures());` rend le texte qui partirait maintenant, avec la ligne des succès, sans celles de la collection tant qu'elle est éteinte. Ni secret ni travail à reposer.
 
 ## 5. Contrôles
 
-- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 24 contrôles dans une transaction annulée, aucun appel ne part (le 10 pour le chantier 43 : succès, vignettes données, boîtes complétées, collection éteinte, texte complet ; le 11 pour le chantier 44 : capsules données et ouvertes, éteintes, texte) :
+- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 24 contrôles dans une transaction annulée, aucun appel ne part (le 10 pour le chantier 43 : succès, vignettes données, boîtes complétées, collection éteinte, texte complet ; le 11 pour le chantier 44 : capsules données et ouvertes, éteintes, texte). La ligne des codes (chantier 45) se contrôle dans `apps/mobile/scripts/check-codes.mjs`, partie 14 :
 
   ```bash
   docker exec -i supabase_db_bento-pop-mobile psql -U postgres -d postgres -q < apps/mobile/scripts/check-recap-discord.sql
@@ -117,6 +128,7 @@ Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-offi
   select * from public.daily_recap_counts();
   select * from public.daily_recap_collection_counts();
   select * from public.daily_recap_capsule_counts();
+  select * from public.daily_recap_code_counts();
   -- Le texte qui partirait maintenant (chantier 43)
   select public.daily_recap_text(now(), public.daily_recap_figures());
   -- Les derniers passages

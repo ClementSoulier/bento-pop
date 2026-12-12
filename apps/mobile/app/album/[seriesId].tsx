@@ -28,12 +28,15 @@ import { EmptyCaseSheet, type EmptyCase } from '@/components/collection/EmptyCas
 import {
   useAccountAlbum,
   useCapsulesOpen,
+  useCodesOpen,
   useMyAlbum,
 } from '@/components/collection/use-collection';
+import { openCodeScreen } from '@/components/collection/use-codes';
 import { tableSideInset } from '@/components/feed';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import { FIRST_COMPLETE_BOX } from '@/lib/achievement-celebration';
 import { CAPSULE_PROVENANCE, capsuleOdds, vignetteInCapsules } from '@/lib/capsules';
+import { episodeCodeLive } from '@/lib/codes';
 import { boxSummaryLine, closesNow, type AlbumBox } from '@/lib/collection';
 import { COLLECTION_QUERY_ROOT, markVignettesSeen } from '@/lib/collection-actions';
 import { lightFeedback, likeFeedback, successFeedback } from '@/lib/haptics';
@@ -79,9 +82,17 @@ const OPENING = { full: 240, reduced: 120 } as const;
  *
  * `owner` ouvre la série d'un autre compte (v10) : jamais « Nouvelle », rien
  * ne se marque, rien ne se fête, rien ne se partage.
+ *
+ * Chantier 45 : `case` ouvre la feuille d'une case vide à l'arrivée, celle
+ * d'un code expiré (« Voir la vignette », q03) ; une case d'épisode dont le
+ * code marche y gagne « J'ai un code » (v07).
  */
 export default function SeriesScreen() {
-  const { seriesId, owner } = useLocalSearchParams<{ seriesId: string; owner?: string }>();
+  const {
+    seriesId,
+    owner,
+    case: caseId,
+  } = useLocalSearchParams<{ seriesId: string; owner?: string; case?: string }>();
   const me = useSession((s) => s.user?.id ?? null);
   const ownerId = owner && owner !== me ? owner : null;
   const mine = useMyAlbum();
@@ -119,6 +130,7 @@ export default function SeriesScreen() {
           box={box}
           ownerId={ownerId}
           catalogue={mine.album?.boxes.map((b) => b.series) ?? null}
+          openCase={typeof caseId === 'string' ? caseId : null}
         />
       ) : source.isLoading || !checked ? (
         <View style={{ paddingTop: 6, paddingHorizontal: side, flex: 1 }}>
@@ -155,11 +167,14 @@ function SeriesBox({
   box,
   ownerId,
   catalogue,
+  openCase,
 }: {
   box: AlbumBox;
   ownerId: string | null;
   /** Son catalogue, pour les chances d'une case vide (chantier 44). */
   catalogue: AlbumBox['series'][] | null;
+  /** La case vide dont la feuille s'ouvre à l'arrivée (chantier 45). */
+  openCase: string | null;
 }) {
   const own = ownerId === null;
   const { size } = useTheme();
@@ -183,6 +198,10 @@ function SeriesBox({
   const capsulesOpen = useCapsulesOpen();
   const [oddsAfter, setOddsAfter] = useState(false);
   const [oddsOpen, setOddsOpen] = useState(false);
+  // Chantier 45 (v07) : « J'ai un code » s'ouvre une fois la feuille partie,
+  // une route poussée pendant qu'une modale se ferme se perd sous iOS.
+  const codesOpen = useCodesOpen();
+  const [codeAfter, setCodeAfter] = useState(false);
   const odds = useMemo(() => capsuleOdds(catalogue), [catalogue]);
   const inPlay = (c: AlbumBox['cases'][number]) =>
     capsulesOpen && c.copies === 0 && vignetteInCapsules(c.vignette, box.series);
@@ -317,6 +336,15 @@ function SeriesBox({
     setSheetOpen(true);
   };
 
+  // « Voir la vignette » d'un code expiré : sa feuille, une fois, à l'arrivée.
+  useEffect(() => {
+    if (!openCase) return;
+    const index = box.cases.findIndex((c) => c.vignette.id === openCase);
+    if (index >= 0 && box.cases[index]?.copies === 0) pressCase(index);
+    // Une fois, à l'ouverture de la série.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const intro = box.series.intro ? (
     <Text variant="body-l" color="text-secondary">
       {box.series.intro}
@@ -387,7 +415,20 @@ function SeriesBox({
           setEmptyCase(null);
           if (oddsAfter) setOddsOpen(true);
           setOddsAfter(false);
+          if (codeAfter) openCodeScreen();
+          setCodeAfter(false);
         }}
+        onCode={
+          own &&
+          codesOpen &&
+          emptyCase?.case.vignette.episodeCode &&
+          episodeCodeLive(emptyCase.case.vignette.episodeCode, Date.now())
+            ? () => {
+                setCodeAfter(true);
+                setSheetOpen(false);
+              }
+            : null
+        }
         capsules={
           emptyCase && inPlay(emptyCase.case)
             ? {

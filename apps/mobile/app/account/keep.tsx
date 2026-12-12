@@ -7,6 +7,8 @@ import {
   AccountScreen,
   AccountSecondary,
 } from '@/components/account/AccountScreen';
+import { deliverSetAsideCodes } from '@/components/collection/code-claims';
+import { collectionEnabledNow } from '@/components/collection/use-collection';
 import {
   CODE_LENGTH,
   accountError,
@@ -92,6 +94,8 @@ export default function KeepAccountScreen() {
     try {
       await confirmKeepCode(supabase, sentTo, value);
       showToast('Compte gardé', { variant: 'success' });
+      // Chantier 45 (D15) : un code mis de côté arrive maintenant, son toast après celui-ci.
+      if (collectionEnabledNow()) void deliverSetAsideCodes();
       if (router.canGoBack()) router.back();
       else router.replace('/(tabs)/profile');
     } catch (e) {

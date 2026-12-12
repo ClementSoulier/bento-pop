@@ -10,6 +10,7 @@ import {
   type CatalogueVignette,
 } from '@bento-pop/supabase-mobile/bento';
 import type { AccountCollectionRow, MyCollectionRow, VignetteCopySource } from '@/supabase/types';
+import { upcomingEpisodeCase } from './codes';
 import { parisDayMonth, parisTimeLabel, parisWeekday } from './paris-time';
 import { compareVersions } from './version';
 
@@ -377,9 +378,16 @@ export function upcomingCaseHow(releasedAt: string): string {
 /** « À venir », la pastille de la silhouette d'une édition pas encore sortie. */
 export const UPCOMING_LABEL = 'À venir';
 
-/** Le catalogue de l'app : la silhouette d'une édition à venir y a sa date (D3). */
+/**
+ * Le catalogue de l'app : la silhouette d'une édition à venir y a sa date
+ * (D3 du 44) ; la case d'un épisode dont le code n'est pas ouvert, son
+ * numéro et le jour où il s'ouvre (D4, D16 du 45).
+ */
 export function parseAppCatalogue(data: unknown): CatalogueSeries[] {
-  return parseCollectionCatalogue(data, { upcomingName: upcomingEditionName });
+  return parseCollectionCatalogue(data, {
+    upcomingName: upcomingEditionName,
+    upcomingEpisode: upcomingEpisodeCase,
+  });
 }
 
 /** Ce que la base a rendu, tel quel : relu par les mêmes contrôles que le réseau. */

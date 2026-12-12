@@ -65,6 +65,10 @@ export type AuditAction =
   | 'collection.serie_annoncee'
   | 'collection.vignette_edition'
   | 'collection.capsule_offerte'
+  // Chantier 45 : les codes à vignette
+  | 'collection.code_cree'
+  | 'collection.code_modifie'
+  | 'collection.code_coupe'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'
