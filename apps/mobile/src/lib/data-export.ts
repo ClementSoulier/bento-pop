@@ -55,6 +55,9 @@ export async function exportUserData(userId: string): Promise<void> {
   // (D13), et ses succès, chantier 27 (D17) : la fonction ne rend que les
   // siens.
   const { data: social } = await supabase.rpc('my_social_export');
+  // 6. Sa collection, chantier 47 : ses vignettes, ses capsules, ses codes et
+  // ses échanges. Une base pas encore migrée n'en rend rien.
+  const { data: collection } = await supabase.rpc('my_collection_export');
 
   const payload = {
     exported_at: new Date().toISOString(),
@@ -64,7 +67,8 @@ export async function exportUserData(userId: string): Promise<void> {
     // ni `comments`, `likes` et `blocked_accounts`, au chantier 22, ni
     // `whys`, au chantier 12, ni `follows`, au chantier 23, ni
     // `notifications`, au chantier 24, ni `social_links`, au chantier 25, ni
-    // `achievements`, au chantier 27, ne changent rien pour lui.
+    // `achievements`, au chantier 27, ni `collection`, au chantier 47, ne
+    // changent rien pour lui.
     schema_version: 2,
     profile,
     account: { email: keptEmail(auth.session?.user) },
@@ -78,6 +82,7 @@ export async function exportUserData(userId: string): Promise<void> {
     notifications: social?.notifications ?? { seen_at: null },
     social_links: social?.social_links ?? { instagram: null, tiktok: null, visible: null },
     achievements: social?.achievements ?? [],
+    collection: collection ?? { vignettes: [], capsules: [], codes: [], trades: [] },
   };
 
   const fileName = `bento-pop-export-${(profile?.pseudo ?? 'user').toLowerCase()}-${

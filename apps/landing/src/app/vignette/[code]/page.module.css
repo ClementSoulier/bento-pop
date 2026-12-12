@@ -1,20 +1,4 @@
 /*
- * Le dos anonyme de la page d'une vignette (chantier 48, w03, D1) : sans la
- * pastille de rareté, que la page ne connaît pas. La feuille du dessin la
- * pose en `!important` : il en faut autant pour la retirer.
- */
-.back :global(.mbp-vg__pill) {
-  display: none !important;
-}
-
-/* Sur un petit téléphone, le dos laisse au titre la place de « vignette ». */
-@media (max-width: 374px) {
-  .back {
-    zoom: 0.75;
-  }
-}
-
-/*
  * Le code tient sur une ligne, de 4 à 12 signes (`--signes`, tiret
  * compris) : l'écran moins 136 points de marges, d'étape et de carte,
  * partagé entre ses signes, larges de 0,76 de leur taille espacement

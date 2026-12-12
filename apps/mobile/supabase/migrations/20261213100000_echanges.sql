@@ -1074,6 +1074,63 @@ as $$
   left join public.vignette_events ev on ev.series_id = v.series_id;
 $$;
 
+-- « Exporter mes données » : la collection entière, qui y manquait depuis le
+-- 43. Sans interrupteur : une pause de l'équipe ne retient pas les données
+-- d'un compte. Le motif d'un cadeau ou d'un retrait reste à l'équipe.
+create or replace function public.my_collection_export()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with me as (select (select auth.uid()) as id)
+  select jsonb_build_object(
+    'vignettes', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'series', s.name, 'number', v.number, 'name', v.name, 'rarity', v.rarity,
+        'serial', c.serial, 'source', c.source, 'obtained_at', c.obtained_at
+      ) order by c.obtained_at, c.id)
+      from me
+      join public.vignette_copies c on c.user_id = me.id and c.revoked_at is null
+      join public.vignettes v on v.id = c.vignette_id
+      join public.vignette_series s on s.id = v.series_id
+    ), '[]'::jsonb),
+    'capsules', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'origin', p.origin, 'granted_at', p.granted_at, 'opened_at', p.opened_at
+      ) order by p.granted_at, p.id)
+      from me
+      join public.capsules p on p.user_id = me.id
+    ), '[]'::jsonb),
+    'codes', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'kind', k.kind, 'word', k.word, 'vignette', v.name,
+        'claimed_at', l.claimed_at, 'delivered_at', l.delivered_at
+      ) order by l.claimed_at, l.id)
+      from me
+      join public.vignette_code_claims l on l.user_id = me.id
+      join public.vignette_codes k on k.id = l.code_id
+      join public.vignettes v on v.id = k.vignette_id
+    ), '[]'::jsonb),
+    'trades', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'mode', t.mode, 'status', t.status, 'with', o.pseudo,
+        'gave', mine.name, 'received', theirs.name,
+        'created_at', t.created_at, 'closed_at', t.closed_at
+      ) order by t.created_at, t.id)
+      from me
+      join public.vignette_trades t on me.id in (t.from_user, t.to_user) and t.get_vignette is not null
+      join public.vignettes mine
+        on mine.id = case when t.from_user = me.id then t.give_vignette else t.get_vignette end
+      join public.vignettes theirs
+        on theirs.id = case when t.from_user = me.id then t.get_vignette else t.give_vignette end
+      left join public.users o
+        on o.id = case when t.from_user = me.id then t.to_user else t.from_user end
+    ), '[]'::jsonb)
+  );
+$$;
+
 -- ─── 8. Le ménage et les blocages (§3.7, T8) ─────────────────────────────
 
 -- Ferme les échanges ouverts d'un compte, ou entre deux comptes : celui qui
@@ -2121,6 +2178,7 @@ revoke all on function public.read_live_trade(text) from public, anon, authentic
 revoke all on function public.choose_live_trade(text, uuid) from public, anon, authenticated;
 revoke all on function public.confirm_live_trade(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.my_vignette_history(uuid) from public, anon, authenticated;
+revoke all on function public.my_collection_export() from public, anon, authenticated;
 revoke all on function public.register_push_token(text, text) from public, anon, authenticated;
 revoke all on function public.push_social_take(uuid[]) from public, anon, authenticated;
 revoke all on function public.push_social_due() from public, anon, authenticated;
@@ -2139,6 +2197,7 @@ grant execute on function public.read_live_trade(text) to authenticated;
 grant execute on function public.choose_live_trade(text, uuid) to authenticated;
 grant execute on function public.confirm_live_trade(uuid, uuid) to authenticated;
 grant execute on function public.my_vignette_history(uuid) to authenticated;
+grant execute on function public.my_collection_export() to authenticated;
 grant execute on function public.register_push_token(text, text) to authenticated;
 grant execute on function public.achievement_catalogue() to anon, authenticated;
 grant execute on function public.push_social_take(uuid[]) to service_role;

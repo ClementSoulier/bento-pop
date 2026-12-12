@@ -13,7 +13,7 @@
 --   4. l'interrupteur éteint, le réglage « Échanges » allumé partout ;
 --   5. les mêmes chiffres qu'en partie A ;
 --   6. l'empreinte des fonctions du 47, la même que sur la pile locale :
---      `c3f395b5f3386044ed34b9f7e879354a`.
+--      `078099e879590e6288c6430d17b3d50f`.
 --
 -- Les empreintes du 40, du 42 au 45 changent pour les fonctions que cette
 -- migration redéfinit (Notifs, push, récap, succès, garde des exemplaires).
@@ -52,7 +52,8 @@ where p.pronamespace = 'public'::regnamespace
     'admin_set_trade_ban', 'admin_void_trade', 'answer_trade', 'cancel_trade',
     'choose_live_trade', 'confirm_live_trade', 'daily_recap_figures', 'daily_recap_text',
     'daily_recap_trade_counts', 'live_trade_choices', 'live_trade_refusal', 'my_trade',
-    'my_trades', 'my_vignette_history', 'notification_events_v2', 'propose_trade',
+    'my_collection_export', 'my_trades', 'my_vignette_history', 'notification_events_v2',
+    'propose_trade',
     'push_social_due', 'push_social_message', 'push_social_take', 'push_social_verdict',
     'push_trade_record', 'read_live_trade', 'register_push_token', 'start_live_trade',
     'trade_complete', 'trade_day_start', 'trade_history_name', 'trade_lock', 'trade_offers',
@@ -89,7 +90,8 @@ where p.pronamespace = 'public'::regnamespace
     'admin_set_trade_ban', 'admin_void_trade', 'answer_trade', 'cancel_trade',
     'choose_live_trade', 'confirm_live_trade', 'daily_recap_figures', 'daily_recap_text',
     'daily_recap_trade_counts', 'live_trade_choices', 'live_trade_refusal', 'my_trade',
-    'my_trades', 'my_vignette_history', 'notification_events_v2', 'propose_trade',
+    'my_collection_export', 'my_trades', 'my_vignette_history', 'notification_events_v2',
+    'propose_trade',
     'push_social_due', 'push_social_message', 'push_social_take', 'push_social_verdict',
     'push_trade_record', 'read_live_trade', 'register_push_token', 'start_live_trade',
     'trade_complete', 'trade_day_start', 'trade_history_name', 'trade_lock', 'trade_offers',

@@ -2164,6 +2164,18 @@ export function codeFromLink(raw: string | string[] | undefined): string | null 
   return code.length >= CODE_MIN_LENGTH && code.length <= CODE_MAX_LENGTH ? code : null;
 }
 
+/** Le jeton d'un QR d'échange, chantier 47 (§3.6) : 12 signes sans O, I, 0 ni 1. */
+const TRADE_TOKEN = /^[A-HJ-NP-Z2-9]{12}$/;
+
+/**
+ * Le jeton d'un lien `bento-pop.com/echange/<jeton>`, lu pareil par l'app et
+ * par la page du site ; `null` s'il ne peut pas en être un.
+ */
+export function tradeTokenFromLink(raw: unknown): string | null {
+  const token = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  return TRADE_TOKEN.test(token) ? token : null;
+}
+
 /** Un code qu'on peut valider : assez de signes. */
 export function isCodeReady(code: string): boolean {
   return code.length >= CODE_MIN_LENGTH;

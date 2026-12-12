@@ -1,4 +1,4 @@
-import type { CatalogueVignette } from '@bento-pop/supabase-mobile/bento';
+import { tradeTokenFromLink, type CatalogueVignette } from '@bento-pop/supabase-mobile/bento';
 import type {
   TradeError,
   TradeMode,
@@ -658,16 +658,11 @@ export const TRADE_NETWORK_ERROR = 'Pas de réponse. Vérifie ta connexion et r�
 
 // ─── En vrai (x05) ──────────────────────────────────────────────────────
 
-/** Le jeton d'un QR d'échange : 12 signes sans O, I, 0 ni 1. */
-const TOKEN = /^[A-HJ-NP-Z2-9]{12}$/;
-
 /** Ce que porte le QR de x05-1 : la page du site, qui ouvre l'app. */
 export const liveUrl = (token: string): string => `https://bento-pop.com/echange/${token}`;
 
-export function liveToken(raw: unknown): string | null {
-  const token = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
-  return TOKEN.test(token) ? token : null;
-}
+/** Le jeton du lien lu : la règle du paquet partagé, que la page du site lit aussi. */
+export const liveToken = tradeTokenFromLink;
 
 /** Les secondes qui restent, jamais sous zéro. */
 export const secondsLeft = (expiresAt: string, now: number): number =>

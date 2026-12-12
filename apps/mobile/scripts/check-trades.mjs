@@ -272,20 +272,20 @@ async function run() {
       check(`${t} fermée aux clients`, r.error?.code === '42501', r.error?.code ?? 'lisible');
     }
     const open_ = psql(
-      "select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute') and (p.proname like '%trade%' or p.proname = 'my_vignette_history')",
+      "select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute') and (p.proname like '%trade%' or p.proname in ('my_vignette_history', 'my_collection_export'))",
     );
     check(
-      'les clients ont douze gestes, pas un de plus',
+      'les clients ont treize gestes, pas un de plus',
       open_ ===
-        'answer_trade,cancel_trade,choose_live_trade,confirm_live_trade,my_trade,my_trades,my_vignette_history,propose_trade,read_live_trade,start_live_trade,trade_offers,trade_partners',
+        'answer_trade,cancel_trade,choose_live_trade,confirm_live_trade,my_collection_export,my_trade,my_trades,my_vignette_history,propose_trade,read_live_trade,start_live_trade,trade_offers,trade_partners',
       open_,
     );
     const anon_ = psql(
-      "select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and (p.proname like '%trade%' or p.proname = 'my_vignette_history')",
+      "select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and (p.proname like '%trade%' or p.proname in ('my_vignette_history', 'my_collection_export'))",
     );
     check('un visiteur, aucun', anon_ === '0', anon_);
     const path = psql(
-      "select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '%trade%' or p.proname in ('my_vignette_history', 'vignette_copies_guard', 'push_social_message', 'push_social_take', 'push_social_due', 'push_social_verdict')) and not coalesce(p.proconfig @> array['search_path=\"\"'], false)",
+      "select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '%trade%' or p.proname in ('my_vignette_history', 'my_collection_export', 'vignette_copies_guard', 'push_social_message', 'push_social_take', 'push_social_due', 'push_social_verdict')) and not coalesce(p.proconfig @> array['search_path=\"\"'], false)",
     );
     check('un `search_path` vide partout', path === '0', `${path} sans`);
   }
@@ -769,6 +769,27 @@ async function run() {
     check(
       'jamais échangé : une origine, aucun passage',
       plain.origin.me === true && plain.moves.length === 0,
+    );
+
+    // « Exporter mes données » : la collection entière, sans l'interrupteur.
+    const held = Number(
+      psql(
+        `select count(*) from public.vignette_copies where user_id = '${jon.id}' and revoked_at is null`,
+      ),
+    );
+    psql('update public.app_config set trades_enabled = false, collection_enabled = false');
+    const mine = await rpc(jon, 'my_collection_export');
+    const hers = await rpc(pam, 'my_collection_export');
+    psql('update public.app_config set trades_enabled = true, collection_enabled = true');
+    check(
+      'l’export porte toute ma collection et mes échanges, même en pause',
+      mine.vignettes.length === held && held > 0 && mine.trades.length > 0,
+      `${mine.vignettes.length} sur ${held}, ${mine.trades.length} échanges`,
+    );
+    check(
+      'et rien de celle d’un autre',
+      hers.vignettes.length === 2 && hers.trades.length === 0 && hers.codes.length === 0,
+      JSON.stringify(hers),
     );
   }
 

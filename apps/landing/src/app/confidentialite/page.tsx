@@ -279,7 +279,7 @@ export default function ConfidentialitePage() {
           <li>
             <strong>Collection de vignettes</strong> (à partir de la version
             2.5) : les vignettes qu&apos;un compte possède, d&apos;où elles
-            viennent (capsule, code, cadeau de l&apos;équipe), leur date, et
+            viennent (capsule, code, échange, cadeau de l&apos;équipe), leur date, et
             si elles ont été vues ; les capsules reçues, ce qui les a données
             (une semaine où il a publié, retouché un bento, commenté ou
             proposé un item, un succès, une édition, un cadeau de
@@ -292,6 +292,18 @@ export default function ConfidentialitePage() {
             bento-pop.com, où une boîte complète a aussi sa propre page ; les
             capsules et les codes, jamais. L&apos;équipe peut donner une
             vignette ou en retirer une.
+          </li>
+          <li>
+            <strong>Échanges de vignettes</strong> (à partir de la version
+            2.5) : pour chaque échange proposé ou fait, les deux comptes, les
+            deux vignettes, la date, son issue, et s&apos;il s&apos;est fait à
+            distance ou face à face. L&apos;autre compte voit le pseudo et les
+            vignettes en double de celui avec qui il échange. Une vignette
+            garde son histoire : qui l&apos;a ensuite y lit le pseudo des
+            comptes par lesquels elle est passée, sauf de ceux qui ont choisi
+            de ne pas apparaître dans la recherche. L&apos;équipe peut annuler
+            un échange ou suspendre ceux d&apos;un compte ; elle note alors
+            son motif.
           </li>
           <li>
             <strong>Notifications</strong> : l&apos;onglet « Notifs » de
@@ -474,8 +486,9 @@ export default function ConfidentialitePage() {
           <li>
             <strong>Collection de vignettes</strong> : tenir l&apos;album
             d&apos;un compte, lui donner ses capsules et n&apos;accepter chaque
-            code qu&apos;une fois (exécution du service) ; limiter les essais
-            de code erronés (intérêt légitime).
+            code qu&apos;une fois, lui laisser échanger ses doubles (exécution
+            du service) ; limiter les essais de code erronés et les échanges
+            abusifs (intérêt légitime).
           </li>
           <li>
             <strong>Signalements et modération</strong> : modération des
@@ -563,10 +576,13 @@ export default function ConfidentialitePage() {
             fait gagner disparaît.
           </li>
           <li>
-            <strong>Vignettes, capsules et codes utilisés</strong> : tant que
-            l&apos;utilisateur ne supprime pas son compte. Les essais de code
-            erronés s&apos;effacent comme ceux d&apos;un code d&apos;invité,
-            ci-dessus.
+            <strong>Vignettes, capsules, codes utilisés et échanges</strong> :
+            tant que l&apos;utilisateur ne supprime pas son compte. Les
+            essais de code erronés s&apos;effacent comme ceux d&apos;un code
+            d&apos;invité, ci-dessus. Un compte supprimé disparaît de
+            l&apos;histoire des vignettes qu&apos;il a données : elle dit « un
+            autre compte ». Un code d&apos;échange montré et jamais lu
+            s&apos;efface après un jour.
           </li>
           <li>
             <strong>Jeton de notification</strong> : tant que l&apos;appareil
