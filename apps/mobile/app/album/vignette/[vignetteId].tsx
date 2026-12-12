@@ -23,7 +23,7 @@ import {
   vignetteHeight,
 } from '@/design';
 import { OffscreenShare, useCollectionShare } from '@/components/collection/CollectionShare';
-import { useAccountAlbum, useMyAlbum } from '@/components/collection/use-collection';
+import { useAccountAlbum, useMyAlbum, useTradesOpen } from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import { shortDateLabel } from '@/lib/achievements';
@@ -50,8 +50,9 @@ const FLIP_MS = 320;
  * son verso par « Retourner » ; sa rareté, sa série et son numéro, d'où et
  * quand vient son premier exemplaire, ses exemplaires et ses doubles.
  *
- * « Partager », en jaune tant que l'échange (47) n'apporte pas « Proposer à
- * l'échange », capture l'image partagée (v13, lot 6). `owner` ouvre celle d'un
+ * « Proposer à l'échange » (chantier 47), en jaune, pour une vignette à moi en
+ * double, l'échange ouvert ; « Partager » l'est sinon, et capture l'image
+ * partagée (v13, lot 6). `owner` ouvre celle d'un
  * autre compte (v10) : sa date, sans sa provenance, que la base ne dit pas, et
  * rien à partager (D37).
  *
@@ -164,6 +165,7 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
   );
   const sharing = useCollectionShare();
   const canShare = own && sharing.pseudo !== null;
+  const canTrade = useTradesOpen() && own && c.copies > 1;
 
   return (
     <View style={{ flex: 1 }}>
@@ -241,20 +243,33 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
             <Fact label="Exemplaires" value={copiesLine(c.copies)} />
           )}
         </View>
-        {canShare ? (
-          <Button
-            variant="primary"
-            block
-            icon={sharing.sharing ? undefined : 'share-fat'}
-            label={sharing.sharing ? 'Préparation…' : 'Partager'}
-            loading={sharing.sharing}
-            accessibilityLabel={
-              sharing.sharing ? 'Génération de l’image en cours' : `Partager ${c.vignette.name}`
-            }
-            onPress={sharing.share}
-            style={{ marginTop: 8 }}
-          />
-        ) : null}
+        {/* Côte à côte, comme v05 ; sinon l'un sous l'autre, le jaune au-dessus. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap-reverse', gap: 10, marginTop: 8 }}>
+          {canShare ? (
+            <Button
+              variant={canTrade ? 'secondary' : 'primary'}
+              icon={sharing.sharing ? undefined : 'share-fat'}
+              label={sharing.sharing ? 'Préparation…' : 'Partager'}
+              loading={sharing.sharing}
+              accessibilityLabel={
+                sharing.sharing ? 'Génération de l’image en cours' : `Partager ${c.vignette.name}`
+              }
+              onPress={sharing.share}
+              style={{ flexGrow: 1 }}
+            />
+          ) : null}
+          {canTrade ? (
+            <Button
+              variant="primary"
+              label="Proposer à l’échange"
+              accessibilityLabel={`Proposer ${c.vignette.name} à l’échange`}
+              onPress={() =>
+                router.push({ pathname: '/trades/propose', params: { vignette: c.vignette.id } })
+              }
+              style={{ flexGrow: 1 }}
+            />
+          ) : null}
+        </View>
       </ScrollView>
       {canShare && sharing.pseudo ? (
         <OffscreenShare>

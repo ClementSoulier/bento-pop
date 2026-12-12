@@ -185,8 +185,24 @@ describe('mes doubles', () => {
   it('l’entrée de la collection : des doubles, ou des échanges', () => {
     assert.equal(tradesEntry(album([1, 1, 1]), []), null);
     assert.equal(tradesEntry(null, []), null);
-    assert.deepEqual(tradesEntry(album([2, 1, 1]), []), { label: 'Échanger', toAnswer: 0 });
-    assert.deepEqual(tradesEntry(album([1, 1, 1]), [trade()]), { label: 'Échanger', toAnswer: 1 });
+    assert.deepEqual(tradesEntry(album([3, 2, 1]), []), {
+      title: 'Échanger tes doubles',
+      detail: '3 doubles à échanger',
+      waiting: false,
+    });
+    assert.deepEqual(tradesEntry(album([1, 1, 1]), [trade()]), {
+      title: 'Tes échanges',
+      detail: '@sam.joue te propose un échange',
+      waiting: true,
+    });
+    assert.equal(
+      tradesEntry(album([2, 1, 1]), [trade(), trade()])?.detail,
+      '2 propositions t’attendent',
+    );
+    assert.equal(
+      tradesEntry(album([1, 1, 1]), [trade({ status: 'done' })])?.detail,
+      'Ceux qui attendent et ceux qui sont faits',
+    );
   });
 });
 
@@ -226,18 +242,16 @@ describe('mes échanges (x04)', () => {
 
   it('la ligne : ce que je donne, ce que je reçois, puis quand', () => {
     const pair = 'Popy diable contre Popy intello';
-    assert.equal(tradeDetail(trade(), NOW), `${pair} · expire dans 2 jours`);
-    assert.equal(tradeDetail(trade({ mine: true }), NOW), `${pair} · envoyée hier`);
+    const said = (t: Trade) => flat(tradeDetail(t, NOW));
+    assert.equal(said(trade()), `${pair} · expire dans 2 jours`);
+    assert.equal(said(trade({ mine: true })), `${pair} · envoyée hier`);
+    assert.equal(said(trade({ mine: true, created_at: at(-1) })), `${pair} · envoyée aujourd’hui`);
     assert.equal(
-      tradeDetail(trade({ mine: true, created_at: at(-1) }), NOW),
-      `${pair} · envoyée aujourd’hui`,
-    );
-    assert.equal(
-      tradeDetail(trade({ mine: true, created_at: at(-50) }), NOW),
+      said(trade({ mine: true, created_at: at(-50) })),
       `${pair} · envoyée il y a 2 jours`,
     );
     assert.equal(
-      flat(tradeDetail(trade({ status: 'done', closed_at: '2027-03-08T10:00:00Z' }), NOW)),
+      said(trade({ status: 'done', closed_at: '2027-03-08T10:00:00Z' })),
       `${pair} · 8 mars`,
     );
   });

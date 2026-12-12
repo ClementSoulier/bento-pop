@@ -215,14 +215,37 @@ export function myDoubles(album: Pick<Album, 'boxes'>, trades: readonly Trade[])
 const givesNow = (t: Trade, vignetteId: string): boolean =>
   (t.mine || t.mode === 'live') && t.give?.vignette.id === vignetteId;
 
-/** Le bouton de l'onglet Collection : des doubles, ou des échanges à relire. */
+/**
+ * La carte « Échanger tes doubles » de l'onglet Collection : des doubles, ou
+ * des échanges à relire ; rien sinon. Une proposition qui attend passe devant.
+ */
 export function tradesEntry(
   album: Pick<Album, 'boxes'> | null,
   trades: readonly Trade[],
-): { label: string; toAnswer: number } | null {
-  const doubles = album ? myDoubles(album, trades).length : 0;
+): { title: string; detail: string; waiting: boolean } | null {
+  const doubles = album ? myDoubles(album, trades).reduce((n, d) => n + d.copies - 1, 0) : 0;
   if (doubles === 0 && trades.length === 0) return null;
-  return { label: 'Échanger', toAnswer: trades.filter(isToAnswer).length };
+  const toAnswer = trades.filter(isToAnswer);
+  const [first] = toAnswer;
+  const title = doubles > 0 ? 'Échanger tes doubles' : 'Tes échanges';
+  if (first) {
+    return {
+      title,
+      detail:
+        toAnswer.length === 1
+          ? `${otherHandle(first)} te propose un échange`
+          : `${toAnswer.length} propositions t’attendent`,
+      waiting: true,
+    };
+  }
+  return {
+    title,
+    detail:
+      doubles === 0
+        ? 'Ceux qui attendent et ceux qui sont faits'
+        : `${doubles} double${doubles > 1 ? 's' : ''} à échanger`,
+    waiting: false,
+  };
 }
 
 // ─── Mes échanges (x04) ─────────────────────────────────────────────────
@@ -301,12 +324,13 @@ export function tradeDetail(t: Trade, now: number): string {
       : t.mine
         ? sentLabel(t.createdAt, now)
         : `expire ${remainingLabel(t.expiresAt, now)}`;
-  return [tradePair(t), when].filter(Boolean).join(' · ');
+  // Le point reste au bout de sa ligne, jamais en tête de la suivante.
+  return [tradePair(t), when].filter(Boolean).join('\u00a0· ');
 }
 
 /** Ce que lit le lecteur d'écran d'une ligne, d'un trait (TradeRow). */
 export function tradeRowLabel(t: Trade, now: number): string {
-  return [otherHandle(t), tradeDetail(t, now).replace(' · ', ', '), tradeState(t).spoken].join(
+  return [otherHandle(t), tradeDetail(t, now).replace('\u00a0· ', ', '), tradeState(t).spoken].join(
     ', ',
   );
 }
@@ -530,7 +554,8 @@ export function tradeRefusalView(refusal: TradeRefusalInfo, mode: TradeMode): Tr
         ...ok,
         icon: 'sticker',
         title: 'Cette vignette n’est plus à échanger',
-        message: 'Son double est parti ailleurs, ou elle est déjà dans ta collection.',
+        message:
+          'Son double est parti ailleurs, tu l’as déjà demandée, ou elle est dans ta collection.',
         next: 'reload',
       };
     case 'closed':

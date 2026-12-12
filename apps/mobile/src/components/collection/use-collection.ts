@@ -95,6 +95,17 @@ export function useCodesOpen(): boolean {
   return collection && codes;
 }
 
+/**
+ * L'échange est ouvert (chantier 47, T4) : la collection allumée et son
+ * interrupteur. Éteint, ses entrées disparaissent, et un lien d'échange dit
+ * qu'il fait une pause.
+ */
+export function useTradesOpen(): boolean {
+  const collection = useCollectionEnabled();
+  const trades = useAppStatus((s) => s.config?.tradesEnabled ?? false);
+  return collection && trades;
+}
+
 /** Un seul écouteur pour toute l'app : l'album se relit au retour au premier plan. */
 let listening: QueryClient | null = null;
 

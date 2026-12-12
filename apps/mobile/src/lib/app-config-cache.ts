@@ -35,6 +35,7 @@ const DEFAULTS: AppConfig = {
   collectionEnabled: false,
   capsulesEnabled: false,
   codesEnabled: false,
+  tradesEnabled: false,
 };
 
 export function serializeAppConfig(config: AppConfig): string {

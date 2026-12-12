@@ -83,6 +83,12 @@ export type AppConfig = {
    * base d'avant la migration.
    */
   codesEnabled: boolean;
+  /**
+   * Chantier 47 (T4) : allumé, et la collection aussi, l'app montre l'échange ;
+   * éteint, rien ne se propose ni ne s'accepte, les doubles restent. Faux sur
+   * une base d'avant la migration.
+   */
+  tradesEnabled: boolean;
 };
 
 /**
@@ -107,13 +113,14 @@ const CONFIG_COLUMNS =
 
 /**
  * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
- * du chantier 35, du 43, du 44, puis du 45.
+ * du chantier 35, du 43, du 44, du 45, puis du 47.
  */
 const LATER_COLUMNS = [
   'guest_claims_enabled',
   'collection_enabled',
   'capsules_enabled',
   'codes_enabled',
+  'trades_enabled',
 ] as const;
 
 export async function fetchAppConfig(): Promise<AppConfig | null> {
@@ -151,6 +158,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     collectionEnabled: r.collection_enabled ?? false,
     capsulesEnabled: r.capsules_enabled ?? false,
     codesEnabled: r.codes_enabled ?? false,
+    tradesEnabled: r.trades_enabled ?? false,
   };
 }
 

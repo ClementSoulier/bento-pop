@@ -18,18 +18,22 @@ import { CapsuleSection } from '@/components/collection/CapsuleSection';
 import { EventCard } from '@/components/collection/EventCard';
 import { useRefetchCapsules } from '@/components/collection/use-capsules';
 import { openCodeScreen } from '@/components/collection/use-codes';
+import { useMyTrades } from '@/components/collection/use-trades';
 import {
   useCodesOpen,
   useCollectionEnabled,
   useMyAlbum,
   usePulledRefresh,
   useRefreshOnFocus,
+  useTradesOpen,
 } from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
+import { TradesCard } from '@/components/trades/TradesCard';
 import { keptEmail } from '@/lib/account';
 import { HAVE_A_CODE } from '@/lib/codes';
 import { liveEvent } from '@/lib/events';
 import { TAB_HREFS } from '@/lib/tab-routes';
+import { tradesEntry } from '@/lib/trades';
 import { useSession } from '@/state/session';
 
 /**
@@ -50,7 +54,8 @@ import { useSession } from '@/state/session';
  * Chantier 45 (v01) : « J'ai un code », une pilule à droite du titre, les
  * codes ouverts ; un compte pas encore gardé l'a aussi, son code se met de
  * côté (D14). Chantier 46 (e01) : un salon en cours a sa carte, et sa boîte
- * passe en tête de l'étagère. La collection coupée pendant qu'il est à l'écran, La table le
+ * passe en tête de l'étagère. Chantier 47 : « Échanger tes doubles », l'échange
+ * ouvert, dès un double ou un échange. La collection coupée pendant qu'il est à l'écran, La table le
  * remplace : son onglet a quitté la barre.
  */
 export default function CollectionTab() {
@@ -72,9 +77,15 @@ export default function CollectionTab() {
     () => (album?.boxes ?? []).filter((b) => !b.complete && liveEvent(b, now) !== null),
     [album, now],
   );
+  const tradesOpen = useTradesOpen();
+  const { trades, refetch: refetchTrades } = useMyTrades();
+  const exchange = tradesOpen && kept ? tradesEntry(album, trades) : null;
   const refetchCapsules = useRefetchCapsules();
   const pull = usePulledRefresh(
-    useCallback(() => Promise.all([refetch(), refetchCapsules()]), [refetch, refetchCapsules]),
+    useCallback(
+      () => Promise.all([refetch(), refetchCapsules(), tradesOpen ? refetchTrades() : undefined]),
+      [refetch, refetchCapsules, refetchTrades, tradesOpen],
+    ),
   );
   useRefreshOnFocus();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
@@ -115,6 +126,7 @@ export default function CollectionTab() {
                   complete={album.completeBoxes}
                 />
                 <CapsuleSection album={album} />
+                {exchange ? <TradesCard {...exchange} /> : null}
               </>
             ) : (
               <KeepAccountCard />

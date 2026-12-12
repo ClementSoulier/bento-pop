@@ -333,7 +333,7 @@ function openTarget(
       return;
     case 'trade':
       // Chantier 47 (x03) : l'échange, à sa réponse ou à sa fin.
-      go(TAB_HREFS.collection);
+      router.push({ pathname: '/trades/[tradeId]', params: { tradeId: target.tradeId } });
       return;
   }
 }
