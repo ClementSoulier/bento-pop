@@ -474,6 +474,21 @@ export function codeWaitingSheet(about: CodeOrigin, hasProfile: boolean): CodeSh
   };
 }
 
+/**
+ * Le même lien ouvert par une app d'avant la 2.5, qui a reçu ce code à
+ * distance (chantier 49, D3) : elle ne sait pas montrer une collection. Le
+ * code n'est ni lu ni consommé, la phrase le redonne pour après.
+ */
+export function codeTooOldSheet(code: string): CodeSheetView {
+  return {
+    eyebrow: null,
+    title: 'Une vignette t’attend',
+    body: `Mets l’app à jour pour l’ajouter à ta collection. Garde ton code : ${codeDisplay(code)}.`,
+    primary: 'Mettre à jour',
+    secondary: 'Plus tard',
+  };
+}
+
 /** Le titre de la feuille d'un lien refusé : la phrase de q03 dessous. */
 export const CODE_LINK_REFUSED_TITLE = 'Ton code';
 
