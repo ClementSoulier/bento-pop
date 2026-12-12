@@ -27,6 +27,14 @@ export function appDeepLink(pseudo: string): string {
 }
 
 /**
+ * Le même, vers la vignette d'un code (chantier 49) : l'app 2.5 ouvre la
+ * feuille du code. `code` sort de `pageCode`, des lettres et des chiffres.
+ */
+export function appVignetteLink(code: string): string {
+  return `bentopop://vignette/${code}`;
+}
+
+/**
  * Contenu de la bannière Smart App d'iOS.
  *
  * Safari l'affiche nativement en haut de page, gratuitement, et gère

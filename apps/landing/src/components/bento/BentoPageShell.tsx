@@ -23,10 +23,13 @@ import { appDeepLink } from '@/lib/bento/stores';
 export function BentoPageShell({
   children,
   pseudo,
+  appLink = pseudo ? appDeepLink(pseudo) : undefined,
 }: {
   children: ReactNode;
   /** Absent sur la page introuvable : pas de lien profond à proposer. */
   pseudo?: string;
+  /** « Ouvrir dans l'app » vers autre chose qu'un compte : la page d'une vignette. */
+  appLink?: string;
 }) {
   return (
     <>
@@ -41,9 +44,9 @@ export function BentoPageShell({
           <Link href="/" aria-label="Accueil Bento Pop">
             <Image src={logo} alt="Bento Pop" priority className="h-auto w-[112px]" />
           </Link>
-          {pseudo ? (
+          {appLink ? (
             <a
-              href={appDeepLink(pseudo)}
+              href={appLink}
               className="font-body text-[12px] font-bold uppercase tracking-[0.14em] text-bento-ink/65 underline underline-offset-4 hover:text-bento-ink"
             >
               Ouvrir dans l&apos;app

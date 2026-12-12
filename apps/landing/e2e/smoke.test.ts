@@ -59,6 +59,7 @@ const ENV = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY: LANDING_ANON_KEY,
   BENTO_VISIT_SECRET: VISIT_SECRET,
   REVALIDATE_TOKEN,
+  APPLE_TEAM_ID: 'EQUIPETEST',
   NEXT_PUBLIC_SITE_URL: SITE_URL,
   APP_WEB_URL: APP_WEB,
   NEXT_TELEMETRY_DISABLED: '1',
@@ -92,26 +93,32 @@ async function waitForApp(): Promise<void> {
   throw new Error("le serveur Next n'a jamais répondu");
 }
 
-const stubStats = () => fetch(`${STUB_URL}/__stats`).then((r) => r.json() as Promise<{ requests: number; paths: string[] }>);
+const stubStats = () =>
+  fetch(`${STUB_URL}/__stats`).then(
+    (r) => r.json() as Promise<{ requests: number; paths: string[] }>,
+  );
 const resetStub = () => fetch(`${STUB_URL}/__reset`);
 const breakStub = () => fetch(`${STUB_URL}/__fail`);
 
 /** `redirect: 'manual'` : sinon `fetch` suit la 308 et masque le code. */
 const get = (path: string) => fetch(`${APP_URL}${path}`, { redirect: 'manual' });
 
-before(async () => {
-  stub = await startStub(STUB_PORT);
-  // Un dossier neuf à chaque lancement : `next build` y laisse les pages que
-  // `next start` a rendues à la demande la fois d'avant, et une page restée
-  // d'un ancien rendu masquerait une régression. Vu au chantier 20.
-  rmSync(DIST_DIR, { recursive: true, force: true });
-  await run(['build']);
-  app = spawn('node_modules/.bin/next', ['start', '--port', String(APP_PORT)], {
-    env: ENV,
-    stdio: 'pipe',
-  });
-  await waitForApp();
-}, { timeout: 300_000 });
+before(
+  async () => {
+    stub = await startStub(STUB_PORT);
+    // Un dossier neuf à chaque lancement : `next build` y laisse les pages que
+    // `next start` a rendues à la demande la fois d'avant, et une page restée
+    // d'un ancien rendu masquerait une régression. Vu au chantier 20.
+    rmSync(DIST_DIR, { recursive: true, force: true });
+    await run(['build']);
+    app = spawn('node_modules/.bin/next', ['start', '--port', String(APP_PORT)], {
+      env: ENV,
+      stdio: 'pipe',
+    });
+    await waitForApp();
+  },
+  { timeout: 300_000 },
+);
 
 after(async () => {
   app?.kill();
@@ -201,7 +208,14 @@ describe('validation avant requête', () => {
 describe('contenu rendu', () => {
   it('affiche les six choix et le pseudo', async () => {
     const html = await (await get('/u/keremasan')).text();
-    for (const title of ['Interstellar', 'Severance', 'Orelsan', 'La Quete', 'Squeezie', 'Japan Expo']) {
+    for (const title of [
+      'Interstellar',
+      'Severance',
+      'Orelsan',
+      'La Quete',
+      'Squeezie',
+      'Japan Expo',
+    ]) {
       assert.ok(html.includes(title), `titre absent : ${title}`);
     }
     // La casse choisie par l'utilisateur reste affichée, seule l'URL
@@ -219,7 +233,7 @@ describe('contenu rendu', () => {
 
   it('affiche l’écran « pas encore terminé » sans divulguer de contenu', async () => {
     const html = await (await get('/u/brouillon')).text();
-    assert.ok(html.includes("pas encore terminé"), 'message absent');
+    assert.ok(html.includes('pas encore terminé'), 'message absent');
     assert.ok(!html.includes('Interstellar'), 'un titre a fuité sur un bento non publié');
   });
 });
@@ -324,9 +338,13 @@ describe('métadonnées', () => {
     assert.match(h1, /aria-label="Invité de Bento Pop"/, 'le tampon manque dans le titre');
     assert.match(h1, /popovertarget="tampon-invite"/i, 'le tampon n’ouvre pas sa bulle');
     assert.match(html, /<div[^>]*id="tampon-invite"[^>]*popover="auto"/, 'la bulle manque');
-    assert.ok(html.includes('passé dans l&#x27;émission') || html.includes('passé dans l\'émission'));
-    assert.ok(html.includes('composé par l&#x27;équipe') || html.includes('composé par l\'équipe'),
-      'un profil pas encore réclamé dit qui a composé son bento');
+    assert.ok(
+      html.includes('passé dans l&#x27;émission') || html.includes("passé dans l'émission"),
+    );
+    assert.ok(
+      html.includes('composé par l&#x27;équipe') || html.includes("composé par l'équipe"),
+      'un profil pas encore réclamé dit qui a composé son bento',
+    );
     assert.ok(html.includes('Invité'), 'la pastille invité reste avant la réclamation');
   });
 
@@ -448,7 +466,10 @@ describe('sécurité et poids', () => {
     const weight = (route: string) =>
       (manifest.pages[route] ?? [])
         .filter((chunk) => chunk.endsWith('.js'))
-        .reduce((total, chunk) => total + statSync(path.join(process.cwd(), DIST_DIR, chunk)).size, 0);
+        .reduce(
+          (total, chunk) => total + statSync(path.join(process.cwd(), DIST_DIR, chunk)).size,
+          0,
+        );
 
     const own = weight('/u/[pseudo]/page');
     const control = weight('/mentions-legales/page');
@@ -504,7 +525,8 @@ describe('compteur de visites', () => {
     fetch(`${APP_URL}/api/bento-opened${query}`, {
       headers: { 'user-agent': BROWSER, 'x-forwarded-for': '203.0.113.9', ...headers },
     });
-  const visitCalls = () => fetch(`${STUB_URL}/__visits`).then((r) => r.json() as Promise<VisitCall[]>);
+  const visitCalls = () =>
+    fetch(`${STUB_URL}/__visits`).then((r) => r.json() as Promise<VisitCall[]>);
 
   it('affiche le compteur à côté de la date, zéro compris', async () => {
     const html = await (await get('/u/keremasan')).text();
@@ -548,7 +570,11 @@ describe('compteur de visites', () => {
       ['', {}, 'invalid'],
     ] as const) {
       const res = await pixel(query, headers);
-      assert.equal(res.headers.get('x-bento-visit'), expected, `${query} ${JSON.stringify(headers)}`);
+      assert.equal(
+        res.headers.get('x-bento-visit'),
+        expected,
+        `${query} ${JSON.stringify(headers)}`,
+      );
       // La même image dans tous les cas : jamais d'image cassée chez le visiteur.
       assert.equal(res.headers.get('content-type'), 'image/gif');
     }
@@ -794,14 +820,24 @@ describe('les abonnés', () => {
 describe('les réseaux', () => {
   // Le pied de page porte les comptes de Bento Pop : on ne compte donc que
   // les liens d'un utilisateur, les seuls en `ugc`.
-  const userLinks = (html: string) => html.match(/<a [^>]*rel="nofollow noopener noreferrer ugc"[^>]*>/g) ?? [];
+  const userLinks = (html: string) =>
+    html.match(/<a [^>]*rel="nofollow noopener noreferrer ugc"[^>]*>/g) ?? [];
 
   it('montre les deux liens, chacun vers son réseau', async () => {
     const links = userLinks(await (await get('/u/keremasan')).text());
     assert.equal(links.length, 2, `${links.length} liens d'utilisateur`);
-    assert.ok(links[0]?.includes('href="https://www.instagram.com/keremasan_ig/"'), `Instagram : ${links[0]}`);
-    assert.ok(links[1]?.includes('href="https://www.tiktok.com/@keremasan.tt"'), `TikTok : ${links[1]}`);
-    assert.ok(links.every((a) => a.includes('target="_blank"')), 'un lien de réseau ouvre un nouvel onglet');
+    assert.ok(
+      links[0]?.includes('href="https://www.instagram.com/keremasan_ig/"'),
+      `Instagram : ${links[0]}`,
+    );
+    assert.ok(
+      links[1]?.includes('href="https://www.tiktok.com/@keremasan.tt"'),
+      `TikTok : ${links[1]}`,
+    );
+    assert.ok(
+      links.every((a) => a.includes('target="_blank"')),
+      'un lien de réseau ouvre un nouvel onglet',
+    );
   });
 
   it('un seul réseau, un seul lien', async () => {
@@ -839,30 +875,38 @@ describe('les réseaux', () => {
  */
 describe('les succès', () => {
   /** La section des succès, ou `null` quand la page n'en a pas. */
-  const section = (html: string) => /<section aria-labelledby="bento-succes"[\s\S]*?<\/section>/.exec(html)?.[0] ?? null;
+  const section = (html: string) =>
+    /<section aria-labelledby="bento-succes"[\s\S]*?<\/section>/.exec(html)?.[0] ?? null;
   /** Ce que le lecteur d'écran lit de chaque médaille. */
   const labels = (html: string) =>
-    [...(/<ul[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '').matchAll(/<span class="sr-only">([^<]*)<\/span>/g)].map((m) =>
-      (m[1] ?? '').replace(/&#x27;/g, "'"),
-    );
+    [
+      ...(/<ul[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '').matchAll(
+        /<span class="sr-only">([^<]*)<\/span>/g,
+      ),
+    ].map((m) => (m[1] ?? '').replace(/&#x27;/g, "'"));
   /** « 4 sur 11 », à droite de l'intitulé, ou `null`. */
   const tally = (html: string) =>
     /<p data-tally[^>]*>([^<]*)<span class="sr-only"> obtenus<\/span><\/p>/.exec(html)?.[1] ?? null;
   /** Le fond du rond de chaque médaille. */
-  const colors = (html: string) => [...html.matchAll(/style="background-color:(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+  const colors = (html: string) =>
+    [...html.matchAll(/style="background-color:(#[0-9a-f]{6})"/g)].map((m) => m[1]);
 
-  it('montre ses obtenus dans l\'ordre du catalogue, sur leur teinte, sans la clé inconnue', async () => {
+  it("montre ses obtenus dans l'ordre du catalogue, sur leur teinte, sans la clé inconnue", async () => {
     const html = section(await (await get('/u/keremasan')).text());
     assert.ok(html, 'la section doit être là');
     assert.deepEqual(labels(html), ['Premier bento', 'Défricheur', 'Éclaireur', 'Ancien']);
     assert.equal((html.match(/<li/g) ?? []).length, 4);
     assert.ok(html.includes('>Premier bento</span>'), 'le nom se lit sous le Popy');
     assert.equal(tally(html), '4 sur 11', 'les obtenus sur les onze, la ligne sans titre sautée');
-    assert.deepEqual(colors(html), ['#ffc845', '#7fdaeb', '#b5d88a', '#c3a8ff'], 'yolk, ramune, wasabi, shiso');
+    assert.deepEqual(
+      colors(html),
+      ['#ffc845', '#7fdaeb', '#b5d88a', '#c3a8ff'],
+      'yolk, ramune, wasabi, shiso',
+    );
     assert.ok(html.includes('popy-intello-enerve'), 'Ancien a la Popy du catalogue, une des neuf');
   });
 
-  it('sur la page d\'un bento aussi (D13)', async () => {
+  it("sur la page d'un bento aussi (D13)", async () => {
     const html = section(await (await get('/u/troisbentos/hebdo-recent')).text());
     assert.ok(html, 'la section doit être là');
     assert.deepEqual(labels(html), ['Premier bento', 'Trois bentos']);
@@ -893,7 +937,10 @@ describe('les succès', () => {
       assert.equal(res.status, 200);
       const html = section(await res.text());
       assert.ok(html, 'la section doit être là');
-      assert.deepEqual(labels(html), ['Premier bento : un bento publié', "Défricheur : un item validé par l'équipe"]);
+      assert.deepEqual(labels(html), [
+        'Premier bento : un bento publié',
+        "Défricheur : un item validé par l'équipe",
+      ]);
       assert.equal(tally(html), null, 'pas de compte sans le catalogue');
       assert.deepEqual(colors(html), ['#fbbf24', '#3b82a8'], "les couleurs d'avant");
     } finally {
@@ -929,8 +976,13 @@ describe('sa collection', () => {
     const page = await (await get('/u/keremasan')).text();
     const html = section(page);
     assert.ok(html, 'la section doit être là');
-    assert.ok(page.indexOf('id="bento-succes"') < page.indexOf('id="bento-collection"'), 'après « Succès »');
-    assert.ok(text(html).includes('Sa collection 4 vignettes sur 8 4 vignettes sur 8 1 boîte complète'));
+    assert.ok(
+      page.indexOf('id="bento-succes"') < page.indexOf('id="bento-collection"'),
+      'après « Succès »',
+    );
+    assert.ok(
+      text(html).includes('Sa collection 4 vignettes sur 8 4 vignettes sur 8 1 boîte complète'),
+    );
     assert.deepEqual(boxes(html), [
       'Les Popys, 3 vignettes sur 3, complète',
       'La bande, 1 vignette sur 2',
@@ -974,10 +1026,15 @@ describe('sa collection', () => {
  * lectures après sa réponse, et brouillerait le compte de celles d'ici.
  */
 describe('la page d’une vignette', () => {
-  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
-  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const ANDROID =
+    'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
   const page = (path: string, userAgent?: string) =>
-    fetch(`${APP_URL}${path}`, { redirect: 'manual', headers: userAgent ? { 'user-agent': userAgent } : {} });
+    fetch(`${APP_URL}${path}`, {
+      redirect: 'manual',
+      headers: userAgent ? { 'user-agent': userAgent } : {},
+    });
   const stores = (html: string) => ({
     apple: html.includes('apps.apple.com'),
     google: html.includes('play.google.com/store'),
@@ -992,7 +1049,10 @@ describe('la page d’une vignette', () => {
     assert.ok(html.includes('>K7MX-2QPA</span>'), 'le code en grand, coupé comme la carte');
     assert.ok(html.includes('K 7 M X 2 Q P A'), 'lu signe par signe');
     assert.ok(html.includes('Copier le code'));
-    assert.ok(html.includes('mbp-vg__panel--dos'), 'le dos d\u2019une vignette, au dessin du design');
+    assert.ok(
+      html.includes('mbp-vg__panel--dos'),
+      'le dos d\u2019une vignette, au dessin du design',
+    );
     assert.deepEqual((await stubStats()).paths.slice(before), [], 'aucune lecture de la base (D1)');
   });
 
@@ -1001,8 +1061,33 @@ describe('la page d’une vignette', () => {
     assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
     const head = /<head>[\s\S]*?<\/head>/.exec(html)?.[0] ?? '';
     assert.ok(head.includes('<title>Une vignette t’attend · Bento Pop</title>'));
-    assert.ok(!head.includes('RAMUNE'), 'le code reste hors de l’en-tête');
-    assert.match(head, /<meta name="apple-itunes-app" content="app-id=\d+"\/>/, 'la bannière sans adresse (D11)');
+    const banner = /<meta name="apple-itunes-app" content="([^"]*)"\/>/.exec(head);
+    assert.equal(
+      banner?.[1]?.split(', ')[1],
+      `app-argument=${SITE_URL}/vignette/RAMUNE`,
+      'la bannière de Safari',
+    );
+    assert.ok(
+      !head.replace(banner![0], '').includes('RAMUNE'),
+      'le code n’est que dans la bannière',
+    );
+  });
+
+  it('« Ouvrir dans l’app » mène à la feuille du code, nettoyé', async () => {
+    const html = await (await page('/vignette/k7mx-2qpa')).text();
+    assert.ok(html.includes('href="bentopop://vignette/K7MX2QPA"'));
+  });
+
+  it('un iPhone avec l’app ouvre ces adresses dans l’app', async () => {
+    const aasa = (await (await page('/.well-known/apple-app-site-association')).json()) as {
+      applinks: { details: Array<{ appID: string; paths: string[] }> };
+    };
+    assert.deepEqual(aasa.applinks.details, [
+      {
+        appID: 'EQUIPETEST.com.bentopop.mobile',
+        paths: ['/u/*', '/vignette/*', '/echange/*', '/quiz*'],
+      },
+    ]);
   });
 
   it('un lien qui ne peut pas être un code : 404', async () => {
@@ -1011,9 +1096,18 @@ describe('la page d’une vignette', () => {
   });
 
   it('le store du téléphone, les deux ailleurs', async () => {
-    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', IPHONE)).text()), { apple: true, google: false });
-    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', ANDROID)).text()), { apple: false, google: true });
-    assert.deepEqual(stores(await (await page('/vignette/RAMUNE')).text()), { apple: true, google: true });
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', IPHONE)).text()), {
+      apple: true,
+      google: false,
+    });
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', ANDROID)).text()), {
+      apple: false,
+      google: true,
+    });
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE')).text()), {
+      apple: true,
+      google: true,
+    });
   });
 });
 
@@ -1023,10 +1117,14 @@ describe('la page d’une vignette', () => {
  * qui, ni quoi.
  */
 describe('la page d’un échange', () => {
-  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
   const TOKEN = 'ABCDEFGH2345';
   const page = (path: string, userAgent?: string) =>
-    fetch(`${APP_URL}${path}`, { redirect: 'manual', headers: userAgent ? { 'user-agent': userAgent } : {} });
+    fetch(`${APP_URL}${path}`, {
+      redirect: 'manual',
+      headers: userAgent ? { 'user-agent': userAgent } : {},
+    });
 
   it('dit quoi faire sans l’app, sans lire la base', async () => {
     const before = (await stubStats()).requests;
@@ -1067,13 +1165,16 @@ describe('la page d’un échange', () => {
  * des marques une seule fois par page.
  */
 describe('les badges des stores', () => {
-  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
   const APPLE = 'alt="Télécharger dans l’App Store"';
   const GOOGLE = 'alt="Disponible sur Google Play"';
   const MENTIONS = ['des marques d’Apple Inc.', 'Google Play est une marque de Google LLC.'];
   /** Le contenu de la page, sans les données que Next répète plus bas. */
   const content = async (path: string, userAgent?: string) => {
-    const res = await fetch(`${APP_URL}${path}`, { headers: userAgent ? { 'user-agent': userAgent } : {} });
+    const res = await fetch(`${APP_URL}${path}`, {
+      headers: userAgent ? { 'user-agent': userAgent } : {},
+    });
     return /<main[\s\S]*?<\/main>/.exec(await res.text())?.[0] ?? '';
   };
   const count = (html: string, text: string) => html.split(text).length - 1;
@@ -1110,7 +1211,9 @@ describe('les badges des stores', () => {
   });
 
   it('les deux fichiers sont servis tels quels', async () => {
-    const sources = [...(await content('/u/keremasan')).matchAll(/src="([^"]+\.svg)"/g)].map((m) => m[1]!);
+    const sources = [...(await content('/u/keremasan')).matchAll(/src="([^"]+\.svg)"/g)].map(
+      (m) => m[1]!,
+    );
     assert.equal(sources.length, 2, sources.join(', '));
     for (const source of sources) {
       const res = await get(source);
@@ -1126,7 +1229,9 @@ describe('le lien vers l’app web', () => {
   for (const path of ['/', '/mentions-legales']) {
     it(`« Mon Bento » dans le menu et dans le panneau du téléphone : ${path}`, async () => {
       const html = await (await get(path)).text();
-      const links = [...html.matchAll(/<a [^>]*href="https:\/\/app\.bento-pop\.test\/"[^>]*>([\s\S]*?)<\/a>/g)];
+      const links = [
+        ...html.matchAll(/<a [^>]*href="https:\/\/app\.bento-pop\.test\/"[^>]*>([\s\S]*?)<\/a>/g),
+      ];
       const labels = links.map((m) => m[1]!.replace(/<[^>]+>/g, '').trim());
       assert.equal(labels.filter((l) => l === 'Mon Bento').length, 2, labels.join(', '));
     });
@@ -1224,7 +1329,10 @@ describe('la boîte partagée', () => {
     assert.ok(!html.includes('mbp-vgb__count'), 'sans les doubles');
     assert.equal(metaOf(html, 'robots'), 'noindex, follow');
     assert.equal(metaOf(html, 'og:title'), 'Les Popys, boîte complète de @Keremasan');
-    assert.match(metaOf(html, 'og:image') ?? '', /\/boite\/keremasan\/[0-9a-f-]+\/opengraph-image\/boite/);
+    assert.match(
+      metaOf(html, 'og:image') ?? '',
+      /\/boite\/keremasan\/[0-9a-f-]+\/opengraph-image\/boite/,
+    );
     assert.match(metaOf(html, 'twitter:image') ?? '', /\/twitter-image\/boite/);
   });
 
@@ -1356,7 +1464,10 @@ describe('la collection dans les pages légales', () => {
     assert.ok(text.includes('les capsules et les codes, jamais'), 'ce qui n’est pas public');
     // Chantier 47 : l'histoire d'une vignette montre des pseudos.
     assert.ok(text.includes('Échanges de vignettes'), 'les échanges');
-    assert.ok(text.includes('de ne pas apparaître dans la recherche'), 'et comment n’y être pas nommé');
+    assert.ok(
+      text.includes('de ne pas apparaître dans la recherche'),
+      'et comment n’y être pas nommé',
+    );
   });
 
   it('la confidentialité dit qui voit un j’aime, les anciens compris (chantier 54)', async () => {
@@ -1404,15 +1515,20 @@ describe('la collection dans les pages légales', () => {
  */
 describe('épisodes pour l’app', () => {
   type Episode = Record<string, unknown> & { id: string };
-  const episodes = async () => ((await (await get('/api/episodes')).json()) as { episodes: Episode[] }).episodes;
-  const episodeQueries = () => fetch(`${STUB_URL}/__episodes`).then((r) => r.json() as Promise<EpisodeQuery[]>);
+  const episodes = async () =>
+    ((await (await get('/api/episodes')).json()) as { episodes: Episode[] }).episodes;
+  const episodeQueries = () =>
+    fetch(`${STUB_URL}/__episodes`).then((r) => r.json() as Promise<EpisodeQuery[]>);
 
   it('rend les épisodes publiés du plus récent au plus ancien, sans programmé ni épisode sans date', async () => {
     await resetStub();
     const res = await get('/api/episodes');
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type') ?? '', /application\/json/);
-    assert.equal(res.headers.get('cache-control'), 'public, max-age=60, s-maxage=60, stale-while-revalidate=300');
+    assert.equal(
+      res.headers.get('cache-control'),
+      'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
+    );
     const { episodes: list } = (await res.json()) as { episodes: Episode[] };
     assert.deepEqual(
       list.map((e) => e.id),
@@ -1423,7 +1539,10 @@ describe('épisodes pour l’app', () => {
   it('ouvre sur le site un podcast que sa plateforme n’a pas encore repris', async () => {
     const byId = Object.fromEntries((await episodes()).map((e) => [e.id, e]));
     assert.equal(byId['podcast-a-remplacer']?.platform, 'site');
-    assert.equal(byId['podcast-a-remplacer']?.openUrl, `${SITE_URL}/podcasts/ambiance-tokyo-a-la-maison`);
+    assert.equal(
+      byId['podcast-a-remplacer']?.openUrl,
+      `${SITE_URL}/podcasts/ambiance-tokyo-a-la-maison`,
+    );
   });
 
   it('ouvre YouTube pour une émission, la plateforme du podcast pour un podcast', async () => {
@@ -1431,8 +1550,14 @@ describe('épisodes pour l’app', () => {
     assert.equal(byId['show-1']?.openUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     assert.equal(byId['show-1']?.thumbnailUrl, 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
     assert.equal(byId['show-2']?.thumbnailUrl, 'https://cdn.bento-pop.test/miniature.jpg');
-    assert.equal(byId['podcast-1']?.openUrl, 'https://open.spotify.com/episode/4rOoJ6Egrf8K2IrywzwOMk');
-    assert.equal(byId['podcast-2']?.openUrl, 'https://podcasts.apple.com/fr/podcast/id1234567890?i=1000650000001');
+    assert.equal(
+      byId['podcast-1']?.openUrl,
+      'https://open.spotify.com/episode/4rOoJ6Egrf8K2IrywzwOMk',
+    );
+    assert.equal(
+      byId['podcast-2']?.openUrl,
+      'https://podcasts.apple.com/fr/podcast/id1234567890?i=1000650000001',
+    );
     assert.equal(byId['podcast-3']?.openUrl, 'https://www.deezer.com/episode/700000001');
   });
 
@@ -1464,7 +1589,10 @@ describe('épisodes pour l’app', () => {
     await get('/api/episodes');
     const after = Date.now();
     const queries = await episodeQueries();
-    assert.deepEqual(queries.map((q) => q.table).sort(), ['landing_podcast_episodes', 'landing_show_episodes']);
+    assert.deepEqual(queries.map((q) => q.table).sort(), [
+      'landing_podcast_episodes',
+      'landing_show_episodes',
+    ]);
     for (const q of queries) {
       assert.deepEqual(q.params.status, ['eq.published'], q.table);
       const or = q.params.or?.[0] ?? '';
@@ -1493,12 +1621,15 @@ describe('épisodes pour l’app', () => {
  */
 describe('articles pour l’app', () => {
   type Article = Record<string, unknown> & { id: string };
-  const blogQueries = () => fetch(`${STUB_URL}/__blog`).then((r) => r.json() as Promise<EpisodeQuery[]>);
+  const blogQueries = () =>
+    fetch(`${STUB_URL}/__blog`).then((r) => r.json() as Promise<EpisodeQuery[]>);
   const CACHE = 'public, max-age=60, s-maxage=60, stale-while-revalidate=300';
 
   const assertVisibility = (q: EpisodeQuery, before: number, after: number) => {
     assert.deepEqual(q.params.status, ['eq.published']);
-    const at = (q.params.or?.[0] ?? '').match(/^\(published_at\.is\.null,published_at\.lte\.(.+)\)$/)?.[1];
+    const at = (q.params.or?.[0] ?? '').match(
+      /^\(published_at\.is\.null,published_at\.lte\.(.+)\)$/,
+    )?.[1];
     assert.ok(at, `filtre de visibilité absent, « ${q.params.or?.[0]} »`);
     // L'heure de la requête, et non une heure figée au démarrage du serveur.
     const time = Date.parse(at);
@@ -1556,7 +1687,11 @@ describe('articles pour l’app', () => {
     assert.equal(res.headers.get('cache-control'), CACHE);
     assert.equal(res.headers.get('x-robots-tag'), 'noindex');
     const { article } = (await res.json()) as {
-      article: Article & { authors: unknown; content: unknown; episodes: Array<Record<string, unknown>> };
+      article: Article & {
+        authors: unknown;
+        content: unknown;
+        episodes: Array<Record<string, unknown>>;
+      };
     };
     assert.equal(article.id, 'blog-1');
     assert.equal(article.readingMinutes, 4);
@@ -1666,7 +1801,10 @@ describe('la boutique', () => {
     const res = await get('/boutique');
     assert.equal(res.status, 200);
     const html = await res.text();
-    assert.ok(html.includes('T-shirt e2e') && html.includes('Stickers e2e'), 'les deux fiches publiées');
+    assert.ok(
+      html.includes('T-shirt e2e') && html.includes('Stickers e2e'),
+      'les deux fiches publiées',
+    );
     assert.ok(!html.includes('Brouillon e2e'), 'le brouillon reste caché');
     assert.ok(html.includes('href="/boutique/tshirt-e2e"'));
     assert.ok(html.includes('href="/boutique"'), 'lien « Boutique » de la nav');
@@ -1684,7 +1822,9 @@ describe('la boutique', () => {
     assert.ok(html.includes('aria-label="M, épuisé"'), 'taille épuisée');
     assert.ok(html.includes('Coton bio, imprimé Popy.'), 'description rendue');
     assert.ok(html.includes('Convention e2e'), 'retrait sur un événement');
-    assert.ok(html.includes('<link rel="canonical" href="https://bento-pop.test/boutique/tshirt-e2e"/>'));
+    assert.ok(
+      html.includes('<link rel="canonical" href="https://bento-pop.test/boutique/tshirt-e2e"/>'),
+    );
   });
 
   it('renvoie 404 pour une fiche inconnue ou en brouillon', async () => {
@@ -1717,18 +1857,35 @@ describe('la boutique', () => {
       paymentReady: boolean;
       shipping: { feeCents: number; freeFromCents: number | null };
       pickups: { title: string }[];
-      lines: { variantId: string; available: boolean; unitPriceCents?: number; stock?: number; quantity: number }[];
+      lines: {
+        variantId: string;
+        available: boolean;
+        unitPriceCents?: number;
+        stock?: number;
+        quantity: number;
+      }[];
     };
     assert.equal(body.open, true);
     assert.equal(body.paymentReady, false, 'pas de clé Stripe : paiement inactif');
-    assert.deepEqual(body.shipping, { feeCents: 590, freeFromCents: 5000, delayLabel: 'Expédié sous 5 jours ouvrés' });
-    assert.deepEqual(body.pickups.map((p) => p.title), ['Convention e2e']);
+    assert.deepEqual(body.shipping, {
+      feeCents: 590,
+      freeFromCents: 5000,
+      delayLabel: 'Expédié sous 5 jours ouvrés',
+    });
+    assert.deepEqual(
+      body.pickups.map((p) => p.title),
+      ['Convention e2e'],
+    );
     assert.equal(body.lines.length, 3, 'l’identifiant illisible est écarté');
     const [tshirt, missing, draft] = body.lines;
     assert.equal(tshirt?.available, true);
     assert.equal(tshirt?.unitPriceCents, 2500, 'le prix vient de la base, pas du navigateur');
     assert.equal(tshirt?.stock, 2);
-    assert.equal(tshirt?.quantity, 3, 'la quantité demandée est rendue telle quelle, le panier l’ajuste');
+    assert.equal(
+      tshirt?.quantity,
+      3,
+      'la quantité demandée est rendue telle quelle, le panier l’ajuste',
+    );
     assert.deepEqual(missing, { available: false, variantId: unknown, quantity: 1 });
     assert.equal(draft?.available, false, 'une variante d’un brouillon n’est pas en vente');
   });
@@ -1736,7 +1893,9 @@ describe('la boutique', () => {
   it('refuse un panier illisible, et répond 503 quand la base ne répond pas', async () => {
     assert.equal((await post('pas du json')).status, 400);
     await breakStub();
-    const res = await post(JSON.stringify({ lines: [{ variantId: shopVariantId(1), quantity: 1 }] }));
+    const res = await post(
+      JSON.stringify({ lines: [{ variantId: shopVariantId(1), quantity: 1 }] }),
+    );
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('cache-control'), 'no-store');
     await resetStub();
@@ -1755,7 +1914,10 @@ describe('la boutique', () => {
     assert.ok(xml.includes('<loc>https://bento-pop.test/boutique</loc>'));
     assert.ok(xml.includes('<loc>https://bento-pop.test/boutique/tshirt-e2e</loc>'));
     assert.ok(!xml.includes('brouillon-e2e'));
-    assert.ok(xml.includes('<loc>https://bento-pop.test/cgv</loc>'), 'les CGV définitives au sitemap');
+    assert.ok(
+      xml.includes('<loc>https://bento-pop.test/cgv</loc>'),
+      'les CGV définitives au sitemap',
+    );
   });
 
   it('sert les CGV définitives, indexées, avec l’encadré des garanties et le formulaire type', async () => {
@@ -1764,15 +1926,26 @@ describe('la boutique', () => {
     const html = await res.text();
     assert.ok(html.includes('<meta name="robots" content="index, follow"/>'), 'CGV indexées');
     assert.ok(!html.includes('Version provisoire'), 'plus de bandeau de brouillon');
-    assert.ok(html.includes('L. 217-1 à L. 217-32 du code de la consommation'), 'encadré des garanties');
+    assert.ok(
+      html.includes('L. 217-1 à L. 217-32 du code de la consommation'),
+      'encadré des garanties',
+    );
     assert.ok(html.includes('pendant une durée de deux ans à compter de la découverte du défaut'));
     assert.ok(html.includes('Rayez la mention inutile'), 'formulaire type');
     assert.ok(html.includes('href="/boutique/retractation"'), 'lien vers la rétractation en ligne');
-    assert.ok(html.includes('Société Médiation Professionnelle'), 'le médiateur de la consommation');
-    assert.ok(html.includes('RCS Le Mans 992 458 091') && html.includes('tel:+33677119925'), 'RCS et téléphone');
+    assert.ok(
+      html.includes('Société Médiation Professionnelle'),
+      'le médiateur de la consommation',
+    );
+    assert.ok(
+      html.includes('RCS Le Mans 992 458 091') && html.includes('tel:+33677119925'),
+      'RCS et téléphone',
+    );
     assert.ok(!html.includes('[À compléter : '), 'plus rien à compléter');
     assert.ok(
-      html.replaceAll('<!-- -->', '').includes('SAS (La Maison du Tee-shirt), puis imprimés aux visuels de Bento Pop') &&
+      html
+        .replaceAll('<!-- -->', '')
+        .includes('SAS (La Maison du Tee-shirt), puis imprimés aux visuels de Bento Pop') &&
         html.includes('FR356161_11LHHS'),
       'les t-shirts déclarés par le fournisseur (D29)',
     );
@@ -1782,7 +1955,10 @@ describe('la boutique', () => {
     const checkout = await fetch(`${APP_URL}/api/boutique/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lines: [{ variantId: shopVariantId(1), quantity: 1 }], delivery: { kind: 'shipping' } }),
+      body: JSON.stringify({
+        lines: [{ variantId: shopVariantId(1), quantity: 1 }],
+        delivery: { kind: 'shipping' },
+      }),
     });
     assert.equal(checkout.status, 503);
     assert.equal(checkout.headers.get('cache-control'), 'no-store');
@@ -1814,7 +1990,10 @@ describe('la boutique', () => {
   it('montre « Renoncer au contrat ici » et les CGV en pied de page, et sert le formulaire', async () => {
     for (const path of ['/', '/boutique', '/mentions-legales']) {
       const html = await (await get(path)).text();
-      assert.ok(html.includes('>Renoncer au contrat ici</a>'), `rétractation en pied de page de ${path}`);
+      assert.ok(
+        html.includes('>Renoncer au contrat ici</a>'),
+        `rétractation en pied de page de ${path}`,
+      );
       assert.ok(html.includes('href="/cgv"'), `CGV en pied de page de ${path}`);
     }
     const res = await get('/boutique/retractation');
