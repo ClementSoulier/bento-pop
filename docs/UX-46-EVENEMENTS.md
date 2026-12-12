@@ -1,0 +1,219 @@
+# Chantier 46 · Les événements
+
+> Planifié le 12 décembre 2026, en l'absence de Clément, à l'option
+> recommandée : les décisions du §10 sont **à relire**. Écrans e01 à e05 du
+> design (`docs/design-2-5/`), décisions D10, D18 et D32 à D36 de la roadmap.
+> Posé sur le 45 (les codes) et le 49.
+
+## 1. En une phrase
+
+Sur un salon, le stand offre **une vignette légendaire par jour**, numérotée
+(« 37/200 ») : par un QR qui tourne à l'écran, ou par une carte imprimée.
+
+## 2. Ce qui existe déjà
+
+- la série d'événement, la légendaire réservée à ces séries, le numéro d'un
+  exemplaire (`serial`), la source `event` : posés au 43 ;
+- le code à usage unique (`kind = 'card'`) et son usage : posés au 45 ;
+- le sceau « 37/200 » et « Exemplaire 37 sur 200 » : dessinés dans l'app ;
+- le lien `/vignette/…`, sa page sur le site, sa feuille dans l'app.
+
+Il manque : l'événement lui-même et ses stocks, le QR tournant et son écran,
+les lots de cartes et leur impression, le badge du salon, les refus du stand.
+
+## 3. La base (projet mobile)
+
+### 3.1 L'événement
+
+`vignette_events`, une ligne par série d'événement :
+
+| Colonne                                   | Rôle                                                     |
+| ----------------------------------------- | -------------------------------------------------------- |
+| `series_id`                               | la série, de sorte `event`                               |
+| `agenda_id`                               | l'événement de l'agenda du site, pour mémoire            |
+| `name`, `place`, `stand`                  | recopiés de l'agenda, modifiables ; `name` 18 signes max |
+| `starts_on`, `ends_on`                    | les jours du salon, à Paris                              |
+| `logo_url`                                | le logo du salon, facultatif : sinon son nom             |
+| `stand_state`                             | `off`, `live`, `paused`                                  |
+| `stand_key`, `stand_code`, `stand_secret` | le lien de l'écran, et ce qui fabrique les jetons        |
+
+### 3.2 Les stocks
+
+`vignette_event_days`, une ligne par légendaire : son jour (`day`), le
+tirage (`total`), la part des cartes (`cards`), ce que le QR a donné
+(`qr_given`). Une seule légendaire par jour et par série (D32).
+
+**Les numéros** (D33) : le QR donne 1, 2, 3… jusqu'à `total - cards`, dans
+l'ordre d'arrivée ; les cartes portent les derniers. Un index unique sur
+`(vignette_id, serial)` garantit qu'un numéro n'existe qu'une fois, même
+retiré.
+
+**Une seule fois par compte** (D32) : `vignette_event_receipts` garde qui a
+reçu quelle légendaire, par le QR ou par une carte. Une vignette retirée ou
+échangée plus tard ne rouvre pas le droit.
+
+### 3.3 Le jeton du stand
+
+Le QR porte `https://bento-pop.com/vignette/` et **12 signes**, dans
+l'alphabet des cartes. Rien n'est écrit en base à chaque tour : le jeton se
+calcule.
+
+| Signes | Contenu                                                            |
+| ------ | ------------------------------------------------------------------ |
+| 1-2    | le stand (`stand_code`)                                            |
+| 3-5    | la tranche de 30 secondes, modulo 11 jours                         |
+| 6-12   | 35 bits de HMAC-SHA256 de la tranche, par le secret de l'événement |
+
+Un jeton vaut **sa tranche et la suivante**, soit 30 à 60 secondes : le temps
+d'ouvrir l'app. Passé ça, « Ce code a déjà changé ». Un jeton qui n'a pas la
+bonne signature est un code inconnu, et compte comme un raté.
+
+L'app envoie le jeton comme un code : `preview_vignette_code` et
+`use_vignette_code` le reconnaissent avant de chercher un code.
+
+### 3.4 Les refus
+
+Dans cet ordre, après l'interrupteur et le plafond :
+
+| Refus            | Quand                                                       |
+| ---------------- | ----------------------------------------------------------- |
+| `unknown` (raté) | la signature ne va pas, ou le lien de l'écran a été révoqué |
+| `event_over`     | le salon est fini, ou l'écran est arrêté                    |
+| `event_owned`    | ce compte a déjà celle du jour ; rend son numéro            |
+| `stand_stale`    | le QR a changé                                              |
+| `event_sold_out` | plus un numéro pour le QR aujourd'hui                       |
+| `needs_account`  | compte pas encore gardé (E4)                                |
+
+Une **carte** suit les règles du 45, plus deux : `event_owned`, sans
+consommer la carte, qui peut aller à quelqu'un d'autre ; et son numéro se
+pose sur l'exemplaire.
+
+### 3.5 L'écran du stand
+
+`stand_screen(p_key)`, lisible par le rôle anonyme, qui ne rend rien sans la
+bonne clé : l'état, le nom et le logo du salon, le jeton de la tranche et sa
+fin, les exemplaires restants du jour. États : `soon`, `live`, `paused`,
+`sold_out`, `over`.
+
+### 3.6 Les cartes
+
+`vignette_card_lots` : un lot par légendaire, ses numéros, son auteur, sa
+coupure. Chaque carte est un `vignette_codes` de sorte `card`, avec
+`lot_id` et `serial`. **La base ne garde que l'empreinte du code.** Une
+carte s'ouvre le jour de sa vignette et n'a pas de fin (E5). Couper un lot
+coupe ses cartes pas encore utilisées.
+
+### 3.7 Ce que lisent l'app et le site
+
+- `collection_catalogue` gagne le salon (nom, lieu, stand, dates, logo), et
+  par vignette son jour et son tirage ;
+- `account_collection_of` gagne `serial` : la page d'un compte montre le
+  sceau de ses légendaires.
+
+## 4. L'app
+
+- **L'album** (e01) : pendant le salon, la carte « Exclusive Japan Expo
+  2027 » et sa boîte en tête, « 1/4 · jusqu'au 11 juillet ».
+- **La série** (e01) : « En cours », les dates et le lieu.
+- **La vignette** (e02) : le badge du salon, le sceau, « Exemplaire 37 sur
+  200 », « QR du stand, 8 juil. 2027 » ou « Carte du stand ».
+- **La révélation** (e03) : la même que celle d'un code, le nom du salon en
+  autocollant, « Exemplaire 37 sur 200, à ton nom. » Sans étape de plus :
+  l'appareil photo ouvre l'app, la vignette est là.
+- **Les quatre refus** (e03), et « Garde ton compte d'abord » (E4).
+
+## 5. L'écran du stand (site)
+
+`bento-pop.com/stand/<clé>`, jamais indexé, en dehors du gabarit du site :
+télé 1920 × 1080 et tablette en portrait (e04). Il demande son état toutes
+les 3 secondes, et le nouveau jeton dès la fin de la tranche. Un QR périmé
+ne s'affiche jamais : sans nouvelles, « Connexion perdue, on réessaie ».
+L'écran ne se met pas en veille (`wakeLock`).
+
+**Le QR est dessiné par nous** (`packages/ui/src/qr`) : mode octet,
+correction M, versions 1 à 6. Pas de dépendance, et le même pour la carte.
+
+## 6. Le back-office
+
+Collection, onglet **Événements** :
+
+- **la fiche** : partir d'un événement de l'agenda, ajuster nom, lieu,
+  stand, dates, logo ;
+- **les stocks** : une ligne par légendaire, son jour, son tirage, la part
+  des cartes ; donnés et restants en direct. Figés dès le premier exemplaire
+  ou le premier lot ;
+- **l'écran du stand** : ouvrir, mettre en pause, reprendre, arrêter,
+  révoquer le lien, copier le lien ;
+- **les cartes** : créer le lot, l'imprimer, couper une carte ou le lot, et
+  l'état de chaque numéro. Le compte qui a utilisé une carte est montré.
+
+### 6.1 L'impression
+
+Le back-office ouvre **une page d'impression au gabarit exact** (69 × 94 mm,
+recto puis verso, une page par face). Chrome l'enregistre en PDF, en RVB et
+en vectoriel, comme le design l'a fait pour e05 (D35). Pas de fabrique de
+PDF à embarquer sur le serveur (E1).
+
+**Les codes en clair** ne vivent que dans un fichier du bucket privé
+`vignette-cards` du Supabase du site, à part des empreintes. La page
+d'impression le relit : une réimpression marche toujours, et suit le gabarit
+si Rob le retouche. Chaque ouverture est journalisée.
+
+## 7. Ce que ce chantier ne fait pas
+
+- la machine à capsules du stand (D10) ;
+- des cartes pour autre chose qu'une légendaire d'événement ;
+- l'échange des légendaires (47) ;
+- l'envoi à l'imprimeur : la commande reste à l'équipe.
+
+## 8. Mise en service
+
+Un accord de Clément par étape, après le 45 et le 48 :
+
+1. la migration mobile `20261212200000_evenements.sql` ;
+2. la migration du site, pour le bucket privé ;
+3. le back-office et le site redéployés ;
+4. l'app, dans la build 2.5 si elle n'est pas partie, sinon à distance ;
+5. **un essai complet sur un faux salon d'un jour**, en brouillon d'abord,
+   puis avec une carte imprimée sur papier et scannée par de vrais
+   téléphones.
+
+Le gabarit de Rob et un bon à tirer papier passent avant toute commande.
+
+## 9. Les lots
+
+1. **La base** : événements, stocks, jeton, refus, écran, cartes ; contrôles.
+2. **L'app** : badge, album, série, fiche, révélation, refus.
+3. **Le back-office** : la fiche, les stocks, l'écran du stand.
+4. **L'écran du stand** sur le site, et le QR.
+5. **Les cartes** : le lot, la page d'impression, les coupures.
+6. **La recette d'ensemble.**
+
+## 10. Décisions
+
+Prises à l'option recommandée, **à relire**.
+
+| #      | Décision                                                                                                                                                                                              |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **E1** | Le PDF sort de Chrome, depuis une page d'impression du back-office, au lieu d'une fabrique sur le serveur : deux clics de plus, rien à installer, le dessin exact du design                           |
+| **E2** | Les codes en clair restent dans un bucket privé du site, pas dans la base : la page d'impression les relit. Même niveau de secret que le PDF gardé que prévoyait la roadmap                           |
+| **E3** | Un jeton du stand vaut 30 à 60 secondes : sa tranche et la suivante. Une photo envoyée à un ami à côté passe ; une photo publiée, non                                                                 |
+| **E4** | Au stand, un compte pas encore gardé lit « Garde ton compte, puis vise l'écran encore une fois ». Contrairement au code (45), rien n'est mis de côté : sinon des comptes jetables videraient le stock |
+| **E5** | Une carte marche dès le jour de sa vignette, sans date de fin : elle est dans la poche de quelqu'un. Elle reste coupable une par une                                                                  |
+| **E6** | Le stock se fige au premier exemplaire donné ou au premier lot tiré : les numéros sont déjà imprimés                                                                                                  |
+| **E7** | Un numéro coupé ou retiré ne ressort jamais. « 200 exemplaires » est un plafond, pas une promesse                                                                                                     |
+| **E8** | Le QR donne la vignette tout de suite, sans feuille de confirmation : il y a la queue derrière                                                                                                        |
+
+## 11. Livraison
+
+### Lot 1, la base (12 décembre 2026)
+
+`20261212200000_evenements.sql`, rejouée deux fois sur la pile locale ;
+`check-events.mjs` (80 contrôles) et `check-events.sql` (lecture seule, pour
+la production). Les contrôles de la collection, des capsules, des codes et
+des succès passent toujours par-dessus.
+
+Les fonctions du 45 ne sont pas réécrites : `vignette_code_attempt` reconnaît
+le jeton du stand avant de chercher un code, et pose le numéro d'une carte.
+
+**Rien n'est joué en production.**
