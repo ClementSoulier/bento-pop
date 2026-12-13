@@ -379,17 +379,44 @@ describe('buildUserRows, chantier 35', () => {
     assert.equal(row?.claimedAt, null);
   });
 
-  it("donne l'état du code aux seuls profils invités, « aucun » par défaut", () => {
+  it("donne l'état du code à qui peut en avoir un, « aucun » par défaut", () => {
     const rows = buildUserRows(
-      [profile('1', { kind: 'editorial' }), profile('2', { kind: 'editorial' }), profile('3')],
+      [
+        profile('1', { kind: 'editorial' }),
+        profile('2', { kind: 'editorial' }),
+        profile('3'),
+        profile('4'),
+      ],
       [],
-      new Set(['3']),
-      new Map(),
+      new Set(['3', '4']),
+      new Map([['4', 'garde@exemple.fr']]),
       new Map([['1', { kind: 'revoked', revokedAt: '2026-12-01T10:00:00Z' }]]),
     );
     const byId = new Map(rows.map((r) => [r.id, r]));
     assert.equal(byId.get('1')?.guestCode?.kind, 'revoked');
     assert.deepEqual(byId.get('2')?.guestCode, { kind: 'none' });
-    assert.equal(byId.get('3')?.guestCode, null);
+    assert.deepEqual(byId.get('3')?.guestCode, { kind: 'none' }, 'un membre sans adresse');
+    assert.equal(byId.get('4')?.guestCode, null, 'un compte gardé');
+  });
+
+  it('dit un compte récupéré, sans le confondre avec un profil réclamé', () => {
+    const used = { kind: 'used' as const, usedAt: '2026-12-14T10:00:00Z' };
+    const rows = buildUserRows(
+      [profile('1'), profile('2', { claimed_at: '2026-12-14T10:00:00Z' }), profile('3')],
+      [],
+      new Set(['1', '2', '3']),
+      new Map([
+        ['1', 'a@exemple.fr'],
+        ['2', 'b@exemple.fr'],
+      ]),
+      new Map([
+        ['1', used],
+        ['2', used],
+      ]),
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    assert.equal(byId.get('1')?.recoveredAt, used.usedAt);
+    assert.equal(byId.get('2')?.recoveredAt, null);
+    assert.equal(byId.get('3')?.recoveredAt, null);
   });
 });

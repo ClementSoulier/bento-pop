@@ -13,7 +13,14 @@ import {
   setGuestBadge,
   updateMobileUser,
 } from './actions';
-import { GUEST_CLAIM_APP_LIVE, parisDate, type GuestCodeState } from '@/lib/guest-claim';
+import {
+  GUEST_CLAIM_APP_LIVE,
+  keptAccountMessage,
+  maskEmail,
+  parisDate,
+  seenRecently,
+  type GuestCodeState,
+} from '@/lib/guest-claim';
 import {
   filterUsers,
   funnelShare,
@@ -445,6 +452,11 @@ function ProfilesTable({
                     Réclamé le {parisDate(r.claimedAt)}
                   </span>
                 ) : null}
+                {r.recoveredAt ? (
+                  <span className="mt-0.5 block text-[11px] font-normal text-admin-muted">
+                    Récupéré le {parisDate(r.recoveredAt)}
+                  </span>
+                ) : null}
                 {r.guestCode?.kind === 'live' ? (
                   <span className="mt-0.5 block text-[11px] font-normal text-admin-muted">
                     Code actif jusqu&apos;au {parisDate(r.guestCode.expiresAt)}
@@ -468,11 +480,9 @@ function ProfilesTable({
                   <Link href={`/utilisateurs/${r.id}`} className="admin-btn admin-btn-sm admin-btn-ghost">
                     Fiche
                   </Link>
-                  {r.kind === 'editorial' ? (
-                    <button type="button" className="admin-btn admin-btn-sm admin-btn-ghost" onClick={() => onCode(r)}>
-                      Code
-                    </button>
-                  ) : null}
+                  <button type="button" className="admin-btn admin-btn-sm admin-btn-ghost" onClick={() => onCode(r)}>
+                    Code
+                  </button>
                   <button type="button" className="admin-btn admin-btn-sm admin-btn-ghost" onClick={() => onEdit(r)}>
                     Modifier
                   </button>
@@ -763,6 +773,12 @@ function CodeDialog({
 
   const state: GuestCodeState = row.guestCode ?? { kind: 'none' };
   const live = state.kind === 'live';
+  // Chantier 50 : un membre récupère un compte perdu, un invité le profil
+  // composé pour lui. Un compte gardé se retrouve sans l'équipe.
+  const recovery = row.kind === 'member';
+  const kept = recovery ? row.keptEmail : null;
+  const title = recovery ? 'Retrouver un compte' : "Code d'invité";
+  const message = issued?.message ?? (kept ? keptAccountMessage(kept, row.pseudo) : null);
 
   const issue = () => {
     if (live && !confirmRenew) {
@@ -805,10 +821,10 @@ function CodeDialog({
    * sélectionné si les deux échouent : il ne reste qu'à copier à la main.
    */
   const copy = async () => {
-    if (!issued) return;
+    if (!message) return;
     setError(null);
     try {
-      await navigator.clipboard.writeText(issued.message);
+      await navigator.clipboard.writeText(message);
       setCopied(true);
       return;
     } catch {
@@ -831,9 +847,11 @@ function CodeDialog({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={`Code d'invité de @${row.pseudo}`}
+        aria-label={`${title} · @${row.pseudo}`}
       >
-        <h2 className="text-[16px] font-semibold">Code d&apos;invité · @{row.pseudo}</h2>
+        <h2 className="text-[16px] font-semibold">
+          {title} · @{row.pseudo}
+        </h2>
 
         {GUEST_CLAIM_APP_LIVE ? null : (
           <p className="mt-4 rounded border border-bento-red bg-bento-red/10 px-3 py-2 text-[12px] text-bento-red">
@@ -855,17 +873,67 @@ function CodeDialog({
               readOnly
               value={issued.message}
               onFocus={(e) => e.currentTarget.select()}
-              aria-label="Message à envoyer à l'invité"
+              aria-label="Message à envoyer"
+            />
+          </div>
+        ) : kept ? (
+          <div className="mt-5 space-y-3 text-[13px]">
+            <p>
+              Ce compte est gardé par <span className="font-mono">{maskEmail(kept)}</span> : pas besoin
+              de code. La personne touche « J&apos;ai déjà un compte » dans l&apos;app et reçoit un
+              code à cette adresse.
+            </p>
+            <textarea
+              ref={messageRef}
+              className="admin-input h-32 w-full font-mono text-[12px]"
+              readOnly
+              value={message ?? ''}
+              onFocus={(e) => e.currentTarget.select()}
+              aria-label="Message à envoyer"
             />
           </div>
         ) : (
           <div className="mt-5 space-y-2 text-[13px]">
             <p>{describeCode(state)}</p>
-            <p className="text-[12px] text-admin-muted">
-              L&apos;invité saisit le code dans l&apos;app, à la première ouverture ou dans les
-              réglages, puis garde son compte avec son adresse : le profil et son bento deviennent les
-              siens.
-            </p>
+            {recovery ? (
+              <>
+                <p className="text-[12px] text-admin-muted">
+                  La personne saisit le code dans son app, garde son compte avec son adresse, et
+                  retrouve son pseudo, ses bentos et ses abonnés. Si elle s&apos;est refait un profil
+                  entre-temps, il rejoint celui-ci.
+                </p>
+                <div className="rounded border border-admin-border bg-admin-bg/60 px-3 py-2 text-[12px]">
+                  <p className="font-semibold">Avant d&apos;envoyer le code, vérifie à qui tu parles.</p>
+                  <p className="mt-1 text-admin-muted">
+                    Il donne tout le compte. Demande quelque chose qui ne se voit pas sur la page
+                    publique :
+                  </p>
+                  <ul className="mt-1 list-disc pl-5 text-admin-muted">
+                    <li>quand elle s&apos;est inscrite : {shortDate(row.createdAt)}</li>
+                    <li>
+                      sur quel téléphone :{' '}
+                      {row.platform ? (row.platform === 'ios' ? 'iPhone' : 'Android') : 'inconnu'}
+                    </li>
+                    <li>
+                      sa dernière visite : {row.lastSeenAt ? shortDate(row.lastSeenAt) : 'inconnue'}
+                    </li>
+                  </ul>
+                </div>
+                {seenRecently(row.lastSeenAt) ? (
+                  <p className="rounded border border-bento-red bg-bento-red/10 px-3 py-2 text-[12px] text-bento-red">
+                    Ce compte s&apos;est ouvert il y a moins de 7 jours. S&apos;il marche encore sur un
+                    téléphone, « Garder mon compte » dans ses Réglages suffit. Le code, lui, en
+                    déconnecterait ce téléphone.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-[12px] text-admin-muted">
+                L&apos;invité saisit le code dans l&apos;app, à la première ouverture ou dans les
+                réglages, puis garde son compte avec son adresse : le profil et son bento deviennent
+                les siens.
+              </p>
+            )}
             {confirmRenew ? (
               <p className="rounded border border-bento-red bg-bento-red/10 px-3 py-2 text-[12px] text-bento-red">
                 Le code actif cessera de marcher. Tirer quand même un nouveau code&nbsp;?
@@ -881,7 +949,7 @@ function CodeDialog({
         ) : null}
 
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          {issued ? (
+          {issued || kept ? (
             <button type="button" className="admin-btn admin-btn-primary" onClick={copy}>
               {copied ? 'Message copié' : 'Copier le message'}
             </button>

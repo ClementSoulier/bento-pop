@@ -167,7 +167,7 @@ export default function SettingsScreen() {
   // désigne plus rien de précis. Chantier 16.
   const nom = own.length > 1 && current && !current.isPrimary ? ` « ${bentoName(current)} »` : '';
 
-  // Chantier 35 (D20) : récupérer un profil invité, dans les deux états du
+  // Chantiers 35 (D20) et 50 : récupérer un profil, dans les deux états du
 
   // compte : un membre gardé fusionne aussi.
 
@@ -177,7 +177,7 @@ export default function SettingsScreen() {
 
       icon="sparkle"
 
-      title="J’ai un code d’invité"
+      title="J’ai un code de récupération"
 
       onPress={() => router.push('/account/guest-code')}
 

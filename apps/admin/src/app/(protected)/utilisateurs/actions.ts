@@ -7,7 +7,7 @@ import { requireAdmin } from '@/lib/auth';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { deleteMobileAccount } from '@/lib/mobile-users';
 import { composeReason, type DeletionReasonId } from '@/lib/deletion-reasons';
-import { explainCodeFailure, guestCodeMessage } from '@/lib/guest-claim';
+import { explainCodeFailure, guestCodeMessage, recoveryCodeMessage } from '@/lib/guest-claim';
 import {
   DISPLAY_NAME_MAX,
   checkPseudoShape,
@@ -261,10 +261,11 @@ export type IssuedCode =
   | { ok: false; error: string };
 
 /**
- * Tire un code de récupération pour un profil invité. Chantier 35, D9.
+ * Tire un code de récupération, pour un profil invité (chantier 35, D9) ou
+ * pour un membre qui a perdu son compte (chantier 50).
  *
- * La base fait tout : elle refuse un profil qui n'est pas invité, révoque le
- * code précédent, et ne garde que l'empreinte du nouveau. Le code en clair ne
+ * La base fait tout : elle refuse un compte gardé, révoque le code précédent,
+ * fixe l'échéance, et ne garde que l'empreinte du nouveau. Le code en clair ne
  * passe qu'une fois, ici, vers l'écran : il n'entre ni au journal ni dans les
  * journaux du serveur.
  */
@@ -282,26 +283,35 @@ export async function issueGuestCode(input: { userId: string }): Promise<IssuedC
   });
   if (error || !code) return { ok: false, error: explainCodeFailure(error?.message) };
 
-  // L'échéance, relue plutôt que recalculée : c'est la base qui la fixe.
-  const { data: live } = await mobile
-    .from('guest_claim_codes')
-    .select('expires_at, pseudo')
-    .eq('user_id', parsed.data.userId)
-    .is('used_at', null)
-    .is('revoked_at', null)
-    .maybeSingle();
-  const expiresAt = live?.expires_at ?? new Date(Date.now() + 30 * 86_400_000).toISOString();
+  // L'échéance, relue plutôt que recalculée : c'est la base qui la fixe. Sans
+  // elle, 7 jours : la plus courte des deux, pour ne rien promettre de trop.
+  const [{ data: live }, { data: profile }] = await Promise.all([
+    mobile
+      .from('guest_claim_codes')
+      .select('expires_at, pseudo')
+      .eq('user_id', parsed.data.userId)
+      .is('used_at', null)
+      .is('revoked_at', null)
+      .maybeSingle(),
+    mobile.from('users').select('pseudo, kind').eq('id', parsed.data.userId).maybeSingle(),
+  ]);
+  const expiresAt = live?.expires_at ?? new Date(Date.now() + 7 * 86_400_000).toISOString();
+  const recovery = profile?.kind === 'member';
 
   revalidatePath('/utilisateurs');
   await logAdminAction(admin, {
-    action: 'invite.code_tire',
+    action: recovery ? 'compte.code_tire' : 'invite.code_tire',
     target: live?.pseudo ?? parsed.data.userId,
     details: { user_id: parsed.data.userId, expire: expiresAt },
   });
-  return { ok: true, code, expiresAt, createdBy: admin.email, message: guestCodeMessage(code, expiresAt) };
+  const message =
+    recovery && profile
+      ? recoveryCodeMessage(code, profile.pseudo, expiresAt)
+      : guestCodeMessage(code, expiresAt);
+  return { ok: true, code, expiresAt, createdBy: admin.email, message };
 }
 
-/** Annule le code vivant d'un profil invité, s'il y en a un. Chantier 35. */
+/** Annule le code vivant d'un profil, s'il y en a un. Chantiers 35 et 50. */
 export async function revokeGuestCode(input: { userId: string }): Promise<ActionResult> {
   const admin = await requireAdmin();
   const parsed = userIdSchema.safeParse(input);
@@ -310,14 +320,15 @@ export async function revokeGuestCode(input: { userId: string }): Promise<Action
   const mobile = createMobileClient();
   if (!mobile) return { ok: false, error: MOBILE_MISSING };
 
-  const { data: revoked, error } = await mobile.rpc('admin_revoke_guest_code', {
-    p_user: parsed.data.userId,
-  });
+  const [{ data: revoked, error }, { data: profile }] = await Promise.all([
+    mobile.rpc('admin_revoke_guest_code', { p_user: parsed.data.userId }),
+    mobile.from('users').select('kind').eq('id', parsed.data.userId).maybeSingle(),
+  ]);
   if (error) return { ok: false, error: explainCodeFailure(error.message) };
 
   revalidatePath('/utilisateurs');
   await logAdminAction(admin, {
-    action: 'invite.code_annule',
+    action: profile?.kind === 'member' ? 'compte.code_annule' : 'invite.code_annule',
     target: parsed.data.userId,
     details: { annules: revoked ?? 0 },
   });

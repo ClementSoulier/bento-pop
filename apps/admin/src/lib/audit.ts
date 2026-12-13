@@ -28,6 +28,9 @@ export type AuditAction =
   | 'invite.code_tire'
   | 'invite.code_annule'
   | 'compte.tampon'
+  // Chantier 50 : les codes des membres qui ont perdu leur compte
+  | 'compte.code_tire'
+  | 'compte.code_annule'
   | 'registre_suppressions.purge'
   | 'moderation.signalement_classe'
   | 'moderation.commentaire_masque'

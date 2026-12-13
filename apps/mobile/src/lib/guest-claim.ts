@@ -8,7 +8,8 @@ import type {
 
 /**
  * Réclamer un profil invité, et le tampon d'invité. Chantier 35.
- * Cf. `docs/UX-35-RECLAMER-UN-PROFIL-INVITE.md` §5 et §6.
+ * Cf. `docs/UX-35-RECLAMER-UN-PROFIL-INVITE.md` §5 et §6. Le même code rend
+ * aussi un compte perdu depuis le chantier 50, `docs/UX-50-RECUPERER-UN-COMPTE.md`.
  *
  * Le client est passé en argument, comme dans `follow-actions.ts`, pour être
  * éprouvé contre le bouchon PostgREST sous `node:test`.
@@ -61,6 +62,8 @@ const ERROR_MESSAGES: Record<GuestClaimError, string> = {
   guest_claims_disabled: 'La récupération de profil est en pause. Réessaie plus tard.',
   guest_claim_needs_kept_account: 'Garde ton compte avec ton adresse pour récupérer ce profil.',
   guest_claim_needs_terms: "Accepte les conditions d’utilisation pour récupérer ce profil.",
+  guest_claim_own_profile:
+    'Ce code ouvre ton compte, et tu y es déjà. Garde-le avec ton adresse dans Réglages pour ne plus le perdre.',
 };
 
 /** Un refus connu, traduit ; un inconnu se laisse au message commun de l'app. */
@@ -70,7 +73,20 @@ export function guestClaimErrorMessage(error: string): string | null {
 
 /** Ce que l'aperçu rend à l'écran : le profil, ou le refus. */
 export type GuestPreview =
-  | { ok: true; pseudo: string; displayName: string | null; avatar: string | null; guestBadge: boolean; bentoId: string | null; bentoSlug: string | null; hasProfile: boolean }
+  | {
+      ok: true;
+      pseudo: string;
+      displayName: string | null;
+      avatar: string | null;
+      guestBadge: boolean;
+      bentoId: string | null;
+      bentoSlug: string | null;
+      hasProfile: boolean;
+      /** Un compte perdu, pas un profil invité. Chantier 50. */
+      recovery: boolean;
+      /** Le profil refait, qui se fondra dans l'ancien compte. Chantier 50. */
+      mergePseudo: string | null;
+    }
   | { ok: false; error: GuestClaimError };
 
 /**
@@ -92,7 +108,29 @@ export async function previewGuestClaim(client: GuestClaimClient, code: string):
     bentoId: row.bento_id,
     bentoSlug: row.bento_slug,
     hasProfile: row.has_profile,
+    recovery: row.recovery ?? false,
+    mergePseudo: row.merge_pseudo ?? null,
   };
+}
+
+/**
+ * Ce que la récupération va faire, dit avant d'accepter : l'invité rejoint le
+ * profil déjà là (D2 du 35), le compte perdu l'emporte sur le profil refait
+ * (chantier 50).
+ */
+export function claimSummary(
+  preview: Pick<Extract<GuestPreview, { ok: true }>, 'pseudo' | 'hasProfile' | 'recovery' | 'mergePseudo'>,
+): string {
+  const { pseudo, hasProfile, recovery, mergePseudo } = preview;
+  if (recovery) {
+    const base = 'Tu retrouves ton compte comme tu l’as laissé : ton pseudo, tes bentos et tes abonnés.';
+    return mergePseudo
+      ? `${base} Ton profil actuel, @${mergePseudo}, le rejoint avec ses bentos et ses abonnés, et @${mergePseudo} mènera vers @${pseudo}.`
+      : base;
+  }
+  return hasProfile
+    ? `Ses bentos rejoignent ton profil. @${pseudo} mènera vers toi, et tu pourras reprendre ce pseudo dans Modifier le profil.`
+    : 'Ce profil, son bento et ses abonnés deviennent les tiens.';
 }
 
 export type GuestClaimOutcome =
