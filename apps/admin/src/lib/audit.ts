@@ -13,6 +13,12 @@ import { createAdminClient } from '@/lib/supabase/admin';
  * l'action, qui a déjà eu lieu.
  */
 export type AuditAction =
+  // Comptes du back-office (/comptes) : la cible est l'identifiant du compte
+  | 'acces.compte_cree'
+  | 'acces.revoque'
+  | 'acces.retabli'
+  | 'acces.lien_tire'
+  | 'acces.mot_de_passe_choisi'
   // Comptes de l'app et modération
   | 'compte.supprime'
   | 'compte.modifie'
