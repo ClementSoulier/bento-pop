@@ -58,7 +58,27 @@ describe('l’aperçu', () => {
       bentoId: 'b1',
       bentoSlug: 'mon-bento',
       hasProfile: false,
+      // Une base d'avant le chantier 50 ne rend ni l'un ni l'autre.
+      recovery: false,
+      mergePseudo: null,
     });
+  });
+
+  it('rend un compte perdu, et le profil qui s’y fondra', async () => {
+    stub.enqueue({
+      pseudo: 'ancien',
+      display_name: null,
+      avatar: null,
+      guest_badge: false,
+      bento_id: null,
+      bento_slug: null,
+      has_profile: false,
+      recovery: true,
+      merge_pseudo: 'refait',
+    });
+    const preview = await previewGuestClaim(client, '7KQ2-M9XD');
+    assert.equal(preview.ok && preview.recovery, true);
+    assert.equal(preview.ok && preview.mergePseudo, 'refait');
   });
 
   it('rend un refus attendu sans lever', async () => {

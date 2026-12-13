@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   NO_GUEST_BADGES,
+  claimSummary,
   formatGuestCode,
   guestClaimErrorMessage,
   guestSheetLine,
@@ -46,10 +47,31 @@ describe('les refus (§5.2)', () => {
     assert.match(guestClaimErrorMessage('guest_claims_disabled') ?? '', /en pause/);
     assert.match(guestClaimErrorMessage('guest_claim_needs_kept_account') ?? '', /adresse/);
     assert.match(guestClaimErrorMessage('guest_claim_needs_terms') ?? '', /conditions/);
+    assert.match(guestClaimErrorMessage('guest_claim_own_profile') ?? '', /tu y es déjà/);
   });
 
   it('laisse un refus inconnu au message commun', () => {
     assert.equal(guestClaimErrorMessage('boom'), null);
+  });
+});
+
+describe('ce que la récupération va faire (chantier 50)', () => {
+  const base = { pseudo: 'ancien', hasProfile: false, recovery: false, mergePseudo: null };
+
+  it('un invité rejoint le profil déjà là', () => {
+    assert.match(claimSummary({ ...base, hasProfile: true }), /Ses bentos rejoignent ton profil\. @ancien mènera vers toi/);
+    assert.match(claimSummary(base), /deviennent les tiens/);
+  });
+
+  it('un compte perdu revient tel quel', () => {
+    assert.match(claimSummary({ ...base, recovery: true }), /^Tu retrouves ton compte comme tu l’as laissé[^@]*$/);
+  });
+
+  it('et le profil refait mène à lui, pas l’inverse', () => {
+    assert.match(
+      claimSummary({ ...base, recovery: true, mergePseudo: 'refait' }),
+      /Ton profil actuel, @refait, le rejoint.*@refait mènera vers @ancien\./,
+    );
   });
 });
 

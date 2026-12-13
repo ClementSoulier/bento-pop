@@ -10,6 +10,13 @@ export const NEWSLETTER_SOURCES = ['home', 'footer'] as const;
 export type NewsletterSource = (typeof NEWSLETTER_SOURCES)[number];
 
 /**
+ * L'adresse qui envoie la newsletter et le mail de confirmation. Elle est ici
+ * parce que la page de confirmation la montre : l'ajouter à ses contacts évite
+ * les spams.
+ */
+export const NEWSLETTER_ADDRESS = 'newsletter@news.bento-pop.com';
+
+/**
  * Le champ piège : invisible pour un humain, rempli par les robots qui
  * remplissent tout. Rempli, l'envoi fait semblant de réussir et ne fait rien.
  */

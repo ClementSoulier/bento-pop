@@ -13,6 +13,12 @@ import { createAdminClient } from '@/lib/supabase/admin';
  * l'action, qui a déjà eu lieu.
  */
 export type AuditAction =
+  // Comptes du back-office (/comptes) : la cible est l'identifiant du compte
+  | 'acces.compte_cree'
+  | 'acces.revoque'
+  | 'acces.retabli'
+  | 'acces.lien_tire'
+  | 'acces.mot_de_passe_choisi'
   // Comptes de l'app et modération
   | 'compte.supprime'
   | 'compte.modifie'
@@ -22,6 +28,9 @@ export type AuditAction =
   | 'invite.code_tire'
   | 'invite.code_annule'
   | 'compte.tampon'
+  // Chantier 50 : les codes des membres qui ont perdu leur compte
+  | 'compte.code_tire'
+  | 'compte.code_annule'
   | 'registre_suppressions.purge'
   | 'moderation.signalement_classe'
   | 'moderation.commentaire_masque'
