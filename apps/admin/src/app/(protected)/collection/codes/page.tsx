@@ -6,6 +6,7 @@ import {
   CODE_STATE_BADGES,
   CODE_STATE_LABELS,
   CodesNotMigrated,
+  episodeName,
   loadCodeAttempts,
   loadCodesEnabled,
   loadEpisodeCodes,
@@ -154,7 +155,9 @@ export default async function CodesPage() {
                       </td>
                       <td className="px-2 py-2.5">
                         {c.episodeNumber !== null ? (
-                          <span className="font-semibold">Épisode {c.episodeNumber}</span>
+                          <span className="font-semibold">
+                            {episodeName(c.episodeSeason, c.episodeNumber)}
+                          </span>
                         ) : null}
                         <span className="block max-w-[220px] truncate text-admin-ink-2">
                           {c.episodeTitle}

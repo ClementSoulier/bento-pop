@@ -4,7 +4,7 @@ import { createServerClient } from '@/lib/supabase/server';
 /**
  * Les épisodes du site (« Émissions », `landing_show_episodes`), pour choisir
  * celui d'un code (§7.2). Les deux bases sont séparées : le code recopie
- * l'identifiant, le numéro et le titre (D5).
+ * l'identifiant, la saison, le numéro et le titre (D5, D25).
  */
 export type SiteEpisodeOption = {
   id: string;

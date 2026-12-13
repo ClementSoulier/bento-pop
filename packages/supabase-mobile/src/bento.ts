@@ -1400,13 +1400,15 @@ export type CatalogueVignette = {
   /**
    * Chantier 45 (§6.5) : le code d'épisode de la case, ouvert ou à venir.
    * Tant qu'il n'est pas ouvert, la base masque la vignette (D16) : son nom
-   * et sa provenance sont ceux de la case à venir, « Épisode 142 ».
+   * et sa provenance sont ceux de la case à venir, « Épisode 11, saison 2 ».
    */
   episodeCode?: EpisodeCodeCase;
 };
 
 /** Chantier 45 (§6.5) : le code d'épisode d'une case, tel que le catalogue le dit. */
 export type EpisodeCodeCase = {
+  /** Sa saison (D25), `null` quand la base ne la dit pas. */
+  episodeSeason: number | null;
   /** Le numéro de l'épisode, `null` pour un épisode sans numéro. */
   episodeNumber: number | null;
   /** Son ouverture, dite à l'antenne. */
@@ -1469,7 +1471,11 @@ export function parseCollectionCatalogue(
   data: unknown,
   options: {
     upcomingName?: (releasedAt: string) => string | null;
-    upcomingEpisode?: (code: { episodeNumber: number | null; opensAt: string | null }) => UpcomingEpisodeCase | null;
+    upcomingEpisode?: (code: {
+      episodeSeason: number | null;
+      episodeNumber: number | null;
+      opensAt: string | null;
+    }) => UpcomingEpisodeCase | null;
   } = {},
 ): CatalogueSeries[] {
   if (!Array.isArray(data)) return [];
@@ -1510,6 +1516,7 @@ export function parseCollectionCatalogue(
       const episode =
         s.kind === 'episode' && !releasedAt && options.upcomingEpisode
           ? options.upcomingEpisode({
+              episodeSeason: episodeNumberOf(r.code_episode_season),
               episodeNumber: episodeNumberOf(r.code_episode_number),
               opensAt: episodeCode?.opensAt ?? null,
             })
@@ -1593,6 +1600,7 @@ function parseEpisodeCode(r: Record<string, unknown>): EpisodeCodeCase | undefin
   if (!isDate(opensAt)) return undefined;
   const endsAt = optionalText(r.code_ends_at);
   return {
+    episodeSeason: episodeNumberOf(r.code_episode_season),
     episodeNumber: episodeNumberOf(r.code_episode_number),
     opensAt,
     endsAt: isDate(endsAt) ? endsAt : null,

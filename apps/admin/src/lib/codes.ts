@@ -2,7 +2,8 @@
  * Les codes à vignette de l'app mobile, côté back-office. Chantier 45, §7 de
  * `docs/UX-45-CODES.md`.
  *
- * Depuis la migration `20261211100000_codes.sql`, un code d'épisode est un
+ * Depuis les migrations `20261211100000_codes.sql` et
+ * `20261211200000_codes_saison.sql`, un code d'épisode est un
  * mot dit à l'antenne, le même pour tout le monde, qui donne une vignette
  * d'une série d'épisode une fois par compte, pendant sa fenêtre. La base
  * reconnaît le mot, refuse, plafonne et met de côté ; le back-office crée le
@@ -302,9 +303,19 @@ export function codeState(
   return 'open';
 }
 
-/** « Épisode 142 · Le titre », ou le titre seul sans numéro. */
-export function episodeLabel(number: number | null, title: string): string {
-  return number === null ? title : `Épisode ${number} · ${title}`;
+/**
+ * « Épisode 11, saison 2 » : les numéros recommencent à chaque saison, le
+ * numéro ne va donc jamais sans elle (D25). `null` sans numéro.
+ */
+export function episodeName(season: number | null, number: number | null): string | null {
+  if (number === null) return null;
+  return season === null ? `Épisode ${number}` : `Épisode ${number}, saison ${season}`;
+}
+
+/** « Épisode 11, saison 2 · Le titre », ou le titre seul sans numéro. */
+export function episodeLabel(season: number | null, number: number | null, title: string): string {
+  const name = episodeName(season, number);
+  return name === null ? title : `${name} · ${title}`;
 }
 
 const DAY_SHORT = new Intl.DateTimeFormat('fr-FR', {
@@ -458,7 +469,7 @@ export class CodesNotMigrated extends Error {
 const BEFORE_45_CODES = new Set(['42703', '42P01', 'PGRST205', 'PGRST202', 'PGRST204', '42883']);
 
 export const CODES_NOT_MIGRATED =
-  'La base de l’app ne connaît pas encore les codes : la migration 20261211100000_codes.sql n’est pas jouée.';
+  'La base de l’app n’est pas à jour pour les codes : les migrations 20261211100000_codes.sql et 20261211200000_codes_saison.sql ne sont pas toutes les deux jouées.';
 
 function codesFail(what: string, error: { code?: string; message: string }): never {
   if (error.code !== undefined && BEFORE_45_CODES.has(error.code)) throw new CodesNotMigrated();
@@ -544,6 +555,8 @@ export type EpisodeCodeRow = {
   id: string;
   word: string;
   episodeId: string;
+  /** Sa saison sur le site (D25). */
+  episodeSeason: number | null;
   episodeNumber: number | null;
   episodeTitle: string;
   opensAt: string;
@@ -580,6 +593,7 @@ export async function loadEpisodeCodes(
       id: r.code_id,
       word: r.word,
       episodeId: r.episode_id,
+      episodeSeason: r.episode_season ?? null,
       episodeNumber: r.episode_number,
       episodeTitle: r.episode_title,
       opensAt: r.opens_at,
@@ -698,8 +712,8 @@ export async function checkCodeWord(
   return { word, problem: null, taken: (await wordsTaken(db, [word])).has(word) };
 }
 
-/** L'épisode du site recopié dans le code (D5). */
-export type SiteEpisode = { id: string; number: number | null; title: string };
+/** L'épisode du site recopié dans le code (D5), sa saison comprise (D25). */
+export type SiteEpisode = { id: string; season: number; number: number | null; title: string };
 
 /**
  * Crée le code d'un épisode (§6.7). La base refuse un mot déjà servi, même
@@ -717,6 +731,7 @@ export async function createEpisodeCode(
     p_word: values.word,
     p_vignette: values.vignetteId,
     p_episode_id: episode.id,
+    p_episode_season: episode.season,
     p_episode_number: episode.number,
     p_episode_title: episode.title.trim().slice(0, 200),
     p_admin: admin,
@@ -780,7 +795,11 @@ export async function updateEpisodeCode(
   // l'épisode… » : la case n'a plus de code, cette provenance ne dit plus vrai.
   // On ne la vide que si elle est restée telle que la base l'a écrite.
   const previous = code.vignette;
-  if (vignette !== null && previous && previous.provenance === autoProvenance(code.episodeNumber)) {
+  if (
+    vignette !== null &&
+    previous &&
+    previous.provenance === autoProvenance(code.episodeSeason, code.episodeNumber)
+  ) {
     await db
       .from('vignettes')
       .update({ provenance: null })
@@ -790,9 +809,15 @@ export async function updateEpisodeCode(
   return { ok: true, value: changed };
 }
 
-/** La provenance que la base écrit sur une case vide quand elle reçoit son code. */
-export function autoProvenance(episodeNumber: number | null): string {
-  return episodeNumber === null ? "Code d'un épisode" : `Code de l'épisode ${episodeNumber}`;
+/**
+ * La provenance que la base écrit sur une case vide quand elle reçoit son
+ * code, comme `episode_code_provenance`.
+ */
+export function autoProvenance(season: number | null, episodeNumber: number | null): string {
+  if (episodeNumber === null) return "Code d'un épisode";
+  return season === null
+    ? `Code de l'épisode ${episodeNumber}`
+    : `Code de l'épisode ${episodeNumber}, saison ${season}`;
 }
 
 /** Coupe un code qui a fui, avec son motif : ce qui est donné ou mis de côté reste (D18). */
@@ -818,6 +843,7 @@ export type AccountCode = {
   kind: 'episode' | 'card';
   /** Le mot d'un code d'épisode ; une carte n'en garde pas (D9). */
   word: string | null;
+  episodeSeason: number | null;
   episodeNumber: number | null;
   episodeTitle: string | null;
   claimedAt: string;
@@ -842,7 +868,7 @@ export async function loadAccountCodes(db: MobileClient, userId: string): Promis
 
   const codes = await db
     .from('vignette_codes')
-    .select('id, word, episode_number, episode_title, vignette_id')
+    .select('id, word, episode_season, episode_number, episode_title, vignette_id')
     .in(
       'id',
       rows.map((r) => r.code_id),
@@ -870,6 +896,7 @@ export async function loadAccountCodes(db: MobileClient, userId: string): Promis
       codeId: r.code_id,
       kind: r.code_kind,
       word: k?.word ?? null,
+      episodeSeason: k?.episode_season ?? null,
       episodeNumber: k?.episode_number ?? null,
       episodeTitle: k?.episode_title ?? null,
       claimedAt: r.claimed_at,

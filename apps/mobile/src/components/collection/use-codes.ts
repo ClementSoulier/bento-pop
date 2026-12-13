@@ -8,7 +8,7 @@ import type {
   VignetteCodeVignette,
 } from '@bento-pop/supabase-mobile/types';
 import { drawnVignette } from '@/lib/capsules';
-import { codeVignetteArt, parseCodePreview, parseCodeUse } from '@/lib/codes';
+import { codeVignetteArt, parseCodePreview, parseCodeUse, type CodeOrigin } from '@/lib/codes';
 import type { Album, MyAlbumData } from '@/lib/collection';
 import { COLLECTION_QUERY_ROOT, myAlbumKey } from '@/lib/collection-actions';
 import { fetchMyAlbum } from '@/lib/collection-store';
@@ -33,7 +33,7 @@ export type CodeOutcome =
       isNew: boolean;
       copies: number;
       /** D'où vient la vignette : l'étiquette de la révélation. */
-      about: Pick<VignetteCodeAbout, 'kind' | 'episode_number'>;
+      about: CodeOrigin;
       /** L'album relu : « Voir dans l'album » l'attend. */
       refreshed: Promise<void>;
     }

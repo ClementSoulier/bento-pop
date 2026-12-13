@@ -277,6 +277,8 @@ export type CollectionCatalogueRow = {
    * Chantier 45 (D16) : aussi une case d'épisode dont aucun code ne s'est ouvert.
    */
   vignette_hidden: boolean;
+  /** Chantier 45 (D25) : la saison de l'épisode, les numéros recommençant à chacune. */
+  code_episode_season: number | null;
   /** Chantier 45 (§6.5) : le numéro de l'épisode du code de la case. */
   code_episode_number: number | null;
   /** Chantier 45 (§6.5) : l'ouverture du code de la case, la date d'une case à venir. */
@@ -354,6 +356,8 @@ export type VignetteCodeError =
 /** Chantier 45 : ce qu'une réponse dit d'un code, jamais son mot (D9). */
 export type VignetteCodeAbout = {
   kind: VignetteCodeKind;
+  /** Sa saison sur le site, `null` pour une carte (D25). */
+  episode_season: number | null;
   episode_number: number | null;
   episode_title: string | null;
   opens_at: string;
@@ -428,6 +432,7 @@ export type VignetteCodeUse =
 export type MyCodeClaimRow = {
   claim_id: string;
   code_kind: VignetteCodeKind;
+  episode_season: number | null;
   episode_number: number | null;
   episode_title: string | null;
   vignette_id: string;
@@ -443,6 +448,7 @@ export type AdminCodeStatsRow = {
   word: string;
   vignette_id: string;
   episode_id: string;
+  episode_season: number | null;
   episode_number: number | null;
   episode_title: string;
   opens_at: string;
@@ -1580,6 +1586,8 @@ export type Database = {
           vignette_id: string;
           /** L'épisode dans la base du site, recopié (D5). */
           episode_id: string | null;
+          /** Sa saison : les numéros recommencent à chacune (D25). */
+          episode_season: number | null;
           episode_number: number | null;
           episode_title: string | null;
           opens_at: string;
@@ -1596,6 +1604,7 @@ export type Database = {
           word?: string | null;
           vignette_id: string;
           episode_id?: string | null;
+          episode_season?: number | null;
           episode_number?: number | null;
           episode_title?: string | null;
           opens_at?: string;
@@ -2466,6 +2475,8 @@ export type Database = {
           p_admin: string;
           p_opens_at?: string | null;
           p_ends_at?: string | null;
+          /** La saison de l'épisode (D25), en dernier et facultative. */
+          p_episode_season?: number | null;
         };
         Returns: string;
       };
