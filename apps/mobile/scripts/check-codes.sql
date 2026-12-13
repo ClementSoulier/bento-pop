@@ -24,7 +24,7 @@
 --   7. les mêmes chiffres qu'en partie A, et la même empreinte des
 --      fonctions de la 2.0.0 : la migration ne change rien à ce qu'elle lit ;
 --   8. l'empreinte des fonctions du 45, la même que sur la pile locale :
---      `cf2a20694469e5245531078464e3ef94` ;
+--      `8a6c821130f6d3b562a2e6b951a24346` ;
 --   9. le texte du récap Discord qui partirait maintenant, sans la ligne des
 --      codes tant que la collection est éteinte.
 --
