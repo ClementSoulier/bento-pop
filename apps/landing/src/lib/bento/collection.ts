@@ -54,11 +54,17 @@ export const NO_COLLECTION: SiteCollection = { on: false, collection: null };
  */
 const upcomingName = (): string => 'À venir';
 const upcomingEpisode = ({
+  episodeSeason,
   episodeNumber,
 }: {
+  episodeSeason: number | null;
   episodeNumber: number | null;
 }): UpcomingEpisodeCase => ({
-  name: episodeNumber ? `Épisode ${episodeNumber}` : 'Épisode à venir',
+  name: !episodeNumber
+    ? 'Épisode à venir'
+    : episodeSeason
+      ? `Épisode ${episodeNumber}, saison\u00a0${episodeSeason}`
+      : `Épisode ${episodeNumber}`,
   provenance: null,
 });
 

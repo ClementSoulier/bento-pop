@@ -12,6 +12,7 @@ import {
   RESEND_UNSUBSCRIBE_URL,
   SUBJECT_MAX,
   TEXT_MAX_BYTES,
+  broadcastName,
   byteLength,
   checkIssue,
   checkSchedule,
@@ -298,7 +299,7 @@ export async function sendIssue(
       subject: issue.subject,
       html,
       text,
-      name: `Newsletter · ${issue.subject}`.slice(0, 120),
+      name: broadcastName(issue.subject, at ?? Date.now()),
     });
     broadcastId = created.id;
   } catch (e) {

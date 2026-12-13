@@ -240,7 +240,7 @@ async function publishSeries(id) {
 }
 
 /** Le code d'un épisode, par le geste du back-office ; rend son identifiant. */
-async function episodeCode(w, vignetteId, number, { opens = null, ends = null } = {}) {
+async function episodeCode(w, vignetteId, number, { opens = null, ends = null, season = 2 } = {}) {
   const r = await call(admin, 'admin_create_episode_code', {
     p_word: w,
     p_vignette: vignetteId,
@@ -250,6 +250,7 @@ async function episodeCode(w, vignetteId, number, { opens = null, ends = null } 
     p_admin: 'check-codes',
     p_opens_at: opens,
     p_ends_at: ends,
+    p_episode_season: season,
   });
   if (r.error) throw new Error(`code ${w} : ${r.error}`);
   return r.data;
@@ -419,6 +420,7 @@ async function run() {
       'admin_code_attempts',
       'episode_code_default_end',
       'episode_code_word',
+      'episode_code_provenance',
     ];
     const internal = [
       'codes_open',
@@ -497,7 +499,16 @@ async function run() {
     const c2 = await episodeCode(W2, e[2], 143, { opens: at(2 * DAY) });
     await episodeCode(W4, e[4], 140, { opens: at(-8 * DAY), ends: at(-DAY) });
     const prov = psql(`select provenance from public.vignettes where id = '${e[1]}'`);
-    check('la provenance vide se remplit', prov === "Code de l'épisode 142", prov);
+    check('la provenance vide se remplit', prov === "Code de l'épisode 142, saison 2", prov);
+    const twins = psql(
+      "select public.episode_code_provenance(1, 11) || '|' || public.episode_code_provenance(2, 11) || '|' || public.episode_code_provenance(null, 11) || '|' || public.episode_code_provenance(2, null)",
+    );
+    check(
+      'deux épisodes 11, un par saison, deux provenances (D25)',
+      twins ===
+        "Code de l'épisode 11, saison 1|Code de l'épisode 11, saison 2|Code de l'épisode 11|Code d'un épisode",
+      twins,
+    );
     const end = psql(
       `select (k.ends_at = public.episode_code_default_end(k.opens_at))::text || ':' || to_char(k.ends_at at time zone 'Europe/Paris', 'HH24:MI:SS') || ':' || ((k.ends_at at time zone 'Europe/Paris')::date - (k.opens_at at time zone 'Europe/Paris')::date) from public.vignette_codes k where k.id = '${c2}'`,
     );
@@ -524,8 +535,11 @@ async function run() {
       JSON.stringify(r1),
     );
     check(
-      'avec le numéro et la fenêtre de son code',
-      r1?.code_episode_number === 142 && r1?.code_opens_at !== null && r1?.code_ends_at !== null,
+      'avec la saison, le numéro et la fenêtre de son code',
+      r1?.code_episode_season === 2 &&
+        r1?.code_episode_number === 142 &&
+        r1?.code_opens_at !== null &&
+        r1?.code_ends_at !== null,
     );
     const r2 = all.find((r) => r.vignette_id === e[2]);
     check(
@@ -540,8 +554,9 @@ async function run() {
       JSON.stringify(r2),
     );
     check(
-      'avec sa rareté, le numéro de l’épisode et la date du code',
+      'avec sa rareté, la saison et le numéro de l’épisode, et la date du code',
       r2?.rarity === 'common' &&
+        r2?.code_episode_season === 2 &&
         r2?.code_episode_number === 143 &&
         Math.abs(new Date(r2.code_opens_at).getTime() - Date.now() - 2 * DAY) < 60_000,
       JSON.stringify(r2),
@@ -596,6 +611,7 @@ async function run() {
     check(
       "la réponse dit l'épisode et la série",
       a?.code?.kind === 'episode' &&
+        a?.code?.episode_season === 2 &&
         a?.code?.episode_number === 142 &&
         a?.vignette?.series_kind === 'episode' &&
         a?.vignette?.series_size === 7 &&
@@ -652,6 +668,7 @@ async function run() {
         pv?.vignette?.vignette_id === e[7] &&
         pv?.kept === true &&
         pv?.has_profile === true &&
+        pv?.code?.episode_season === 2 &&
         pv?.code?.episode_number === 147,
       JSON.stringify(pv),
     );
@@ -762,6 +779,11 @@ async function run() {
       again?.vignette_hidden === false && again?.code_episode_number === 151,
       JSON.stringify(again),
     );
+    check(
+      'créé sans saison, comme le back-office d’avant : le numéro seul',
+      again?.code_episode_season === null,
+      JSON.stringify(again),
+    );
   }
 
   // ─── 8. Les garde-fous (D7, D10) ────────────────────────────────────────
@@ -859,6 +881,16 @@ async function run() {
       `update public.vignette_codes set episode_title = 'Autre' where id = '${c2}'`,
     );
     check("ouvert, ni l'épisode", /code ouvert garde/.test(title ?? ''), title ?? 'changé');
+    const season = refused(
+      `update public.vignette_codes set episode_season = 1 where id = '${c2}'`,
+    );
+    check('ouvert, ni sa saison', /code ouvert garde/.test(season ?? ''), season ?? 'changée');
+    const zero = await make(word('ZER'), e[3], { p_episode_season: 0 });
+    check('une saison commence à 1', zero.error !== null, zero.error ?? 'acceptée');
+    const cardSeason = refused(
+      `insert into public.vignette_codes (kind, code_hash, vignette_id, episode_season, created_by) values ('card', public.guest_code_hash('SAI${TAG}'), '${p1}', 2, 'check-codes')`,
+    );
+    check('une carte n’a pas de saison', cardSeason !== null, cardSeason ?? 'acceptée');
     const longer = await call(admin, 'admin_update_episode_code', {
       p_code: c2,
       p_ends_at: at(9 * DAY),
@@ -947,7 +979,12 @@ async function run() {
       a?.result === 'added' && a?.code?.kind === 'card' && a?.vignette?.vignette_id === p1,
       JSON.stringify(a),
     );
-    check('sans épisode ni fin', a?.code?.episode_number === null && a?.code?.ends_at === null);
+    check(
+      'sans épisode, ni saison, ni fin',
+      a?.code?.episode_season === null &&
+        a?.code?.episode_number === null &&
+        a?.code?.ends_at === null,
+    );
     const before = attemptsOf(second);
     check('servie, elle ne marche plus pour un autre', err(await use(second, K1)) === 'card_used');
     check('ni en aperçu', err(await preview(second, K1)) === 'card_used');
@@ -1129,7 +1166,11 @@ async function run() {
       'gardé : la vignette arrive, code fini, coupé, codes éteints',
       got.length === 2 &&
         got.some(
-          (r) => r.vignette_id === e[5] && r.code_kind === 'episode' && r.episode_number === 145,
+          (r) =>
+            r.vignette_id === e[5] &&
+            r.code_kind === 'episode' &&
+            r.episode_season === 2 &&
+            r.episode_number === 145,
         ) &&
         got.some((r) => r.vignette_id === p1 && r.code_kind === 'card'),
       JSON.stringify(got),
@@ -1219,7 +1260,13 @@ async function run() {
     const r1 = row(W1);
     check(
       'par code : le mot, les comptes qui l’ont utilisé, la coupure',
-      !error && r1 && r1.used === 3 && r1.waiting === 0 && r1.cut_at && r1.cut_reason,
+      !error &&
+        r1 &&
+        r1.episode_season === 2 &&
+        r1.used === 3 &&
+        r1.waiting === 0 &&
+        r1.cut_at &&
+        r1.cut_reason,
       JSON.stringify(r1 ?? error),
     );
     const r5 = row(W5);
@@ -1258,7 +1305,7 @@ async function run() {
     check(
       'une ligne, par épisode et cartes, et l’attente',
       line.startsWith(`• 🔑 Vignettes par code : **${given}** (`) &&
-        line.includes('épisode 142 : 3') &&
+        line.includes('épisode 142 de la saison 2 : 3') &&
         line.includes('cartes : ') &&
         /, en attente : \*\*\d+\*\*$/.test(line),
       line,

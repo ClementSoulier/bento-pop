@@ -189,6 +189,7 @@ function parseAbout(value: unknown): VignetteCodeAbout | null {
   if ((kind !== 'episode' && kind !== 'card') || !isText(value.opens_at)) return null;
   return {
     kind,
+    episode_season: whole(value.episode_season),
     episode_number: whole(value.episode_number),
     episode_title: isText(value.episode_title) ? value.episode_title : null,
     opens_at: value.opens_at,
@@ -327,6 +328,7 @@ export function parseDeliveredClaims(data: unknown): MyCodeClaimRow[] {
     rows.push({
       claim_id: row.claim_id,
       code_kind: kind,
+      episode_season: whole(row.episode_season),
       episode_number: whole(row.episode_number),
       episode_title: isText(row.episode_title) ? row.episode_title : null,
       vignette_id: row.vignette_id,
@@ -375,12 +377,26 @@ export type CodeReveal = {
   confetti: boolean;
 };
 
-/** « Code de l'épisode 142 », l'étiquette au-dessus de la vignette (q02). */
-export function codeBadge(about: Pick<VignetteCodeAbout, 'kind' | 'episode_number'>): string {
+/** Ce qu'il faut savoir d'un code pour dire d'où vient sa vignette. */
+export type CodeOrigin = Pick<VignetteCodeAbout, 'kind' | 'episode_season' | 'episode_number'>;
+
+/**
+ * Les numéros d'épisode recommencent à chaque saison : le numéro ne va jamais
+ * sans elle (D25). « 11, saison 2 » dans un nom ou une étiquette, « 11 de la
+ * saison 2 » dans une phrase. L'espace insécable garde « saison 2 » d'un bloc
+ * en bout de ligne.
+ */
+const episodeInName = (season: number | null, number: number): string =>
+  season === null ? `${number}` : `${number}, saison\u00a0${season}`;
+const episodeInSentence = (season: number | null, number: number): string =>
+  season === null ? `${number}` : `${number} de la saison\u00a0${season}`;
+
+/** « Code de l'épisode 11, saison 2 », l'étiquette au-dessus de la vignette (q02). */
+export function codeBadge(about: CodeOrigin): string {
   if (about.kind === 'card') return 'Code d’une carte';
   return about.episode_number === null
     ? 'Code d’un épisode'
-    : `Code de l’épisode ${about.episode_number}`;
+    : `Code de l’épisode ${episodeInName(about.episode_season, about.episode_number)}`;
 }
 
 /**
@@ -399,7 +415,7 @@ export function codeReveal({
   series: { name: string; size: number };
   isNew: boolean;
   copies: number;
-  about: Pick<VignetteCodeAbout, 'kind' | 'episode_number'>;
+  about: CodeOrigin;
 }): CodeReveal {
   const count = Math.max(1, Math.floor(copies));
   const badge = codeBadge(about);
@@ -419,14 +435,12 @@ export function codeReveal({
 
 // ─── Le lien (q04) et la remise (D14, D15) ─────────────────────────────
 
-type CodeOrigin = Pick<VignetteCodeAbout, 'kind' | 'episode_number'>;
-
-/** « La vignette de l'épisode 142 », « La vignette de ta carte ». */
+/** « La vignette de l'épisode 11 de la saison 2 », « La vignette de ta carte ». */
 function whichVignette(about: CodeOrigin): string {
   if (about.kind === 'card') return 'La vignette de ta carte';
   return about.episode_number === null
     ? 'La vignette de cet épisode'
-    : `La vignette de l’épisode ${about.episode_number}`;
+    : `La vignette de l’épisode ${episodeInSentence(about.episode_season, about.episode_number)}`;
 }
 
 /** Ce que dit une feuille de q04 : sur-titre, titre, phrase et ses deux boutons. */
@@ -478,11 +492,11 @@ export function codeWaitingSheet(about: CodeOrigin, hasProfile: boolean): CodeSh
 export const CODE_LINK_REFUSED_TITLE = 'Ton code';
 
 /**
- * Le toast de la remise (§8.2) : « Ta vignette de l'épisode 142 est
- * arrivée. » ; plusieurs, leur nombre.
+ * Le toast de la remise (§8.2) : « Ta vignette de l'épisode 11 de la saison
+ * 2 est arrivée. » ; plusieurs, leur nombre.
  */
 export function deliveredToast(
-  rows: readonly Pick<MyCodeClaimRow, 'code_kind' | 'episode_number'>[],
+  rows: readonly Pick<MyCodeClaimRow, 'code_kind' | 'episode_season' | 'episode_number'>[],
 ): string | null {
   const first = rows[0];
   if (!first) return null;
@@ -490,28 +504,31 @@ export function deliveredToast(
   if (first.code_kind === 'card') return 'La vignette de ta carte est arrivée.';
   return first.episode_number === null
     ? 'Ta vignette mise de côté est arrivée.'
-    : `Ta vignette de l’épisode ${first.episode_number} est arrivée.`;
+    : `Ta vignette de l’épisode ${episodeInSentence(first.episode_season, first.episode_number)} est arrivée.`;
 }
 
 // ─── Les cases d'épisode (§6.5, v07) ────────────────────────────────────
 
-/** « Épisode 142 » ; un épisode sans numéro, « Un épisode à venir ». */
-export function episodeCaseName(episodeNumber: number | null): string {
-  return episodeNumber === null ? 'Un épisode à venir' : `Épisode ${episodeNumber}`;
+/** « Épisode 11, saison 2 » ; un épisode sans numéro, « Un épisode à venir ». */
+export function episodeCaseName(season: number | null, episodeNumber: number | null): string {
+  return episodeNumber === null
+    ? 'Un épisode à venir'
+    : `Épisode ${episodeInName(season, episodeNumber)}`;
 }
 
 /**
- * La case d'épisode masquée par la base (D4, D16) : « Épisode 142 », et sur
+ * La case d'épisode masquée par la base (D4, D16) : « Épisode 11, saison 2 », et sur
  * son étiquette, « Son code s'ouvre le 14 janvier », que le lecteur d'écran
  * lit aussi (§8.4). Sans code encore, son nom seul.
  */
 export function upcomingEpisodeCase(code: {
+  episodeSeason: number | null;
   episodeNumber: number | null;
   opensAt: string | null;
 }): UpcomingEpisodeCase {
   const day = code.opensAt ? dayLabel(code.opensAt) : null;
   return {
-    name: episodeCaseName(code.episodeNumber),
+    name: episodeCaseName(code.episodeSeason, code.episodeNumber),
     provenance: day ? `Son code s’ouvre le ${day}` : null,
   };
 }
@@ -537,13 +554,15 @@ export function episodeCodeEnded(code: EpisodeCodeCase, now: number): boolean {
 
 /**
  * « Comment l'obtenir » d'une case d'épisode (v07) : « Avec le code de
- * l'épisode 142, dit à l'antenne le 14 janvier. Il marche une fois par
- * compte, jusqu'au mercredi 20 janvier. » Au futur avant l'épisode ; au
+ * l'épisode 11 de la saison 2, dit à l'antenne le 14 janvier. Il marche une
+ * fois par compte, jusqu'au mercredi 20 janvier. » Au futur avant l'épisode ; au
  * passé une fois le code fini.
  */
 export function episodeCaseHow(code: EpisodeCodeCase, now: number): string {
   const which =
-    code.episodeNumber === null ? 'de son épisode' : `de l’épisode ${code.episodeNumber}`;
+    code.episodeNumber === null
+      ? 'de son épisode'
+      : `de l’épisode ${episodeInSentence(code.episodeSeason, code.episodeNumber)}`;
   const said = dayLabel(code.opensAt);
   const until = code.endsAt ? longDayLabel(code.endsAt) : null;
   if (episodeCodeEnded(code, now)) {
