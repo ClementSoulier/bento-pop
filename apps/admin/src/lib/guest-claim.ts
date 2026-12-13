@@ -1,9 +1,11 @@
 /**
- * Les codes de récupération des profils invités, côté back-office.
- * Chantier 35, lot 2. Cf. `docs/UX-35-RECLAMER-UN-PROFIL-INVITE.md` §5.9.
+ * Les codes de récupération, côté back-office : ceux des profils invités
+ * (chantier 35, `docs/UX-35-RECLAMER-UN-PROFIL-INVITE.md` §5.9) et ceux des
+ * membres qui ont perdu leur compte (chantier 50,
+ * `docs/UX-50-RECUPERER-UN-COMPTE.md`).
  *
  * Fonctions pures, sans accès réseau : l'état d'un code et le message à
- * envoyer à l'invité se trompent en silence, ce sont eux qu'on teste.
+ * envoyer se trompent en silence, ce sont eux qu'on teste.
  */
 
 /** Les liens des stores, ceux de `apps/landing/src/lib/bento/stores.ts`. */
@@ -83,6 +85,15 @@ export function parisDate(iso: string): string {
 }
 
 /**
+ * Où toucher dans l'app. Les deux noms, et pour longtemps : le bouton
+ * s'appelle « J'ai un code d'invité » dans la 2.0.0 des stores, et une app
+ * fraîchement installée l'affiche encore à sa première ouverture, avant de
+ * prendre sa mise à jour à distance.
+ */
+const APP_ENTRY =
+  "• À l'ouverture, touche « J'ai un code de récupération » ou « J'ai un code d'invité », selon ta version (ou plus tard, au même nom dans Réglages)";
+
+/**
  * Le message à envoyer à l'invité, en texte brut, avec ses puces : il se colle
  * tel quel dans un message privé ou un mail.
  */
@@ -90,16 +101,65 @@ export function guestCodeMessage(code: string, expiresAt: string): string {
   return [
     "Ton bento t'attend dans l'app Mon Bento Pop !",
     `• Installe l'app : ${APP_STORE_URL} ou ${PLAY_STORE_URL}`,
-    "• À l'ouverture, touche « J'ai un code d'invité » (ou plus tard : Réglages, puis « J'ai un code d'invité »)",
+    APP_ENTRY,
     `• Entre ce code : ${code}`,
     `Il marche une fois, jusqu'au ${parisDate(expiresAt)}.`,
   ].join('\n');
 }
 
+/** Le message à un membre qui a perdu son compte. Chantier 50. */
+export function recoveryCodeMessage(code: string, pseudo: string, expiresAt: string): string {
+  return [
+    `Voici ton code pour retrouver ton compte @${pseudo} sur Mon Bento Pop.`,
+    `• Installe l'app si besoin : ${APP_STORE_URL} ou ${PLAY_STORE_URL}`,
+    APP_ENTRY,
+    `• Entre ce code : ${code}`,
+    "• Garde ton compte avec ton adresse mail quand l'app te le propose : tu ne pourras plus le perdre",
+    `Il marche une fois, jusqu'au ${parisDate(expiresAt)}. Ne le donne à personne, il ouvre ton compte.`,
+  ].join('\n');
+}
+
+/**
+ * Le message à un membre dont le compte est gardé : il n'a pas besoin de code
+ * de l'équipe, son adresse suffit (chantier 28). L'adresse reste masquée, la
+ * personne qui écrit n'est peut-être pas celle du compte.
+ */
+export function keptAccountMessage(email: string, pseudo: string): string {
+  return [
+    `Ton compte @${pseudo} est gardé par une adresse mail, tu peux le retrouver sans nous :`,
+    `• Installe l'app si besoin : ${APP_STORE_URL} ou ${PLAY_STORE_URL}`,
+    "• À l'ouverture, touche « J'ai déjà un compte » (ou plus tard, au même nom dans Réglages)",
+    `• Entre ton adresse, celle qui ressemble à ${maskEmail(email)}, puis le code reçu par mail`,
+  ].join('\n');
+}
+
+/** Une adresse reconnaissable sans être donnée, comme l'app la montre. */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at <= 0) return email;
+  return `${email[0]}•••${email.slice(at)}`;
+}
+
+/** Sous ce délai, un compte dit perdu sert sans doute encore quelque part. */
+const RECENT_VISIT_DAYS = 7;
+
+/**
+ * Le compte s'est-il ouvert ces derniers jours ? Son téléphone marche alors
+ * peut-être encore, ou la personne qui écrit n'est pas celle du compte.
+ */
+export function seenRecently(lastSeenAt: string | null, now: Date = new Date()): boolean {
+  if (!lastSeenAt) return false;
+  return now.getTime() - new Date(lastSeenAt).getTime() < RECENT_VISIT_DAYS * 86_400_000;
+}
+
 /** Les refus de la base, traduits pour l'écran. */
 export function explainCodeFailure(message: string | undefined): string {
+  if (message?.includes('guest_profile_kept')) {
+    return "Ce compte est gardé par une adresse : il se retrouve avec elle, sans code. Recharge la liste.";
+  }
+  // La réponse d'une base d'avant la migration du chantier 50.
   if (message?.includes('guest_profile_not_editorial')) {
-    return "Ce profil n'est plus un profil invité : il a sans doute été réclamé. Recharge la liste.";
+    return "La base ne sait pas encore tirer de code pour un membre : la migration `20261213200000_recuperation_compte.sql` reste à appliquer.";
   }
   if (message?.includes('guest_profile_not_found')) {
     return 'Profil introuvable : il a peut-être été supprimé. Recharge la liste.';

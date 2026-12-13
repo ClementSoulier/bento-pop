@@ -39,6 +39,7 @@ Sources : [tarifs Resend](https://resend.com/pricing), [limites de l'API](https:
 | D13 | **Images à adresse fixe** dans `apps/landing/public/newsletter/`, servies sous `https://bento-pop.com/newsletter/` : logo en PNG de 640 px de large, les cinq Popy (content, nani, gêné, intello, diable), `icones/` pour les six logos réseaux. **Jamais renommées ni supprimées** : les mails déjà reçus les chargent encore. |
 | D14 | **Deux clés Resend « full access »**, une par app, révocables chacune. Variables runtime sur Coolify, jamais en Build Variable. |
 | D15 | **Zéro dépendance** : `fetch` vers l'API de Resend et signature des webhooks vérifiée à la main (HMAC-SHA256 au format Svix), comme le mailer de modération. |
+| D16 | **Numéro trop chargé** (13/12/2026, le premier numéro étant arrivé dans les spams de Clément) : le BO avertit, sans bloquer, au-delà de **15 liens** ou de **10 images**, et dit combien de liens sortent de `bento-pop.com`. Chaque lien web compte, même répété ; le repère de désinscription et les `mailto:` ne comptent pas. L'exemple du n°01 (28/11) en avait 49, dont 42 ailleurs, et 25 images. Resend [conseille](https://resend.com/docs/knowledge-base/how-do-i-avoid-gmails-spam-folder.md) peu de contenu et des liens vers le domaine d'envoi ; les seuils sont les nôtres, aucune messagerie n'en publie (`LINKS_ADVISED_MAX` et `IMAGES_ADVISED_MAX` dans `issue.ts`). |
 
 ## 4. Données
 

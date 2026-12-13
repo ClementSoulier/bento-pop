@@ -20,6 +20,11 @@ type Expected = {
 };
 
 const EXPECTED: Expected[] = [
+  // Comptes du back-office
+  { file: 'comptes/actions.ts', fn: 'createTeamAccount', action: 'acces.compte_cree' },
+  { file: 'comptes/actions.ts', fn: 'issueAccessLink', action: 'acces.lien_tire' },
+  { file: 'comptes/actions.ts', fn: 'revokeTeamAccount', action: 'acces.revoque' },
+  { file: 'comptes/actions.ts', fn: 'restoreTeamAccount', action: 'acces.retabli' },
   // Comptes de l'app et modération
   { file: 'bentos/actions.ts', fn: 'deleteUserAccount', action: 'compte.supprime' },
   { file: 'utilisateurs/actions.ts', fn: 'deleteMobileUser', action: 'compte.supprime' },
@@ -38,6 +43,9 @@ const EXPECTED: Expected[] = [
   { file: 'utilisateurs/actions.ts', fn: 'issueGuestCode', action: 'invite.code_tire' },
   { file: 'utilisateurs/actions.ts', fn: 'revokeGuestCode', action: 'invite.code_annule' },
   { file: 'utilisateurs/actions.ts', fn: 'setGuestBadge', action: 'compte.tampon' },
+  // Chantier 50 : ceux des membres qui ont perdu leur compte
+  { file: 'utilisateurs/actions.ts', fn: 'issueGuestCode', action: 'compte.code_tire' },
+  { file: 'utilisateurs/actions.ts', fn: 'revokeGuestCode', action: 'compte.code_annule' },
   { file: 'reports/actions.ts', fn: 'banUser', action: 'compte.banni' },
   { file: 'reports/actions.ts', fn: 'dismissReport', action: 'moderation.signalement_classe' },
   { file: 'reports/actions.ts', fn: 'hideComment', action: 'moderation.commentaire_masque' },
@@ -270,7 +278,10 @@ test('chaque action sensible écrit au journal', () => {
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];
-    const call = auditCalls(body).find((c) => new RegExp(`action:\\s*'${escape(action)}'`).test(c));
+    // `[^,]*` : une action peut se choisir entre deux (`membre ? 'a' : 'b'`).
+    const call = auditCalls(body).find((c) =>
+      new RegExp(`action:[^,]*'${escape(action)}'`).test(c),
+    );
     if (!call) return [`${file} : ${fn} ne journalise pas « ${action} »`];
     if (type && !new RegExp(`type:\\s*'${escape(type)}'`).test(call)) {
       return [`${file} : ${fn} journalise « ${action} » sans le type « ${type} »`];

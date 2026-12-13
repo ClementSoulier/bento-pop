@@ -263,7 +263,9 @@ async function main() {
   check('en tirer un autre révoque le premier',
     codes.length === 2 && codes[0].revoked_at !== null && codes[1].revoked_at === null && second.code !== first.code);
   r = await issue(m0.id);
-  check('un membre n\'a pas de code', r.error === 'guest_profile_not_editorial', r.error ?? 'accepté');
+  // Un membre sans adresse en a un depuis le chantier 50, cf.
+  // `check-account-recovery.mjs`.
+  check('un membre gardé n\'a pas de code', r.error === 'guest_profile_kept', r.error ?? 'accepté');
   r = await issue('00000000-0000-4000-8000-000000000000');
   check('un profil inconnu non plus', r.error === 'guest_profile_not_found', r.error ?? 'accepté');
   const { data: revokedCount } = await admin.rpc('admin_revoke_guest_code', { p_user: g0.id });

@@ -20,6 +20,14 @@ export const RESEND_UNSUBSCRIBE_URL = '{{{RESEND_UNSUBSCRIBE_URL}}}';
 /** Gmail coupe un message au-delà de 102 Ko et masque la suite, lien de désinscription compris. */
 export const GMAIL_CLIP_BYTES = 100_000;
 
+/**
+ * Au-delà, un numéro est jugé trop chargé et le BO avertit, sans bloquer (D16).
+ * Repères choisis par nous : aucune messagerie ne publie de limite.
+ */
+export const LINKS_ADVISED_MAX = 15;
+export const IMAGES_ADVISED_MAX = 10;
+const SITE_HOST = 'bento-pop.com';
+
 export const SUBJECT_MAX = 150;
 export const PREHEADER_MAX = 200;
 export const HTML_MAX_BYTES = 512_000;
@@ -135,6 +143,35 @@ export function broadcastName(subject: string, sendAt: string | number | Date): 
   return `${head}${separator}${cut.trimEnd()}${ellipsis}`;
 }
 
+export type IssueLoad = { links: number; externalLinks: number; images: number };
+
+/**
+ * Ce qu'un numéro porte de liens web et d'images. Chaque lien compte, même
+ * répété ; le repère de désinscription et les `mailto:` ne comptent pas. Les
+ * commentaires HTML sont sautés : seul Outlook lit ceux qui lui sont destinés.
+ */
+export function measureLoad(html: string): IssueLoad {
+  const visible = html.replace(/<!--[\s\S]*?-->/g, '');
+  let links = 0;
+  let externalLinks = 0;
+  for (const match of visible.matchAll(/<a\s(?:[^>]*\s)?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const href = (match[1] ?? match[2] ?? '').trim();
+    if (!/^https?:\/\//i.test(href)) continue;
+    links += 1;
+    if (!isOwnLink(href)) externalLinks += 1;
+  }
+  return { links, externalLinks, images: [...visible.matchAll(/<img\b/gi)].length };
+}
+
+function isOwnLink(href: string): boolean {
+  try {
+    const host = new URL(href).hostname;
+    return host === SITE_HOST || host.endsWith(`.${SITE_HOST}`);
+  } catch {
+    return false;
+  }
+}
+
 export type IssueCheck = { level: 'error' | 'warning'; message: string };
 
 /** Un lien de Resend fait une centaine de caractères : de quoi peser le mail au plus juste. */
@@ -173,6 +210,22 @@ export function checkIssue(content: IssueContent): IssueCheck[] {
     warn(
       `Le mail pèse ${Math.round(bytes / 1000)} Ko : Gmail le coupe au-delà de 102 Ko et masque la fin, ` +
         'lien de désinscription compris.',
+    );
+  }
+
+  const load = measureLoad(content.html);
+  if (load.links > LINKS_ADVISED_MAX) {
+    const external =
+      load.externalLinks > 0 ? `, dont ${load.externalLinks} hors de ${SITE_HOST}` : '';
+    warn(
+      `${load.links} liens${external} : un numéro trop chargé risque plus d’arriver en spam. ` +
+        `Viser ${LINKS_ADVISED_MAX} liens au plus, surtout vers ${SITE_HOST}.`,
+    );
+  }
+  if (load.images > IMAGES_ADVISED_MAX) {
+    warn(
+      `${load.images} images : un numéro trop chargé risque plus d’arriver en spam. ` +
+        `Viser ${IMAGES_ADVISED_MAX} images au plus.`,
     );
   }
 

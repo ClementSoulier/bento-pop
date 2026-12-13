@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 
 import {
   BROADCAST_NAME_MAX,
+  IMAGES_ADVISED_MAX,
+  LINKS_ADVISED_MAX,
   broadcastName,
   byteLength,
   checkIssue,
@@ -11,6 +13,7 @@ import {
   formatParisDate,
   hasBlockingError,
   injectPreheader,
+  measureLoad,
   renderIssue,
   type IssueContent,
 } from './issue';
@@ -91,6 +94,46 @@ describe('contrôles d’avant envoi', () => {
     assert.ok(checkIssue({ ...ok, html: big }).some((c) => /Gmail le coupe/.test(c.message)));
     const small = HTML.replace('<p>Salut</p>', `<p>${'e'.repeat(90_000)}</p>`);
     assert.ok(!checkIssue({ ...ok, html: small }).some((c) => /Gmail/.test(c.message)));
+  });
+
+  it('compte les liens web et les images, sans le repère, les mailto ni les commentaires', () => {
+    const html =
+      '<link href="https://fonts.test/a.css">' +
+      '<!--[if mso]><a href="https://x.test/mso">Outlook</a><img src="mso.png"><![endif]-->' +
+      '<!--[if !mso]><!--><a class="b" href="https://bento-pop.com/blog">Blog</a><!--<![endif]-->' +
+      "<a href='https://www.bento-pop.com'>Site</a>" +
+      '<A HREF="https://www.youtube.com/watch?v=1"><IMG src="https://i.ytimg.com/1.jpg"></A>' +
+      '<a href="https://bento-pop.com.pirate.test">Faux</a><a href="https://">Cassé</a>' +
+      '<a data-href="https://x.test">Rien</a><abbr title="a">a</abbr>' +
+      '<a href="mailto:contact@bento-pop.com">Écrire</a><a href="{{desinscription}}">Stop</a>';
+    assert.deepEqual(measureLoad(html), { links: 5, externalLinks: 3, images: 1 });
+  });
+
+  it('avertit d’un numéro trop chargé en liens, sans bloquer', () => {
+    const page = (ours: number, theirs: number) =>
+      HTML.replace(
+        '<p>Salut</p>',
+        '<a href="https://bento-pop.com/blog">a</a>'.repeat(ours) +
+          '<a href="https://www.youtube.com/@BentoPop.Officiel">b</a>'.repeat(theirs),
+      );
+    assert.deepEqual(checkIssue({ ...ok, html: page(5, LINKS_ADVISED_MAX - 5) }), []);
+
+    const checks = checkIssue({ ...ok, html: page(7, 42) });
+    assert.equal(checks.length, 1);
+    assert.equal(hasBlockingError(checks), false);
+    assert.match(checks[0]?.message ?? '', /^49 liens, dont 42 hors de bento-pop\.com : /);
+
+    const ours = checkIssue({ ...ok, html: page(LINKS_ADVISED_MAX + 1, 0) });
+    assert.match(ours[0]?.message ?? '', /^16 liens : /);
+  });
+
+  it('avertit d’un numéro trop chargé en images, sans bloquer', () => {
+    const page = (n: number) =>
+      HTML.replace('<p>Salut</p>', '<img src="https://bento-pop.com/newsletter/popy-nani.png">'.repeat(n));
+    assert.deepEqual(checkIssue({ ...ok, html: page(IMAGES_ADVISED_MAX) }), []);
+    const checks = checkIssue({ ...ok, html: page(25) });
+    assert.equal(hasBlockingError(checks), false);
+    assert.match(checks[0]?.message ?? '', /^25 images : /);
   });
 
   it('avertit d’une version texte vide ou sans lien', () => {

@@ -27,6 +27,7 @@ export type NavId =
   | 'catalogue'
   | 'collection'
   | 'config-app'
+  | 'accounts'
   | 'journal';
 
 export type NavItem = { id: NavId; href: string; label: string };
@@ -77,7 +78,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     id: 'system',
     label: 'Système',
-    items: [{ id: 'journal', href: '/journal', label: 'Journal' }],
+    items: [
+      { id: 'accounts', href: '/comptes', label: 'Comptes admin' },
+      { id: 'journal', href: '/journal', label: 'Journal' },
+    ],
   },
 ];
 
