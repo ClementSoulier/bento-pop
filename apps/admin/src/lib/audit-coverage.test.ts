@@ -20,6 +20,11 @@ type Expected = {
 };
 
 const EXPECTED: Expected[] = [
+  // Comptes du back-office
+  { file: 'comptes/actions.ts', fn: 'createTeamAccount', action: 'acces.compte_cree' },
+  { file: 'comptes/actions.ts', fn: 'issueAccessLink', action: 'acces.lien_tire' },
+  { file: 'comptes/actions.ts', fn: 'revokeTeamAccount', action: 'acces.revoque' },
+  { file: 'comptes/actions.ts', fn: 'restoreTeamAccount', action: 'acces.retabli' },
   // Comptes de l'app et modération
   { file: 'bentos/actions.ts', fn: 'deleteUserAccount', action: 'compte.supprime' },
   { file: 'utilisateurs/actions.ts', fn: 'deleteMobileUser', action: 'compte.supprime' },
@@ -235,7 +240,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 67);
+  assert.equal(EXPECTED.length, 71);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];
