@@ -112,7 +112,7 @@ export async function createEpisodeCodeAction(
   const res = await createEpisodeCode(
     mobile,
     checked.value,
-    { id: episode.id, number: episode.number, title: episode.title },
+    { id: episode.id, season: episode.season, number: episode.number, title: episode.title },
     admin.email,
   );
   if (!res.ok) return res;
@@ -123,6 +123,7 @@ export async function createEpisodeCodeAction(
     details: {
       code: res.value,
       episode: episode.id,
+      saison: episode.season,
       numero: episode.number,
       vignette: checked.value.vignetteId,
       ouverture: checked.value.opensAt.toISOString(),

@@ -186,6 +186,7 @@ function values(word: string, vignetteId: string, opensIn: number): EpisodeCodeV
 
 const episode = (number: number | null): SiteEpisode => ({
   id: randomUUID(),
+  season: 2,
   number,
   title: `Contrôle ${tag} ${number ?? 'sans numéro'}`,
 });
@@ -344,7 +345,10 @@ async function main() {
     const res = await create(values(W1, e1, -HOUR), ep1);
     check('créé, ouvert depuis une heure', res.ok, res.ok ? '' : res.error);
     c1 = res.ok ? res.value : '';
-    check('la provenance vide se remplit', (await provenance(e1)) === "Code de l'épisode 900");
+    check(
+      'la provenance vide se remplit',
+      (await provenance(e1)) === "Code de l'épisode 900, saison 2",
+    );
 
     const taken = await wordsTaken(db, [W1, W1bis]);
     check('servi, même tapé autrement (o et 0, i et 1)', taken.has(W1) && taken.has(W1bis));
@@ -413,7 +417,8 @@ async function main() {
     const one = byId.get(c1);
     check(
       'l’épisode recopié et la vignette au cadre',
-      one?.episodeNumber === 900 &&
+      one?.episodeSeason === 2 &&
+        one.episodeNumber === 900 &&
         one.episodeTitle === ep1.title &&
         one.vignette?.name === 'Première' &&
         one.vignette.number === 1 &&
@@ -470,6 +475,7 @@ async function main() {
       'ses codes : le mot, l’épisode, la vignette, remise',
       mine.length === 1 &&
         mine[0]?.word === W1 &&
+        mine[0].episodeSeason === 2 &&
         mine[0].episodeNumber === 900 &&
         mine[0].vignette?.name === 'Première' &&
         mine[0].deliveredAt !== null &&
@@ -531,7 +537,7 @@ async function main() {
     );
     check(
       'la nouvelle vignette prend sa provenance',
-      (await provenance(e3)) === "Code de l'épisode 901",
+      (await provenance(e3)) === "Code de l'épisode 901, saison 2",
     );
     check('l’ancien mot est libre de nouveau', !(await wordsTaken(db, [W2])).has(W2));
     check('le nouveau ne l’est plus', (await wordsTaken(db, [W2b])).has(W2b));

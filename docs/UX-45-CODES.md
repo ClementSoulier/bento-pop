@@ -196,7 +196,8 @@ Livré et arbitré. Ce que l'app en reprend :
   « Composer mon bento », « Plus tard ».
 - **v07** : la case vide d'un épisode, « Comment l'obtenir » (« Avec le code
   de l'épisode 142, dit à l'antenne le 14 janvier. Il marche une fois par
-  compte, jusqu'au mercredi 20 janvier. »), « J'ai un code ».
+  compte, jusqu'au mercredi 20 janvier. »), « J'ai un code ». La saison s'y
+  ajoute (D25).
 - **v01, v02** : « J'ai un code » dans l'album ; les codes parmi les façons
   de gagner ses premières vignettes.
 - **Aucun prix, aucune monnaie, aucun mot d'achat.**
@@ -380,7 +381,7 @@ données par code la veille, par épisode (« Codes : 14 vignettes, épisode
   déjà servi.
 - **La vignette** : une case d'une série de type épisode qui n'a pas encore
   de code. Sa provenance se remplit d'elle-même si elle est vide (« Code de
-  l'épisode 142 »).
+  l'épisode 11, saison 2 », D25).
 - **La fenêtre** : l'ouverture à la date de publication de l'épisode sur le
   site (ou maintenant), la fin le septième jour, celui de l'ouverture
   compris, à 23 h 59 heure de Paris (D21) ; les deux se changent tant que le code n'est pas fini.
@@ -571,6 +572,7 @@ Chacun validé par Clément avant le suivant.
 | **D22** | La révélation de q02 est celle de la capsule, sortie en composant partagé, sans emballage ni tirage                                                                                                                                                                                                                                                                   |
 | **D23** | Un code utilisé pour une vignette déjà dans l'album donne un double, comme une capsule                                                                                                                                                                                                                                                                                |
 | **D24** | Le 45 est fusionné éteint, comme le 43 et le 44 : base et back-office en service, la collection éteinte, l'app dans la build 2.5                                                                                                                                                                                                                                      |
+| **D25** | La saison va avec le numéro (13 décembre, après la mise en service) : sur le site, les numéros recommencent à chaque saison, il y a deux épisodes 11. Le code recopie aussi la saison ; « Code de l'épisode 11, saison 2 » dans une étiquette, « l'épisode 11 de la saison 2 » dans une phrase                                                                        |
 
 ## 15. Livraisons
 
@@ -971,3 +973,50 @@ son retour, `compte-garde.sql`, `profil.sql`, les captures. Pour charger la
 2.0.0 dans le build de développement, le lien `expo-development-client` ne
 suffit pas : `defaults write com.bentopop.mobile RCT_jsLocation
 127.0.0.1:8096` dans le simulateur, puis relancer l'app.
+
+### La saison des épisodes (13 décembre 2026)
+
+Le défaut s'est vu en contrôlant le back-office en production, avant tout
+code : la liste des épisodes montrait deux « Épisode 11 ». Les numéros
+recommencent à chaque saison (16 épisodes en saison 1, 11 en saison 2 ce
+jour-là), et le code ne recopiait que le numéro. « Code de l'épisode 11 »
+serait resté pour toujours dans l'album, sans dire lequel (D25).
+
+**Ce qui change.**
+
+- **La base** (`20261211200000_codes_saison.sql`) : la colonne
+  `vignette_codes.episode_season`, vide pour une carte, figée avec le numéro
+  une fois le code ouvert ; la saison dans l'aperçu et l'usage d'un code, la
+  remise, le catalogue (`code_episode_season`), le suivi du back-office et le
+  récap Discord ; `episode_code_provenance`, la phrase que la création d'un
+  code écrit sur sa vignette. Aucune donnée réécrite.
+- **Le back-office** : la saison dans la liste des épisodes d'un nouveau
+  code, dans l'onglet Codes, sur la page d'un code, sur la fiche d'un compte
+  et au journal.
+- **L'app** : « Code de l'épisode 11, saison 2 » à la révélation et
+  au-dessus d'une feuille, « Épisode 11, saison 2 » sur une case à venir,
+  « l'épisode 11 de la saison 2 » dans les phrases.
+
+**Compatible dans les deux sens.** La 2.0.0 n'appelle aucune de ces
+fonctions. Le back-office d'avant crée encore un code sur la base à jour : la
+saison est le dernier argument, vide par défaut, et l'app dit alors le numéro
+seul. Le back-office à jour sur une base d'avant dit que la migration n'est
+pas jouée.
+
+**Vu à l'écran** sur une pile locale neuve (`c45s`, ports 54711 à 54714),
+avec deux épisodes 11, un par saison. Au back-office : la liste les
+distingue, les deux codes se créent, la fiche d'un compte et la page d'un
+code disent la saison. Sur un iPhone SE neuf : le lien sans compte gardé, la
+remise, la révélation, la feuille d'un lien, une case à venir et sa phrase.
+
+**Ce que la recette a corrigé.**
+
+- L'étiquette de la révélation, plus longue, était rognée en haut à droite au
+  plus grand texte : 6 points de plus au-dessus.
+- Avec un numéro à trois chiffres au plus grand texte, elle coupait la
+  saison : elle passe alors sur deux lignes (`Sticker`, `lines`).
+- « saison » et son numéro restent ensemble en bout de ligne.
+
+**Les contrôles.** `check-codes.mjs` et `check-codes-bo.ts` sans échec, la
+saison comprise ; l'empreinte de la 2.0.0 inchangée. `check-achievements-bo`
+a 8 échecs sur cette pile neuve, où aucun compte n'a deux bentos.

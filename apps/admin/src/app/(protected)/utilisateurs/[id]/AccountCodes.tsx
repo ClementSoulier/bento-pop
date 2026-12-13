@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { type AccountCode, longMoment } from '@/lib/codes';
+import { type AccountCode, episodeName, longMoment } from '@/lib/codes';
 import { RARITY_LABELS, plural } from '@/lib/collection';
 
 /**
@@ -43,9 +43,9 @@ export function AccountCodes({ codes }: { codes: AccountCode[] }) {
                           {c.word}
                         </Link>
                         <span className="text-admin-muted">
-                          {c.episodeNumber !== null
-                            ? `Épisode ${c.episodeNumber}`
-                            : (c.episodeTitle ?? 'Épisode')}
+                          {episodeName(c.episodeSeason, c.episodeNumber) ??
+                            c.episodeTitle ??
+                            'Épisode'}
                         </span>
                       </span>
                     ) : (
