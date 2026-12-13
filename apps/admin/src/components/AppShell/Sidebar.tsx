@@ -14,6 +14,7 @@ import {
   DashboardIcon,
   EyeIcon,
   FlagIcon,
+  KeyIcon,
   LinkIcon,
   LogoutIcon,
   MailIcon,
@@ -57,6 +58,7 @@ const ICONS: Record<NavId, (p: SVGProps<SVGSVGElement>) => ReactElement> = {
   catalogue: CatalogueIcon,
   collection: StickerIcon,
   'config-app': SettingsIcon,
+  accounts: KeyIcon,
   journal: ArticleIcon,
 };
 

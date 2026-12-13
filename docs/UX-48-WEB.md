@@ -463,3 +463,19 @@ les captures de chaque lot sont à relire au retour de Clément.
   `/vignette/…` passe donc avant ceux de la boîte.
 - **La CI rejouée en local** : lint, types et tests de tout le dépôt, 408
   tests du site, 107 e2e, la build du site et celle du back-office, verts.
+
+### La mise en service (13 décembre 2026)
+
+- **`main` reporté**, sans conflit : la saison d'un épisode (PR #181), les
+  comptes du back-office (PR #179), la récupération d'un compte (PR #180) et
+  la newsletter (PR #182).
+- **Rejoué sur l'ensemble** : lint, types, tests et builds de tout le dépôt
+  (1 657 tests de l'app, 572 du back-office, 408 du site), puis 108 e2e,
+  verts.
+- **L'image du back-office** : `@bento-pop/ui` dépend désormais de
+  `@bento-pop/supabase-mobile`, dont le `Dockerfile` ne copie pas le
+  manifeste à sa première étape. Ses deux étapes rejouées dans une copie
+  propre : pnpm pose le lien, la copie des sources le remplit, la build
+  passe. Rien à changer.
+- **En production, en lecture** : la clé anonyme peut lire
+  `collection_catalogue` et `account_collection_of` ; collection éteinte.

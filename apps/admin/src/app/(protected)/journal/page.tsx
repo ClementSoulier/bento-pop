@@ -1,6 +1,7 @@
 import type { Json } from '@bento-pop/supabase/types';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { requireAdmin } from '@/lib/auth';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createServerClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,26 @@ function compactDetails(details: Json): string {
 }
 
 /**
+ * L'adresse des comptes du back-office visés par une ligne « acces.* ». Le
+ * journal ne garde que leur identifiant (aucune adresse n'y entre comme cible) :
+ * elle se relit ici, et disparaît avec le compte.
+ */
+async function accountEmails(rows: AuditRow[]): Promise<Map<string, string>> {
+  const client = createAdminClient();
+  const ids = new Set(
+    rows.flatMap((row) => (row.action.startsWith('acces.') && row.target ? [row.target] : [])),
+  );
+  if (!client || ids.size === 0) return new Map();
+  const found = await Promise.all(
+    [...ids].map(async (id) => {
+      const { data } = await client.auth.admin.getUserById(id);
+      return [id, data.user?.email ?? ''] as const;
+    }),
+  );
+  return new Map(found.filter(([, email]) => email !== ''));
+}
+
+/**
  * Le journal des actions sensibles du back-office (`admin_audit_log`, écrit par
  * `logAdminAction` une fois l'action réussie), les plus récentes d'abord. La RLS
  * le laisse lire aux admins ; personne ne le modifie ni ne l'efface.
@@ -47,6 +68,7 @@ export default async function JournalPage() {
     .order('id', { ascending: false })
     .limit(LIMIT);
   const rows = (error ? [] : (data ?? [])) as unknown as AuditRow[];
+  const emails = await accountEmails(rows);
 
   return (
     <PageShell
@@ -54,10 +76,10 @@ export default async function JournalPage() {
       title="Journal"
     >
       <p className="mb-4 max-w-[80ch] text-[12px] text-admin-muted">
-        Les actions sensibles du back-office, les {LIMIT} plus récentes d’abord : comptes de l’app
-        supprimés ou modérés, commandes et rétractations, envois de la newsletter, réglages,
-        suppressions de contenus. Une action n’y entre qu’une fois réussie, et le journal ne se
-        modifie pas.
+        Les actions sensibles du back-office, les {LIMIT} plus récentes d’abord : comptes admin
+        créés ou révoqués, comptes de l’app supprimés ou modérés, commandes et rétractations, envois
+        de la newsletter, réglages, suppressions de contenus. Une action n’y entre qu’une fois
+        réussie, et le journal ne se modifie pas.
       </p>
 
       {error ? (
@@ -98,7 +120,9 @@ export default async function JournalPage() {
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-[12px] font-semibold">
                       {row.action}
                     </td>
-                    <td className="max-w-[220px] px-4 py-3 break-words">{row.target ?? ''}</td>
+                    <td className="max-w-[220px] px-4 py-3 break-words">
+                      {row.target ? (emails.get(row.target) ?? row.target) : ''}
+                    </td>
                     <td className="max-w-[360px] px-4 py-3 font-mono text-[11px] break-all text-admin-muted">
                       {compactDetails(row.details)}
                     </td>

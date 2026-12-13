@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import { StampButton, StampLink } from '@/components/StampButton';
 import { confirmNewsletter } from '@/lib/newsletter/actions';
-import { CONFIRM_TOKEN_FIELD, type NewsletterConfirmResult } from '@/lib/newsletter/form';
+import {
+  CONFIRM_TOKEN_FIELD,
+  NEWSLETTER_ADDRESS,
+  type NewsletterConfirmResult,
+} from '@/lib/newsletter/form';
 
 const ERRORS: Record<Extract<NewsletterConfirmResult, { status: 'error' }>['reason'], string> = {
   rate_limited: 'Trop de tentatives à la suite. Réessaie dans un quart d’heure.',
@@ -50,6 +54,11 @@ export function NewsletterConfirm({ token, email }: { token: string; email: stri
         <p className="mt-3">
           La prochaine newsletter de Bento Pop arrivera dans ta boîte mail. Chaque numéro porte un
           lien pour te désinscrire en un clic.
+        </p>
+        <p className="mt-3">
+          Pour ne pas la rater, ajoute <strong className="break-words">{NEWSLETTER_ADDRESS}</strong>{' '}
+          à tes contacts. Et si un numéro tombe dans tes spams, signale-le comme
+          «&nbsp;Non&nbsp;spam&nbsp;».
         </p>
         <div className="mt-5">
           <StampLink href="/" variant="primary">

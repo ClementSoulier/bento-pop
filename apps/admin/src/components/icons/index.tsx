@@ -67,6 +67,13 @@ export const UsersIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+export const KeyIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <circle cx="8" cy="15" r="5" />
+    <path d="m11.5 11.5 8-8M16 7l3 3" />
+  </Svg>
+);
+
 export const EyeIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

@@ -18,11 +18,13 @@
  * Les journaux ne citent jamais l'adresse.
  */
 
+import { NEWSLETTER_ADDRESS } from './form';
+
 /** Le domaine d'envoi de la newsletter : le webhook ignore les mails des autres. */
 export const NEWSLETTER_DOMAIN = 'news.bento-pop.com';
 
 /** L'expéditeur de la newsletter et du mail de confirmation (D2 de NEWSLETTER-ENVOI.md). */
-export const NEWSLETTER_MAIL_FROM = `Bento Pop <newsletter@${NEWSLETTER_DOMAIN}>`;
+export const NEWSLETTER_MAIL_FROM = `Bento Pop <${NEWSLETTER_ADDRESS}>`;
 export const NEWSLETTER_REPLY_TO = 'contact@bento-pop.com';
 
 type Env = Partial<Record<string, string | undefined>>;

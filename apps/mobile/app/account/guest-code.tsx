@@ -13,6 +13,7 @@ import { accountErrorMessage, keptEmail } from '@/lib/account';
 import {
   GUEST_BADGE_LABEL,
   claimGuestProfile,
+  claimSummary,
   formatGuestCode,
   guestClaimErrorMessage,
   isCompleteGuestCode,
@@ -32,10 +33,12 @@ type Step = 'code' | 'preview' | 'keep' | 'terms';
 type Found = Extract<GuestPreview, { ok: true }>;
 
 /**
- * Réclamer un profil invité, chantier 35 (§5.2) : le code reçu de l'équipe,
- * l'aperçu du profil, le compte gardé par une adresse (D3, D11), les CGU sans
- * profil, puis la réclamation. Ouvert depuis l'accueil et depuis les réglages
- * (D1, D20).
+ * Récupérer un profil avec un code de l'équipe : celui composé pour un invité
+ * (chantier 35, §5.2), ou son propre compte, perdu avec son téléphone
+ * (chantier 50). Le code, l'aperçu du profil, le compte gardé par une adresse
+ * (D3, D11), les CGU sans profil, puis la récupération. Ouvert depuis
+ * l'accueil et depuis les réglages (D1, D20). L'app ne sait lequel des deux
+ * c'est qu'à l'aperçu.
  *
  * Le code n'est consommé qu'à la réclamation : quitter avant ne perd rien, il
  * se ressaisit depuis les réglages. « Garder mon compte » est l'écran du
@@ -88,6 +91,7 @@ export default function GuestCodeScreen() {
     }
   };
 
+  const recovery = found?.recovery ?? false;
   const claim = useCallback(
     async (terms: string | null) => {
       setBusy(true);
@@ -104,8 +108,10 @@ export default function GuestCodeScreen() {
         // Le bento réclamé remplace le brouillon de l'appareil (D19).
         resetDraft();
         await refreshProfile();
-        void queryClient.invalidateQueries({ queryKey: GUEST_BADGES_KEY });
-        showToast('Profil récupéré', { variant: 'success' });
+        // Un compte retrouvé ramène ses abonnements, ses cœurs et ses succès :
+        // tout ce que l'app a lu de ce téléphone est à relire.
+        void queryClient.invalidateQueries(recovery ? undefined : { queryKey: GUEST_BADGES_KEY });
+        showToast(recovery ? 'Compte retrouvé' : 'Profil récupéré', { variant: 'success' });
         router.replace('/(tabs)/profile');
       } catch (e) {
         fail(e);
@@ -113,7 +119,7 @@ export default function GuestCodeScreen() {
         setBusy(false);
       }
     },
-    [code, queryClient, refreshProfile, resetDraft, showToast],
+    [code, queryClient, recovery, refreshProfile, resetDraft, showToast],
   );
 
   /** Après l'aperçu, ou au retour de « Garder mon compte » : l'étape suivante. */
@@ -123,7 +129,8 @@ export default function GuestCodeScreen() {
         setStep('keep');
         return;
       }
-      if (preview.hasProfile) {
+      // Les CGU sont déjà acceptées par le profil de ce compte.
+      if (preview.hasProfile || preview.mergePseudo) {
         void claim(null);
         return;
       }
@@ -148,14 +155,14 @@ export default function GuestCodeScreen() {
       <AccountScreen key="code">
         <Popy mood="content" size={88} tilt={-4} />
         <Text variant="title-1" accessibilityRole="header">
-          Code d’invité
+          Code de récupération
         </Text>
         <Text variant="body-l">
-          L’équipe de l’émission t’a composé un bento ? Entre le code de son message pour le
-          récupérer.
+          L’équipe t’a envoyé un code ? Entre-le pour retrouver ton compte perdu, ou le bento de
+          l’émission composé pour toi.
         </Text>
         <TextField
-          label="Ton code d’invité"
+          label="Ton code de récupération"
           placeholder="XXXX-XXXX"
           value={code}
           onChangeText={(value) => {
@@ -194,8 +201,9 @@ export default function GuestCodeScreen() {
           Garde ton compte
         </Text>
         <Text variant="body-l">
-          Pour récupérer ce profil, garde ton compte avec ton adresse. Tu le retrouveras même en
-          changeant de téléphone.
+          {recovery
+            ? 'Cette fois, garde ton compte avec ton adresse. Tu le retrouveras même en changeant de téléphone, sans passer par nous.'
+            : 'Pour récupérer ce profil, garde ton compte avec ton adresse. Tu le retrouveras même en changeant de téléphone.'}
         </Text>
         <AccountPrimary label="Continuer" onPress={() => router.push('/account/keep')} />
       </AccountScreen>
@@ -209,7 +217,9 @@ export default function GuestCodeScreen() {
           Les règles du jeu
         </Text>
         <Text variant="body-l">
-          {`Le profil @${found.pseudo} devient le tien, public comme aujourd’hui. Comme tout le monde, tu suis les règles de la communauté.`}
+          {recovery
+            ? `Avant de retrouver @${found.pseudo}, accepte les règles de la communauté, comme à ta première visite.`
+            : `Le profil @${found.pseudo} devient le tien, public comme aujourd’hui. Comme tout le monde, tu suis les règles de la communauté.`}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
           <Button
@@ -269,12 +279,8 @@ export default function GuestCodeScreen() {
         ) : null}
       </View>
       <Text variant="title-1">C’est bien toi ?</Text>
-      <Text variant="body-l">
-        {found.hasProfile
-          ? `Ses bentos rejoignent ton profil. @${found.pseudo} mènera vers toi, et tu pourras reprendre ce pseudo dans Modifier le profil.`
-          : 'Ce profil, son bento et ses abonnés deviennent les tiens.'}
-      </Text>
-      {!found.hasProfile && hasDraft ? (
+      <Text variant="body-l">{claimSummary(found)}</Text>
+      {!found.hasProfile && !found.mergePseudo && hasDraft ? (
         <Text variant="subhead" color="text-secondary">
           Ton brouillon sera remplacé par ce bento.
         </Text>
