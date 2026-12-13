@@ -19,11 +19,12 @@ import {
   ODDS_LINK,
   type CapsuleOdd,
 } from '@/lib/capsules';
+import { CODES_SOURCE } from '@/lib/codes';
 import type { Album } from '@/lib/collection';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useIsOffline } from '@/lib/use-is-offline';
 import { markCapsulesSeen, openCapsuleScreen, useMyCapsules } from './use-capsules';
-import { useCapsulesOpen } from './use-collection';
+import { useCapsulesOpen, useCodesOpen } from './use-collection';
 
 /**
  * La carte de la capsule en tête de l'album (chantier 44, §8.2) : une
@@ -249,9 +250,10 @@ export function CapsuleOddsSheet({
   );
 }
 
-/** v02 : comment viennent les premières vignettes ; les codes viennent avec le 45. */
+/** v02 : comment viennent les premières vignettes ; les codes ouverts, avec eux (chantier 45). */
 function FirstVignettesCard() {
   const { colors } = useTheme();
+  const codesOpen = useCodesOpen();
   return (
     <View
       style={{
@@ -266,22 +268,25 @@ function FirstVignettesCard() {
       <Text variant="title-3" accessibilityRole="header">
         Tes premières vignettes
       </Text>
-      <SourceList items={FIRST_VIGNETTES} />
+      <SourceList items={codesOpen ? [...FIRST_VIGNETTES, CODES_SOURCE] : FIRST_VIGNETTES} />
     </View>
   );
 }
 
-const SOURCE_ICONS: Readonly<Record<'week' | 'achievement' | 'edition', IconName>> = {
+type SourceOrigin = 'week' | 'achievement' | 'edition' | 'code';
+
+const SOURCE_ICONS: Readonly<Record<SourceOrigin, IconName>> = {
   week: 'calendar-blank',
   achievement: 'trophy',
   edition: 'star',
+  code: 'television-simple',
 };
 
 /** Une liste de provenances : la tuile jaune et son pictogramme, le titre, le détail. */
 function SourceList({
   items,
 }: {
-  items: readonly { origin: 'week' | 'achievement' | 'edition'; title: string; detail: string }[];
+  items: readonly { origin: SourceOrigin; title: string; detail: string }[];
 }) {
   const { palette } = useTheme();
   return (

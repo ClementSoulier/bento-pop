@@ -394,12 +394,14 @@ describe('toute l’app', () => {
     const fields = native.filter((t) => t.tag === 'TextInput').map((t) => t.path);
     assert.deepEqual(fields, [
       'src/design/inputs/CodeField.tsx',
+      // Le champ d'un code de vignette (chantier 45), invisible comme celui des cases.
+      'src/design/inputs/CodeInput.tsx',
       'src/design/inputs/SearchField.tsx',
       'src/design/inputs/TextField.tsx',
       // La barre d'un commentaire (chantier 33), à la police des champs.
       'src/design/social/Comment.tsx',
     ]);
-    for (const path of fields.filter((p) => !p.endsWith('CodeField.tsx'))) {
+    for (const path of fields.filter((p) => !/Code(Field|Input)\.tsx$/.test(p))) {
       const source = readFileSync(join(APP_ROOT, path), 'utf8');
       assert.match(source, /= fieldFont\(fontScale\);/, path);
     }

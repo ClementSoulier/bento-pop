@@ -226,6 +226,17 @@ function RootScreens() {
                   contentStyle: { backgroundColor: 'transparent' },
                 }}
               />
+              {/* Chantier 45 (q04) : le lien `bento-pop.com/vignette/<code>`, une
+                  feuille sur l'écran ouvert, comme le sondage. */}
+              <Stack.Screen
+                name="vignette/[code]"
+                options={{
+                  presentation: 'transparentModal',
+                  animation: 'none',
+                  gestureEnabled: false,
+                  contentStyle: { backgroundColor: 'transparent' },
+                }}
+              />
             </Stack>
             <PushResponder />
             <AccountResponder />

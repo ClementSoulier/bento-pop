@@ -81,9 +81,10 @@ export const VG = {
   ghost: { m: { size: 9, bottom: 3.5 }, s: { size: 12, bottom: 3 } },
   /**
    * La date d'une édition à venir (chantier 44, D3), au-dessus du numéro
-   * fantôme d'une case S ; la case M l'imprime dans son étiquette.
+   * fantôme d'une case S ; la case M l'imprime dans son étiquette. Celle d'un
+   * épisode (chantier 45), « dès le 14 janv. », plus longue, à 80 %.
    */
-  upcoming: { size: 5.6, line: 6.4, bottom: 16, tracking: 0.04 },
+  upcoming: { size: 5.6, line: 6.4, bottom: 16, tracking: 0.04, smaller: 0.8 },
   /** Le sceau d'une légendaire numérotée. */
   stamp: {
     m: { side: 17, right: 1.2, top: 44, number: 6.6 },

@@ -15,6 +15,8 @@ import { createMobileClient } from '@/lib/supabase/mobile';
 import { AccountCapsules } from './AccountCapsules';
 import { AccountCollection } from './AccountCollection';
 import { type AccountCapsule, loadAccountCapsules } from '@/lib/capsules';
+import { type AccountCode, CodesNotMigrated, loadAccountCodes } from '@/lib/codes';
+import { AccountCodes } from './AccountCodes';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,8 +33,8 @@ const date = (iso: string | null | undefined) => (iso ? PARIS_DATE.format(new Da
 
 /**
  * La fiche d'un compte de l'app (D4 du chantier 43, §7.2) : son profil, ses
- * bentos, son album. Elle accueillera capsules, codes et échanges avec leurs
- * chantiers. On y donne une vignette et on y retire un exemplaire.
+ * bentos, son album, ses capsules (44) et ses codes (45). Elle accueillera les
+ * échanges avec leur chantier. On y donne une vignette et on y retire un exemplaire.
  */
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -96,6 +98,18 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       capsules = await loadAccountCapsules(mobile, id);
     } catch (error) {
       if (!(error instanceof CollectionNotMigrated)) throw error;
+    }
+  }
+
+  // Chantier 45 (§7.4) : ses codes, tant que la base les connaît.
+  let codes: AccountCode[] | null = null;
+  if (collection) {
+    try {
+      codes = await loadAccountCodes(mobile, id);
+    } catch (error) {
+      if (!(error instanceof CodesNotMigrated) && !(error instanceof CollectionNotMigrated)) {
+        throw error;
+      }
     }
   }
 
@@ -203,6 +217,8 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             capsules={capsules}
           />
         ) : null}
+
+        {codes ? <AccountCodes codes={codes} /> : null}
       </div>
     </PageShell>
   );

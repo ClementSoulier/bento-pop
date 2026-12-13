@@ -115,6 +115,7 @@ export {
   type VignetteSize,
 } from './collection/vignette-geometry';
 export { CodeField, type CodeFieldProps } from './inputs/CodeField';
+export { CodeInput, type CodeInputProps } from './inputs/CodeInput';
 export { List, type ListProps } from './inputs/List';
 export { ListRow, type ListRowProps, type ListRowTrailing } from './inputs/ListRow';
 export { RadioRow, type RadioRowProps } from './inputs/RadioRow';

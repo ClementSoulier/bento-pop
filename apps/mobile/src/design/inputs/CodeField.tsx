@@ -152,14 +152,15 @@ export function CodeField({
  * absente : il écrivait le code en noir sur la première case, relevé au
  * Pixel 8 au lot 4.
  */
-const INVISIBLE = 'rgba(255, 255, 255, 0)';
+export const INVISIBLE = 'rgba(255, 255, 255, 0)';
 
 /**
  * Le curseur de la case à remplir : 2 de large, de la hauteur des chiffres,
  * une seconde allumé puis éteint par moitiés ; fixe quand le système réduit
- * les animations.
+ * les animations. Repris par le champ d'un code de vignette (chantier 45),
+ * à la hauteur de ses signes.
  */
-function Caret() {
+export function Caret({ height }: { height?: number } = {}) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const motion = useMotion();
@@ -191,7 +192,7 @@ function Caret() {
       style={[
         {
           width: 2,
-          height: textStyle('title-2', fontScale).fontSize,
+          height: height ?? textStyle('title-2', fontScale).fontSize,
           backgroundColor: colors['text-primary'],
         },
         blink,

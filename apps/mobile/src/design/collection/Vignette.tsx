@@ -32,6 +32,7 @@ import Animated, {
 import Svg, { Circle, Defs, G, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { displayAccentRoom } from '@/lib/display-title';
 import { LANDING_URL } from '@/lib/landing-url';
+import { upcomingEpisodeDate } from '@/lib/codes';
 import { parisDayShortMonth } from '@/lib/paris-time';
 import { PopyImage } from '../brand/PopyImage';
 import { CURVE } from '../motion';
@@ -85,6 +86,7 @@ export type VignetteArt = Pick<
   | 'provenance'
   | 'backText'
   | 'upcomingAt'
+  | 'episodeCode'
 >;
 
 export type VignetteProps = {
@@ -698,7 +700,18 @@ function Recto({
           </Print>
         ) : null}
         {empty && size === 's' && vignette.upcomingAt ? (
-          <UpcomingDate at={vignette.upcomingAt} u={u} color={colors['case-empty-number']} />
+          <UpcomingDate
+            text={upcomingDayLabel(vignette.upcomingAt)}
+            u={u}
+            color={colors['case-empty-number']}
+          />
+        ) : empty && size === 's' && vignette.episodeCode?.upcoming ? (
+          <UpcomingDate
+            text={upcomingEpisodeDate(vignette.episodeCode.opensAt)}
+            u={u}
+            color={colors['case-empty-number']}
+            small
+          />
         ) : null}
         {hasGlint(vignette.rarity, empty) ? (
           <Glint width={artWidth} height={artHeight} still={still} />
@@ -763,14 +776,34 @@ function Recto({
  * chantier 44) : à l'heure de Paris, comme la provenance que la case M
  * imprime, « Édition du lundi 18 janvier ».
  */
-function UpcomingDate({ at, u, color }: { at: string; u: number; color: string }) {
+function upcomingDayLabel(at: string): string | null {
   const ms = Date.parse(at);
-  if (Number.isNaN(ms)) return null;
+  return Number.isNaN(ms) ? null : parisDayShortMonth(ms);
+}
+
+/**
+ * La date sous le numéro fantôme d'une case S à venir : « 18 janv. » pour
+ * une édition (chantier 44), « dès le 14 janv. » pour un épisode dont le code
+ * n'est pas ouvert (chantier 45), un peu plus petit pour tenir sur la case.
+ */
+function UpcomingDate({
+  text,
+  u,
+  color,
+  small = false,
+}: {
+  text: string | null;
+  u: number;
+  color: string;
+  small?: boolean;
+}) {
+  if (!text) return null;
+  const k = small ? VG.upcoming.smaller : 1;
   return (
     <Print
       family="heading"
-      size={VG.upcoming.size * u}
-      line={VG.upcoming.line * u}
+      size={VG.upcoming.size * k * u}
+      line={VG.upcoming.line * k * u}
       tracking={VG.upcoming.tracking}
       upper
       lines={1}
@@ -783,7 +816,7 @@ function UpcomingDate({ at, u, color }: { at: string; u: number; color: string }
         textAlign: 'center',
       }}
     >
-      {parisDayShortMonth(ms)}
+      {text}
     </Print>
   );
 }

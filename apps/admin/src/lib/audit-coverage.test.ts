@@ -164,6 +164,19 @@ const EXPECTED: Expected[] = [
     fn: 'giveCapsuleAction',
     action: 'collection.capsule_offerte',
   },
+  // Chantier 45 : les codes à vignette
+  { file: 'collection/codes/actions.ts', fn: 'setCodesSwitchAction', action: 'reglages.app' },
+  {
+    file: 'collection/codes/actions.ts',
+    fn: 'createEpisodeCodeAction',
+    action: 'collection.code_cree',
+  },
+  {
+    file: 'collection/codes/actions.ts',
+    fn: 'updateEpisodeCodeAction',
+    action: 'collection.code_modifie',
+  },
+  { file: 'collection/codes/actions.ts', fn: 'cutCodeAction', action: 'collection.code_coupe' },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
   { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
@@ -222,7 +235,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 63);
+  assert.equal(EXPECTED.length, 67);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

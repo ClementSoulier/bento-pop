@@ -1,6 +1,8 @@
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createServerClient } from '@/lib/supabase/server';
-import { EmissionsClient, type ShowEpisodeRow } from './EmissionsClient';
+import { EmissionsClient, type EpisodeCodeBrief, type ShowEpisodeRow } from './EmissionsClient';
+import { loadCodesByEpisode } from '@/lib/codes';
+import { createMobileClient } from '@/lib/supabase/mobile';
 import type { TeamMemberOption } from '@/components/episodes/HostsField';
 import { requireAdmin } from '@/lib/auth';
 
@@ -48,12 +50,34 @@ export default async function EmissionsPage() {
     (e) => ({ ...e, host_ids: hostsByEpisode.get(e.id) ?? [] }),
   );
 
+  // Chantier 45 (§7.3) : le code de vignette de chaque épisode, s'il y en a.
+  // La base de l'app peut manquer ou ne pas connaître les codes : l'éditeur
+  // n'en parle alors pas.
+  let codes: Record<string, EpisodeCodeBrief> | null = null;
+  const mobile = createMobileClient();
+  if (mobile) {
+    try {
+      codes = {};
+      for (const [episodeId, c] of await loadCodesByEpisode(mobile)) {
+        codes[episodeId] = {
+          id: c.id,
+          word: c.word,
+          state: c.state,
+          opensAt: c.opensAt,
+          endsAt: c.endsAt,
+        };
+      }
+    } catch {
+      codes = null;
+    }
+  }
+
   return (
     <PageShell
       crumbs={`Émissions · ${episodes.length} fiche${episodes.length > 1 ? 's' : ''}`}
       title="Émissions YouTube"
     >
-      <EmissionsClient episodes={episodes} team={team} />
+      <EmissionsClient episodes={episodes} team={team} codes={codes} />
     </PageShell>
   );
 }

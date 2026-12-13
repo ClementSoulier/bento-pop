@@ -1397,7 +1397,28 @@ export type CatalogueVignette = {
    * janvier », son contenu un paysage sans image.
    */
   upcomingAt?: string;
+  /**
+   * Chantier 45 (§6.5) : le code d'épisode de la case, ouvert ou à venir.
+   * Tant qu'il n'est pas ouvert, la base masque la vignette (D16) : son nom
+   * et sa provenance sont ceux de la case à venir, « Épisode 142 ».
+   */
+  episodeCode?: EpisodeCodeCase;
 };
+
+/** Chantier 45 (§6.5) : le code d'épisode d'une case, tel que le catalogue le dit. */
+export type EpisodeCodeCase = {
+  /** Le numéro de l'épisode, `null` pour un épisode sans numéro. */
+  episodeNumber: number | null;
+  /** Son ouverture, dite à l'antenne. */
+  opensAt: string;
+  /** Sa fin, ou sa coupure quand elle vient avant ; `null` sans fin. */
+  endsAt: string | null;
+  /** Pas encore ouvert : la vignette est masquée. */
+  upcoming: boolean;
+};
+
+/** Ce qu'une case d'épisode masquée affiche : son nom et sa provenance (chantier 45). */
+export type UpcomingEpisodeCase = { name: string; provenance: string | null };
 
 /** Une série du catalogue et ses vignettes, dans l'ordre des cases. */
 export type CatalogueSeries = {
@@ -1437,10 +1458,19 @@ const isCase = (value: unknown, size: number): value is number =>
  * masquée, sans nom ni contenu, avec la date de son édition. `upcomingName`
  * en écrit la silhouette datée ; sans lui, ou sans date lisible, sa série se
  * saute comme avant.
+ *
+ * Chantier 45 (D16) : la case d'une série d'épisode arrive masquée tant que
+ * son code ne s'est pas ouvert, sans date d'édition, avec le numéro de
+ * l'épisode et l'ouverture du code quand il existe. `upcomingEpisode` en
+ * écrit le nom et la provenance ; sans lui, sa série se saute. Chaque case
+ * qui a un code d'épisode le porte dans `episodeCode`.
  */
 export function parseCollectionCatalogue(
   data: unknown,
-  options: { upcomingName?: (releasedAt: string) => string | null } = {},
+  options: {
+    upcomingName?: (releasedAt: string) => string | null;
+    upcomingEpisode?: (code: { episodeNumber: number | null; opensAt: string | null }) => UpcomingEpisodeCase | null;
+  } = {},
 ): CatalogueSeries[] {
   if (!Array.isArray(data)) return [];
   const series = new Map<string, CatalogueSeries>();
@@ -1472,10 +1502,19 @@ export function parseCollectionCatalogue(
       if (!name || !isVignetteSeriesKind(kind)) broken.add(seriesId);
     }
     const id = optionalText(r.vignette_id);
+    const episodeCode = parseEpisodeCode(r);
     if (r.vignette_hidden === true) {
       const releasedAt = optionalText(r.edition_released_at);
-      const upcoming =
+      const edition =
         releasedAt && !Number.isNaN(Date.parse(releasedAt)) ? options.upcomingName?.(releasedAt) : null;
+      const episode =
+        s.kind === 'episode' && !releasedAt && options.upcomingEpisode
+          ? options.upcomingEpisode({
+              episodeNumber: episodeNumberOf(r.code_episode_number),
+              opensAt: episodeCode?.opensAt ?? null,
+            })
+          : null;
+      const upcoming = edition ?? episode?.name ?? null;
       if (
         !id ||
         !upcoming ||
@@ -1498,9 +1537,10 @@ export function parseCollectionCatalogue(
         quoteDate: null,
         tint: isAchievementTint(r.tint) ? r.tint : 'yolk',
         rarity: r.rarity,
-        provenance: upcoming,
+        provenance: edition ? upcoming : (episode?.provenance ?? null),
         backText: null,
-        upcomingAt: releasedAt ?? undefined,
+        ...(edition ? { upcomingAt: releasedAt ?? undefined } : {}),
+        ...(episodeCode ? { episodeCode: { ...episodeCode, upcoming: true } } : {}),
       });
       continue;
     }
@@ -1530,12 +1570,34 @@ export function parseCollectionCatalogue(
       rarity: r.rarity,
       provenance: optionalText(r.provenance),
       backText: optionalText(r.back_text),
+      ...(episodeCode ? { episodeCode } : {}),
     });
   }
   return [...series.values()]
     .filter((s) => !broken.has(s.id) && s.vignettes.length === s.size)
     .map((s) => ({ ...s, vignettes: [...s.vignettes].sort((a, b) => a.number - b.number) }))
     .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'fr') || (a.id < b.id ? -1 : 1));
+}
+
+const episodeNumberOf = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+
+const isDate = (value: string | null): value is string => value !== null && !Number.isNaN(Date.parse(value));
+
+/**
+ * Le code d'épisode d'une ligne du catalogue (chantier 45, §6.5) : son
+ * ouverture lisible, sinon rien. Une fin illisible vaut « sans fin ».
+ */
+function parseEpisodeCode(r: Record<string, unknown>): EpisodeCodeCase | undefined {
+  const opensAt = optionalText(r.code_opens_at);
+  if (!isDate(opensAt)) return undefined;
+  const endsAt = optionalText(r.code_ends_at);
+  return {
+    episodeNumber: episodeNumberOf(r.code_episode_number),
+    opensAt,
+    endsAt: isDate(endsAt) ? endsAt : null,
+    upcoming: r.vignette_hidden === true,
+  };
 }
 
 /**

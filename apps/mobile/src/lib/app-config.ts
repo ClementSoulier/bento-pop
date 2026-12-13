@@ -77,6 +77,12 @@ export type AppConfig = {
    * migration.
    */
   capsulesEnabled: boolean;
+  /**
+   * Chantier 45 (D17) : allumé, et la collection aussi, l'app montre « J'ai un
+   * code » ; éteint, aucun code ne marche ni ne se met de côté. Faux sur une
+   * base d'avant la migration.
+   */
+  codesEnabled: boolean;
 };
 
 /**
@@ -101,9 +107,14 @@ const CONFIG_COLUMNS =
 
 /**
  * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
- * du chantier 35, du 43, puis du 44.
+ * du chantier 35, du 43, du 44, puis du 45.
  */
-const LATER_COLUMNS = ['guest_claims_enabled', 'collection_enabled', 'capsules_enabled'] as const;
+const LATER_COLUMNS = [
+  'guest_claims_enabled',
+  'collection_enabled',
+  'capsules_enabled',
+  'codes_enabled',
+] as const;
 
 export async function fetchAppConfig(): Promise<AppConfig | null> {
   const fetcher = async (columns: string) =>
@@ -139,6 +150,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     guestClaimsEnabled: r.guest_claims_enabled ?? false,
     collectionEnabled: r.collection_enabled ?? false,
     capsulesEnabled: r.capsules_enabled ?? false,
+    codesEnabled: r.codes_enabled ?? false,
   };
 }
 

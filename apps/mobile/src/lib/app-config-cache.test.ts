@@ -20,6 +20,7 @@ const config: AppConfig = {
   guestClaimsEnabled: true,
   collectionEnabled: true,
   capsulesEnabled: true,
+  codesEnabled: true,
 };
 
 /** La configuration gardée sur le téléphone (chantier 43, D13). */
@@ -36,10 +37,17 @@ describe('la dernière configuration connue', () => {
   });
 
   it('donne sa valeur par défaut à un interrupteur que la copie ne connaît pas', () => {
-    const { collectionEnabled: _c, guestClaimsEnabled: _g, capsulesEnabled: _k, ...older } = config;
+    const {
+      collectionEnabled: _c,
+      guestClaimsEnabled: _g,
+      capsulesEnabled: _k,
+      codesEnabled: _q,
+      ...older
+    } = config;
     const back = parseStoredAppConfig(JSON.stringify(older));
     assert.equal(back?.collectionEnabled, false);
     assert.equal(back?.capsulesEnabled, false);
+    assert.equal(back?.codesEnabled, false);
     assert.equal(back?.guestClaimsEnabled, false);
     assert.equal(back?.whysEnabled, false);
     assert.equal(back?.notificationsEnabled, false);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -24,9 +24,7 @@ import {
   EmptyState,
   OPENING_MS,
   OPENING_STEPS,
-  RarityPill,
   Screen,
-  Sticker,
   Text,
   TextLink,
   TopBar,
@@ -66,6 +64,7 @@ import { useToast } from '@/state/toast';
 import { CapsuleOddsSheet } from './CapsuleSection';
 import { useCapsuleDraw, useMyCapsules, type CapsuleDraw } from './use-capsules';
 import { useMyAlbum } from './use-collection';
+import { VignetteReveal } from './VignetteReveal';
 
 /**
  * L'écran d'ouverture d'une capsule, chantier 44 (k03 à k07 du design, lot
@@ -78,6 +77,9 @@ import { useMyAlbum } from './use-collection';
  * « Réduire les animations » (k07) : l'emballage ne tremble ni ne penche, et
  * la vignette arrive en fondu, recto, sans dos ni confettis, sa rareté
  * écrite.
+ *
+ * La révélation elle-même est `VignetteReveal`, partagée avec celle d'un
+ * code depuis le chantier 45 (D22).
  */
 
 type Phase = 'idle' | 'holding' | 'opening' | 'back' | 'flip' | 'revealed';
@@ -504,7 +506,6 @@ function OpeningStage({ capsule }: { capsule: MyCapsule }) {
     opacity: flip.value >= 0.5 ? 1 : 0,
     transform: [{ perspective: 900 }, { rotateY: `${flip.value * 180 - 180}deg` }],
   }));
-  const revealStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
 
   const opening = phase === 'opening' || phase === 'back' || phase === 'flip';
   const before = phase === 'idle' || phase === 'holding';
@@ -637,34 +638,11 @@ function OpeningStage({ capsule }: { capsule: MyCapsule }) {
           style={StyleSheet.absoluteFill}
           pointerEvents={phase === 'revealed' ? 'auto' : 'none'}
         >
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              flexGrow: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-              paddingTop: 8,
-              paddingBottom: bottom,
-              paddingHorizontal: 20,
-            }}
-            scrollEnabled={phase === 'revealed'}
-            accessibilityElementsHidden={phase !== 'revealed'}
-            importantForAccessibility={phase === 'revealed' ? 'auto' : 'no-hide-descendants'}
-          >
-            <Animated.View style={[{ marginBottom: 14, zIndex: 1 }, revealStyle]}>
-              {drawn ? (
-                <Sticker label={drawn.reveal.badge} tone={drawn.reveal.badgeTone} tilt={-4} />
-              ) : null}
-            </Animated.View>
-
-            <View
-              ref={slot}
-              collapsable={false}
-              style={{ width: cardWidth, height: cardHeight }}
-              importantForAccessibility="no-hide-descendants"
-              accessibilityElementsHidden
-            >
-              {drawn ? (
+          <VignetteReveal
+            copy={drawn?.reveal ?? null}
+            rarity={reduced && drawn ? drawn.vignette.rarity : null}
+            card={
+              drawn ? (
                 <Animated.View style={[StyleSheet.absoluteFill, flightStyle]}>
                   {reduced ? null : (
                     <Animated.View
@@ -685,46 +663,17 @@ function OpeningStage({ capsule }: { capsule: MyCapsule }) {
                     />
                   </Animated.View>
                 </Animated.View>
-              ) : null}
-            </View>
-
-            <Animated.View
-              style={[{ alignItems: 'center', gap: 6, marginTop: 20, maxWidth: 360 }, revealStyle]}
-            >
-              {drawn ? (
-                <>
-                  <Text
-                    variant="title-1"
-                    accessibilityRole="header"
-                    style={{ textAlign: 'center' }}
-                  >
-                    {drawn.reveal.name}
-                  </Text>
-                  <Text variant="body-l" style={{ textAlign: 'center' }}>
-                    {drawn.reveal.seriesLine}
-                  </Text>
-                  {reduced ? (
-                    <RarityPill rarity={drawn.vignette.rarity} style={{ alignSelf: 'center' }} />
-                  ) : null}
-                  {drawn.reveal.note ? (
-                    <Text variant="subhead" color="text-secondary" style={{ textAlign: 'center' }}>
-                      {drawn.reveal.note}
-                    </Text>
-                  ) : null}
-                </>
-              ) : null}
-            </Animated.View>
-
-            <Animated.View style={[{ alignSelf: 'stretch', marginTop: 28 }, revealStyle]}>
-              <Button
-                variant="on-brand"
-                block
-                label="Voir dans l’album"
-                onPress={() => void seeInAlbum()}
-                loading={leaving}
-              />
-            </Animated.View>
-          </ScrollView>
+              ) : null
+            }
+            cardWidth={cardWidth}
+            cardHeight={cardHeight}
+            slotRef={slot}
+            shown={shown}
+            bottom={bottom}
+            active={phase === 'revealed'}
+            leaving={leaving}
+            onSeeInAlbum={() => void seeInAlbum()}
+          />
         </View>
 
         {/* Un toucher pendant l'ouverture va à la fin. */}
