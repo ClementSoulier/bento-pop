@@ -13,6 +13,8 @@ export type StickerProps = {
   tilt?: number;
   /** 28 de haut au lieu de 32 : la pastille d'un épisode, comme `t02` (chantier 33). */
   compact?: boolean;
+  /** 1 par défaut ; 2 quand la fin de l'étiquette compte (la saison d'un code, D25 du 45). */
+  lines?: 1 | 2;
 };
 
 const RADIUS = 10;
@@ -27,7 +29,7 @@ const RADIUS = 10;
  * reste d'un moment de marque, elle s'arrête à 130 % : au-delà, posée sur le
  * plateau de l'accueil, elle couvrait les « + » (lot 3 du 31).
  */
-export function Sticker({ label, tone = 'ink', tilt = -3, compact }: StickerProps) {
+export function Sticker({ label, tone = 'ink', tilt = -3, compact, lines = 1 }: StickerProps) {
   const { palette, type } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { fontSize, lineHeight } = scaledType(
@@ -54,13 +56,14 @@ export function Sticker({ label, tone = 'ink', tilt = -3, compact }: StickerProp
     >
       <Text
         variant="label-s"
-        numberOfLines={1}
+        numberOfLines={lines}
         style={{
           fontSize,
           lineHeight,
           color: ink ? palette['yolk-300'] : palette['nori-900'],
           textTransform: 'uppercase',
           letterSpacing: Math.round(fontSize * 0.08 * 100) / 100,
+          textAlign: lines > 1 ? 'center' : undefined,
         }}
       >
         {label}

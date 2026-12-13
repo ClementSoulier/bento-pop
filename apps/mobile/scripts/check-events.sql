@@ -14,7 +14,7 @@
 --      la collection est éteinte ;
 --   5. les mêmes chiffres qu'en partie A ;
 --   6. l'empreinte des fonctions du 46, la même que sur la pile locale :
---      `fc9f008489c62a1735e1683f01710b36`.
+--      `9e6effec90edd991888bb903cb2d8dba`.
 --
 -- L'empreinte du 45 (partie 8 de `check-codes.sql`) change avec cette
 -- migration, qui redéfinit `vignette_codes_guard`, `vignette_code_attempt`,

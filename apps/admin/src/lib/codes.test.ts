@@ -18,6 +18,7 @@ import {
   defaultLastDay,
   endOfParisDay,
   episodeLabel,
+  episodeName,
   instantOfParisInput,
   parisDay,
   parisInputOf,
@@ -172,13 +173,17 @@ describe('le code', () => {
   });
 
   it('écrit sur une case vide la même provenance que la base', () => {
-    assert.equal(autoProvenance(142), "Code de l'épisode 142");
-    assert.equal(autoProvenance(null), "Code d'un épisode");
+    assert.equal(autoProvenance(2, 11), "Code de l'épisode 11, saison 2");
+    assert.equal(autoProvenance(null, 11), "Code de l'épisode 11");
+    assert.equal(autoProvenance(2, null), "Code d'un épisode");
   });
 
   it('se dit par son épisode et sa fenêtre, heure de Paris', () => {
-    assert.equal(episodeLabel(142, 'Le grand bento'), 'Épisode 142 · Le grand bento');
-    assert.equal(episodeLabel(null, 'Hors-série'), 'Hors-série');
+    assert.equal(episodeLabel(2, 11, 'Le grand bento'), 'Épisode 11, saison 2 · Le grand bento');
+    assert.equal(episodeLabel(null, 11, 'Le grand bento'), 'Épisode 11 · Le grand bento');
+    assert.equal(episodeLabel(1, null, 'Hors-série'), 'Hors-série');
+    assert.equal(episodeName(1, 11), 'Épisode 11, saison 1');
+    assert.equal(episodeName(1, null), null);
     assert.equal(
       codeWindowText('2027-01-14T17:00:00Z', '2027-01-20T22:59:59Z'),
       'du jeudi 14 janvier 2027 à 18:00 au mercredi 20 janvier 2027 à 23:59',

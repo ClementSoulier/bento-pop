@@ -20,7 +20,7 @@ Sur les dernières 24 h :
 • 🍱 Boîtes complétées : **1**
 • 🎁 Capsules données : **7** (semaine 3, succès 2, édition 1, offertes 1)
 • 🔓 Capsules ouvertes : **5**
-• 🔑 Vignettes par code : **14** (épisode 142 : 12, cartes : 2), en attente : **3**
+• 🔑 Vignettes par code : **14** (épisode 11 de la saison 2 : 12, cartes : 2), en attente : **3**
 Catalogue en ce moment :
 • 🗂️ À valider : **0**
 • 🖼️ Sans illustration : **17**

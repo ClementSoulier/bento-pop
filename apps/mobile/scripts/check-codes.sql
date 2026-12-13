@@ -1,6 +1,11 @@
--- Contrôles en lecture seule de la migration 20261211100000_codes.sql,
--- chantier 45, à jouer dans l'éditeur SQL de « My Bento Pop » : la partie A
--- juste avant de l'appliquer, le reste juste après. Rien n'y écrit.
+-- Contrôles en lecture seule des migrations 20261211100000_codes.sql et
+-- 20261211200000_codes_saison.sql, chantier 45, à jouer dans l'éditeur SQL
+-- de « My Bento Pop ». La première est en production depuis le 13 décembre
+-- 2026 : la partie A se joue juste avant la seconde, le reste juste après.
+-- Rien n'y écrit.
+--
+-- Attendu avant : aucun code, pas encore de saison, et l'empreinte des
+-- fonctions du 45 sans la saison, `8a6c821130f6d3b562a2e6b951a24346`.
 --
 -- Attendu après :
 --   1. les tables `vignette_codes` et `vignette_code_claims`, RLS active,
@@ -10,21 +15,21 @@
 --      `authenticated` seulement ; les gestes du back-office
 --      (`admin_create_episode_code`, `admin_update_episode_code`,
 --      `admin_cut_code`, `admin_code_stats`, `admin_code_attempts`) et
---      `episode_code_default_end`, `episode_code_word` par `service_role`
---      seulement ; les autres par personne côté client ; toutes avec
+--      `episode_code_default_end`, `episode_code_word`,
+--      `episode_code_provenance` par `service_role` seulement ; les autres par personne côté client ; toutes avec
 --      `search_path=""` ;
 --   3. les trois déclencheurs actifs (`O`) ;
 --   4. l'interrupteur des codes allumé, mais `codes_open()` faux tant que la
 --      collection est éteinte ; aucun code, aucun usage ;
---   5. le catalogue : trois colonnes de plus, et rien tant que la collection
---      est éteinte ;
+--   5. le catalogue : les quatre colonnes des codes, la saison avant le
+--      numéro, et rien tant que la collection est éteinte ;
 --   6. la fin par défaut d'un code d'épisode : un code ouvert le jeudi
 --      14 janvier 2027 à 18 h finit le mercredi 20 à 23 h 59, heure de
 --      Paris ;
 --   7. les mêmes chiffres qu'en partie A, et la même empreinte des
 --      fonctions de la 2.0.0 : la migration ne change rien à ce qu'elle lit ;
 --   8. l'empreinte des fonctions du 45, la même que sur la pile locale :
---      `cf2a20694469e5245531078464e3ef94` ;
+--      `edb0ab94a3f7720bc5ce2818558354b0` ;
 --   9. le texte du récap Discord qui partirait maintenant, sans la ligne des
 --      codes tant que la collection est éteinte.
 --
@@ -40,7 +45,24 @@ select (select count(*) from auth.users)                  as comptes,
        (select count(*) from public.vignette_copies)      as exemplaires,
        (select count(*) from public.capsules)             as capsules,
        (select count(*) from public.guest_claim_attempts) as essais_rates,
-       to_regclass('public.vignette_codes') is null       as pas_encore_de_codes;
+       (select count(*) from public.vignette_codes)       as codes_crees,
+       not exists (select 1 from information_schema.columns c
+                   where c.table_schema = 'public' and c.table_name = 'vignette_codes'
+                     and c.column_name = 'episode_season') as pas_encore_de_saison;
+
+-- L'empreinte des fonctions du 45, sans la saison.
+select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.proname)) as empreinte_45_avant
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'codes_open', 'vignette_codes_guard', 'vignette_series_codes_guard', 'vignette_code_claims_guard',
+    'code_attempts_retry_at', 'vignette_copy_standing', 'vignette_code_attempt',
+    'preview_vignette_code', 'use_vignette_code', 'my_code_claims', 'collection_catalogue',
+    'episode_code_default_end', 'episode_code_word', 'admin_create_episode_code',
+    'admin_update_episode_code', 'admin_cut_code', 'admin_code_stats', 'admin_code_attempts',
+    'daily_recap_code_counts', 'daily_recap_figures', 'daily_recap_text'
+  );
 
 -- L'empreinte des fonctions que lit la 2.0.0 (point 7).
 select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.proname)) as empreinte_2_0_0
@@ -78,7 +100,8 @@ where n.nspname = 'public'
     'codes_open', 'vignette_codes_guard', 'vignette_series_codes_guard', 'vignette_code_claims_guard',
     'code_attempts_retry_at', 'vignette_copy_standing', 'vignette_code_attempt',
     'preview_vignette_code', 'use_vignette_code', 'my_code_claims', 'collection_catalogue',
-    'episode_code_default_end', 'episode_code_word', 'admin_create_episode_code',
+    'episode_code_default_end', 'episode_code_word', 'episode_code_provenance',
+    'admin_create_episode_code',
     'admin_update_episode_code', 'admin_cut_code', 'admin_code_stats', 'admin_code_attempts',
     'daily_recap_code_counts', 'daily_recap_figures', 'daily_recap_text'
   )
@@ -97,8 +120,10 @@ select (select c.collection_enabled from public.app_config c where c.id = 1) as 
        (select count(*) from public.vignette_codes)                          as codes_crees,
        (select count(*) from public.vignette_code_claims)                    as usages;
 
--- 5. Le catalogue : ses trois colonnes neuves, et rien collection éteinte.
-select string_agg(a.name, ', ' order by a.n) as colonnes_neuves
+-- 5. Le catalogue : les colonnes des codes, et rien collection éteinte.
+-- Attendu : « code_episode_season, code_episode_number, code_opens_at,
+-- code_ends_at ».
+select string_agg(a.name, ', ' order by a.n) as colonnes_des_codes
 from unnest(
   (select p.proargnames from pg_proc p
    where p.oid = 'public.collection_catalogue(uuid)'::regprocedure)
@@ -140,7 +165,8 @@ where n.nspname = 'public'
     'codes_open', 'vignette_codes_guard', 'vignette_series_codes_guard', 'vignette_code_claims_guard',
     'code_attempts_retry_at', 'vignette_copy_standing', 'vignette_code_attempt',
     'preview_vignette_code', 'use_vignette_code', 'my_code_claims', 'collection_catalogue',
-    'episode_code_default_end', 'episode_code_word', 'admin_create_episode_code',
+    'episode_code_default_end', 'episode_code_word', 'episode_code_provenance',
+    'admin_create_episode_code',
     'admin_update_episode_code', 'admin_cut_code', 'admin_code_stats', 'admin_code_attempts',
     'daily_recap_code_counts', 'daily_recap_figures', 'daily_recap_text'
   );

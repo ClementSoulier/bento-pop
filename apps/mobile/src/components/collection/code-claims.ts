@@ -92,7 +92,7 @@ export function deliveredReveal(claimId: string): Added | null {
 }
 
 /**
- * « Ta vignette de l'épisode 142 est arrivée. » : « Voir » mène à sa
+ * « Ta vignette de l'épisode 11 de la saison 2 est arrivée. » : « Voir » mène à sa
  * révélation ; plusieurs, ou une vignette que le catalogue relu ne connaît
  * pas, à l'album.
  */
@@ -109,7 +109,11 @@ function announceDelivered(rows: readonly MyCodeClaimRow[], album: MyAlbumData |
       series: { id: found.series.id, name: found.series.name, size: found.series.size },
       isNew: only.is_new,
       copies: only.copies,
-      about: { kind: only.code_kind, episode_number: only.episode_number },
+      about: {
+        kind: only.code_kind,
+        episode_season: only.episode_season,
+        episode_number: only.episode_number,
+      },
       // L'album est déjà relu : la remise l'a précédé.
       refreshed: Promise.resolve(),
     });

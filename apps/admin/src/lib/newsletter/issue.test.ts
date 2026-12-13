@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  BROADCAST_NAME_MAX,
+  broadcastName,
+  byteLength,
   checkIssue,
   checkSchedule,
   fillUnsubscribe,
@@ -104,6 +107,54 @@ describe('contrôles d’avant envoi', () => {
     const html = HTML.replace('<p>Salut</p>', '<div style="display:none;max-height:0">Déjà là</div><p>Salut</p>');
     assert.ok(checkIssue({ ...ok, html }).some((c) => /bloc d’aperçu/.test(c.message)));
     assert.ok(!checkIssue({ ...ok, html, preheader: '' }).some((c) => /bloc d’aperçu/.test(c.message)));
+  });
+});
+
+describe('nom du Broadcast', () => {
+  const at = '2026-12-11T19:00:00Z';
+  const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+  it('garde un objet court en entier, après le jour de l’envoi', () => {
+    assert.equal(
+      broadcastName('Ton Bento n°01 est servi : à table !', at),
+      'Newsletter du 11/12/2026 · Ton Bento n°01 est servi : à table !',
+    );
+  });
+
+  it('date à l’heure de Paris', () => {
+    assert.match(broadcastName('Objet', '2026-12-11T23:30:00Z'), /^Newsletter du 12\/12\/2026 · /);
+  });
+
+  it('tient dans la limite de Resend, quel que soit l’objet', () => {
+    const subjects = [
+      'x'.repeat(59),
+      'x'.repeat(81),
+      'x'.repeat(150),
+      'é'.repeat(150),
+      '🍙'.repeat(150),
+      'Des openings en japonais, 1000 ans de manga et Toulouse ce week-end : à table ! 🍙🍙🍙',
+    ];
+    for (const subject of subjects) {
+      const name = broadcastName(subject, at);
+      assert.ok(byteLength(name) <= BROADCAST_NAME_MAX, `${byteLength(name)} octets : ${name}`);
+      assert.ok(name.length <= BROADCAST_NAME_MAX);
+      assert.match(name, /^Newsletter du 11\/12\/2026 · .+…$/);
+      assert.doesNotMatch(name, LONE_SURROGATE);
+    }
+  });
+
+  it('remplit la place disponible avant de couper', () => {
+    const name = broadcastName('x'.repeat(150), at);
+    assert.equal(byteLength(name), BROADCAST_NAME_MAX);
+  });
+
+  it('aplatit les espaces et les retours à la ligne', () => {
+    assert.equal(broadcastName('  Deux\u00a0mots\n ici ', at), 'Newsletter du 11/12/2026 · Deux mots ici');
+  });
+
+  it('se passe d’objet et de date lisible', () => {
+    assert.equal(broadcastName('   ', at), 'Newsletter du 11/12/2026');
+    assert.equal(broadcastName('Objet', 'demain'), 'Newsletter · Objet');
   });
 });
 
