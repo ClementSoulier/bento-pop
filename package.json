@@ -38,7 +38,8 @@
       "sharp": "^0.35.6"
     },
     "patchedDependencies": {
-      "expo-audio@57.0.5": "patches/expo-audio@57.0.5.patch"
+      "expo-audio@57.0.5": "patches/expo-audio@57.0.5.patch",
+      "next@15.5.29": "patches/next@15.5.29.patch"
     }
   }
 }

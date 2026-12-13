@@ -139,11 +139,10 @@ describe('codes de statut', () => {
       const res = await get(requested!);
       assert.equal(res.status, 308, `attendu 308 pour ${requested}`);
 
-      // Next émet deux en-têtes `Location` identiques lors d'une
-      // génération à la demande, et `Headers.get` les concatène. On
-      // vérifie donc qu'il n'y a qu'une seule cible distincte.
-      const targets = [...new Set((res.headers.get('location') ?? '').split(', '))];
-      assert.deepEqual(targets, [expected]);
+      // Une seule adresse, dès la première visite : `Headers.get` colle
+      // deux `Location` bout à bout, comme Safari, qui ouvrait alors la
+      // page 404. Cf. `patches/next@15.5.29.patch`.
+      assert.equal(res.headers.get('location'), expected);
     }
   });
 
@@ -608,20 +607,16 @@ describe('profil', () => {
     assert.ok(!html.includes(`popy-${popyKeyForPseudo('popy.choisi')}`), 'et non celui du pseudo');
   });
 
-  // Deux en-têtes `Location` identiques lors d'une génération à la demande,
-  // cf. la redirection canonique : une seule cible distincte.
-  const targets = (res: Response) => [...new Set((res.headers.get('location') ?? '').split(', '))];
-
   it('redirige un ancien pseudo pour toujours, vers la forme canonique', async () => {
     const res = await get('/u/ancien.nom');
     assert.equal(res.status, 308);
-    assert.deepEqual(targets(res), ['/u/nouveau.nom']);
+    assert.equal(res.headers.get('location'), '/u/nouveau.nom');
   });
 
   it('redirige un ancien pseudo, le bento nommé compris', async () => {
     const res = await get('/u/ancien.nom/hebdo-1');
     assert.equal(res.status, 308);
-    assert.deepEqual(targets(res), ['/u/nouveau.nom/hebdo-1']);
+    assert.equal(res.headers.get('location'), '/u/nouveau.nom/hebdo-1');
   });
 
   it('sert l’aperçu d’un ancien pseudo, celui du compte d’aujourd’hui', async () => {
@@ -1050,10 +1045,10 @@ describe('la boîte partagée', () => {
     // page déjà gardée de `keremasan`, comme pour `/u/` plus haut.
     const upper = await get(`/boite/MaJuScUlE/${BOX_POPYS}`);
     assert.equal(upper.status, 308);
-    assert.ok(upper.headers.get('location')?.endsWith(`/boite/majuscule/${BOX_POPYS}`));
+    assert.equal(upper.headers.get('location'), `/boite/majuscule/${BOX_POPYS}`);
     const moved = await get(`/boite/ancien.nom/${BOX_POPYS}`);
     assert.equal(moved.status, 308);
-    assert.ok(moved.headers.get('location')?.endsWith(`/boite/nouveau.nom/${BOX_POPYS}`));
+    assert.equal(moved.headers.get('location'), `/boite/nouveau.nom/${BOX_POPYS}`);
   });
 });
 

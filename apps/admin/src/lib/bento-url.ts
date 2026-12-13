@@ -19,9 +19,12 @@ const SITE = 'https://bento-pop.com';
  * `isPrimary` et non une comparaison de slug : c'est la base qui décide quel
  * bento est le principal. Les bentos migrés portent tous `mon-bento`, mais
  * rien ne l'impose et rien ne doit en dépendre.
+ *
+ * Le pseudo en minuscules, comme le partage de l'app : c'est l'adresse
+ * canonique du site, qui redirige toutes les autres casses.
  */
 export function publicBentoUrl(pseudo: string, slug?: string | null, isPrimary = true): string {
-  const compte = `${SITE}/u/${pseudo}`;
+  const compte = `${SITE}/u/${pseudo.trim().toLowerCase()}`;
   return isPrimary || !slug ? compte : `${compte}/${slug}`;
 }
 

@@ -1,0 +1,38 @@
+diff --git a/dist/build/templates/app-page.js b/dist/build/templates/app-page.js
+index c55b73f5963678b1f99cd6005f43c167d024c135..07c1ce6faa7f01d54c20d33b5177cb6dbbef8aea 100644
+--- a/dist/build/templates/app-page.js
++++ b/dist/build/templates/app-page.js
+@@ -765,6 +765,14 @@ async function handler(req, res, ctx) {
+                 }
+                 for (let [key, value] of Object.entries(headers)){
+                     if (typeof value === 'undefined') continue;
++                    // Correctif Bento Pop : au premier rendu d'une page gardée en
++                    // cache, `redirect()` a déjà posé `location` sur la réponse. La
++                    // rajouter donne deux en-têtes, que Safari colle en une seule
++                    // adresse, introuvable. Une redirection n'a qu'une cible.
++                    if (key.toLowerCase() === 'location' && !Array.isArray(value)) {
++                        res.setHeader(key, value);
++                        continue;
++                    }
+                     if (Array.isArray(value)) {
+                         for (const v of value){
+                             res.appendHeader(key, v);
+diff --git a/dist/esm/build/templates/app-page.js b/dist/esm/build/templates/app-page.js
+index e40ef191da358f48dcaec7387c17341d098b28af..4f2834401b7a3508474922b0ac795e78e5aeb70d 100644
+--- a/dist/esm/build/templates/app-page.js
++++ b/dist/esm/build/templates/app-page.js
+@@ -687,6 +687,14 @@ export async function handler(req, res, ctx) {
+                 }
+                 for (let [key, value] of Object.entries(headers)){
+                     if (typeof value === 'undefined') continue;
++                    // Correctif Bento Pop : au premier rendu d'une page gardée en
++                    // cache, `redirect()` a déjà posé `location` sur la réponse. La
++                    // rajouter donne deux en-têtes, que Safari colle en une seule
++                    // adresse, introuvable. Une redirection n'a qu'une cible.
++                    if (key.toLowerCase() === 'location' && !Array.isArray(value)) {
++                        res.setHeader(key, value);
++                        continue;
++                    }
+                     if (Array.isArray(value)) {
+                         for (const v of value){
+                             res.appendHeader(key, v);
