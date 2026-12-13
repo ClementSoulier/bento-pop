@@ -7,6 +7,7 @@ import type {
   VignetteHistoryRow,
 } from '@/supabase/types';
 import type { IconName } from '@/design/icons';
+import { episodeInSentence } from './codes';
 import { COPY_SOURCE_LABELS, parseAppCatalogue, type Album } from './collection';
 import {
   parisDayMonth,
@@ -755,7 +756,7 @@ function originWords(
     case 'code':
       return [
         origin.episode_number
-          ? `Obtenue avec le code de l’épisode ${origin.episode_number}`
+          ? `Obtenue avec le code de l’épisode ${episodeInSentence(origin.episode_season, origin.episode_number)}`
           : 'Obtenue avec un code',
         null,
       ];
@@ -818,6 +819,7 @@ export function parseHistory(data: unknown): VignetteHistoryRow | null {
       me: o.me === true,
       pseudo: isText(o.pseudo) ? o.pseudo : null,
       event_name: isText(o.event_name) ? o.event_name : null,
+      episode_season: isCount(o.episode_season) ? o.episode_season : null,
       episode_number: isCount(o.episode_number) ? o.episode_number : null,
     },
     moves: moves.flatMap((row) => {

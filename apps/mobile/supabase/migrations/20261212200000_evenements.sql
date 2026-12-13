@@ -4,7 +4,7 @@
 --
 -- Chantier 46, lot 1. Cf. `docs/UX-46-EVENEMENTS.md`, §3.
 -- Base visée : « My Bento Pop » (projet mobile). Rejouable. Après les codes
--- (`20261211100000_codes.sql`).
+-- et leur saison (`20261211100000_codes.sql`, `20261211200000_codes_saison.sql`).
 --
 -- ─── Ce que cette migration pose ─────────────────────────────────────────
 --
@@ -235,11 +235,11 @@ begin
 
   if tg_op = 'UPDATE' then
     if old.opens_at <= now()
-       and (new.code_hash, new.word, new.vignette_id, new.episode_id, new.episode_number,
-            new.episode_title, new.opens_at)
+       and (new.code_hash, new.word, new.vignette_id, new.episode_id, new.episode_season,
+            new.episode_number, new.episode_title, new.opens_at)
            is distinct from
-           (old.code_hash, old.word, old.vignette_id, old.episode_id, old.episode_number,
-            old.episode_title, old.opens_at) then
+           (old.code_hash, old.word, old.vignette_id, old.episode_id, old.episode_season,
+            old.episode_number, old.episode_title, old.opens_at) then
       raise exception 'vignette_codes : un code ouvert garde son mot, sa vignette, son épisode et son ouverture'
         using errcode = '22023';
     end if;
@@ -645,6 +645,7 @@ begin
     'serial', v_code.serial,
     'total', case when v_code.serial is null then null else v_total end,
     'event_name', case when v_code.serial is null then null else v_event_name end,
+    'episode_season', v_code.episode_season,
     'episode_number', v_code.episode_number,
     'episode_title', v_code.episode_title,
     'opens_at', v_code.opens_at,
@@ -768,6 +769,7 @@ create or replace function public.my_code_claims()
 returns table (
   claim_id uuid,
   code_kind text,
+  episode_season integer,
   episode_number integer,
   episode_title text,
   vignette_id uuid,
@@ -816,8 +818,8 @@ begin
   end loop;
 
   return query
-  select c.id, c.code_kind, k.episode_number, k.episode_title, k.vignette_id, c.copy_id,
-         c.delivered_at, st.is_new, st.copies
+  select c.id, c.code_kind, k.episode_season, k.episode_number, k.episode_title, k.vignette_id,
+         c.copy_id, c.delivered_at, st.is_new, st.copies
   from public.vignette_code_claims c
   join public.vignette_codes k on k.id = c.code_id
   cross join lateral public.vignette_copy_standing(c.copy_id) st
@@ -912,6 +914,7 @@ returns table (
   edition_id smallint,
   edition_released_at timestamptz,
   vignette_hidden boolean,
+  code_episode_season integer,
   code_episode_number integer,
   code_opens_at timestamptz,
   code_ends_at timestamptz,
@@ -949,6 +952,7 @@ as $$
   ),
   cases as (
     select v.*, e.released_at as edition_released_at,
+           k.episode_season as code_episode_season,
            k.episode_number as code_episode_number,
            k.opens_at as code_opens_at,
            k.ends_at as code_ends_at,
@@ -965,7 +969,7 @@ as $$
     join public.vignette_series sk on sk.id = v.series_id
     left join public.editions e on e.id = v.edition_id
     left join lateral (
-      select o.episode_number, o.opens_at,
+      select o.episode_season, o.episode_number, o.opens_at,
              case when o.cut_at is null then o.ends_at else least(o.ends_at, o.cut_at) end as ends_at
       from public.vignette_codes o
       where o.vignette_id = v.id
@@ -989,7 +993,7 @@ as $$
          case when v.hidden then null else v.provenance end,
          case when v.hidden then null else v.back_text end,
          s.in_capsules, v.edition_id, v.edition_released_at, v.hidden,
-         v.code_episode_number, v.code_opens_at, v.code_ends_at,
+         v.code_episode_season, v.code_episode_number, v.code_opens_at, v.code_ends_at,
          ev.name, ev.place, ev.stand, ev.starts_on, ev.ends_on, ev.logo_url, d.day, d.total
   from shown s
   join cases v on v.series_id = s.id

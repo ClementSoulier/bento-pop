@@ -13,7 +13,7 @@
 --   4. l'interrupteur éteint, le réglage « Échanges » allumé partout ;
 --   5. les mêmes chiffres qu'en partie A ;
 --   6. l'empreinte des fonctions du 47, la même que sur la pile locale :
---      `078099e879590e6288c6430d17b3d50f`.
+--      `c5aebeedaedfd5e34f94dfed718955ba`.
 --
 -- Les empreintes du 40, du 42 au 45 changent pour les fonctions que cette
 -- migration redéfinit (Notifs, push, récap, succès, garde des exemplaires).

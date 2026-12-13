@@ -31,7 +31,7 @@ const REFRESH_WAIT_MS = 4_000;
 /**
  * La révélation d'un code, chantier 45 (q02) : celle de la capsule (D22),
  * sans emballage ni tirage. La vignette arrive d'un coup, un peu penchée,
- * puis l'étiquette « Code de l'épisode 142 », son nom, sa série et
+ * puis l'étiquette « Code de l'épisode 11, saison 2 », son nom, sa série et
  * « Ajoutée à ta collection. », ou son double, « ×2 » (D23). Les confettis
  * d'une brillante nouvelle, ou d'une légendaire de salon, numérotée. « Réduire les animations » : un fondu, la
  * rareté écrite.

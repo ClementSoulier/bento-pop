@@ -771,6 +771,37 @@ async function run() {
       plain.origin.me === true && plain.moves.length === 0,
     );
 
+    // Par un code d'épisode : le numéro et sa saison (D25 du 45).
+    const sE = await series('Répliques', { kind: 'episode' });
+    const vE = await vignette(sE, 1);
+    await publishSeries(sE);
+    const word = `R${tag}`.toUpperCase();
+    const made = await call(admin, 'admin_create_episode_code', {
+      p_word: word,
+      p_vignette: vE,
+      p_episode_id: crypto.randomUUID(),
+      p_episode_number: 11,
+      p_episode_title: 'Le onzième',
+      p_admin: 'check-trades',
+      p_opens_at: new Date(Date.now() - DAY).toISOString(),
+      p_ends_at: null,
+      p_episode_season: 2,
+    });
+    const zoe = await keptMember('zoe');
+    const used = await call(zoe.client, 'use_vignette_code', { p_code: word });
+    const coded = await rpc(zoe, 'my_vignette_history', { p_vignette: vE });
+    check(
+      'par un code : l’épisode et sa saison',
+      coded?.origin?.source === 'code' &&
+        coded.origin.episode_season === 2 &&
+        coded.origin.episode_number === 11,
+      JSON.stringify([made.error, used.error ?? used.data?.result, coded?.origin]),
+    );
+    check(
+      'un don n’a ni l’un ni l’autre',
+      plain.origin.episode_season === null && plain.origin.episode_number === null,
+    );
+
     // « Exporter mes données » : la collection entière, sans l'interrupteur.
     const held = Number(
       psql(
@@ -976,6 +1007,10 @@ async function cleanup() {
   for (const id of seriesIds) {
     const mine = `in (select v.id from public.vignettes v where v.series_id = '${id}')`;
     psql(`delete from public.vignette_trades where give_vignette ${mine}`);
+    psql(
+      `delete from public.vignette_code_claims where code_id in (select k.id from public.vignette_codes k where k.vignette_id ${mine})`,
+    );
+    psql(`delete from public.vignette_codes where vignette_id ${mine}`);
     psql(`delete from public.vignette_copies where vignette_id ${mine}`);
     await admin.from('vignette_series').delete().eq('id', id);
   }

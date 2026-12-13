@@ -100,6 +100,7 @@ function row(over: Partial<CollectionCatalogueRow> = {}): CollectionCatalogueRow
     edition_id: null,
     edition_released_at: null,
     vignette_hidden: false,
+    code_episode_season: null,
     code_episode_number: null,
     code_opens_at: null,
     code_ends_at: null,

@@ -288,3 +288,11 @@ Trouvé et corrigé :
 **Pas vu** : un push parti d'Expo, le lien `https` lu par un vrai appareil
 photo, VoiceOver et TalkBack écoutés, un code déjà pris par quelqu'un d'autre
 (vérifié sur la base seulement), deux vrais téléphones.
+
+### La saison des épisodes (13 décembre 2026)
+
+Le 45 garde maintenant la saison d'un code d'épisode (D25). L'histoire d'un
+exemplaire la dit aussi : « Obtenue avec le code de l'épisode 11 de la
+saison 2 ». `my_vignette_history` la rend dans `origin.episode_season`, et
+l'empreinte attendue de `check-trades.sql` a changé avec elle. Deux contrôles
+de plus dans `check-trades.mjs`, un test de plus dans `trades.test.ts`.

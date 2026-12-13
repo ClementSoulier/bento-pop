@@ -173,7 +173,8 @@ const COLLECTION_CATALOGUE = COLLECTION_SERIES.flatMap((series) =>
       edition_id: null,
       edition_released_at: null,
       vignette_hidden: hidden,
-      code_episode_number: hidden ? 142 : null,
+      code_episode_season: hidden ? 2 : null,
+      code_episode_number: hidden ? 11 : null,
       code_opens_at: null,
       code_ends_at: null,
     };

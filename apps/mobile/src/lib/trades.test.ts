@@ -508,6 +508,18 @@ describe('l’histoire d’un exemplaire (x07)', () => {
     );
   });
 
+  it('venue d’un code d’épisode : le numéro et sa saison (D25 du 45)', () => {
+    const title = (origin: Record<string, unknown>) =>
+      historySteps(history({ origin: { source: 'code', at: at(0), me: true, ...origin } }))[0]
+        ?.title;
+    assert.equal(
+      title({ episode_season: 2, episode_number: 11 }),
+      'Obtenue avec le code de l’épisode 11 de la saison\u00a02',
+    );
+    assert.equal(title({ episode_number: 11 }), 'Obtenue avec le code de l’épisode 11');
+    assert.equal(title({ episode_season: 2 }), 'Obtenue avec un code');
+  });
+
   it('l’année se lit à l’heure de Paris', () => {
     const [step] = historySteps(
       history({ origin: { source: 'gift', at: '2026-12-31T23:30:00Z', me: true } }),

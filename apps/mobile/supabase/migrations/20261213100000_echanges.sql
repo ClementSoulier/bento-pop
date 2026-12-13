@@ -1038,6 +1038,13 @@ as $$
            coalesce(m.prev_obtained_at, copy.obtained_at) as at,
            case when m.id is null then copy.user_id else m.from_user end as user_id
     from copy left join moves m on m.n = 1
+  ),
+  code as (
+    select k.episode_season, k.episode_number
+    from public.vignette_code_claims cl
+    join copy on copy.id = cl.copy_id
+    join public.vignette_codes k on k.id = cl.code_id
+    limit 1
   )
   select jsonb_build_object(
     'copy_id', copy.id,
@@ -1048,11 +1055,8 @@ as $$
       'me', f.user_id is not distinct from me.id,
       'pseudo', public.trade_history_name(f.user_id),
       'event_name', case when copy.serial is null then null else ev.name end,
-      'episode_number', (select k.episode_number
-                         from public.vignette_code_claims cl
-                         join public.vignette_codes k on k.id = cl.code_id
-                         where cl.copy_id = copy.id
-                         limit 1)
+      'episode_season', code.episode_season,
+      'episode_number', code.episode_number
     ),
     'moves', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -1071,7 +1075,8 @@ as $$
   cross join me
   cross join first_owner f
   join public.vignettes v on v.id = copy.vignette_id
-  left join public.vignette_events ev on ev.series_id = v.series_id;
+  left join public.vignette_events ev on ev.series_id = v.series_id
+  left join code on true;
 $$;
 
 -- « Exporter mes données » : la collection entière, qui y manquait depuis le
