@@ -3,6 +3,7 @@ import { compareOthers } from './others';
 import { isValidPseudo } from './pseudo';
 import { parseAchievementCatalogue, type CaseMeta } from '@bento-pop/supabase-mobile/bento';
 import { NO_ACHIEVEMENTS, publicAchievements, type PublicAchievements } from './achievements';
+import { NO_COLLECTION, siteCollection, type SiteCollection } from './collection';
 import {
   bentoCases,
   mapBentoItems,
@@ -170,6 +171,8 @@ export type BentoLookup =
     }
   | {
       readonly kind: 'unpublished';
+      /** Le compte : une boîte complète se partage sans bento publié (chantier 48). */
+      readonly ownerId: string;
       readonly pseudo: string;
       readonly displayName: string | null;
       readonly avatar: string | null;
@@ -387,6 +390,7 @@ export async function lookupPublicBento(
   if (!bento?.published_at) {
     return {
       kind: 'unpublished',
+      ownerId: user.id,
       pseudo: user.pseudo,
       displayName: user.display_name,
       avatar: user.avatar ?? null,
@@ -541,6 +545,32 @@ export async function readAchievements(
     Array.isArray(unlocked.data) ? unlocked.data : [],
     catalogue.error ? null : parseAchievementCatalogue(catalogue.data),
   );
+}
+
+/**
+ * La collection d'un compte, chantier 48 (§6) : le catalogue et ce qu'il
+ * possède, lus ensemble à la clé anonyme, comme ses succès. Rien en panne,
+ * collection éteinte, ou avant la migration du chantier 43, quand PostgREST
+ * ne trouve pas les fonctions : la page reste celle d'avant.
+ */
+export async function readCollection(
+  userId: string,
+  client: MobileClient | null = createMobileAnonClient(),
+): Promise<SiteCollection> {
+  if (!client) return NO_COLLECTION;
+  const [catalogue, holdings] = await Promise.all([
+    client.rpc('collection_catalogue', { p_owner: userId }),
+    client.rpc('account_collection_of', { p_user: userId }),
+  ]);
+  for (const read of [catalogue, holdings]) {
+    if (read.error) {
+      if (read.error.code !== MISSING_FUNCTION) {
+        console.warn('[bento/queries] collection failed:', read.error.message);
+      }
+      return NO_COLLECTION;
+    }
+  }
+  return siteCollection(catalogue.data, holdings.data);
 }
 
 /**

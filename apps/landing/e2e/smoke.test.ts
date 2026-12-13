@@ -6,7 +6,16 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { popyKeyForPseudo } from '@bento-pop/supabase-mobile/bento';
 import { NEWSLETTER_PUBLIC_IMAGES, pngWidth } from '../src/lib/newsletter/public-images';
-import { BLOG_DOC, bentoId, shopVariantId, startStub, type EpisodeQuery, type VisitCall } from './stub';
+import {
+  BLOG_DOC,
+  BOX_BANDE,
+  BOX_POPYS,
+  bentoId,
+  shopVariantId,
+  startStub,
+  type EpisodeQuery,
+  type VisitCall,
+} from './stub';
 
 /**
  * Tests d'intégration HTTP de la page bento publique.
@@ -75,7 +84,7 @@ async function waitForApp(): Promise<void> {
   throw new Error("le serveur Next n'a jamais répondu");
 }
 
-const stubStats = () => fetch(`${STUB_URL}/__stats`).then((r) => r.json() as Promise<{ requests: number }>);
+const stubStats = () => fetch(`${STUB_URL}/__stats`).then((r) => r.json() as Promise<{ requests: number; paths: string[] }>);
 const resetStub = () => fetch(`${STUB_URL}/__reset`);
 const breakStub = () => fetch(`${STUB_URL}/__fail`);
 
@@ -851,6 +860,198 @@ describe('les succès', () => {
     } finally {
       await resetStub();
     }
+  });
+});
+
+/**
+ * Chantier 48 (w01) : « Sa collection » après « Succès », comptée comme
+ * l'album de l'app, cachée sans vignette (D3) ; « Compose le tien » gagne sa
+ * phrase collection allumée (D4) ; la page d'avant tant que la base n'a pas
+ * la migration du 43.
+ */
+describe('sa collection', () => {
+  /** La section, ou `null` quand la page n'en a pas. */
+  const section = (html: string) =>
+    /<section aria-labelledby="bento-collection"[\s\S]*?<\/section>/.exec(html)?.[0] ?? null;
+  /** Ce que le lecteur d'écran lit de chaque boîte. */
+  const boxes = (html: string) =>
+    [...html.matchAll(/<span class="sr-only">([\s\S]*?)<\/span>/g)].map((m) => text(m[1] ?? ''));
+  /** Le texte d'un bout de page, sans balises ni espaces insécables. */
+  const text = (html: string) =>
+    html
+      .replace(/<!-- -->/g, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const blurb = 'tu gagnes aussi des vignettes';
+
+  it('montre le compte, les boîtes complètes et l’étagère, après les succès', async () => {
+    const page = await (await get('/u/keremasan')).text();
+    const html = section(page);
+    assert.ok(html, 'la section doit être là');
+    assert.ok(page.indexOf('id="bento-succes"') < page.indexOf('id="bento-collection"'), 'après « Succès »');
+    assert.ok(text(html).includes('Sa collection 4 vignettes sur 7 4 vignettes sur 7 1 boîte complète'));
+    assert.deepEqual(boxes(html), [
+      'Les Popys, 3 vignettes sur 3, complète',
+      'La bande, 1 vignette sur 2',
+      'Les répliques, 0 vignette sur 2',
+    ]);
+    assert.ok(!html.includes('×2'), 'ni doubles sur l\u2019étagère');
+    // Le dessin du design : le couvercle de la boîte complète, les cases des autres.
+    assert.equal((html.match(/class="mbp-vgb__lid[" ]/g) ?? []).length, 1);
+    assert.ok(html.includes('class="mbp-scope'), 'les jetons du dessin');
+    assert.ok(page.includes(blurb), '« Compose le tien » parle des vignettes');
+  });
+
+  it('sans vignette : la phrase, pas la section (D3, D4)', async () => {
+    const page = await (await get('/u/buyt.k')).text();
+    assert.equal(section(page), null);
+    assert.ok(page.includes(blurb));
+  });
+
+  it('rend la page d’avant quand la base ne connaît pas encore la collection', async () => {
+    await fetch(`${STUB_URL}/__avant-43`);
+    try {
+      const res = await get('/u/avant.quarantehuit');
+      assert.equal(res.status, 200);
+      const page = await res.text();
+      assert.ok(page.includes('Interstellar'), 'la page doit se rendre');
+      assert.equal(section(page), null, 'aucune collection avant la migration');
+      assert.ok(!page.includes(blurb), 'ni la phrase des vignettes');
+    } finally {
+      await resetStub();
+    }
+  });
+});
+
+/**
+ * Chantier 48 (w03) : la page d'une vignette, `/vignette/<code>`, pour qui
+ * n'a pas l'app. Elle ne lit pas la base (D1), ne s'indexe pas, ne met
+ * jamais le code dans son titre, et propose le store du téléphone.
+ *
+ * Avant « la boîte partagée » : la redirection d'un ancien pseudo finit ses
+ * lectures après sa réponse, et brouillerait le compte de celles d'ici.
+ */
+describe('la page d’une vignette', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
+  const page = (path: string, userAgent?: string) =>
+    fetch(`${APP_URL}${path}`, { redirect: 'manual', headers: userAgent ? { 'user-agent': userAgent } : {} });
+  const stores = (html: string) => ({
+    apple: html.includes('apps.apple.com'),
+    google: html.includes('play.google.com/store'),
+  });
+
+  it('montre le code nettoyé comme l’app, sans lire la base', async () => {
+    const before = (await stubStats()).requests;
+    const res = await page('/vignette/k7mx-2qpa');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('Une vignette t’attend'));
+    assert.ok(html.includes('>K7MX-2QPA</span>'), 'le code en grand, coupé comme la carte');
+    assert.ok(html.includes('K 7 M X 2 Q P A'), 'lu signe par signe');
+    assert.ok(html.includes('Copier le code'));
+    assert.ok(html.includes('mbp-vg__panel--dos'), 'le dos d\u2019une vignette, au dessin du design');
+    assert.deepEqual((await stubStats()).paths.slice(before), [], 'aucune lecture de la base (D1)');
+  });
+
+  it('jamais indexée, jamais le code dans le titre ni l’aperçu', async () => {
+    const html = await (await page('/vignette/RAMUNE')).text();
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+    const head = /<head>[\s\S]*?<\/head>/.exec(html)?.[0] ?? '';
+    assert.ok(head.includes('<title>Une vignette t’attend · Bento Pop</title>'));
+    assert.ok(!head.includes('RAMUNE'), 'le code reste hors de l’en-tête');
+    assert.match(head, /<meta name="apple-itunes-app" content="app-id=\d+"\/>/, 'la bannière sans adresse (D11)');
+  });
+
+  it('un lien qui ne peut pas être un code : 404', async () => {
+    assert.equal((await page('/vignette/K7M')).status, 404);
+    assert.equal((await page('/vignette/ABCDEFGHJKLMN')).status, 404);
+  });
+
+  it('le store du téléphone, les deux ailleurs', async () => {
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', IPHONE)).text()), { apple: true, google: false });
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE', ANDROID)).text()), { apple: false, google: true });
+    assert.deepEqual(stores(await (await page('/vignette/RAMUNE')).text()), { apple: true, google: true });
+  });
+});
+
+/**
+ * Chantier 48 (w02) : la boîte partagée, `/boite/<pseudo>/<série>`, et son
+ * aperçu de lien. Une boîte complète d'un compte gardé, rien d'autre.
+ */
+describe('la boîte partagée', () => {
+  const metaOf = (html: string, key: string) =>
+    new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`).exec(html)?.[1] ?? null;
+  const words = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '');
+
+  it('montre la boîte complète, à qui elle est, et mène à sa collection', async () => {
+    const res = await get(`/boite/keremasan/${BOX_POPYS}`);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.match(html, /<h1[^>]*>Les Popys<\/h1>/);
+    assert.ok(html.includes('Boîte complète'));
+    assert.ok(words(html).includes('3 sur 3 dans la collection de @Keremasan'), 'à qui elle est');
+    assert.ok(html.includes('href="/u/keremasan#bento-collection"'), '« Voir sa collection »');
+    assert.ok(html.includes('Compose le tien'));
+    assert.equal((html.match(/class="mbp-vgb__case"/g) ?? []).length, 3, 'ses trois cases');
+    assert.ok(!html.includes('class="mbp-vgb__lid'), 'ouverte, sans couvercle');
+    assert.ok(!html.includes('mbp-vgb__count'), 'sans les doubles');
+    assert.equal(metaOf(html, 'robots'), 'noindex, follow');
+    assert.equal(metaOf(html, 'og:title'), 'Les Popys, boîte complète de @Keremasan');
+    assert.match(metaOf(html, 'og:image') ?? '', /\/boite\/keremasan\/[0-9a-f-]+\/opengraph-image\/boite/);
+    assert.match(metaOf(html, 'twitter:image') ?? '', /\/twitter-image\/boite/);
+  });
+
+  it('se garde en cache : la deuxième visite ne lit plus la base', async () => {
+    await resetStub();
+    assert.equal((await get(`/boite/keremasan/${BOX_POPYS}`)).status, 200);
+    assert.equal((await stubStats()).requests, 0);
+  });
+
+  it('son aperçu est un JPEG de 1200 × 630, distinct de l’image de marque', async () => {
+    const image = async (path: string) => {
+      const res = await fetch(`${APP_URL}${path}`);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('content-type'), 'image/jpeg');
+      return Buffer.from(await res.arrayBuffer());
+    };
+    const box = await image(`/boite/keremasan/${BOX_POPYS}/opengraph-image/boite`);
+    const brand = await image(`/boite/keremasan/${BOX_BANDE}/opengraph-image/boite`);
+    assert.deepEqual(jpegSize(box), { width: 1200, height: 630 });
+    assert.ok(!box.equals(brand), 'la boîte est dessinée, pas le repli de marque');
+  });
+
+  it('un compte sans bento publié a sa boîte, sans « Voir sa collection »', async () => {
+    const res = await get(`/boite/brouillon/${BOX_POPYS}`);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(words(html).includes('3 sur 3 dans la collection de @brouillon'));
+    assert.ok(!html.includes('Voir sa collection'));
+  });
+
+  it('404 pour tout le reste : pas complète, pas gardé, inconnue, mal formée', async () => {
+    for (const path of [
+      `/boite/keremasan/${BOX_BANDE}`,
+      `/boite/buyt.k/${BOX_POPYS}`,
+      `/boite/personne.nulle.part/${BOX_POPYS}`,
+      '/boite/keremasan/48000000-0000-4000-8000-0000000000ff',
+      '/boite/keremasan/les-popys',
+    ]) {
+      assert.equal((await get(path)).status, 404, path);
+    }
+  });
+
+  it('redirige la casse et l’ancien pseudo vers la même boîte', async () => {
+    // Un pseudo à part : le disque d'un Mac ignore la casse, et rendrait la
+    // page déjà gardée de `keremasan`, comme pour `/u/` plus haut.
+    const upper = await get(`/boite/MaJuScUlE/${BOX_POPYS}`);
+    assert.equal(upper.status, 308);
+    assert.ok(upper.headers.get('location')?.endsWith(`/boite/majuscule/${BOX_POPYS}`));
+    const moved = await get(`/boite/ancien.nom/${BOX_POPYS}`);
+    assert.equal(moved.status, 308);
+    assert.ok(moved.headers.get('location')?.endsWith(`/boite/nouveau.nom/${BOX_POPYS}`));
   });
 });
 

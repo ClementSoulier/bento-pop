@@ -32,11 +32,26 @@ const ALLOWED_HOSTS = new Set([
   'cmsassets.rgpub.io',
 ]);
 
+/**
+ * L'hôte du Supabase du site, où le back-office dépose les images des
+ * vignettes (chantier 43, D8) : l'aperçu d'une boîte partagée les montre
+ * (chantier 48).
+ */
+function siteStorageHost(): string | null {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return url ? new URL(url).hostname : null;
+  } catch {
+    return null;
+  }
+}
+
 function isAllowed(url: string): boolean {
   try {
     const { protocol, hostname } = new URL(url);
     if (protocol !== 'https:') return false;
     if (ALLOWED_HOSTS.has(hostname)) return true;
+    if (hostname === siteStorageHost()) return true;
     // Storage du projet mobile, dont l'hôte dépend du `project-ref`.
     return hostname.endsWith('.supabase.co');
   } catch {

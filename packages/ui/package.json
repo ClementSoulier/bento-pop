@@ -6,16 +6,21 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./vignette": "./src/vignette/core.ts",
+    "./vignette.css": "./src/vignette/vignette.css"
   },
-  "files": ["src"],
+  "files": [
+    "src"
+  ],
   "scripts": {
     "lint": "eslint src --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf .turbo"
   },
   "dependencies": {
-    "@bento-pop/brand": "workspace:*"
+    "@bento-pop/brand": "workspace:*",
+    "@bento-pop/supabase-mobile": "workspace:*"
   },
   "devDependencies": {
     "@bento-pop/eslint-config": "workspace:*",

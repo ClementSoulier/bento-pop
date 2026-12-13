@@ -27,6 +27,7 @@ import {
   normalizeForOg,
 } from '@/lib/og/fonts';
 import { prefetchImages } from '@/lib/og/images';
+import { brandFallback } from '@/lib/og/brand-fallback';
 import { OG_CONTENT_TYPE, toJpegResponse } from '@/lib/og/encode';
 import {
   DESIGN_HEIGHT,
@@ -571,36 +572,4 @@ function SidePanel({
 function pseudoFontSize(pseudo: string, guestBadge: boolean): number {
   const chars = pseudo.length + 1 + (guestBadge ? 1.1 : 0);
   return Math.min(68, Math.floor(660 / (chars * 0.68)));
-}
-
-// ─── Repli ─────────────────────────────────────────────────────────────
-
-/**
- * Image de marque servie si quoi que ce soit échoue : base injoignable,
- * police illisible, rendu satori en erreur. Sans police embarquée, pour
- * qu'elle ne puisse pas échouer pour la même raison que l'originale.
- */
-function brandFallback(): Promise<Response> {
-  return toJpegResponse(
-    new ImageResponse(
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: YELLOW,
-          gap: 28,
-        }}
-      >
-        <img src={logoDataUrl} alt="" width={520} height={120} />
-        <div style={{ display: 'flex', fontSize: 34, fontWeight: 700, color: RED }}>
-          Compose ton bento pop culture
-        </div>
-      </div>,
-      size,
-    ),
-  );
 }

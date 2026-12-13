@@ -9,6 +9,7 @@ import {
   readBentoVisits,
   readFollowCounts,
   readAchievements,
+  readCollection,
   readSocialLinks,
 } from '@/lib/bento/queries';
 import { smartAppBanner } from '@/lib/bento/stores';
@@ -96,13 +97,14 @@ export default async function NamedBentoPage({ params }: PageProps) {
   // pareil ici : dans les deux cas l'adresse demandée ne désigne rien.
   if (lookup.kind !== 'published') notFound();
 
-  // Les visites (8), les nombres d'abonnés (23), les réseaux (25) et les
-  // succès (27), lus ensemble.
-  const [visits, follows, links, achievements] = await Promise.all([
+  // Les visites (8), les nombres d'abonnés (23), les réseaux (25), les
+  // succès (27), et la collection (48), lus ensemble.
+  const [visits, follows, links, achievements, collection] = await Promise.all([
     readBentoVisits(lookup.bento.id),
     readFollowCounts(lookup.bento.ownerId),
     readSocialLinks(lookup.bento.ownerId),
     readAchievements(lookup.bento.ownerId),
+    readCollection(lookup.bento.ownerId),
   ]);
 
   return (
@@ -113,6 +115,7 @@ export default async function NamedBentoPage({ params }: PageProps) {
       follows={follows}
       links={links}
       achievements={achievements}
+      collection={collection}
       canonicalUrl={`${SITE_URL}${bentoPath(requested, lookup.bento.isPrimary ? null : slug)}`}
     />
   );

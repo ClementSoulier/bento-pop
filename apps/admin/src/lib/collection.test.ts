@@ -33,7 +33,7 @@ import {
   type VignetteInput,
   type VignetteRow,
 } from './collection';
-import { boxGeometry, vignetteHTML } from './vignette/core';
+import { boxGeometry, vignetteHTML } from '@bento-pop/ui/vignette';
 
 const SERIES: SeriesInput = {
   name: 'Les épisodes cultes',

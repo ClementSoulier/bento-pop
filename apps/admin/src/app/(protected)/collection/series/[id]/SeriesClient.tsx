@@ -21,7 +21,7 @@ import {
   type VignetteRow,
 } from '@/lib/collection';
 import type { PushText } from '@/lib/push/content';
-import type { BoxItem } from '@/lib/vignette/core';
+import type { BoxItem } from '@bento-pop/ui/vignette';
 import {
   announceSeriesAction,
   deleteSeriesAction,

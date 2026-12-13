@@ -512,6 +512,9 @@ importers:
       '@bento-pop/brand':
         specifier: workspace:*
         version: link:../brand
+      '@bento-pop/supabase-mobile':
+        specifier: workspace:*
+        version: link:../supabase-mobile
     devDependencies:
       '@bento-pop/eslint-config':
         specifier: workspace:*

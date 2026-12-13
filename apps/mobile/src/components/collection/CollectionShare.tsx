@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useToast } from '@/components/primitives';
+import { keptEmail } from '@/lib/account';
 import { publicBentoLabel } from '@/lib/share';
 import { shareCollectionImage } from '@/lib/share-image';
 import { useSession } from '@/state/session';
@@ -9,13 +10,17 @@ import { useSession } from '@/state/session';
  * Partager une vignette ou une boîte complète (chantier 43, lot 6, v13) :
  * l'image de `ShareCollectionCard`, rendue hors de l'écran (`OffscreenShare`),
  * ses images préchargées, capturée et confiée à la feuille de partage. Sur le
- * web, l'adresse du profil, copiée ou partagée, et un toast (D11 du 32).
+ * web, ou si l'image ne part pas, une adresse, copiée ou partagée, et un toast
+ * (D11 du 32) : celle de la boîte, `box`, si elle est complète (chantier 48,
+ * D10), sinon celle du profil. Le site ne montre que la collection d'un
+ * compte gardé : les autres partagent leur profil.
  *
  * Seule sa propre collection se partage : l'image dit « dans la collection
  * de @pseudo », et c'est le pseudo de celle ou celui qui partage.
  */
-export function useCollectionShare() {
+export function useCollectionShare(box: { id: string; name: string } | null = null) {
   const pseudo = useSession((s) => s.profile?.pseudo ?? null);
+  const kept = useSession((s) => keptEmail(s.user) !== null);
   const showToast = useToast((s) => s.show);
   const ref = useRef<View>(null);
   const images = useRef<readonly string[]>([]);
@@ -25,7 +30,12 @@ export function useCollectionShare() {
     if (sharing || !pseudo) return;
     setSharing(true);
     try {
-      const outcome = await shareCollectionImage(pseudo, ref, [...images.current]);
+      const outcome = await shareCollectionImage(
+        pseudo,
+        ref,
+        [...images.current],
+        kept ? box : null,
+      );
       if (outcome === 'copied') {
         showToast('Lien copié. Tu peux le coller où tu veux.', { variant: 'neutral' });
       } else if (outcome === 'unsupported') {

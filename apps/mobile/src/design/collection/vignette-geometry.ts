@@ -192,7 +192,7 @@ export function glintSchedule(): { wait: number; cross: number; rest: number } {
 /**
  * Le paysage en silhouette d'une photo pleine pas encore obtenue, ou sans
  * photo : un soleil et des collines, en part de la fenêtre. Le même au
- * back-office (`SCENE_HILLS` de `lib/vignette/core.ts`). Sans photo, il prend
+ * back-office et au site (`SCENE_HILLS` de `@bento-pop/ui/vignette`). Sans photo, il prend
  * la couleur des pois à 35 %.
  */
 export const SCENE = {

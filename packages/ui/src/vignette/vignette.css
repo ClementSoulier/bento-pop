@@ -7,8 +7,8 @@
  * (`docs/design-2-5/design-system/code-source/2-5/web/collection.css`), telle
  * quelle, précédée des jetons clairs qu'elle lit (`web/tokens.css`), posés sur
  * `.mbp-scope` et non sur `:root` pour ne rien changer au reste du
- * back-office. Les polices sont celles que le back-office charge déjà, plus
- * Fredoka SemiCondensed, celle des noms dans l'app. La vignette garde ses
+ * back-office ni du site (chantier 48). Les polices sont celles que les deux
+ * chargent déjà, plus Fredoka SemiCondensed, celle des noms dans l'app. La vignette garde ses
  * couleurs en thème sombre : seuls les jetons clairs sont repris.
  */
 .mbp-scope {

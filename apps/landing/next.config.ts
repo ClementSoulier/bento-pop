@@ -151,6 +151,17 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/u/[pseudo]/opengraph-image': ['../../packages/brand/assets/fonts/google/gasoek-one.ttf'],
     '/u/[pseudo]/twitter-image': ['../../packages/brand/assets/fonts/google/gasoek-one.ttf'],
+    // L'aperçu d'une boîte partagée (chantier 48) : ses deux polices et ses Popys.
+    '/boite/[pseudo]/[serie]/opengraph-image': [
+      '../../packages/brand/assets/fonts/google/gasoek-one.ttf',
+      '../../packages/brand/assets/fonts/google/fredoka-semicondensed-bold.ttf',
+      '../../packages/brand/assets/mascot/popy-*.png',
+    ],
+    '/boite/[pseudo]/[serie]/twitter-image': [
+      '../../packages/brand/assets/fonts/google/gasoek-one.ttf',
+      '../../packages/brand/assets/fonts/google/fredoka-semicondensed-bold.ttf',
+      '../../packages/brand/assets/mascot/popy-*.png',
+    ],
   },
 
   // Bundle minimal pour Docker / Coolify : génère .next/standalone avec

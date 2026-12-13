@@ -133,7 +133,7 @@ describe('le cadre de la vignette (43, lot 4)', () => {
 
   it('dessine le paysage de la photo pleine comme le back-office (lot 4 bis)', () => {
     const core = readFileSync(
-      resolve(__dirname, '../../../../admin/src/lib/vignette/core.ts'),
+      resolve(__dirname, '../../../../../packages/ui/src/vignette/core.ts'),
       'utf8',
     );
     const hills = /const SCENE_HILLS = '([^']+)'/.exec(core)?.[1];

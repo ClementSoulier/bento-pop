@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
 import { BentoAchievements } from '@/components/bento/BentoAchievements';
 import { BentoAttributions } from '@/components/bento/BentoAttributions';
+import { BentoCollection } from '@/components/bento/BentoCollection';
 import { BentoWhys } from '@/components/bento/BentoWhys';
 import { BentoIdentity, formatPublishedDate } from '@/components/bento/BentoIdentity';
 import {
@@ -15,6 +16,7 @@ import { bentoPath } from '@/lib/bento/metadata';
 import { otherBentoTitle } from '@/lib/bento/others';
 import type { FollowCounts, OtherBento, PublicBento, SocialLinks } from '@/lib/bento/queries';
 import { NO_ACHIEVEMENTS, type PublicAchievements } from '@/lib/bento/achievements';
+import { NO_COLLECTION, type SiteCollection } from '@/lib/bento/collection';
 import { mainBentoCases, publicCases } from './cases';
 
 /**
@@ -30,8 +32,16 @@ import { mainBentoCases, publicCases } from './cases';
  * premier ajustement.
  */
 
-const CALL_TO_ACTION_BLURB =
+export const CALL_TO_ACTION_BLURB =
   'Six cases, six choix : ton film, ta série, ton artiste, ta chanson, ton créateur et ton lieu. Gratuit, sans compte à créer.';
+
+/**
+ * La phrase que « Compose le tien » gagne quand la collection est allumée
+ * (chantier 48, w01, D4) : avant la 2.5, elle promettrait ce que l'app ne
+ * montre pas encore.
+ */
+export const COLLECTION_BLURB =
+  'Garde ton compte, et tu gagnes aussi des vignettes : une capsule par semaine, les codes de l’émission, les éditions et les salons.';
 
 /** Le compte existe, son bento n'est pas en ligne. */
 export function BentoUnpublishedView({
@@ -179,6 +189,7 @@ export function BentoPublishedView({
   follows = null,
   links = null,
   achievements = NO_ACHIEVEMENTS,
+  collection = NO_COLLECTION,
   canonicalUrl,
 }: {
   bento: PublicBento;
@@ -194,6 +205,8 @@ export function BentoPublishedView({
   links?: SocialLinks | null;
   /** Ses succès, de même ; vides sans succès ou avant la migration. Chantier 27 (D13). */
   achievements?: PublicAchievements;
+  /** Sa collection, de même ; rien collection éteinte ou sans vignette. Chantier 48 (D3, D4). */
+  collection?: SiteCollection;
   canonicalUrl: string;
 }) {
   return (
@@ -263,7 +276,11 @@ export function BentoPublishedView({
         </div>
 
         <div className="lg:col-start-2 lg:row-start-2">
-          <BentoCallToAction heading="Compose le tien" blurb={CALL_TO_ACTION_BLURB} />
+          <BentoCallToAction
+            heading="Compose le tien"
+            blurb={CALL_TO_ACTION_BLURB}
+            {...(collection.on ? { more: COLLECTION_BLURB } : {})}
+          />
         </div>
       </div>
 
@@ -276,6 +293,7 @@ export function BentoPublishedView({
       <BentoWhys cases={publicCases(bento.cases, bento.slots)} whys={bento.whys} />
       <BentoAttributions cases={publicCases(bento.cases, bento.slots)} />
       <BentoAchievements achievements={achievements} />
+      <BentoCollection collection={collection.collection} />
       <AccountBentoList others={others} />
       <BentoReportLink pseudo={bento.pseudo} />
     </BentoPageShell>
