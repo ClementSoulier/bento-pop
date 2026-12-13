@@ -18,6 +18,7 @@ import {
   BOX_ROWS,
   vignetteQuoteMeta,
   type CatalogueVignette,
+  type VignetteSerial,
 } from '@bento-pop/supabase-mobile/bento';
 import type { VignetteRarity } from '@bento-pop/supabase-mobile/types';
 
@@ -102,10 +103,18 @@ export type CoreVignette = {
   provenance?: string | null;
   /** « 37/200 », une légendaire (46). */
   serial?: string | null;
+  /** Le salon qui la donne (46) : son logo, sinon son nom. */
+  eventLogo?: string | null;
+  eventName?: string | null;
+  /** Le verso d'une carte à code (46, e05) : ses 8 signes et l'image de son QR. */
+  code?: string | null;
+  qr?: string | null;
 };
 
 export type VignetteOptions = {
-  side?: 'recto' | 'verso' | 'dos';
+  side?: 'recto' | 'verso' | 'dos' | 'code';
+  /** Au gabarit d'impression, en millimètres : `printHTML` s'en sert. */
+  print?: boolean;
   /** Largeur en points ; `--u` en vaut un soixante-troisième. */
   width?: number;
   size?: 'm' | 's';
@@ -135,6 +144,15 @@ export function vignetteLabel(
 ): string {
   const R = RARETES[rarete(v.rarity)].label.toLowerCase();
   if (o.side === 'dos') return `Vignette de la série ${v.series || ''}, ${R}`;
+  if (o.side === 'code') {
+    const copy = serialText(v.serial);
+    // Le code s'épelle : « K, 7, M… » ne se lit pas comme un mot.
+    return (
+      `Verso de la carte ${v.series || ''}` +
+      (copy ? `, exemplaire ${copy.n} sur ${copy.total}` : '') +
+      `, code ${[...(v.code ?? '')].join(' ')}`
+    );
+  }
   const parts = [v.name || 'Vignette'];
   if (v.series) parts.push(v.series);
   if (v.number != null && v.total != null) parts.push(`${v.number} sur ${v.total}`);
@@ -208,12 +226,12 @@ function brandHTML(o: VignetteOptions): string {
 
 /** Une vignette, en HTML : recto, verso (le texte du dos) ou dos du tirage. */
 export function vignetteHTML(v: CoreVignette, o: VignetteOptions): string {
-  const side = o.side === 'verso' || o.side === 'dos' ? o.side : 'recto';
+  const side = o.side ?? 'recto';
   const r = rarete(v.rarity);
   const t = teinte(v.tint);
   const empty = !!o.empty && side === 'recto';
   const size = o.size === 's' ? 's' : 'm';
-  const u = `${r2((o.width ?? 189) / 63)}px`;
+  const u = o.print ? '1mm' : `${r2((o.width ?? 189) / 63)}px`;
   const tag = o.tag === 'button' || o.tag === 'div' ? o.tag : 'span';
   const a = [
     `class="mbp-vg${o.className ? ` ${esc(o.className)}` : ''}"`,
@@ -224,6 +242,7 @@ export function vignetteHTML(v: CoreVignette, o: VignetteOptions): string {
   ];
   if (empty) a.push('data-empty=""');
   if (o.static) a.push('data-static=""');
+  if (o.print) a.push('data-print=""');
   a.push(`style="--u: ${u};"`);
   const label =
     o.label != null ? o.label : vignetteLabel(v, { side, empty, count: o.count, isNew: o.isNew });
@@ -237,8 +256,12 @@ export function vignetteHTML(v: CoreVignette, o: VignetteOptions): string {
     const ghost =
       empty && v.number != null ? `<span class="mbp-vg__ghost">${esc(v.number)}</span>` : '';
     const num = v.number != null && v.total != null ? ` · ${esc(v.number)}/${esc(v.total)}` : '';
+    const fair =
+      !empty && (v.eventLogo || v.eventName)
+        ? `<span class="mbp-vg__event">${v.eventLogo ? `<img src="${esc(v.eventLogo)}" alt="">` : esc(v.eventName)}</span>`
+        : '';
     inner =
-      `<span class="mbp-vg__art"><span class="mbp-vg__stage">${contentHTML(v, o, empty)}</span>${pillHTML(r)}${ghost}${glint}</span>` +
+      `<span class="mbp-vg__art"><span class="mbp-vg__stage">${contentHTML(v, o, empty)}</span>${pillHTML(r)}${fair}${ghost}${glint}</span>` +
       `<span class="mbp-vg__label"><span class="mbp-vg__series">${esc(v.series)}${num}</span>` +
       (empty
         ? `<span class="mbp-vg__prov">${esc(v.provenance || 'Pas encore obtenue')}</span>`
@@ -264,6 +287,18 @@ export function vignetteHTML(v: CoreVignette, o: VignetteOptions): string {
       '</span>' +
       brandHTML(o) +
       glint;
+  } else if (side === 'code') {
+    // Le verso d'une carte à code (e05) : le QR, le code en clair, la consigne.
+    const s = serialText(v.serial);
+    const code = v.code ?? '';
+    inner =
+      `<span class="mbp-vg__panel mbp-vg__panel--code"><span class="mbp-vg__head"><span class="mbp-vg__ptitle">${esc(v.series)}</span>` +
+      (s ? `<span class="mbp-vg__pmeta">Exemplaire ${esc(s.n)} sur ${esc(s.total)}</span>` : '') +
+      '</span>' +
+      `<span class="mbp-vg__qrtile">${v.qr ? `<img src="${esc(v.qr)}" alt="">` : ''}</span>` +
+      `<span class="mbp-vg__code">${esc(code.length > 4 ? `${code.slice(0, 4)}-${code.slice(4)}` : code)}</span>` +
+      '<span class="mbp-vg__howto">Lis le QR avec l’appareil photo du téléphone, ou saisis le code dans l’app\u00a0: Collection, J’ai un code.</span></span>' +
+      brandHTML(o);
   } else {
     inner =
       `<span class="mbp-vg__medal">${picto(RARETES[r].picto)}</span>` +
@@ -272,6 +307,22 @@ export function vignetteHTML(v: CoreVignette, o: VignetteOptions): string {
       glint;
   }
   return `<${tag} ${a.join(' ')}>${inner}</${tag}>`;
+}
+
+/**
+ * Une face de la carte imprimée (D18 du 43, e05) : 63 × 88 mm et 3 mm de fond
+ * perdu, une planche de 69 × 94 mm. `guides` trace la coupe et la zone sûre.
+ */
+export function printHTML(v: CoreVignette, o: VignetteOptions & { guides?: boolean }): string {
+  const side = o.side ?? 'recto';
+  const card = vignetteHTML(v, { ...o, print: true, hidden: true, empty: false, static: true });
+  const guides = o.guides
+    ? '<span class="mbp-vg-print__trim"></span><span class="mbp-vg-print__safe"></span>'
+    : '';
+  return (
+    `<div class="mbp-vg-print" data-rarity="${rarete(v.rarity)}" data-side="${side}" role="img" aria-label="${esc(vignetteLabel(v, { side }))}">` +
+    `<span class="mbp-vg-print__bleed"></span>${card}${guides}</div>`
+  );
 }
 
 /** Géométrie d'une boîte : largeur d'une vignette sur 2 ou 3 sixièmes du plateau. */
@@ -409,8 +460,10 @@ export function toCoreVignette(
     | 'rarity'
     | 'provenance'
     | 'backText'
-  > & { number?: number | null },
+  > & { number?: number | null; event?: CatalogueVignette['event'] },
   series: { name: string; size: number },
+  /** Le numéro de l'exemplaire d'une légendaire de salon (46). */
+  serial?: VignetteSerial | null,
 ): CoreVignette {
   const kind =
     v.content === 'cutout'
@@ -436,5 +489,8 @@ export function toCoreVignette(
     tint: v.tint,
     back: v.backText,
     provenance: v.provenance,
+    serial: serial ? `${serial.number}/${serial.total}` : null,
+    eventLogo: v.event?.logoUrl ?? null,
+    eventName: v.event?.name ?? null,
   };
 }

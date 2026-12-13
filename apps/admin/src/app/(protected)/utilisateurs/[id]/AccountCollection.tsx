@@ -183,7 +183,10 @@ function CopyRow({
         <span className="font-semibold">
           {v.number}. {v.name}
         </span>
-        <span className="block text-[11px] text-admin-muted">{RARITY_LABELS[v.rarity]}</span>
+        <span className="block text-[11px] text-admin-muted">
+          {RARITY_LABELS[v.rarity]}
+          {copy.serial ? `, exemplaire n°\u00a0${copy.serial}` : ''}
+        </span>
       </td>
       <td className="py-1.5 pr-2">{SOURCE_LABELS[copy.source]}</td>
       <td className="py-1.5 pr-2 tabular-nums">{date(copy.obtainedAt)}</td>

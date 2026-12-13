@@ -185,6 +185,37 @@ const EXPECTED: Expected[] = [
     action: 'collection.code_modifie',
   },
   { file: 'collection/codes/actions.ts', fn: 'cutCodeAction', action: 'collection.code_coupe' },
+  // Chantier 46 : les salons
+  {
+    file: 'collection/evenements/actions.ts',
+    fn: 'saveFairAction',
+    action: 'collection.salon_enregistre',
+  },
+  {
+    file: 'collection/evenements/actions.ts',
+    fn: 'setStandStateAction',
+    action: 'collection.stand_etat',
+  },
+  {
+    file: 'collection/evenements/actions.ts',
+    fn: 'rotateStandAction',
+    action: 'collection.stand_lien_revoque',
+  },
+  {
+    file: 'collection/evenements/actions.ts',
+    fn: 'createCardLotAction',
+    action: 'collection.cartes_creees',
+  },
+  {
+    file: 'collection/evenements/actions.ts',
+    fn: 'cutCardLotAction',
+    action: 'collection.cartes_coupees',
+  },
+  {
+    file: 'collection/evenements/actions.ts',
+    fn: 'cutCardAction',
+    action: 'collection.carte_coupee',
+  },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
   { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
@@ -243,7 +274,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 73);
+  assert.equal(EXPECTED.length, 79);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

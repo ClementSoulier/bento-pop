@@ -33,7 +33,7 @@ const REFRESH_WAIT_MS = 4_000;
  * sans emballage ni tirage. La vignette arrive d'un coup, un peu penchée,
  * puis l'étiquette « Code de l'épisode 11, saison 2 », son nom, sa série et
  * « Ajoutée à ta collection. », ou son double, « ×2 » (D23). Les confettis
- * d'une brillante nouvelle. « Réduire les animations » : un fondu, la
+ * d'une brillante nouvelle, ou d'une légendaire de salon, numérotée. « Réduire les animations » : un fondu, la
  * rareté écrite.
  */
 export function CodeReveal({
@@ -60,6 +60,9 @@ export function CodeReveal({
       }),
     [outcome],
   );
+  // Chantier 46 (e03) : le sceau d'une légendaire de salon.
+  const { serial: number, total } = outcome.about;
+  const serial = number && total ? { number, total } : null;
   const arrive = useSharedValue(0);
   const shown = useSharedValue(0);
   const [confetti, setConfetti] = useState(false);
@@ -116,6 +119,7 @@ export function CodeReveal({
                 vignette={outcome.vignette}
                 series={{ name: outcome.series.name, size: outcome.series.size }}
                 width={cardWidth}
+                serial={serial}
                 still={reduced}
                 hidden
               />

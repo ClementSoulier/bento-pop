@@ -255,6 +255,11 @@ const nextConfig: NextConfig = {
         source: '/boutique/facture/:token',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      // L'écran d'un stand : qui a l'adresse a le QR (chantier 46).
+      {
+        source: '/stand/:path*',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
       // Le lien de confirmation de la newsletter porte son jeton dans l'adresse.
       {
         source: '/newsletter/confirmer',

@@ -65,6 +65,9 @@ const about = {
   episode_title: 'Les nanars',
   opens_at: OPENS,
   ends_at: ENDS,
+  event_name: null,
+  serial: null,
+  total: null,
 } as const;
 
 describe('la saisie d’un code (§8.1)', () => {
@@ -146,6 +149,22 @@ describe('les refus (q03)', () => {
     });
     assert.equal(waiting.next, 'keep');
     assert.match(waiting.message, /t’attend/);
+    assert.equal(waiting.compose, false);
+  });
+
+  it('sans bento, une vignette qui attend invite d’abord à composer', () => {
+    const typed = codeRefusalView(
+      { error: 'already_yours', code: about, vignette, waiting: true },
+      false,
+    );
+    const scanned = codeRefusalView(
+      { error: 'event_owned', code: { ...about, kind: 'event' }, vignette, waiting: true },
+      false,
+    );
+    for (const view of [typed, scanned]) {
+      assert.equal(view.compose, true);
+      assert.match(view.message, /ompose ton bento et garde ton compte pour la recevoir/);
+    }
   });
 
   it('une carte servie mène à l’équipe', () => {
@@ -431,6 +450,14 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
     code_episode_number: null,
     code_opens_at: null,
     code_ends_at: null,
+    event_name: null,
+    event_place: null,
+    event_stand: null,
+    event_starts_on: null,
+    event_ends_on: null,
+    event_logo_url: null,
+    event_day: null,
+    event_total: null,
     ...over,
   });
   /** Une boîte de trois épisodes : le 141 ouvert, le 142 à venir, le troisième sans code. */

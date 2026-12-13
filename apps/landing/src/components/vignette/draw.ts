@@ -30,6 +30,7 @@ export function boxItems(box: AlbumBox, imagePixels: number): BoxItem[] {
     ...toCoreVignette(
       { ...c.vignette, imageUrl: optimizedVignetteImage(c.vignette.imageUrl, imagePixels) },
       box.series,
+      c.serial,
     ),
     empty: c.copies === 0,
   }));

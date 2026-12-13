@@ -21,6 +21,7 @@ import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
+import { linkSheetId } from '@/lib/link-sheet';
 import { startPlayer } from '@/lib/player-runtime';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
 import { PROFILE_TAB, isSocialTarget, socialPushRoute } from '@/lib/push';
@@ -230,6 +231,7 @@ function RootScreens() {
                   feuille sur l'écran ouvert, comme le sondage. */}
               <Stack.Screen
                 name="vignette/[code]"
+                dangerouslySingular={linkSheetId}
                 options={{
                   presentation: 'transparentModal',
                   animation: 'none',

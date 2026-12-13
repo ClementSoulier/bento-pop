@@ -44,8 +44,13 @@ export function removeAsk(queue: readonly QueuedAsk[], id: number): QueuedAsk[] 
  * une présentation native sur iOS : une demande levée pendant qu'elle se ferme
  * (la proposition d'un item, `c05`) se présenterait par-dessus une présentation
  * qui part. Elle se montre une fois la recherche partie.
+ *
+ * Le lien d'une vignette (46) aussi. Ouvert pendant une demande, il la faisait
+ * disparaître sur iOS sans qu'on y ait répondu : la file la croyait à
+ * l'écran, et plus rien ne se montrait après elle. Sur Android, elle couvrait
+ * la vignette.
  */
-export const ASK_BLOCKING_ROUTES: ReadonlySet<string> = new Set(['search-modal']);
+export const ASK_BLOCKING_ROUTES: ReadonlySet<string> = new Set(['search-modal', 'vignette']);
 
 /**
  * Le temps laissé à iOS pour finir de fermer une route qui bloquait, après que

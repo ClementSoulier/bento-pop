@@ -44,6 +44,8 @@ const PAPER = '#fffdf8';
 const CREAM = '#f5efe0';
 const YOLK = '#ffc845';
 const GROUND = '#f2a82a';
+/** Le sceau d'un exemplaire numéroté, `ume-700`. */
+const SERIAL = '#a8301f';
 
 /** Les pois du fond, en SVG : Satori ne répète pas un `radial-gradient`. */
 const DOTS = `data:image/svg+xml;base64,${Buffer.from(
@@ -88,7 +90,7 @@ export default async function BoxImage({ params }: ImageParams) {
     if (lookup.kind === 'moved') lookup = await getCompleteBox(lookup.pseudo, serie);
     if (lookup.kind !== 'found') return brandFallback();
     const { box, pseudo } = lookup;
-    const vignettes = box.cases.map((c) => toCoreVignette(c.vignette, box.series));
+    const vignettes = box.cases.map((c) => toCoreVignette(c.vignette, box.series, c.serial));
 
     const [gasoek, fredoka] = await Promise.all([
       loadGasoek(),
@@ -302,6 +304,9 @@ function Case({
   const height = cell.height - 2 * inset - (label ? label + 4 : 0);
   const pip = Math.round(Math.max(24, cell.width * 0.17));
   const rarity = RARETES[vignette.rarity];
+  // Le numéro d'une légendaire de salon (46) : le sceau, sans son total.
+  const serial = vignette.serial?.split('/')[0];
+  const stamp = Math.round(Math.max(30, cell.width * 0.28));
   return (
     <div
       style={{
@@ -367,6 +372,28 @@ function Case({
             <path d={pictoPath(rarity.picto)} />
           </svg>
         </div>
+        {serial ? (
+          <div
+            style={{
+              position: 'absolute',
+              right: 5,
+              bottom: 5,
+              minWidth: stamp,
+              height: stamp,
+              padding: '0 6px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: stamp / 2,
+              backgroundColor: SERIAL,
+              color: PAPER,
+              fontFamily: 'GasoekOne, Noto',
+              fontSize: Math.round(stamp * 0.46),
+            }}
+          >
+            {serial}
+          </div>
+        ) : null}
       </div>
       {label ? (
         <div

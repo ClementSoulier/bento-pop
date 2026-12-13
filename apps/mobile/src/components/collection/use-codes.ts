@@ -1,14 +1,15 @@
 import { useCallback } from 'react';
 import { router, type Href } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { CatalogueVignette } from '@bento-pop/supabase-mobile/bento';
 import type {
   VignetteCodeAbout,
   VignetteCodeRefusal,
+  VignetteCodeUse,
   VignetteCodeVignette,
 } from '@bento-pop/supabase-mobile/types';
 import { drawnVignette } from '@/lib/capsules';
-import { codeVignetteArt, parseCodePreview, parseCodeUse, type CodeOrigin } from '@/lib/codes';
+import { codeVignetteArt, parseCodeLink, parseCodeUse, type CodeOrigin } from '@/lib/codes';
 import type { Album, MyAlbumData } from '@/lib/collection';
 import { COLLECTION_QUERY_ROOT, myAlbumKey } from '@/lib/collection-actions';
 import { fetchMyAlbum } from '@/lib/collection-store';
@@ -46,8 +47,9 @@ export type CodeOutcome =
     }
   | { kind: 'refused'; refusal: VignetteCodeRefusal };
 
-/** Ce que donnerait le code d'un lien (q04), sans rien consommer. */
-export type CodePreviewOutcome =
+/** Ce que donnerait le code d'un lien (q04), sans rien consommer, ou ce qu'a donné un QR du stand. */
+export type CodeLinkOutcome =
+  | Extract<CodeOutcome, { kind: 'added' }>
   | {
       kind: 'offer';
       vignette: VignetteCodeVignette;
@@ -62,21 +64,31 @@ export type CodePreviewOutcome =
 export class CodeUseError extends Error {}
 
 /**
- * Prévisualiser le code d'un lien (§6.2, q04) : ce que la vignette rejoint et
- * si le compte est gardé, ou son refus, avec la même phrase que q03. Le
- * compte anonyme naît ici s'il n'existe pas. Un code inconnu compte comme un
- * raté, comme à la saisie. Lève `CodeUseError` sans réponse lisible.
+ * Ouvrir un lien (§6.2, q04 ; chantier 46, E8) : ce que la vignette rejoint et
+ * si le compte est gardé, ou son refus, avec la même phrase que q03. Un QR du
+ * stand, lui, a déjà donné sa vignette : il y a la queue derrière. Le compte
+ * anonyme naît ici s'il n'existe pas. Un code inconnu compte comme un raté,
+ * comme à la saisie. Lève `CodeUseError` sans réponse lisible.
  */
-export function usePreviewCode() {
+export function useOpenCodeLink() {
+  const client = useQueryClient();
   const ensureAccount = useSession((s) => s.ensureAccount);
   return useCallback(
-    async (code: string): Promise<CodePreviewOutcome> => {
+    async (code: string): Promise<CodeLinkOutcome> => {
       const account = await ensureAccount();
       if (account.userId === null) throw new CodeUseError('pas de compte');
-      const { data, error } = await supabase.rpc('preview_vignette_code', { p_code: code });
+      const { data, error } = await supabase.rpc('open_vignette_link', { p_code: code });
       if (error) throw new CodeUseError(error.message);
-      const result = parseCodePreview(data);
-      if (!result) throw new CodeUseError('réponse illisible');
+      const opened = parseCodeLink(data);
+      if (!opened) throw new CodeUseError('réponse illisible');
+      if (opened.kind === 'use') {
+        // Un QR du stand ne met rien de côté (E4).
+        if (opened.use.error !== undefined || opened.use.result !== 'added') {
+          throw new CodeUseError('réponse illisible');
+        }
+        return addedOutcome(client, account.userId, opened.use);
+      }
+      const result = opened.preview;
       if (result.error !== undefined) {
         if (result.error === 'disabled') void useAppStatus.getState().refresh();
         return { kind: 'refused', refusal: result };
@@ -89,8 +101,42 @@ export function usePreviewCode() {
         hasProfile: result.has_profile,
       };
     },
-    [ensureAccount],
+    [client, ensureAccount],
   );
+}
+
+/** Une vignette donnée : l'album relu, et ce que montre sa révélation. */
+async function addedOutcome(
+  client: QueryClient,
+  userId: string,
+  result: Extract<VignetteCodeUse, { result: 'added' }>,
+): Promise<Extract<CodeOutcome, { kind: 'added' }>> {
+  const fresh = await client
+    .fetchQuery({
+      queryKey: myAlbumKey(userId),
+      queryFn: () => fetchMyAlbum(supabase, userId),
+      staleTime: 0,
+    })
+    .catch(() => null);
+  const known = fresh ?? client.getQueryData<MyAlbumData>(myAlbumKey(userId)) ?? null;
+  const found = drawnVignette(known?.catalogue ?? [], result.vignette.vignette_id);
+  const shown = found && !found.vignette.episodeCode?.upcoming ? found : null;
+  const refreshed = client.invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] }).catch(() => {});
+  return {
+    kind: 'added',
+    vignette: shown?.vignette ?? codeVignetteArt(result.vignette),
+    series: shown
+      ? { id: shown.series.id, name: shown.series.name, size: shown.series.size }
+      : {
+          id: result.vignette.series_id,
+          name: result.vignette.series_name,
+          size: result.vignette.series_size,
+        },
+    isNew: result.is_new,
+    copies: result.copies,
+    about: result.code,
+    refreshed,
+  };
 }
 
 /**
@@ -126,37 +172,15 @@ export function useRedeemCode() {
           hasProfile: result.has_profile,
         };
       }
-      const fresh = await client
-        .fetchQuery({
-          queryKey: myAlbumKey(userId),
-          queryFn: () => fetchMyAlbum(supabase, userId),
-          staleTime: 0,
-        })
-        .catch(() => null);
-      const known = fresh ?? client.getQueryData<MyAlbumData>(myAlbumKey(userId)) ?? null;
-      const found = drawnVignette(known?.catalogue ?? [], result.vignette.vignette_id);
-      const shown = found && !found.vignette.episodeCode?.upcoming ? found : null;
-      const refreshed = client
-        .invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] })
-        .catch(() => {});
-      return {
-        kind: 'added',
-        vignette: shown?.vignette ?? codeVignetteArt(result.vignette),
-        series: shown
-          ? { id: shown.series.id, name: shown.series.name, size: shown.series.size }
-          : {
-              id: result.vignette.series_id,
-              name: result.vignette.series_name,
-              size: result.vignette.series_size,
-            },
-        isNew: result.is_new,
-        copies: result.copies,
-        about: result.code,
-        refreshed,
-      };
+      return addedOutcome(client, userId, result);
     },
     [client, ensureAccount],
   );
+}
+
+/** « Voir la série » d'un refus du stand (chantier 46, e03) : elle prend la place de la feuille. */
+export function openCodeSeries(seriesId: string): void {
+  router.replace({ pathname: '/album/[seriesId]', params: { seriesId } });
 }
 
 /** « J'ai un code » (q01) ; une modale devant (les commentaires) se referme d'abord. */

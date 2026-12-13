@@ -1,0 +1,375 @@
+/*
+ * L'écran du stand, chantier 46 (e04). Deux dessins, chacun à l'échelle de
+ * l'écran : `--u` est un pixel du dessin de la télé (1920 × 1080), ou, en
+ * portrait, de celui de la tablette (820 × 1180). Toutes les mesures ci-dessous
+ * sont prises sur les images du design.
+ */
+.stage {
+  --u: min(100vw / 1920, 100dvh / 1080);
+  /* `yolk-500` et `yolk-300` du design : l'encre y fait 9,6:1. */
+  --stand-bg: #f2a82a;
+  --stand-dot: #ffc845;
+
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: none;
+  background-color: var(--stand-bg);
+  background-image: radial-gradient(
+    circle,
+    var(--stand-dot) calc(var(--u) * 5.5),
+    transparent calc(var(--u) * 6)
+  );
+  background-size: calc(var(--u) * 48) calc(var(--u) * 48);
+  color: var(--bento-ink);
+  font-family: var(--font-fredoka), system-ui, sans-serif;
+}
+
+.stage[data-awake] {
+  cursor: default;
+}
+
+/* ── Le stand donne des vignettes ──────────────────────────────────────── */
+.board {
+  display: grid;
+  grid-template: 'head code' auto 'words code' auto / minmax(0, 1fr) calc(var(--u) * 600);
+  align-content: center;
+  column-gap: calc(var(--u) * 80);
+  width: calc(var(--u) * 1700);
+}
+
+.head {
+  grid-area: head;
+}
+
+.words {
+  grid-area: words;
+  padding-top: calc(var(--u) * 48);
+}
+
+.code {
+  grid-area: code;
+  align-self: center;
+  text-align: center;
+}
+
+.brands {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 30);
+}
+
+.logo {
+  width: calc(var(--u) * 417);
+  height: auto;
+}
+
+.times {
+  flex: none;
+  width: calc(var(--u) * 28);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 7;
+}
+
+.fair {
+  padding: calc(var(--u) * 16) calc(var(--u) * 30);
+  border: calc(var(--u) * 3) solid var(--bento-ink);
+  border-radius: calc(var(--u) * 18);
+  background: #fff;
+  box-shadow: calc(var(--u) * 5) calc(var(--u) * 5) 0 var(--bento-ink);
+  font-size: calc(var(--u) * 36);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(3deg);
+}
+
+.fair img {
+  width: auto;
+  max-width: calc(var(--u) * 320);
+  height: calc(var(--u) * 72);
+  object-fit: contain;
+}
+
+.headline {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 34);
+  margin-top: calc(var(--u) * 46);
+}
+
+/* L'image a une marge autour de la Popy : agrandie, son bord tombe sous le logo. */
+.popy {
+  flex: none;
+  width: calc(var(--u) * 304);
+  height: auto;
+  transform: rotate(-6deg) scale(1.22);
+}
+
+.title {
+  font-family: var(--font-gasoek), var(--font-bungee), sans-serif;
+  font-size: calc(var(--u) * 104);
+  font-weight: 900;
+  line-height: 0.945;
+  text-transform: uppercase;
+}
+
+/* 60 px sur la télé : la consigne se lit à trois mètres. */
+.order {
+  max-width: calc(var(--u) * 850);
+  font-size: calc(var(--u) * 60);
+  font-weight: 600;
+  line-height: 1.17;
+  text-wrap: balance;
+}
+
+.small {
+  margin-top: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 34);
+  font-weight: 500;
+  line-height: 1.28;
+  color: #3d2e0a;
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 600);
+  height: calc(var(--u) * 600);
+  border: calc(var(--u) * 4) solid var(--bento-ink);
+  border-radius: calc(var(--u) * 48);
+  background: #fff;
+  box-shadow: calc(var(--u) * 10) calc(var(--u) * 10) 0 var(--bento-ink);
+}
+
+/* Noir pur sur blanc pur, dans tous les cas. */
+.qr {
+  width: calc(var(--u) * 526);
+  height: calc(var(--u) * 526);
+  fill: #000;
+  animation: arrive 200ms ease-out;
+}
+
+.tile p {
+  max-width: 80%;
+  font-size: calc(var(--u) * 44);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.bar {
+  overflow: hidden;
+  height: calc(var(--u) * 18);
+  margin-top: calc(var(--u) * 28);
+  border-radius: calc(var(--u) * 9);
+  background: rgb(10 10 10 / 18%);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bento-ink);
+  transform-origin: left;
+  transition: transform 260ms linear;
+}
+
+.countdown {
+  margin-top: calc(var(--u) * 14);
+  font-size: calc(var(--u) * 48);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock {
+  font-size: calc(var(--u) * 32);
+  font-weight: 500;
+  line-height: 1.5;
+  color: #3d2e0a;
+}
+
+/* ── En pause, parties, terminé ────────────────────────────────────────── */
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: calc(var(--u) * 1700);
+  text-align: center;
+}
+
+.message .title {
+  max-width: calc(var(--u) * 1340);
+  text-wrap: balance;
+}
+
+.message .order {
+  max-width: calc(var(--u) * 1300);
+  margin-top: calc(var(--u) * 56);
+}
+
+.note {
+  margin-top: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 35);
+  font-weight: 500;
+  color: #3d2e0a;
+}
+
+.full {
+  position: absolute;
+  right: calc(var(--u) * 40);
+  bottom: calc(var(--u) * 40);
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 2px solid var(--bento-ink);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--bento-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ── La tablette en portrait ───────────────────────────────────────────── */
+@media (max-aspect-ratio: 1 / 1) {
+  .stage {
+    --u: min(100vw / 820, 100dvh / 1180);
+  }
+
+  .board {
+    grid-template: 'head' auto 'code' auto 'words' auto / minmax(0, 1fr);
+    justify-items: center;
+    width: calc(var(--u) * 740);
+  }
+
+  .brands {
+    justify-content: center;
+    gap: calc(var(--u) * 20);
+  }
+
+  .logo {
+    width: calc(var(--u) * 314);
+  }
+
+  .times {
+    width: calc(var(--u) * 20);
+  }
+
+  .fair {
+    padding: calc(var(--u) * 11) calc(var(--u) * 22);
+    border-width: calc(var(--u) * 2.5);
+    border-radius: calc(var(--u) * 14);
+    font-size: calc(var(--u) * 27);
+  }
+
+  .fair img {
+    max-width: calc(var(--u) * 250);
+    height: calc(var(--u) * 54);
+  }
+
+  .headline {
+    gap: calc(var(--u) * 22);
+    margin-top: calc(var(--u) * 28);
+  }
+
+  .popy {
+    width: calc(var(--u) * 173);
+  }
+
+  .title {
+    font-size: calc(var(--u) * 76);
+  }
+
+  .code {
+    margin-top: calc(var(--u) * 32);
+  }
+
+  .tile {
+    width: calc(var(--u) * 476);
+    height: calc(var(--u) * 476);
+    border-width: calc(var(--u) * 3.5);
+    border-radius: calc(var(--u) * 38);
+  }
+
+  .qr {
+    width: calc(var(--u) * 404);
+    height: calc(var(--u) * 404);
+  }
+
+  .tile p {
+    font-size: calc(var(--u) * 36);
+  }
+
+  .bar {
+    margin-top: calc(var(--u) * 26);
+  }
+
+  .countdown {
+    margin-top: calc(var(--u) * 12);
+    font-size: calc(var(--u) * 41);
+  }
+
+  .stock {
+    font-size: calc(var(--u) * 28);
+  }
+
+  .words {
+    padding-top: calc(var(--u) * 26);
+    text-align: center;
+  }
+
+  .order {
+    max-width: calc(var(--u) * 640);
+    font-size: calc(var(--u) * 45);
+  }
+
+  /* Le dessin de la tablette s'arrête à la consigne. */
+  .small {
+    display: none;
+  }
+
+  .message .headline {
+    flex-direction: column;
+    margin-top: calc(var(--u) * 60);
+  }
+
+  .message .title {
+    max-width: calc(var(--u) * 700);
+    font-size: calc(var(--u) * 84);
+  }
+
+  .message .order {
+    max-width: calc(var(--u) * 640);
+    margin-top: calc(var(--u) * 40);
+  }
+
+  .note {
+    font-size: calc(var(--u) * 28);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr {
+    animation: none;
+  }
+
+  .bar span {
+    transition: none;
+  }
+}

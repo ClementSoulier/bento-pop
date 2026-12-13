@@ -54,9 +54,10 @@ describe('la file des demandes', () => {
     assert.equal(queue.length, 1);
   });
 
-  it('attend que la recherche d’une case soit partie pour se montrer', () => {
+  it('attend que la recherche d’une case, ou le lien d’une vignette, soit parti', () => {
     const queue = [ask(1)];
     assert.equal(askVisible(queue, 'search-modal'), false);
+    assert.equal(askVisible(queue, 'vignette'), false);
     assert.equal(askVisible(queue, '(tabs)'), true);
     assert.equal(askVisible(queue, 'u'), true);
     assert.equal(askVisible(queue, undefined), true);

@@ -78,6 +78,14 @@ export type AuditAction =
   | 'collection.code_cree'
   | 'collection.code_modifie'
   | 'collection.code_coupe'
+  // Chantier 46 : les salons, leur écran et leurs cartes
+  | 'collection.salon_enregistre'
+  | 'collection.stand_etat'
+  | 'collection.stand_lien_revoque'
+  | 'collection.cartes_creees'
+  | 'collection.cartes_ouvertes'
+  | 'collection.cartes_coupees'
+  | 'collection.carte_coupee'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'

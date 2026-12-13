@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useTheme } from '@/design';
 import { CodeReveal } from '@/components/collection/CodeReveal';
 import { CodeSheet } from '@/components/collection/CodeSheet';
 import {
+  openCodeSeries,
   openCodeVignette,
-  usePreviewCode,
+  useOpenCodeLink,
   useRedeemCode,
+  type CodeLinkOutcome,
   type CodeOutcome,
-  type CodePreviewOutcome,
 } from '@/components/collection/use-codes';
 import {
   collectionNeedsUpdate,
@@ -30,13 +31,14 @@ import {
   type CodeRefusalView,
 } from '@/lib/codes';
 import { errorFeedback } from '@/lib/haptics';
+import { setLinkSheetOnTop } from '@/lib/link-sheet';
 import { openStore } from '@/lib/open-store';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useDraft } from '@/state/draft';
 import { useSession } from '@/state/session';
 
-type Offer = Extract<CodePreviewOutcome, { kind: 'offer' }>;
+type Offer = Extract<CodeLinkOutcome, { kind: 'offer' }>;
 type Added = Extract<CodeOutcome, { kind: 'added' }>;
 type SetAside = Extract<CodeOutcome, { kind: 'set_aside' }>;
 
@@ -56,6 +58,8 @@ type Stage =
   | { kind: 'too_old'; code: string }
   | { kind: 'added'; outcome: Added };
 
+const hasProfile = () => useSession.getState().profile !== null;
+
 /** Une seconde au plus pour la sortie de la feuille, comme le signalement. */
 const LEAVE_FALLBACK_MS = 1_000;
 
@@ -74,17 +78,33 @@ const LEAVE_FALLBACK_MS = 1_000;
  *   vignette arrivera quand il gardera son compte.
  * - Une app d'avant la 2.5 invite à mettre à jour et redonne le code, sans le
  *   lire ni le consommer (chantier 49, D3).
+ * - Le QR du stand (chantier 46, e03) donne sa vignette d'un coup : il y a la
+ *   queue derrière (E8). Ses refus ont chacun leur titre et leur Popy.
  * - Un refus s'écrit avec la phrase de q03, et sa suite. Le même lien
  *   rouvert par un compte pas gardé redit « Une vignette t'attend ».
+ *
+ * Un second lien ouvert pendant que la feuille est devant (la carte
+ * suivante, le QR du stand visé une deuxième fois) la reprend à zéro avec son
+ * code, au lieu d'en empiler une autre (46, `lib/link-sheet.ts`).
  *
  * Ouverte à froid par le lien, la route est seule : un fond jaune sous la
  * feuille, et l'entrée de l'app (`/`) à sa fermeture.
  */
 export default function VignetteCodeLink() {
   const { code: raw } = useLocalSearchParams<{ code?: string | string[] }>();
+  useFocusEffect(
+    useCallback(() => {
+      setLinkSheetOnTop(true);
+      return () => setLinkSheetOnTop(false);
+    }, []),
+  );
+  return <LinkSheet key={String(raw)} raw={raw} />;
+}
+
+function LinkSheet({ raw }: { raw: string | string[] | undefined }) {
   const code = useMemo(() => codeFromLink(raw), [raw]);
   const codesOpen = useCodesOpen();
-  const preview = usePreviewCode();
+  const openLink = useOpenCodeLink();
   const redeem = useRedeemCode();
   const { album } = useMyAlbum();
   const { colors } = useTheme();
@@ -149,8 +169,12 @@ export default function VignetteCodeLink() {
     setStage({ kind: 'loading' });
     void (async () => {
       try {
-        const seen = await preview(code);
+        const seen = await openLink(code);
         if (!current) return;
+        if (seen.kind === 'added') {
+          setStage({ kind: 'added', outcome: seen });
+          return;
+        }
         if (seen.kind === 'refused') {
           const { refusal } = seen;
           // Le même lien rouvert, son code déjà mis de côté : la vignette
@@ -161,12 +185,12 @@ export default function VignetteCodeLink() {
               setAside: {
                 vignette: refusal.vignette,
                 about: refusal.code,
-                hasProfile: useSession.getState().profile !== null,
+                hasProfile: hasProfile(),
               },
             });
             return;
           }
-          refuse(codeRefusalView(refusal), 'code' in refusal ? refusal.code : null);
+          refuse(codeRefusalView(refusal, hasProfile()), 'code' in refusal ? refusal.code : null);
           return;
         }
         if (seen.kept) {
@@ -178,7 +202,7 @@ export default function VignetteCodeLink() {
         if (!current) return;
         if (used.kind === 'set_aside') setStage({ kind: 'waiting', setAside: used });
         else if (used.kind === 'added') setStage({ kind: 'added', outcome: used });
-        else refuse(codeRefusalView(used.refusal));
+        else refuse(codeRefusalView(used.refusal, hasProfile()));
       } catch (error) {
         console.warn('[codes] lien', error);
         if (!current) return;
@@ -189,7 +213,7 @@ export default function VignetteCodeLink() {
     return () => {
       current = false;
     };
-  }, [code, attempt, preview, redeem]);
+  }, [code, attempt, openLink, redeem]);
 
   const add = async (offer: Offer) => {
     if (!code) return;
@@ -203,7 +227,7 @@ export default function VignetteCodeLink() {
         errorFeedback();
         setStage({
           kind: 'refused',
-          view: codeRefusalView(used.refusal),
+          view: codeRefusalView(used.refusal, hasProfile()),
           about: 'code' in used.refusal ? used.refusal.code : offer.about,
         });
       }
@@ -268,13 +292,16 @@ export default function VignetteCodeLink() {
       case 'refused': {
         const { view, about } = stage;
         const vignette = view.vignette;
+        const series = view.seriesId;
         return {
-          eyebrow: about ? codeBadge(about) : null,
-          title: CODE_LINK_REFUSED_TITLE,
+          // Un refus du stand a son titre ; l'étiquette y répéterait le salon.
+          eyebrow: about && !view.title ? codeBadge(about) : null,
+          title: view.title ?? CODE_LINK_REFUSED_TITLE,
+          popy: view.popy ?? null,
           body: view.message,
           alert: true,
           link: view.next === 'mail' ? ('card-help' as const) : null,
-          secondary: 'Fermer',
+          secondary: view.next === 'ok' ? null : 'Fermer',
           primary:
             view.next === 'see' && vignette
               ? {
@@ -285,8 +312,24 @@ export default function VignetteCodeLink() {
                   },
                 }
               : view.next === 'keep'
-                ? { label: 'Garder mon compte', onPress: keep }
-                : null,
+                ? view.compose
+                  ? {
+                      label: 'Composer mon bento',
+                      icon: 'squares-four' as const,
+                      onPress: compose,
+                    }
+                  : { label: 'Garder mon compte', onPress: keep }
+                : view.next === 'series' && series
+                  ? {
+                      label: 'Voir la série',
+                      onPress: () => {
+                        left.current = true;
+                        openCodeSeries(series);
+                      },
+                    }
+                  : view.next === 'ok'
+                    ? { label: 'Compris', onPress: close }
+                    : null,
         };
       }
       case 'too_old': {
@@ -336,15 +379,20 @@ export default function VignetteCodeLink() {
               }
             : null
         }
+        popy={'popy' in sheet ? sheet.popy : null}
         alert={'alert' in sheet ? sheet.alert : false}
         loading={'loading' in sheet ? sheet.loading : false}
         link={'link' in sheet ? sheet.link : null}
         primary={'primary' in sheet ? sheet.primary : null}
-        secondary={{
-          label: sheet.secondary,
-          disabled: stage.kind === 'offer' && stage.adding,
-          onPress: close,
-        }}
+        secondary={
+          sheet.secondary === null
+            ? null
+            : {
+                label: sheet.secondary,
+                disabled: stage.kind === 'offer' && stage.adding,
+                onPress: close,
+              }
+        }
       />
     </View>
   );

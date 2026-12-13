@@ -87,6 +87,7 @@ export type VignetteArt = Pick<
   | 'backText'
   | 'upcomingAt'
   | 'episodeCode'
+  | 'event'
 >;
 
 export type VignetteProps = {
@@ -716,6 +717,9 @@ function Recto({
         {hasGlint(vignette.rarity, empty) ? (
           <Glint width={artWidth} height={artHeight} still={still} />
         ) : null}
+        {vignette.event && size === 'm' && !empty ? (
+          <EventBadge event={vignette.event} u={u} />
+        ) : null}
       </View>
       {size === 'm' ? (
         <View
@@ -1204,6 +1208,58 @@ function Pill({
       >
         {rarityLabel(rarity)}
       </Print>
+    </View>
+  );
+}
+
+/**
+ * Le badge du salon (chantier 46, e02) : son logo, ou son nom, collé sur
+ * l'image. Muet en S, où il ne se lirait pas ; le lecteur d'écran dit la
+ * série, qui porte le même nom.
+ */
+function EventBadge({ event, u }: { event: NonNullable<VignetteArt['event']>; u: number }) {
+  const { colors } = useTheme();
+  const m = VG.event;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: m.left * u,
+        bottom: m.bottom * u,
+        maxWidth: m.maxWidth * u,
+        height: m.height * u,
+        paddingHorizontal: m.padH * u,
+        justifyContent: 'center',
+        borderRadius: m.radius * u,
+        borderWidth: Math.max(1, m.edge * u),
+        borderColor: colors['vignette-ink'],
+        backgroundColor: colors['vignette-label'],
+        transform: [{ rotate: `${m.rotate}deg` }],
+        overflow: 'hidden',
+      }}
+    >
+      {event.logoUrl ? (
+        <ExpoImage
+          source={remoteSource(event.logoUrl, (m.maxWidth - 2 * m.padH) * u)}
+          contentFit="contain"
+          contentPosition="left"
+          style={{ height: m.logo * u, width: (m.maxWidth - 2 * m.padH) * u }}
+        />
+      ) : (
+        <Print
+          family="tile"
+          weight={700}
+          size={m.text.size * u}
+          line={m.text.size * u}
+          tracking={m.text.tracking}
+          upper
+          lines={1}
+          color={colors['vignette-ink']}
+        >
+          {event.name}
+        </Print>
+      )}
     </View>
   );
 }
