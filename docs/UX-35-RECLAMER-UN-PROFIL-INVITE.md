@@ -30,6 +30,11 @@
 > la sortie de la 2.0.0, puis le drapeau du back-office qui laisse partir les
 > codes.
 >
+> **Étendu le 13 décembre** par [le chantier 50](./UX-50-RECUPERER-UN-COMPTE.md) :
+> le même code rend aussi son compte à un membre qui l'a perdu. L'entrée de
+> l'app s'appelle depuis « J'ai un code de récupération », et les deux liens
+> de l'accueil sont l'un sous l'autre à toutes les tailles.
+>
 > **Ce chantier ne retient pas la sortie store** (D26) : sa base, le
 > back-office et la landing partent quand ils sont prêts, l'app par une mise à
 > jour à distance après la 2.0.0.
