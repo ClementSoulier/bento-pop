@@ -39,6 +39,7 @@ function row(over: Partial<CollectionCatalogueRow> = {}): CollectionCatalogueRow
     edition_id: null,
     edition_released_at: null,
     vignette_hidden: false,
+    code_episode_season: null,
     code_episode_number: null,
     code_opens_at: null,
     code_ends_at: null,
@@ -131,7 +132,14 @@ describe('siteCollection', () => {
     const catalogue = [
       ...series('e', 2, { series_kind: 'episode' }).map((r) =>
         r.number === 2
-          ? { ...r, vignette_hidden: true, name: null, content: null, code_episode_number: 142 }
+          ? {
+              ...r,
+              vignette_hidden: true,
+              name: null,
+              content: null,
+              code_episode_season: 2,
+              code_episode_number: 11,
+            }
           : r,
       ),
       ...series('m', 2, { series_kind: 'edition' }).map((r) =>
@@ -155,6 +163,7 @@ describe('siteCollection', () => {
       ],
     );
     assert.equal(c?.boxes[0]?.cases[1]?.copies, 0);
+    assert.equal(c?.boxes[0]?.cases[1]?.vignette.name, 'Épisode 11, saison\u00a02');
   });
 });
 

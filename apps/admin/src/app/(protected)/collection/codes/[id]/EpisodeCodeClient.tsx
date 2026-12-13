@@ -11,6 +11,7 @@ import {
   CODE_STATE_LABELS,
   checkCutReason,
   codeWindowText,
+  episodeLabel,
   longMoment,
   parisDay,
   parisInputOf,
@@ -126,10 +127,7 @@ export function EpisodeCodeClient({
             </span>
             <span className={CODE_STATE_BADGES[code.state]}>{CODE_STATE_LABELS[code.state]}</span>
           </div>
-          <span>
-            {code.episodeNumber !== null ? `Épisode ${code.episodeNumber} · ` : ''}
-            {code.episodeTitle}
-          </span>
+          <span>{episodeLabel(code.episodeSeason, code.episodeNumber, code.episodeTitle)}</span>
           {v ? (
             <span className="text-admin-ink-2">
               {v.seriesName} · n° {v.number} sur {v.seriesSize} · {v.name} (

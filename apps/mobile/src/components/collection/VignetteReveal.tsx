@@ -6,7 +6,7 @@ import { Button, RarityPill, Sticker, Text } from '@/design';
 
 /** Ce que dit une révélation : celle d'une capsule (k06) ou d'un code (q02). */
 export type RevealCopy = {
-  /** L'étiquette au-dessus : « Nouvelle », « Double · ×4 », « Code de l'épisode 142 ». */
+  /** L'étiquette au-dessus : « Nouvelle », « Double · ×4 », « Code de l'épisode 11, saison 2 ». */
   badge: string;
   badgeTone: 'ink' | 'rice';
   name: string;
@@ -63,7 +63,9 @@ export function VignetteReveal({
         flexGrow: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        paddingTop: 8,
+        // Le coin d'une longue étiquette penchée monte de 12 points au plus
+        // (« Code de l'épisode 11, saison 2 » au plus grand texte).
+        paddingTop: 14,
         paddingBottom: bottom,
         paddingHorizontal: 20,
       }}
@@ -72,7 +74,7 @@ export function VignetteReveal({
       importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
     >
       <Animated.View style={[{ marginBottom: 14, zIndex: 1 }, revealStyle]}>
-        {copy ? <Sticker label={copy.badge} tone={copy.badgeTone} tilt={-4} /> : null}
+        {copy ? <Sticker label={copy.badge} tone={copy.badgeTone} tilt={-4} lines={2} /> : null}
       </Animated.View>
 
       <View

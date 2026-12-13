@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import type { VignetteCodeAbout } from '@bento-pop/supabase-mobile/types';
 import { useTheme } from '@/design';
 import { CodeReveal } from '@/components/collection/CodeReveal';
 import { CodeSheet } from '@/components/collection/CodeSheet';
@@ -27,6 +26,7 @@ import {
   codeTooOldSheet,
   codeVignetteArt,
   codeWaitingSheet,
+  type CodeOrigin,
   type CodeRefusalView,
 } from '@/lib/codes';
 import { errorFeedback } from '@/lib/haptics';
@@ -43,7 +43,7 @@ type SetAside = Extract<CodeOutcome, { kind: 'set_aside' }>;
 type Refused = {
   kind: 'refused';
   view: CodeRefusalView;
-  about: Pick<VignetteCodeAbout, 'kind' | 'episode_number'> | null;
+  about: CodeOrigin | null;
 };
 
 type Stage =

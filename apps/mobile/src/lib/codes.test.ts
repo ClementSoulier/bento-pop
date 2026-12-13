@@ -55,11 +55,12 @@ const vignette = {
   name: 'Épisode 142',
   rarity: 'shiny',
   tint: 'sakura',
-  provenance: 'Code de l’épisode 142',
+  provenance: 'Code de l’épisode 142, saison 2',
 } as const;
 
 const about = {
   kind: 'episode',
+  episode_season: 2,
   episode_number: 142,
   episode_title: 'Les nanars',
   opens_at: OPENS,
@@ -271,21 +272,45 @@ describe('la révélation d’un code (q02)', () => {
   const series = { name: 'Les répliques', size: 6 };
 
   it('l’étiquette dit d’où vient la vignette', () => {
-    assert.equal(codeBadge(about), 'Code de l’épisode 142');
-    assert.equal(codeBadge({ kind: 'episode', episode_number: null }), 'Code d’un épisode');
-    assert.equal(codeBadge({ kind: 'card', episode_number: null }), 'Code d’une carte');
+    assert.equal(codeBadge(about), 'Code de l’épisode 142, saison\u00a02');
+    assert.equal(
+      codeBadge({ kind: 'episode', episode_season: 2, episode_number: null }),
+      'Code d’un épisode',
+    );
+    assert.equal(
+      codeBadge({ kind: 'card', episode_season: null, episode_number: null }),
+      'Code d’une carte',
+    );
+  });
+
+  it('deux épisodes du même numéro se distinguent par leur saison (D25)', () => {
+    const badges = [1, 2].map((season) =>
+      codeBadge({ kind: 'episode', episode_season: season, episode_number: 11 }),
+    );
+    assert.deepEqual(badges, [
+      'Code de l’épisode 11, saison\u00a01',
+      'Code de l’épisode 11, saison\u00a02',
+    ]);
+    // Une base d'avant la saison ne la dit pas : le numéro seul.
+    const before = { kind: 'episode', episode_season: null, episode_number: 11 } as const;
+    assert.equal(codeBadge(before), 'Code de l’épisode 11');
+    assert.match(codeWaitingSheet(before, true).body, /^La vignette de l’épisode 11 t’attend\./);
+    assert.equal(
+      deliveredToast([{ code_kind: 'episode', episode_season: null, episode_number: 11 }]),
+      'Ta vignette de l’épisode 11 est arrivée.',
+    );
   });
 
   it('une nouvelle, ajoutée à la collection, fêtée si elle brille', () => {
     const reveal = codeReveal({ vignette, series, isNew: true, copies: 1, about });
     assert.deepEqual(reveal, {
-      badge: 'Code de l’épisode 142',
+      badge: 'Code de l’épisode 142, saison\u00a02',
       badgeTone: 'rice',
       name: 'Épisode 142',
       seriesLine: 'Les répliques · n° 5 sur 6',
       note: 'Ajoutée à ta collection.',
       announcement:
-        'Code de l’épisode 142. Ajoutée à ta collection : Épisode 142, Les répliques, brillante',
+        'Code de l’épisode 142, saison\u00a02. Ajoutée à ta collection : Épisode 142, Les répliques, brillante',
       confetti: true,
     });
   });
@@ -301,7 +326,7 @@ describe('la révélation d’un code (q02)', () => {
     assert.equal(reveal.note, 'Tu l’avais déjà : elle rejoint sa case, ×2.');
     assert.equal(
       reveal.announcement,
-      'Code de l’épisode 142. Double : Épisode 142, Les répliques, courante, ×2',
+      'Code de l’épisode 142, saison\u00a02. Double : Épisode 142, Les répliques, courante, ×2',
     );
     assert.equal(reveal.confetti, false);
     assert.equal(codeReveal({ vignette, series, isNew: false, copies: 3, about }).confetti, false);
@@ -310,6 +335,7 @@ describe('la révélation d’un code (q02)', () => {
 
 describe('les cases d’épisode (§6.5, v07)', () => {
   const code: EpisodeCodeCase = {
+    episodeSeason: 2,
     episodeNumber: 142,
     opensAt: OPENS,
     endsAt: ENDS,
@@ -317,15 +343,23 @@ describe('les cases d’épisode (§6.5, v07)', () => {
   };
 
   it('la case masquée : son épisode, et le jour où son code s’ouvre (D4, D16)', () => {
-    assert.deepEqual(upcomingEpisodeCase({ episodeNumber: 142, opensAt: OPENS }), {
-      name: 'Épisode 142',
-      provenance: 'Son code s’ouvre le 14 janvier',
-    });
-    assert.deepEqual(upcomingEpisodeCase({ episodeNumber: null, opensAt: null }), {
-      name: 'Un épisode à venir',
-      provenance: null,
-    });
-    assert.equal(episodeCaseName(7), 'Épisode 7');
+    assert.deepEqual(
+      upcomingEpisodeCase({ episodeSeason: 2, episodeNumber: 142, opensAt: OPENS }),
+      {
+        name: 'Épisode 142, saison\u00a02',
+        provenance: 'Son code s’ouvre le 14 janvier',
+      },
+    );
+    assert.deepEqual(
+      upcomingEpisodeCase({ episodeSeason: null, episodeNumber: null, opensAt: null }),
+      {
+        name: 'Un épisode à venir',
+        provenance: null,
+      },
+    );
+    assert.equal(episodeCaseName(1, 7), 'Épisode 7, saison\u00a01');
+    assert.equal(episodeCaseName(null, 7), 'Épisode 7');
+    assert.equal(episodeCaseName(2, null), 'Un épisode à venir');
     assert.equal(upcomingEpisodeDate(OPENS), 'dès le 14 janv.');
     assert.equal(upcomingEpisodeDate('bientôt'), null);
   });
@@ -343,15 +377,15 @@ describe('les cases d’épisode (§6.5, v07)', () => {
   it('« Comment l’obtenir », au futur, au présent, au passé', () => {
     assert.equal(
       episodeCaseHow(code, at('2027-01-15T10:00:00Z')),
-      'Avec le code de l’épisode 142, dit à l’antenne le 14 janvier. Il marche une fois par compte, jusqu’au mercredi 20 janvier.',
+      'Avec le code de l’épisode 142 de la saison\u00a02, dit à l’antenne le 14 janvier. Il marche une fois par compte, jusqu’au mercredi 20 janvier.',
     );
     assert.equal(
       episodeCaseHow({ ...code, upcoming: true }, at('2027-01-10T10:00:00Z')),
-      'Avec le code de l’épisode 142, dit à l’antenne le 14 janvier. Il marchera une fois par compte, jusqu’au mercredi 20 janvier.',
+      'Avec le code de l’épisode 142 de la saison\u00a02, dit à l’antenne le 14 janvier. Il marchera une fois par compte, jusqu’au mercredi 20 janvier.',
     );
     assert.equal(
       episodeCaseHow(code, at('2027-01-25T10:00:00Z')),
-      'Le code de l’épisode 142, dit à l’antenne le 14 janvier, marchait jusqu’au mercredi 20 janvier.',
+      'Le code de l’épisode 142 de la saison\u00a02, dit à l’antenne le 14 janvier, marchait jusqu’au mercredi 20 janvier.',
     );
     assert.equal(
       episodeCaseHow({ ...code, episodeNumber: null, endsAt: null }, at('2027-01-15T10:00:00Z')),
@@ -393,6 +427,7 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
     edition_id: null,
     edition_released_at: null,
     vignette_hidden: true,
+    code_episode_season: null,
     code_episode_number: null,
     code_opens_at: null,
     code_ends_at: null,
@@ -405,8 +440,9 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
       name: 'Épisode 141',
       content: 'quote',
       quote_text: 'Celle-là, je la mets dans mon bento.',
-      provenance: 'Code de l’épisode 141',
+      provenance: 'Code de l’épisode 141, saison 2',
       vignette_hidden: false,
+      code_episode_season: 2,
       code_episode_number: 141,
       code_opens_at: '2027-01-07T19:00:00Z',
       code_ends_at: '2027-01-13T22:59:59Z',
@@ -414,6 +450,7 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
     row({
       number: 2,
       rarity: 'shiny',
+      code_episode_season: 2,
       code_episode_number: 142,
       code_opens_at: OPENS,
       code_ends_at: ENDS,
@@ -429,16 +466,18 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
     assert.equal(open?.name, 'Épisode 141');
     assert.equal(open?.content, 'quote');
     assert.deepEqual(open?.episodeCode, {
+      episodeSeason: 2,
       episodeNumber: 141,
       opensAt: '2027-01-07T19:00:00Z',
       endsAt: '2027-01-13T22:59:59Z',
       upcoming: false,
     });
-    assert.equal(upcoming?.name, 'Épisode 142');
+    assert.equal(upcoming?.name, 'Épisode 142, saison\u00a02');
     assert.equal(upcoming?.provenance, 'Son code s’ouvre le 14 janvier');
     assert.equal(upcoming?.upcomingAt, undefined);
     assert.equal(upcoming?.content, 'full');
     assert.deepEqual(upcoming?.episodeCode, {
+      episodeSeason: 2,
       episodeNumber: 142,
       opensAt: OPENS,
       endsAt: ENDS,
@@ -453,7 +492,7 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
     const album = buildAlbum(parseAppCatalogue(box()), new Map());
     assert.equal(
       album.boxes[0]?.cases[1]?.accessibilityLabel,
-      'Épisode 142, Les répliques, 2 sur 3, brillante, pas encore obtenue, Son code s’ouvre le 14 janvier',
+      'Épisode 142, saison\u00a02, Les répliques, 2 sur 3, brillante, pas encore obtenue, Son code s’ouvre le 14 janvier',
     );
   });
 
@@ -484,7 +523,7 @@ describe('le catalogue des cases d’épisode (§6.5)', () => {
           copies: 0,
         },
       ),
-      'Épisode 142, Les répliques, 2 sur 3, brillante, pas encore obtenue',
+      'Épisode 142, saison\u00a02, Les répliques, 2 sur 3, brillante, pas encore obtenue',
     );
   });
 });
@@ -535,14 +574,14 @@ describe('le lien bento-pop.com/vignette/… (q04, §8.3)', () => {
 
   it('« Une vignette pour toi » : la série, et jusqu’à quand le code marche', () => {
     assert.deepEqual(codeOfferSheet(about, 'Les répliques'), {
-      eyebrow: 'Code de l’épisode 142',
+      eyebrow: 'Code de l’épisode 142, saison\u00a02',
       title: 'Une vignette pour toi',
-      body: 'La vignette de l’épisode 142 rejoint ta collection, dans Les répliques. Ce code marche une fois par compte, jusqu’au mercredi 20 janvier.',
+      body: 'La vignette de l’épisode 142 de la saison\u00a02 rejoint ta collection, dans Les répliques. Ce code marche une fois par compte, jusqu’au mercredi 20 janvier.',
       primary: 'L’ajouter à ma collection',
       secondary: 'Annuler',
     });
     const card = codeOfferSheet(
-      { ...about, kind: 'card', episode_number: null, ends_at: null },
+      { ...about, kind: 'card', episode_season: null, episode_number: null, ends_at: null },
       'Les Popys',
     );
     assert.equal(card.eyebrow, 'Code d’une carte');
@@ -557,11 +596,14 @@ describe('le lien bento-pop.com/vignette/… (q04, §8.3)', () => {
     assert.equal(fresh.title, 'Une vignette t’attend');
     assert.equal(
       fresh.body,
-      'La vignette de l’épisode 142 t’attend. Compose ton bento et garde ton compte : elle arrivera dans ta collection, même si tu le fais demain.',
+      'La vignette de l’épisode 142 de la saison\u00a02 t’attend. Compose ton bento et garde ton compte : elle arrivera dans ta collection, même si tu le fais demain.',
     );
     assert.equal(fresh.primary, 'Composer mon bento');
     assert.equal(fresh.secondary, 'Plus tard');
-    const known = codeWaitingSheet({ kind: 'card', episode_number: null }, true);
+    const known = codeWaitingSheet(
+      { kind: 'card', episode_season: null, episode_number: null },
+      true,
+    );
     assert.equal(
       known.body,
       'La vignette de ta carte t’attend. Garde ton compte : elle arrivera dans ta collection, même si tu le fais demain.',
@@ -603,6 +645,7 @@ describe('la remise des codes mis de côté (D15)', () => {
   const row = {
     claim_id: 'cl-1',
     code_kind: 'episode',
+    episode_season: 2,
     episode_number: 142,
     episode_title: 'Les nanars',
     vignette_id: 'v-ep-5',
@@ -628,13 +671,16 @@ describe('la remise des codes mis de côté (D15)', () => {
 
   it('le toast dit la vignette arrivée, ou leur nombre', () => {
     assert.equal(deliveredToast([]), null);
-    assert.equal(deliveredToast([row]), 'Ta vignette de l’épisode 142 est arrivée.');
     assert.equal(
-      deliveredToast([{ code_kind: 'card', episode_number: null }]),
+      deliveredToast([row]),
+      'Ta vignette de l’épisode 142 de la saison\u00a02 est arrivée.',
+    );
+    assert.equal(
+      deliveredToast([{ code_kind: 'card', episode_season: null, episode_number: null }]),
       'La vignette de ta carte est arrivée.',
     );
     assert.equal(
-      deliveredToast([{ code_kind: 'episode', episode_number: null }]),
+      deliveredToast([{ code_kind: 'episode', episode_season: 2, episode_number: null }]),
       'Ta vignette mise de côté est arrivée.',
     );
     assert.equal(deliveredToast([row, row]), 'Tes 2 vignettes mises de côté sont arrivées.');

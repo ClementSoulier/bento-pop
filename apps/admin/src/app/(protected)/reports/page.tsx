@@ -1,21 +1,21 @@
+import { redirect } from 'next/navigation';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { parseRecipients } from '@/lib/moderation/digest';
 import { createMailer } from '@/lib/moderation/mailer';
 import { purgeModeration } from '@/lib/moderation/store';
-import { ModerationClient, type CommentRow, type ReportRow, type WhyRow } from './ReportsClient';
+import { ModerationClient, type ReportRow, type WhyRow } from './ReportsClient';
 import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * La modération, chantier 22 (§5.7) : trois onglets depuis le chantier 12.
+ * La modération, chantier 22 (§5.7) : deux onglets, les commentaires ayant
+ * leur propre page, `/commentaires`.
  *
  * - **Signalements**, en attente d'abord : la cible, son texte tel qu'il était
  *   au signalement, le motif et le détail, le signaleur. Masquer un
  *   commentaire ou un pourquoi, classer, bannir.
- * - **Commentaires** : les 100 derniers, tous bentos confondus, pour les
- *   parcourir sans attendre qu'un signalement arrive.
  * - **Pourquoi** : les 100 derniers écrits, chantier 12 (D9), à masquer ou
  *   rétablir ; c'est aussi là que l'équipe puise sa rubrique.
  *
@@ -30,7 +30,9 @@ export default async function ReportsPage({
   // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
   await requireAdmin();
   const { onglet } = await searchParams;
-  const tab = onglet === 'commentaires' ? 'comments' : onglet === 'pourquoi' ? 'whys' : 'reports';
+  // L'ancien onglet, pour les favoris de l'équipe.
+  if (onglet === 'commentaires') redirect('/commentaires');
+  const tab = onglet === 'pourquoi' ? 'whys' : 'reports';
 
   const mobile = createMobileClient();
   if (!mobile) {
@@ -159,48 +161,6 @@ export default async function ReportsPage({
   const pending = rows.filter((r) => r.status === 'pending');
   const handled = rows.filter((r) => r.status !== 'pending');
 
-  // 4. Les 100 derniers commentaires, pour l'onglet du même nom.
-  let comments: CommentRow[] = [];
-  if (tab === 'comments') {
-    const { data } = await mobile
-      .from('bento_comments')
-      .select('id, body, status, hidden_reason, created_at, author_id, bento_id')
-      .order('created_at', { ascending: false })
-      .limit(100);
-    const commentBentoIds = [...new Set((data ?? []).map((c) => c.bento_id))];
-    const { data: commentBentos } = commentBentoIds.length
-      ? await mobile
-          .from('bentos')
-          .select('id, slug, is_primary, user_id')
-          .in('id', commentBentoIds)
-      : { data: [] as { id: string; slug: string; is_primary: boolean; user_id: string }[] };
-    const peopleIds = [
-      ...new Set([
-        ...(data ?? []).map((c) => c.author_id),
-        ...(commentBentos ?? []).map((b) => b.user_id),
-      ]),
-    ];
-    const { data: people } = peopleIds.length
-      ? await mobile.from('users').select('id, pseudo').in('id', peopleIds)
-      : { data: [] as { id: string; pseudo: string }[] };
-    const authorPseudo = new Map((people ?? []).map((a) => [a.id, a.pseudo]));
-    const bentoOf = new Map(
-      (commentBentos ?? []).map((b) => [
-        b.id,
-        { slug: b.slug, isPrimary: b.is_primary, ownerPseudo: authorPseudo.get(b.user_id) ?? null },
-      ]),
-    );
-    comments = (data ?? []).map((c) => ({
-      id: c.id,
-      body: c.body,
-      status: c.status,
-      hiddenReason: c.hidden_reason,
-      createdAt: c.created_at,
-      authorPseudo: authorPseudo.get(c.author_id) ?? '?',
-      bento: bentoOf.get(c.bento_id) ?? null,
-    }));
-  }
-
   // 5. Les 100 derniers pourquoi, pour l'onglet du même nom (chantier 12, D9).
   //    Lus à part, sans requête embarquée : l'auteur par son bento, la case par
   //    son intitulé, l'item par la case.
@@ -273,7 +233,6 @@ export default async function ReportsPage({
         tab={tab}
         pending={pending}
         handled={handled}
-        comments={comments}
         whys={whys}
         mailReady={mailReady}
       />

@@ -1,14 +1,19 @@
 'use client';
 
+import { useEffect, useRef, type ReactElement, type SVGProps } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import logo from '@bento-pop/brand/assets/logo/bento-pop.png';
 import {
   ArticleIcon,
+  BentoIcon,
   CalendarIcon,
+  CatalogueIcon,
+  CommentIcon,
   DashboardIcon,
   EyeIcon,
+  FlagIcon,
   LinkIcon,
   LogoutIcon,
   MailIcon,
@@ -22,49 +27,58 @@ import {
 } from '@/components/icons';
 import { signOut } from '@/lib/auth-actions';
 import { clsx } from '@/lib/clsx';
+import { activeNavId, NAV_SECTIONS, type NavId, type NavItem, type NavSection } from './nav';
 
 type SidebarProps = {
   user: { email: string; role: string };
-  badges?: {
-    events?: number;
-    polls?: number;
-    emissions?: number;
-    podcasts?: number;
-    blog?: number;
-    catalogue?: number;
-    /** Commandes payées à préparer (docs/BOUTIQUE.md, lot 5). */
-    boutique?: number;
-  };
+  /** Ce qui attend l'équipe, par entrée du menu. Zéro ne s'affiche pas. */
+  badges?: Partial<Record<NavId, number>>;
+  /** L'adresse publique du site. */
+  siteUrl?: string;
 };
 
-const NAV = [
-  { id: 'dashboard', href: '/',         label: 'Dashboard',  Icon: DashboardIcon },
-  { id: 'emissions', href: '/emissions',label: 'Émissions',  Icon: PlayIcon },
-  { id: 'podcasts',  href: '/podcasts', label: 'Podcasts',   Icon: MicIcon },
-  { id: 'blog',      href: '/blog',     label: 'Blog',       Icon: ArticleIcon },
-  { id: 'events',    href: '/events',   label: 'Événements', Icon: CalendarIcon },
-  { id: 'polls',     href: '/polls',    label: 'Sondages',   Icon: PollIcon },
-  { id: 'links',     href: '/links',    label: 'Liens & CTAs', Icon: LinkIcon },
-  { id: 'team',      href: '/team',     label: 'Team',       Icon: UsersIcon },
-  { id: 'newsletter', href: '/newsletter', label: 'Newsletter', Icon: MailIcon },
-  { id: 'boutique',  href: '/boutique', label: 'Boutique',   Icon: ShopIcon },
-  { id: 'users',     href: '/utilisateurs', label: 'Utilisateurs (mobile)', Icon: UsersIcon },
-  { id: 'bentos',    href: '/bentos',   label: 'Bentos (mobile)', Icon: DashboardIcon },
-  { id: 'editions',  href: '/editions', label: 'Éditions (mobile)', Icon: CalendarIcon },
-  { id: 'catalogue', href: '/catalogue', label: 'Catalogue (mobile)', Icon: EyeIcon },
-  { id: 'collection', href: '/collection', label: 'Collection (mobile)', Icon: StickerIcon },
-  { id: 'reports',   href: '/reports',  label: 'Modération',      Icon: PollIcon },
-] as const;
+const ICONS: Record<NavId, (p: SVGProps<SVGSVGElement>) => ReactElement> = {
+  dashboard: DashboardIcon,
+  emissions: PlayIcon,
+  podcasts: MicIcon,
+  blog: ArticleIcon,
+  events: CalendarIcon,
+  polls: PollIcon,
+  newsletter: MailIcon,
+  boutique: ShopIcon,
+  team: UsersIcon,
+  links: LinkIcon,
+  'config-site': SettingsIcon,
+  users: UsersIcon,
+  bentos: BentoIcon,
+  comments: CommentIcon,
+  reports: FlagIcon,
+  editions: CalendarIcon,
+  catalogue: CatalogueIcon,
+  collection: StickerIcon,
+  'config-app': SettingsIcon,
+  journal: ArticleIcon,
+};
 
-const SYSTEM_NAV = [
-  { id: 'config', href: '/config', label: 'Configuration', Icon: SettingsIcon },
-  { id: 'journal', href: '/journal', label: 'Journal', Icon: ArticleIcon },
-] as const;
+/** La pastille des deux produits, pour les repérer sans lire. */
+const SECTION_DOTS: Partial<Record<NavSection['id'], string>> = {
+  site: 'bg-bento-yellow',
+  app: 'bg-bento-orange',
+};
 
-export function Sidebar({ user, badges }: SidebarProps) {
+const LINK_CLASS =
+  'flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors';
+const LINK_IDLE = 'text-admin-ink-2 hover:bg-admin-bg hover:text-admin-ink';
+
+export function Sidebar({ user, badges, siteUrl = 'https://bento-pop.com' }: SidebarProps) {
   const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
+  const activeId = activeNavId(pathname);
+
+  // Sur un écran bas, l'entrée ouverte peut être sous le pli.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
 
   const initials = user.email
     .split('@')[0]
@@ -82,88 +96,60 @@ export function Sidebar({ user, badges }: SidebarProps) {
         </span>
       </div>
 
-      <SectionLabel>Pilotage</SectionLabel>
-      <nav className="flex flex-col gap-px">
-        {NAV.map((n) => {
-          const active = isActive(n.href);
-          const badge =
-            n.id === 'events'
-              ? badges?.events
-              : n.id === 'polls'
-                ? badges?.polls
-                : n.id === 'emissions'
-                  ? badges?.emissions
-                  : n.id === 'podcasts'
-                    ? badges?.podcasts
-                    : n.id === 'blog'
-                      ? badges?.blog
-                      : n.id === 'catalogue'
-                      ? badges?.catalogue
-                      : n.id === 'boutique'
-                      ? badges?.boutique
-                      : undefined;
-          return (
-            <Link
-              key={n.id}
-              href={n.href}
-              className={clsx(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors',
-                active
-                  ? 'bg-admin-ink font-semibold text-bento-cream'
-                  : 'text-admin-ink-2 hover:bg-admin-bg hover:text-admin-ink',
-              )}
-            >
-              <n.Icon className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{n.label}</span>
-              {badge ? (
-                <span
-                  className={clsx(
-                    'rounded-full px-1.5 py-px font-mono text-[10px] font-semibold',
-                    active ? 'bg-bento-yellow text-admin-ink' : 'bg-admin-bg text-admin-muted',
-                  )}
-                >
-                  {badge}
-                </span>
-              ) : null}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <SectionLabel className="mt-4">Système</SectionLabel>
-      <nav className="flex flex-col gap-px">
-        {SYSTEM_NAV.map((n) => {
-          const active = isActive(n.href);
-          return (
-            <Link
-              key={n.id}
-              href={n.href}
-              className={clsx(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors',
-                active
-                  ? 'bg-admin-ink font-semibold text-bento-cream'
-                  : 'text-admin-ink-2 hover:bg-admin-bg hover:text-admin-ink',
-              )}
-            >
-              <n.Icon className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{n.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      <SectionLabel className="mt-4">Site</SectionLabel>
-      <a
-        href="/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-admin-ink-2 transition-colors hover:bg-admin-bg hover:text-admin-ink"
+      {/* Le menu défile seul : le logo et le compte restent en vue. */}
+      <nav
+        ref={navRef}
+        aria-label="Menu principal"
+        className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-4"
       >
-        <EyeIcon className="h-4 w-4 shrink-0" />
-        <span>Voir la landing</span>
-      </a>
+        {NAV_SECTIONS.map((section) => (
+          <div
+            key={section.id}
+            role={section.label ? 'group' : undefined}
+            aria-labelledby={section.label ? `nav-${section.id}` : undefined}
+            className="flex flex-col gap-px"
+          >
+            {section.label ? (
+              <div
+                id={`nav-${section.id}`}
+                className="mt-2 flex items-center gap-2 border-t border-admin-border px-3 pb-1 pt-3 text-[12px] font-bold text-admin-ink"
+              >
+                {SECTION_DOTS[section.id] ? (
+                  <span
+                    aria-hidden="true"
+                    className={clsx(
+                      'h-2.5 w-2.5 rounded-full border border-bento-ink',
+                      SECTION_DOTS[section.id],
+                    )}
+                  />
+                ) : null}
+                {section.label}
+              </div>
+            ) : null}
+            {section.items.map((item) => (
+              <NavLink
+                key={item.id}
+                item={item}
+                active={item.id === activeId}
+                badge={badges?.[item.id]}
+              />
+            ))}
+            {section.id === 'site' ? (
+              <a
+                href={siteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={clsx(LINK_CLASS, LINK_IDLE)}
+              >
+                <EyeIcon className="h-4 w-4 shrink-0" />
+                <span>Voir le site ↗</span>
+              </a>
+            ) : null}
+          </div>
+        ))}
+      </nav>
 
-      <div className="mt-auto border-t border-admin-border pt-4">
+      <div className="border-t border-admin-border pt-4">
         <div className="flex items-center gap-2.5 rounded-lg p-2 hover:bg-admin-bg">
           <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-admin-ink text-[11px] font-bold text-bento-yellow">
             {initials}
@@ -187,15 +173,29 @@ export function Sidebar({ user, badges }: SidebarProps) {
   );
 }
 
-function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
+function NavLink({ item, active, badge }: { item: NavItem; active: boolean; badge?: number }) {
+  const Icon = ICONS[item.id];
   return (
-    <div
+    <Link
+      href={item.href}
+      aria-current={active ? 'page' : undefined}
       className={clsx(
-        'px-3 pt-3 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-admin-muted-2',
-        className,
+        LINK_CLASS,
+        active ? 'bg-admin-ink font-semibold text-bento-cream' : LINK_IDLE,
       )}
     >
-      {children}
-    </div>
+      <Icon className="h-4 w-4 shrink-0" />
+      <span className="flex-1 truncate">{item.label}</span>
+      {badge ? (
+        <span
+          className={clsx(
+            'rounded-full px-1.5 py-px font-mono text-[10px] font-semibold',
+            active ? 'bg-bento-yellow text-admin-ink' : 'bg-admin-bg text-admin-muted',
+          )}
+        >
+          {badge}
+        </span>
+      ) : null}
+    </Link>
   );
 }

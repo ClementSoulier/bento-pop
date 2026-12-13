@@ -127,7 +127,7 @@ export function NewEpisodeCodeForm({
               const live = liveByEpisode[e.id];
               return (
                 <option key={e.id} value={e.id} disabled={live !== undefined}>
-                  {episodeLabel(e.number, e.title)}
+                  {episodeLabel(e.season, e.number, e.title)}
                   {e.publishedAt ? ` · ${PUBLISHED.format(new Date(e.publishedAt))}` : ''}
                   {e.published ? '' : ' · brouillon'}
                   {live !== undefined ? ` · déjà le code ${live}` : ''}
@@ -141,7 +141,8 @@ export function NewEpisodeCodeForm({
           <Link href="/emissions" className="underline">
             Émissions
           </Link>
-          . Le numéro et le titre sont recopiés dans le code ; l’app dit « Code de l’épisode 142 ».
+          . La saison, le numéro et le titre sont recopiés dans le code ; l’app dit « Code de
+          l’épisode 11, saison 2 ».
         </span>
       </label>
 

@@ -33,6 +33,9 @@ import {
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 
+/** Une question posée avant un geste qui défait quelque chose, dans la fenêtre de l'admin. */
+type Ask = { title: string; body: ReactNode; keep: string; go: string; run: () => void };
+
 type Props = {
   issue: IssueRow | null;
   /** L'adresse de l'admin connecté : la destination du test par défaut. */
@@ -61,6 +64,7 @@ export function IssueEditor({ issue, defaultTestEmail, configured, subscribers, 
   const [mode, setMode] = useState<'now' | 'later'>('now');
   const [scheduleLocal, setScheduleLocal] = useState('');
   const [confirm, setConfirm] = useState<{ recipients: number; scheduledAt: string | null } | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
   const [width, setWidth] = useState<600 | 375>(600);
   const [saving, startSave] = useTransition();
   const [testing, startTest] = useTransition();
@@ -107,7 +111,7 @@ export function IssueEditor({ issue, defaultTestEmail, configured, subscribers, 
     });
 
   const remove = () => {
-    if (!issue || !window.confirm('Effacer ce brouillon ? Il ne pourra pas être récupéré.')) return;
+    if (!issue) return;
     startSave(async () => {
       const res = await deleteIssue(issue.id);
       if (!res.ok) {
@@ -160,14 +164,75 @@ export function IssueEditor({ issue, defaultTestEmail, configured, subscribers, 
       router.refresh();
     });
 
-  const followUp = (action: typeof cancelIssue, question?: string) => () => {
-    if (!issue || (question && !window.confirm(question))) return;
+  const followUp = (action: typeof cancelIssue) => () => {
+    if (!issue) return;
     startSend(async () => {
       setSendNotice(null);
       const res = await action(issue.id);
       if (!res.ok) setSendNotice({ kind: 'error', text: res.error });
       router.refresh();
     });
+  };
+
+  const named = saved.subject.trim() ? (
+    <>
+      {' '}
+      « <strong>{saved.subject}</strong> »
+    </>
+  ) : null;
+
+  const askRemove = () =>
+    setAsk({
+      title: 'Effacer le brouillon',
+      body: <p>Effacer le brouillon{named} ? Il ne pourra pas être récupéré.</p>,
+      keep: 'Garder le brouillon',
+      go: 'Effacer',
+      run: remove,
+    });
+
+  const askCancelSchedule = () =>
+    setAsk({
+      title: 'Annuler la programmation',
+      body: (
+        <>
+          <p>
+            Annuler l’envoi programmé de{named || ' ce numéro'}
+            {issue?.scheduled_at ? (
+              <>
+                {' '}
+                pour le <strong>{formatParisDate(issue.scheduled_at)}</strong>
+              </>
+            ) : null}{' '}
+            ?
+          </p>
+          <p className="text-[12px] text-admin-muted">
+            Rien ne part. Le numéro redevient brouillon : il se modifie et se reprogramme.
+          </p>
+        </>
+      ),
+      keep: 'Garder la programmation',
+      go: 'Annuler la programmation',
+      run: followUp(cancelIssue),
+    });
+
+  const askCancelSend = () =>
+    setAsk({
+      title: 'Annuler l’envoi',
+      body: (
+        <>
+          <p>Annuler l’envoi de{named || ' ce numéro'} ?</p>
+          <p className="text-[12px] text-admin-muted">Le numéro redevient brouillon.</p>
+        </>
+      ),
+      keep: 'Ne pas annuler',
+      go: 'Annuler l’envoi',
+      run: followUp(cancelIssue),
+    });
+
+  const answerAsk = () => {
+    const run = ask?.run;
+    setAsk(null);
+    run?.();
   };
 
   return (
@@ -292,7 +357,7 @@ export function IssueEditor({ issue, defaultTestEmail, configured, subscribers, 
                 {saving ? 'Enregistrement…' : 'Enregistrer'}
               </button>
               {issue ? (
-                <button type="button" className="admin-btn" onClick={remove} disabled={saving}>
+                <button type="button" className="admin-btn" onClick={askRemove} disabled={saving}>
                   <TrashIcon />
                   Effacer
                 </button>
@@ -303,7 +368,7 @@ export function IssueEditor({ issue, defaultTestEmail, configured, subscribers, 
             <button
               type="button"
               className="admin-btn mt-3 w-full"
-              onClick={followUp(cancelIssue, 'Annuler la programmation ? Le numéro redevient brouillon.')}
+              onClick={askCancelSchedule}
               disabled={sending}
             >
               Annuler la programmation
@@ -317,7 +382,7 @@ export function IssueEditor({ issue, defaultTestEmail, configured, subscribers, 
               <button
                 type="button"
                 className="admin-btn"
-                onClick={followUp(cancelIssue, 'Annuler cet envoi ? Le numéro redevient brouillon.')}
+                onClick={askCancelSend}
                 disabled={sending}
               >
                 Annuler
@@ -473,6 +538,27 @@ export function IssueEditor({ issue, defaultTestEmail, configured, subscribers, 
             </p>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={ask !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsk(null);
+        }}
+        crumbs="Newsletter · Numéro"
+        title={ask?.title ?? ''}
+        footer={
+          <>
+            <button type="button" className="admin-btn" onClick={() => setAsk(null)}>
+              {ask?.keep}
+            </button>
+            <button type="button" className="admin-btn admin-btn-danger" onClick={answerAsk}>
+              {ask?.go}
+            </button>
+          </>
+        }
+      >
+        {ask ? <div className="space-y-3 text-[14px]">{ask.body}</div> : null}
       </Modal>
     </div>
   );
