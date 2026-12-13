@@ -13,6 +13,7 @@ import {
   buildAlbum,
   holdingsFromAccount,
   holdingsFromMine,
+  isCollectionNativeVersion,
   isCollectionOn,
   parseAccountCollection,
   parseAppCatalogue,
@@ -48,6 +49,15 @@ export function useCollectionEnabled(): boolean {
     nativeVersion: Application.nativeApplicationVersion,
     devOverride: COLLECTION_DEV,
   });
+}
+
+/**
+ * La version native ne sait pas montrer la collection, interrupteur allumé ou
+ * non (chantier 49, D3) : un lien de vignette y invite à mettre à jour, sans
+ * dire que les codes ne marchent pas.
+ */
+export function collectionNeedsUpdate(): boolean {
+  return !COLLECTION_DEV && !isCollectionNativeVersion(Application.nativeApplicationVersion);
 }
 
 /** La même chose hors d'un composant : après un geste, pour le toast d'une capsule. */

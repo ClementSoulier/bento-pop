@@ -16,6 +16,7 @@ import {
   codeFromLink,
   codeOfferSheet,
   codeRefusalView,
+  codeTooOldSheet,
   codeReveal,
   codeSpokenValue,
   codeVignetteArt,
@@ -36,6 +37,7 @@ import {
   upcomingEpisodeDate,
 } from './codes';
 import { buildAlbum, parseAppCatalogue } from './collection';
+import { APP_LINK_PREFIXES } from './app-links';
 
 /** Le 45 se recette en janvier 2027 : à Paris, une heure de plus qu'en UTC. */
 const OPENS = '2027-01-14T19:00:00Z'; // jeudi 14 janvier, 20 h à Paris
@@ -609,7 +611,15 @@ describe('le lien bento-pop.com/vignette/… (q04, §8.3)', () => {
     assert.equal(known.primary, 'Garder mon compte');
   });
 
-  it('le filtre Android ouvre /vignette/ comme /u/, vérifié (D20)', () => {
+  it('une app d’avant la 2.5 invite à mettre à jour et redonne le code (49, D3)', () => {
+    const view = codeTooOldSheet('K7MX2QPA');
+    assert.equal(view.title, 'Une vignette t’attend');
+    assert.ok(view.body.endsWith('Garde ton code : K7MX-2QPA.'));
+    assert.equal(view.primary, 'Mettre à jour');
+    assert.equal(codeTooOldSheet('DASHI').body.includes('DASHI'), true);
+  });
+
+  it('le filtre Android ouvre les liens de l’app, vérifiés (D20 ; 49, D1)', () => {
     const app = JSON.parse(readFileSync(resolve(__dirname, '../../app.json'), 'utf8')) as {
       expo: {
         android: {
@@ -626,7 +636,7 @@ describe('le lien bento-pop.com/vignette/… (q04, §8.3)', () => {
     assert.equal(filter?.autoVerify, true);
     assert.deepEqual(
       filter?.data.map((d) => `${d.scheme}://${d.host}${d.pathPrefix}`),
-      ['https://bento-pop.com/u/', 'https://bento-pop.com/vignette/'],
+      APP_LINK_PREFIXES.map((prefix) => `https://bento-pop.com${prefix}`),
     );
   });
 });

@@ -11,7 +11,11 @@ import {
   type CodeOutcome,
   type CodePreviewOutcome,
 } from '@/components/collection/use-codes';
-import { useCodesOpen, useMyAlbum } from '@/components/collection/use-collection';
+import {
+  collectionNeedsUpdate,
+  useCodesOpen,
+  useMyAlbum,
+} from '@/components/collection/use-collection';
 import {
   CODE_LINK_REFUSED_TITLE,
   CODE_NETWORK_ERROR,
@@ -19,12 +23,14 @@ import {
   codeFromLink,
   codeOfferSheet,
   codeRefusalView,
+  codeTooOldSheet,
   codeVignetteArt,
   codeWaitingSheet,
   type CodeOrigin,
   type CodeRefusalView,
 } from '@/lib/codes';
 import { errorFeedback } from '@/lib/haptics';
+import { openStore } from '@/lib/open-store';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useDraft } from '@/state/draft';
@@ -46,6 +52,8 @@ type Stage =
   | { kind: 'waiting'; setAside: Pick<SetAside, 'vignette' | 'about' | 'hasProfile'> }
   | Refused
   | { kind: 'failed' }
+  /** Une app d'avant la 2.5 : rien n'est lu, le code se redonne (49, D3). */
+  | { kind: 'too_old'; code: string }
   | { kind: 'added'; outcome: Added };
 
 /** Une seconde au plus pour la sortie de la feuille, comme le signalement. */
@@ -64,6 +72,8 @@ const LEAVE_FALLBACK_MS = 1_000;
  * - Un compte pas encore gardé voit son code mis de côté aussitôt (D3), et
  *   « Une vignette t'attend » (D14) : la feuille n'a rien à demander, la
  *   vignette arrivera quand il gardera son compte.
+ * - Une app d'avant la 2.5 invite à mettre à jour et redonne le code, sans le
+ *   lire ni le consommer (chantier 49, D3).
  * - Un refus s'écrit avec la phrase de q03, et sa suite. Le même lien
  *   rouvert par un compte pas gardé redit « Une vignette t'attend ».
  *
@@ -126,6 +136,10 @@ export default function VignetteCodeLink() {
     };
     if (code === null) {
       refuse(codeRefusalView({ error: 'unknown' }));
+      return;
+    }
+    if (collectionNeedsUpdate()) {
+      setStage({ kind: 'too_old', code });
       return;
     }
     if (!codesOpenAtStart.current) {
@@ -274,6 +288,10 @@ export default function VignetteCodeLink() {
                 ? { label: 'Garder mon compte', onPress: keep }
                 : null,
         };
+      }
+      case 'too_old': {
+        const view = codeTooOldSheet(stage.code);
+        return { ...view, primary: { label: view.primary, onPress: openStore } };
       }
       case 'failed':
         return {

@@ -42,6 +42,11 @@
               "scheme": "https",
               "host": "bento-pop.com",
               "pathPrefix": "/vignette/"
+            },
+            {
+              "scheme": "https",
+              "host": "bento-pop.com",
+              "pathPrefix": "/echange/"
             }
           ],
           "category": [

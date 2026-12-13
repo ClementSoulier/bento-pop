@@ -953,6 +953,8 @@ export function startStub(port: number): Promise<Server> {
   let before35 = false;
   let before42 = false;
   let before43 = false;
+  /** Les comptes supprimés pendant un test (chantier 49), en minuscules. */
+  const deleted = new Set<string>();
   const visitCalls: VisitCall[] = [];
   const episodeQueries: EpisodeQuery[] = [];
   const blogQueries: EpisodeQuery[] = [];
@@ -985,9 +987,14 @@ export function startStub(port: number): Promise<Server> {
       before35 = false;
       before42 = false;
       before43 = false;
+      deleted.clear();
       visitCalls.length = 0;
       episodeQueries.length = 0;
       blogQueries.length = 0;
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/__supprime') {
+      deleted.add((url.searchParams.get('pseudo') ?? '').toLowerCase());
       return json(res, 200, { ok: true });
     }
     if (url.pathname === '/__fail') {
@@ -1115,7 +1122,9 @@ export function startStub(port: number): Promise<Server> {
     if (url.pathname === '/rest/v1/users') {
       const filter = url.searchParams.get('pseudo') ?? '';
       const pattern = filter.startsWith('ilike.') ? filter.slice('ilike.'.length) : null;
-      const rows = pattern ? USERS.filter((u) => ilikeMatches(pattern, u.pseudo)) : [];
+      const rows = pattern
+        ? USERS.filter((u) => ilikeMatches(pattern, u.pseudo) && !deleted.has(u.pseudo.toLowerCase()))
+        : [];
       // Les colonnes des migrations ne reviennent que demandées, comme chez
       // PostgREST : sans ça, un repli qui perd `searchable` passerait inaperçu.
       const select = url.searchParams.get('select') ?? '';

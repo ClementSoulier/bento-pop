@@ -38,6 +38,7 @@ const SITE_URL = 'https://bento-pop.test';
 const DIST_DIR = '.next-e2e';
 const ANON_KEY = 'cle-anon-de-test-ne-doit-jamais-fuiter';
 const VISIT_SECRET = 'secret-de-visite-ne-doit-jamais-fuiter';
+const REVALIDATE_TOKEN = 'jeton-de-purge-de-test';
 /** La clé du Supabase de la landing, publique par nature : `NEXT_PUBLIC_`. */
 const LANDING_ANON_KEY = 'cle-anon-landing-de-test';
 
@@ -52,6 +53,7 @@ const ENV = {
   NEXT_PUBLIC_SUPABASE_URL: STUB_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: LANDING_ANON_KEY,
   BENTO_VISIT_SECRET: VISIT_SECRET,
+  REVALIDATE_TOKEN,
   NEXT_PUBLIC_SITE_URL: SITE_URL,
   NEXT_TELEMETRY_DISABLED: '1',
 };
@@ -1052,6 +1054,78 @@ describe('la boîte partagée', () => {
     const moved = await get(`/boite/ancien.nom/${BOX_POPYS}`);
     assert.equal(moved.status, 308);
     assert.ok(moved.headers.get('location')?.endsWith(`/boite/nouveau.nom/${BOX_POPYS}`));
+  });
+});
+
+/**
+ * Chantier 49 : la base prévient le site par la page du compte, et lui seul
+ * sait que la boîte partagée en dépend. Sans la purge, la boîte d'un compte
+ * supprimé resterait servie depuis le cache.
+ */
+describe('un compte supprimé', () => {
+  const purge = (paths: string[], token = REVALIDATE_TOKEN) =>
+    fetch(`${APP_URL}/api/revalidate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ paths }),
+    });
+  const page = '/u/keremasan';
+  const box = `/boite/keremasan/${BOX_POPYS}`;
+  const boxImage = `${box}/opengraph-image/boite`;
+  const bytes = async (path: string) => Buffer.from(await (await get(path)).arrayBuffer());
+
+  after(async () => {
+    // Le compte revient pour la suite, et ses pages aussi.
+    await resetStub();
+    await purge([page]);
+  });
+
+  it('refuse une purge sans le bon jeton', async () => {
+    assert.equal((await purge([page], 'mauvais-jeton')).status, 401);
+  });
+
+  it('sa page et sa boîte partent dès que la base prévient le site', async () => {
+    await resetStub();
+    assert.equal((await purge([page])).status, 200);
+    assert.equal((await get(page)).status, 200);
+    assert.equal((await get(box)).status, 200);
+    const boxBefore = await bytes(boxImage);
+
+    await fetch(`${STUB_URL}/__supprime?pseudo=keremasan`);
+    assert.equal((await get(box)).status, 200, 'encore en cache : la purge a bien un effet');
+
+    const res = await purge([page, '/sitemap.xml']);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { revalidated: [page, '/sitemap.xml'] });
+    assert.equal((await get(page)).status, 404);
+    assert.equal((await get(box)).status, 404);
+    assert.ok(!(await bytes(boxImage)).equals(boxBefore), 'l’aperçu de sa boîte');
+  });
+});
+
+/**
+ * Chantier 49 : ce que les pages légales disent de la collection. Une phrase
+ * retirée par mégarde laisserait un traitement sans annonce.
+ */
+describe('la collection dans les pages légales', () => {
+  const words = async (path: string) =>
+    (await (await get(path)).text())
+      .replace(/<script[\s\S]*?<\/script>/g, '')
+      .replace(/<!-- -->/g, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&#x27;/g, "'")
+      .replace(/\s+/g, ' ');
+
+  it('la confidentialité dit ce qui est gardé, pourquoi et jusqu’à quand', async () => {
+    const text = await words('/confidentialite');
+    assert.equal(text.match(/Collection de vignettes/g)?.length, 2, 'données et bases légales');
+    assert.ok(text.includes('Vignettes, capsules et codes utilisés'), 'la durée');
+    assert.ok(text.includes('les capsules et les codes, jamais'), 'ce qui n’est pas public');
+  });
+
+  it('les mentions disent que rien ne s’achète, la suppression que tout part', async () => {
+    assert.ok((await words('/mentions-legales')).includes("Rien ne s'achète"));
+    assert.ok((await words('/suppression-compte')).includes('ta collection de vignettes'));
   });
 });
 

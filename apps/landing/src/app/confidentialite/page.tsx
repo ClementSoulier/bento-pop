@@ -14,7 +14,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="05/12/2026"
+      updatedAt="13/12/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
@@ -277,11 +277,28 @@ export default function ConfidentialitePage() {
             s&apos;affichent sur sa page, dans l&apos;app et sur bento-pop.com.
           </li>
           <li>
+            <strong>Collection de vignettes</strong> (à partir de la version
+            2.5) : les vignettes qu&apos;un compte possède, d&apos;où elles
+            viennent (capsule, code, cadeau de l&apos;équipe), leur date, et
+            si elles ont été vues ; les capsules reçues, ce qui les a données
+            (une semaine où il a publié, retouché un bento, commenté ou
+            proposé un item, un succès, une édition, un cadeau de
+            l&apos;équipe et son motif) et leur date d&apos;ouverture ; les codes de vignette utilisés et leur date.
+            Un code saisi sans avoir gardé son compte est mis de côté pour
+            lui jusqu&apos;à ce qu&apos;il le garde. Les essais de code
+            erronés sont notés (identifiant du compte et date), contre les
+            essais en série. Les vignettes d&apos;un compte gardé, leur nombre
+            et leur date se voient sur sa page, dans l&apos;app et sur
+            bento-pop.com, où une boîte complète a aussi sa propre page ; les
+            capsules et les codes, jamais. L&apos;équipe peut donner une
+            vignette ou en retirer une.
+          </li>
+          <li>
             <strong>Notifications</strong> : l&apos;onglet « Notifs » de
             l&apos;app montre à chacun les j&apos;aime, commentaires et abonnés
             de ses bentos, les bentos des comptes qu&apos;il suit, les
-            décisions de l&apos;équipe sur ses contenus et ses succès, des 90
-            derniers jours.
+            décisions de l&apos;équipe sur ses contenus, ses succès, ses
+            vignettes et ses capsules, des 90 derniers jours.
             Rien n&apos;y est recopié : l&apos;onglet relit ces données à chaque
             ouverture. Seule la date de sa dernière lecture est gardée, pour
             savoir ce qui est nouveau. Un j&apos;aime n&apos;y dit jamais qui
@@ -326,7 +343,8 @@ export default function ConfidentialitePage() {
             <strong>Sur l&apos;appareil</strong> : la session, le brouillon
             d&apos;un bento avant sa publication, la liste des comptes bloqués,
             les réponses aux questions de l&apos;app, la position d&apos;écoute
-            des podcasts et les sondages masqués restent dans le stockage de
+            des podcasts, les sondages masqués et une copie de sa collection,
+            pour la montrer hors connexion, restent dans le stockage de
             l&apos;app, jusqu&apos;à la déconnexion, la suppression
             du compte ou la désinstallation.
           </li>
@@ -454,6 +472,12 @@ export default function ConfidentialitePage() {
             fait dans l&apos;app (exécution du service).
           </li>
           <li>
+            <strong>Collection de vignettes</strong> : tenir l&apos;album
+            d&apos;un compte, lui donner ses capsules et n&apos;accepter chaque
+            code qu&apos;une fois (exécution du service) ; limiter les essais
+            de code erronés (intérêt légitime).
+          </li>
+          <li>
             <strong>Signalements et modération</strong> : modération des
             contenus utilisateurs (intérêt légitime, et obligations de la règle
             1.2 de l&apos;App Store et du règlement européen sur les services
@@ -537,6 +561,12 @@ export default function ConfidentialitePage() {
             <strong>Succès</strong> : tant que l&apos;utilisateur ne supprime
             pas son compte. Un succès gagné le reste, même quand ce qui l&apos;a
             fait gagner disparaît.
+          </li>
+          <li>
+            <strong>Vignettes, capsules et codes utilisés</strong> : tant que
+            l&apos;utilisateur ne supprime pas son compte. Les essais de code
+            erronés s&apos;effacent comme ceux d&apos;un code d&apos;invité,
+            ci-dessus.
           </li>
           <li>
             <strong>Jeton de notification</strong> : tant que l&apos;appareil

@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
+import { purgePlan } from '@/lib/revalidate-plan';
 
 /**
  * Revalidation on-demand : déclenchée par le BO admin après save/delete
@@ -41,13 +42,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Body must be { paths: string[] }' }, { status: 400 });
   }
 
-  const revalidated: string[] = [];
-  for (const path of paths) {
-    revalidatePath(path);
-    revalidated.push(path);
-  }
+  // La page d'un compte emporte aussi les boîtes partagées.
+  for (const purge of purgePlan(paths)) revalidatePath(purge.path, purge.type);
 
-  return NextResponse.json({ revalidated });
+  return NextResponse.json({ revalidated: paths });
 }
 
 function extractPaths(body: unknown): string[] | null {

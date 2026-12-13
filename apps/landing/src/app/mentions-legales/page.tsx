@@ -15,7 +15,7 @@ export default function MentionsLegalesPage() {
     <LegalPage
       eyebrow="Information légale"
       title="Mentions légales"
-      updatedAt="01/12/2026"
+      updatedAt="13/12/2026"
     >
       <section>
         <h2>1. Éditeur du site et de l&apos;application</h2>
@@ -144,6 +144,19 @@ export default function MentionsLegalesPage() {
           compte, qui ne peut alors plus commenter ni aimer ses bentos,
           refuser les commentaires sur ses bentos, ou y masquer les
           j&apos;aime.
+        </p>
+        <p>
+          <strong>Collection</strong> (à partir de la version 2.5) : les
+          vignettes et les capsules sont gratuites. Rien ne s&apos;achète, ni
+          vignette, ni capsule, ni code, et l&apos;application ne demande
+          aucune mise. Une capsule donne une vignette tirée au hasard, dont
+          les chances sont affichées dans l&apos;application. Un code dit dans
+          l&apos;émission marche une fois par compte, jusqu&apos;à sa date de
+          fin. Une vignette n&apos;a aucune valeur en argent, ne
+          s&apos;échange contre aucun paiement et ne donne droit à aucun gain.
+          Notre équipe peut retirer une vignette obtenue par la triche
+          (comptes multiples, automates, essais de codes en série) ou donnée
+          par erreur.
         </p>
         <p>
           <strong>Sources de données</strong> : films/séries via{' '}
