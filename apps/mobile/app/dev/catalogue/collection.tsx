@@ -17,6 +17,7 @@ import {
   CollectionCard,
   CollectionSummary,
   RarityPill,
+  StatusPill,
   Text,
   ThemeProvider,
   Vignette,
@@ -36,6 +37,9 @@ const RARITIES: VignetteRarity[] = ['common', 'rare', 'shiny', 'legendary'];
 
 /** Le numéro d'exemplaire de la légendaire de la planche v09. */
 const SERIAL = { number: 12, total: 200 };
+
+/** Le salon du badge (chantier 46). */
+const FAIR = { name: 'Japan Expo 2027', logoUrl: null, day: '2027-07-08', total: 200 };
 
 const BLANK = {
   popy: null,
@@ -307,6 +311,25 @@ export default function Collection() {
           </Grid>
         </Specimen>
       ))}
+      <Specimen name="Une légendaire de salon (46)">
+        <Text variant="footnote" color="text-secondary">
+          Le badge de l’événement à gauche, son logo s’il en a un, le sceau numéroté à droite.
+        </Text>
+        <Grid gap={16}>
+          <Vignette
+            vignette={{ ...sampleOf('Les Popys').vignette, rarity: 'legendary', event: FAIR }}
+            series={{ name: FAIR.name, size: 4 }}
+            width={half}
+            serial={SERIAL}
+            still
+          />
+        </Grid>
+        <Grid gap={8}>
+          <StatusPill label="À venir" tone="pending" />
+          <StatusPill label="En cours" tone="live" />
+          <StatusPill label="Terminé" tone="over" />
+        </Grid>
+      </Specimen>
       <Specimen name="Taille S">
         <Grid gap={14}>
           {SAMPLES.map((sample, i) => {

@@ -76,6 +76,19 @@ export function SeriesClient({
           setError={setError}
           setNotice={setNotice}
         />
+        {series.kind === 'event' ? (
+          <section className="admin-card flex flex-wrap items-center gap-4 px-5 py-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[14px] font-semibold">Le salon</h2>
+              <p className="mt-1 text-[12px] text-admin-muted">
+                Ses jours, les exemplaires de chaque légendaire et l’écran du stand au QR tournant.
+              </p>
+            </div>
+            <Link href={`/collection/evenements/${series.id}`} className="admin-btn admin-btn-sm">
+              Ouvrir le salon
+            </Link>
+          </section>
+        ) : null}
         <CapsulesCard series={series} setError={setError} />
         <AnnounceCard
           series={series}

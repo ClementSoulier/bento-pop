@@ -93,9 +93,20 @@ export function parisDayShortMonth(ms: number): string {
  * aucun fuseau ne la décale.
  */
 export function calendarDayLabel(date: string, days = 0): string | null {
+  const d = calendarDate(date, days);
+  return d ? `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : null;
+}
+
+/** « 11 juillet », une date du calendrier ; « 1er juillet » pour un premier du mois. */
+export function calendarDayMonth(date: string): string | null {
+  const d = calendarDate(date);
+  if (!d) return null;
+  return `${d.getUTCDate() === 1 ? '1er' : d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+function calendarDate(date: string, days = 0): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) return null;
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
-  if (Number.isNaN(d.getTime())) return null;
-  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return Number.isNaN(d.getTime()) ? null : d;
 }

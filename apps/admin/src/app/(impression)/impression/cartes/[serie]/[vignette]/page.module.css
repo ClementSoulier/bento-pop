@@ -1,0 +1,63 @@
+/*
+ * Les cartes à imprimer, chantier 46 (e05). À l'écran, les deux faces côte à
+ * côte avec leurs traits de coupe ; à l'impression, une page de 69 × 94 mm
+ * par face, et rien d'autre.
+ */
+@page {
+  size: 69mm 94mm;
+  margin: 0;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+  padding: 28px;
+}
+
+.deck {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 0 28px 40px;
+}
+
+.card {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet {
+  width: 69mm;
+  height: 94mm;
+  overflow: hidden;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+@media print {
+  .screen {
+    display: none;
+  }
+
+  .deck,
+  .card {
+    display: block;
+    padding: 0;
+  }
+
+  .sheet {
+    break-after: page;
+  }
+
+  /* Sans elle, Chrome ajoute une page blanche à la fin. */
+  .card:last-child .sheet:last-child {
+    break-after: auto;
+  }
+
+  .sheet :global(.mbp-vg-print__trim),
+  .sheet :global(.mbp-vg-print__safe) {
+    display: none;
+  }
+}

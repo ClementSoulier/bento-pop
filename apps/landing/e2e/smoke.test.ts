@@ -10,6 +10,9 @@ import {
   BLOG_DOC,
   BOX_BANDE,
   BOX_POPYS,
+  BOX_SALON,
+  STAND_LIVE,
+  STAND_PAUSED,
   bentoId,
   shopVariantId,
   startStub,
@@ -893,11 +896,12 @@ describe('sa collection', () => {
     const html = section(page);
     assert.ok(html, 'la section doit être là');
     assert.ok(page.indexOf('id="bento-succes"') < page.indexOf('id="bento-collection"'), 'après « Succès »');
-    assert.ok(text(html).includes('Sa collection 4 vignettes sur 7 4 vignettes sur 7 1 boîte complète'));
+    assert.ok(text(html).includes('Sa collection 4 vignettes sur 8 4 vignettes sur 8 1 boîte complète'));
     assert.deepEqual(boxes(html), [
       'Les Popys, 3 vignettes sur 3, complète',
       'La bande, 1 vignette sur 2',
       'Les répliques, 0 vignette sur 2',
+      'Japan Expo 2027, 0 vignette sur 1',
     ]);
     assert.ok(!html.includes('×2'), 'ni doubles sur l\u2019étagère');
     // Le dessin du design : le couvercle de la boîte complète, les cases des autres.
@@ -980,6 +984,69 @@ describe('la page d’une vignette', () => {
 });
 
 /**
+ * Chantier 46 (e04) : l'écran du stand d'un salon, `/stand/<clé>`. L'adresse
+ * vaut le QR : jamais en cache, jamais indexée, jamais citée ailleurs.
+ */
+describe('l’écran du stand', () => {
+  it('se rend sans le menu ni le pied de page du site, jamais en cache', async () => {
+    const res = await get(`/stand/${STAND_LIVE}`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('cache-control') ?? '', /no-store/);
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+    const html = await res.text();
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+    assert.ok(html.includes('Ouvre l’appareil photo de ton téléphone'));
+    assert.ok(html.includes('Japan Expo 2027'));
+    assert.ok(!html.includes('<footer'), 'sans pied de page');
+    assert.ok(!html.includes(ANON_KEY), 'la clé anonyme reste au serveur');
+  });
+
+  it('en pause, le message remplace le code', async () => {
+    const html = await (await get(`/stand/${STAND_PAUSED}`)).text();
+    assert.ok(html.includes('Une petite pause'));
+    assert.ok(!html.includes('Ouvre l’appareil photo'));
+  });
+
+  it('donne son état à la page, sans cache', async () => {
+    const res = await get(`/stand/${STAND_LIVE}/etat`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await res.json(), {
+      state: 'live',
+      event: 'Japan Expo 2027',
+      logoUrl: null,
+      popy: 'content',
+      remaining: 113,
+      lastDay: false,
+      token: 'YDBLKGUVM536',
+      secondsLeft: 22.4,
+    });
+  });
+
+  it('404 pour une clé inconnue ou révoquée, sans lire la base pour une clé mal formée', async () => {
+    for (const path of [`/stand/${'c'.repeat(32)}`, '/stand/japan-expo']) {
+      assert.equal((await get(path)).status, 404, path);
+      assert.equal((await get(`${path}/etat`)).status, 404, `${path}/etat`);
+    }
+    await resetStub();
+    await get('/stand/japan-expo/etat');
+    assert.equal((await stubStats()).requests, 0);
+  });
+
+  it('503 quand la base ne répond pas : la page reste debout et réessaie', async () => {
+    await breakStub();
+    try {
+      assert.equal((await get(`/stand/${STAND_LIVE}/etat`)).status, 503);
+      const res = await get(`/stand/${STAND_LIVE}`);
+      assert.equal(res.status, 200);
+      assert.ok((await res.text()).includes('Connexion perdue, on réessaie'));
+    } finally {
+      await resetStub();
+    }
+  });
+});
+
+/**
  * Chantier 48 (w02) : la boîte partagée, `/boite/<pseudo>/<série>`, et son
  * aperçu de lien. Une boîte complète d'un compte gardé, rien d'autre.
  */
@@ -1023,6 +1090,17 @@ describe('la boîte partagée', () => {
     const brand = await image(`/boite/keremasan/${BOX_BANDE}/opengraph-image/boite`);
     assert.deepEqual(jpegSize(box), { width: 1200, height: 630 });
     assert.ok(!box.equals(brand), 'la boîte est dessinée, pas le repli de marque');
+  });
+
+  it('une légendaire de salon porte son numéro et l’étiquette du salon (46)', async () => {
+    const res = await get(`/boite/brouillon/${BOX_SALON}`);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('<span class="mbp-vg__stamp"><b>37</b><i>/200</i></span>'));
+    assert.ok(html.includes('<span class="mbp-vg__event">Japan Expo 2027</span>'));
+    assert.ok(html.includes('exemplaire 37 sur 200'), 'lu par le lecteur d’écran');
+    const preview = await fetch(`${APP_URL}/boite/brouillon/${BOX_SALON}/opengraph-image/boite`);
+    assert.equal(preview.headers.get('content-type'), 'image/jpeg');
   });
 
   it('un compte sans bento publié a sa boîte, sans « Voir sa collection »', async () => {

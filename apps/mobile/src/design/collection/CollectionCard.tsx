@@ -5,13 +5,14 @@ import { PressedFill } from '../inputs/List';
 import { Text } from '../Text';
 import { useTheme } from '../theme';
 import { completeBoxesLabel } from './CollectionSummary';
-import { Vignette, type VignetteArt } from './Vignette';
+import { Vignette, type VignetteArt, type VignetteProps } from './Vignette';
 
 /** Une vignette de la bande de la carte. */
 export type CollectionCardItem = {
   key: string;
   vignette: VignetteArt;
   series: { name: string; size: number };
+  serial?: VignetteProps['serial'];
 };
 
 export type CollectionCardProps = {
@@ -104,6 +105,7 @@ export function CollectionCard({
               vignette={item.vignette}
               series={item.series}
               width={itemWidth}
+              serial={item.serial}
               size="s"
               still
               hidden

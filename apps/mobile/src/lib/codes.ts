@@ -15,6 +15,7 @@ import {
   type UpcomingEpisodeCase,
 } from '@bento-pop/supabase-mobile/bento';
 import type {
+  AchievementPopy,
   MyCodeClaimRow,
   VignetteCodeAbout,
   VignetteCodePreview,
@@ -95,19 +96,35 @@ export type CodeRefusalNext =
   /** Champ et bouton bloqués jusqu'à l'heure dite. */
   | 'locked'
   /** Mis de côté, pas encore remis : garder son compte (D14). */
-  | 'keep';
+  | 'keep'
+  /** Chantier 46 (e03) : « Voir la série » du salon. */
+  | 'series'
+  /** Chantier 46 (e03) : « Compris », viser l'écran encore une fois. */
+  | 'ok';
 
 export type CodeRefusalView = {
+  /** Chantier 46 (e03) : le titre de la feuille, « Ce code a déjà changé » ; « Ton code » sinon. */
+  title?: string;
+  /** Chantier 46 (e03) : la Popy au-dessus du titre ; la phrase n'est alors pas en rouge. */
+  popy?: AchievementPopy;
   message: string;
   next: CodeRefusalNext;
+  /** `series` : la série du salon. */
+  seriesId?: string;
+  /** `keep` : sans profil, « Composer mon bento » d'abord. */
+  compose?: boolean;
   /** La vignette de « Voir la vignette ». */
   vignette?: { id: string; seriesId: string };
   /** `locked` : l'instant de la reprise. */
   lockedUntil?: number;
 };
 
-/** La phrase d'un refus et sa suite (q03 ; le refus n° 6 ne paraît plus, D14). */
-export function codeRefusalView(refusal: VignetteCodeRefusal): CodeRefusalView {
+/**
+ * La phrase d'un refus et sa suite (q03 ; le refus n° 6 ne paraît plus, D14).
+ * `hasProfile` : sans bento, on ne garde pas encore son compte ; une vignette
+ * qui attend invite donc d'abord à composer.
+ */
+export function codeRefusalView(refusal: VignetteCodeRefusal, hasProfile = true): CodeRefusalView {
   switch (refusal.error) {
     case 'unknown':
       return { message: 'Ce code ne correspond à rien. Vérifie les lettres.', next: 'retry' };
@@ -122,9 +139,11 @@ export function codeRefusalView(refusal: VignetteCodeRefusal): CodeRefusalView {
     case 'already_yours':
       return refusal.waiting
         ? {
-            message:
-              'Tu as déjà utilisé ce code : ta vignette t’attend. Garde ton compte pour la recevoir.',
+            message: `Tu as déjà utilisé ce code : ta vignette t’attend. ${
+              hasProfile ? 'Garde ton compte' : 'Compose ton bento et garde ton compte'
+            } pour la recevoir.`,
             next: 'keep',
+            compose: !hasProfile,
           }
         : {
             message: 'Tu as déjà utilisé ce code : sa vignette est dans ta collection.',
@@ -152,7 +171,81 @@ export function codeRefusalView(refusal: VignetteCodeRefusal): CodeRefusalView {
         message: 'Les codes ne marchent pas pour le moment. Réessaie plus tard.',
         next: 'retry',
       };
+    // Chantier 46 (e03) : les refus du stand. Le design y parle d'un échange
+    // (47), qui n'est pas encore là, et compte « les 200 exemplaires » : ceux
+    // des cartes peuvent rester, la phrase ne les compte pas.
+    case 'stand_stale':
+      return {
+        title: 'Ce code a déjà changé',
+        popy: 'intello',
+        message:
+          'Le QR de l’écran change toutes les 30 secondes. Vise l’écran du stand encore une fois.',
+        next: 'ok',
+      };
+    case 'event_over':
+      return {
+        title: `${refusal.code.event_name ?? 'L’événement'} est terminé`,
+        popy: 'malade',
+        message: 'Les vignettes de l’événement ne se donnent plus. Merci d’être passé !',
+        next: refusal.series_id ? 'series' : 'ok',
+        ...(refusal.series_id ? { seriesId: refusal.series_id } : {}),
+      };
+    case 'event_sold_out':
+      return {
+        title: 'Toutes sont parties',
+        popy: 'nani',
+        message: `Les exemplaires de ${refusal.vignette.name} ont trouvé preneur. Merci d’être passé !`,
+        next: 'series',
+        seriesId: refusal.vignette.series_id,
+      };
+    case 'event_owned':
+      return eventOwnedView(refusal, hasProfile);
+    case 'needs_account':
+      return {
+        title: 'Garde ton compte d’abord',
+        popy: 'content',
+        message: `${refusal.vignette.name} est réservée aux comptes gardés. ${
+          refusal.has_profile ? 'Garde le tien' : 'Compose ton bento et garde ton compte'
+        }, puis vise l’écran du stand encore une fois.`,
+        next: 'keep',
+        compose: !refusal.has_profile,
+      };
   }
+}
+
+/**
+ * « Tu as déjà celle-ci » (e03) : une par personne, par le QR ou par une
+ * carte (D32). Une carte n'a alors pas servi : elle est bonne à offrir. Celle
+ * qui attend un compte gardé le dit.
+ */
+function eventOwnedView(
+  refusal: Extract<VignetteCodeRefusal, { error: 'event_owned' }>,
+  hasProfile: boolean,
+): CodeRefusalView {
+  const { code, vignette, waiting } = refusal;
+  const gift = code.kind === 'card' ? ' Cette carte n’a pas servi : offre-la !' : '';
+  if (waiting) {
+    return {
+      title: 'Tu as déjà celle-ci',
+      popy: 'content',
+      message: `${vignette.name} t’attend : ${
+        hasProfile ? 'garde' : 'compose ton bento et garde'
+      } ton compte pour la recevoir. Une par personne.${gift}`,
+      next: 'keep',
+      compose: !hasProfile,
+    };
+  }
+  const which =
+    code.serial !== null && code.total !== null
+      ? `${vignette.name} est dans ta collection, exemplaire ${code.serial} sur ${code.total}.`
+      : `Tu as déjà reçu ${vignette.name}.`;
+  return {
+    title: 'Tu as déjà celle-ci',
+    popy: 'content',
+    message: `${which} Une par personne.${gift}`,
+    next: 'see',
+    vignette: { id: vignette.vignette_id, seriesId: vignette.series_id },
+  };
 }
 
 /** Le code n'a pas pu être vérifié : la base n'a pas répondu. */
@@ -186,14 +279,18 @@ const whole = (value: unknown): number | null =>
 function parseAbout(value: unknown): VignetteCodeAbout | null {
   if (!isRecord(value)) return null;
   const kind = value.kind;
-  if ((kind !== 'episode' && kind !== 'card') || !isText(value.opens_at)) return null;
+  if (kind !== 'episode' && kind !== 'card' && kind !== 'event') return null;
+  if (kind !== 'event' && !isText(value.opens_at)) return null;
   return {
     kind,
     episode_season: whole(value.episode_season),
     episode_number: whole(value.episode_number),
     episode_title: isText(value.episode_title) ? value.episode_title : null,
-    opens_at: value.opens_at,
+    opens_at: isText(value.opens_at) ? value.opens_at : null,
     ends_at: isText(value.ends_at) ? value.ends_at : null,
+    event_name: isText(value.event_name) ? value.event_name : null,
+    serial: whole(value.serial),
+    total: whole(value.total),
   };
 }
 
@@ -252,6 +349,32 @@ function parseRefusal(
       return about && vignette
         ? { error: 'already_yours', code: about, vignette, waiting: data.waiting === true }
         : null;
+    case 'event_over':
+    case 'stand_stale': {
+      const code = isRecord(data.code) ? data.code : {};
+      return about
+        ? {
+            error: data.error,
+            code: about,
+            series_id: isText(code.series_id) ? code.series_id : null,
+          }
+        : null;
+    }
+    case 'event_sold_out':
+      return about && vignette ? { error: 'event_sold_out', code: about, vignette } : null;
+    case 'event_owned':
+      return about && vignette
+        ? { error: 'event_owned', code: about, vignette, waiting: data.waiting === true }
+        : null;
+    case 'needs_account':
+      return about && vignette
+        ? {
+            error: 'needs_account',
+            code: about,
+            vignette,
+            has_profile: data.has_profile === true,
+          }
+        : null;
     default:
       return null;
   }
@@ -302,6 +425,24 @@ export function parseCodePreview(data: unknown): VignetteCodePreview | null {
     kept: data.kept === true,
     has_profile: data.has_profile === true,
   };
+}
+
+/**
+ * Ce que rend `open_vignette_link` (chantier 46, E8) : un usage pour un QR du
+ * stand, un aperçu pour tout le reste. Un refus se lit des deux façons.
+ */
+export function parseCodeLink(
+  data: unknown,
+):
+  | { kind: 'use'; use: VignetteCodeUse }
+  | { kind: 'preview'; preview: VignetteCodePreview }
+  | null {
+  if (isRecord(data) && data.result !== undefined) {
+    const use = parseCodeUse(data);
+    return use ? { kind: 'use', use } : null;
+  }
+  const preview = parseCodePreview(data);
+  return preview ? { kind: 'preview', preview } : null;
 }
 
 /**
@@ -378,7 +519,8 @@ export type CodeReveal = {
 };
 
 /** Ce qu'il faut savoir d'un code pour dire d'où vient sa vignette. */
-export type CodeOrigin = Pick<VignetteCodeAbout, 'kind' | 'episode_season' | 'episode_number'>;
+export type CodeOrigin = Pick<VignetteCodeAbout, 'kind' | 'episode_season' | 'episode_number'> &
+  Partial<Pick<VignetteCodeAbout, 'event_name' | 'serial' | 'total'>>;
 
 /**
  * Les numéros d'épisode recommencent à chaque saison : le numéro ne va jamais
@@ -391,8 +533,10 @@ const episodeInName = (season: number | null, number: number): string =>
 const episodeInSentence = (season: number | null, number: number): string =>
   season === null ? `${number}` : `${number} de la saison\u00a0${season}`;
 
-/** « Code de l'épisode 11, saison 2 », l'étiquette au-dessus de la vignette (q02). */
+/** « Code de l'épisode 11, saison 2 », l'étiquette au-dessus de la vignette (q02) ; « Japan Expo 2027 » au stand (e03). */
 export function codeBadge(about: CodeOrigin): string {
+  if (about.event_name) return about.event_name;
+  if (about.kind === 'event') return 'Au stand';
   if (about.kind === 'card') return 'Code d’une carte';
   return about.episode_number === null
     ? 'Code d’un épisode'
@@ -403,6 +547,9 @@ export function codeBadge(about: CodeOrigin): string {
  * La révélation d'un code (q02) : sans emballage ni hasard, l'étiquette dit
  * d'où elle vient ; « Ajoutée à ta collection. », ou un double, « ×2 »,
  * comme une capsule (D23). Les confettis pour une brillante nouvelle.
+ *
+ * Chantier 46 (e03) : une légendaire numérotée dit son exemplaire, « à ton
+ * nom », avec les confettis.
  */
 export function codeReveal({
   vignette,
@@ -420,16 +567,24 @@ export function codeReveal({
   const count = Math.max(1, Math.floor(copies));
   const badge = codeBadge(about);
   const what = `${vignette.name}, ${series.name}, ${RARITY_LABELS[vignette.rarity].toLowerCase()}`;
+  const numbered =
+    about.serial && about.total
+      ? `Exemplaire ${about.serial} sur ${about.total}, à ton nom.`
+      : null;
   return {
     badge,
     badgeTone: 'rice',
     name: vignette.name,
     seriesLine: `${series.name} · n° ${vignette.number} sur ${series.size}`,
-    note: isNew ? 'Ajoutée à ta collection.' : `Tu l’avais déjà : elle rejoint sa case, ×${count}.`,
-    announcement: isNew
-      ? `${badge}. Ajoutée à ta collection : ${what}`
-      : `${badge}. Double : ${what}, ×${count}`,
-    confetti: isNew && vignette.rarity === 'shiny',
+    note:
+      numbered ??
+      (isNew ? 'Ajoutée à ta collection.' : `Tu l’avais déjà : elle rejoint sa case, ×${count}.`),
+    announcement: numbered
+      ? `${badge}. Ajoutée à ta collection : ${what}. ${numbered}`
+      : isNew
+        ? `${badge}. Ajoutée à ta collection : ${what}`
+        : `${badge}. Double : ${what}, ×${count}`,
+    confetti: isNew && (vignette.rarity === 'shiny' || vignette.rarity === 'legendary'),
   };
 }
 
@@ -437,7 +592,11 @@ export function codeReveal({
 
 /** « La vignette de l'épisode 11 de la saison 2 », « La vignette de ta carte ». */
 function whichVignette(about: CodeOrigin): string {
-  if (about.kind === 'card') return 'La vignette de ta carte';
+  if (about.kind === 'card') {
+    return about.serial && about.total
+      ? `L’exemplaire ${about.serial} sur ${about.total} de ta carte`
+      : 'La vignette de ta carte';
+  }
   return about.episode_number === null
     ? 'La vignette de cet épisode'
     : `La vignette de l’épisode ${episodeInSentence(about.episode_season, about.episode_number)}`;

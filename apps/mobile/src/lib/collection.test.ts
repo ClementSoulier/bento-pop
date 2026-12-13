@@ -73,6 +73,14 @@ function row(over: Partial<CollectionCatalogueRow> = {}): CollectionCatalogueRow
     code_episode_number: null,
     code_opens_at: null,
     code_ends_at: null,
+    event_name: null,
+    event_place: null,
+    event_stand: null,
+    event_starts_on: null,
+    event_ends_on: null,
+    event_logo_url: null,
+    event_day: null,
+    event_total: null,
     ...over,
   };
 }
@@ -345,6 +353,7 @@ describe('ce que possède un compte', () => {
       isNew: true,
       firstObtainedAt: '2026-12-01T12:00:00Z',
       firstSource: 'gift',
+      serial: null,
     });
     assert.equal(held.get('v2')?.isNew, false);
   });
@@ -361,6 +370,7 @@ describe('ce que possède un compte', () => {
       isNew: false,
       firstObtainedAt: '2026-12-01T00:00:00Z',
       firstSource: null,
+      serial: null,
     });
   });
 });

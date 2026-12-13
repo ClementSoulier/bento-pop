@@ -121,6 +121,7 @@ export function holdingsFromMine(rows: readonly MyCollectionRow[]): Map<string, 
         isNew: row.seen_at === null,
         firstObtainedAt: row.obtained_at,
         firstSource: row.source,
+        serial: row.serial,
       });
       continue;
     }
@@ -129,6 +130,7 @@ export function holdingsFromMine(rows: readonly MyCollectionRow[]): Map<string, 
     if (row.obtained_at < known.firstObtainedAt) {
       known.firstObtainedAt = row.obtained_at;
       known.firstSource = row.source;
+      known.serial = row.serial;
     }
   }
   return holdings;
@@ -172,33 +174,42 @@ export function copiesLine(copies: number): string {
   return copies > 1 ? `${copies}, dont ${doublesLabel(copies - 1)}` : `${copies}`;
 }
 
-/** D'où vient un exemplaire, dans la fiche (v05) ; le don de l'équipe seul au 43. */
+/** D'où vient un exemplaire, dans la fiche (v05, e02). */
 export const COPY_SOURCE_LABELS: Readonly<Record<VignetteCopySource, string>> = {
   gift: 'Offerte par l’équipe',
   capsule: 'Dans une capsule',
   code: 'Avec un code',
-  event: 'À un événement',
+  event: 'QR du stand',
   trade: 'Par un échange',
 };
 
 /**
  * « Obtenue » dans la fiche (v05) : « Offerte par l’équipe, 9 déc. 2026 » ;
  * la date seule quand la provenance manque, la provenance seule sans date
- * lisible ; `null` sans rien.
+ * lisible ; `null` sans rien. Une carte de salon (chantier 46) est un code qui
+ * porte un numéro : « Carte du stand ».
  */
 export function obtainedLine(
   source: VignetteCopySource | null,
   at: string | null,
   dateLabel: (at: string) => string | null,
+  numbered = false,
 ): string | null {
-  const parts = [source ? COPY_SOURCE_LABELS[source] : null, at ? dateLabel(at) : null].filter(
-    (part): part is string => part !== null,
-  );
+  const from = source === 'code' && numbered ? 'Carte du stand' : null;
+  const parts = [
+    from ?? (source ? COPY_SOURCE_LABELS[source] : null),
+    at ? dateLabel(at) : null,
+  ].filter((part): part is string => part !== null);
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
 /** Une vignette obtenue, avec sa série, pour la carte d'un profil. */
-export type OwnedVignette = { vignette: CatalogueVignette; series: CatalogueSeries };
+export type OwnedVignette = {
+  vignette: CatalogueVignette;
+  series: CatalogueSeries;
+  /** « 37/200 », pour une légendaire (chantier 46). */
+  serial: AlbumCase['serial'];
+};
 
 /**
  * Les dernières vignettes arrivées dans une collection (r02-25, r05-25) :
@@ -214,13 +225,18 @@ export function latestVignettes(
     for (const c of box.cases) {
       if (c.copies === 0 || c.firstObtainedAt === null) continue;
       if (withoutPopys && c.vignette.content === 'popy') continue;
-      owned.push({ vignette: c.vignette, series: box.series, at: c.firstObtainedAt });
+      owned.push({
+        vignette: c.vignette,
+        series: box.series,
+        serial: c.serial,
+        at: c.firstObtainedAt,
+      });
     }
   }
   return owned
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
     .slice(0, limit)
-    .map(({ vignette, series }) => ({ vignette, series }));
+    .map(({ vignette, series, serial }) => ({ vignette, series, serial }));
 }
 
 /**

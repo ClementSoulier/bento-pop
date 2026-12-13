@@ -18,7 +18,7 @@ import {
   shareVignetteWidth,
 } from './share-collection-rules';
 import { boxLayout } from './box-geometry';
-import { Vignette, vignetteImageSource, type VignetteArt } from './Vignette';
+import { Vignette, vignetteImageSource, type VignetteArt, type VignetteProps } from './Vignette';
 import { VignetteBox, type BoxCase, type VignetteBoxProps } from './VignetteBox';
 
 export type ShareCollectionCardProps = {
@@ -28,7 +28,13 @@ export type ShareCollectionCardProps = {
   /** Les images que l'image charge, à leur taille : à précharger avant la capture. */
   onImages?: (uris: readonly string[]) => void;
 } & (
-  | { kind: 'vignette'; vignette: VignetteArt; series: { name: string; size: number } }
+  | {
+      kind: 'vignette';
+      vignette: VignetteArt;
+      series: { name: string; size: number };
+      /** Le sceau d'une légendaire numérotée (chantier 46). */
+      serial?: VignetteProps['serial'];
+    }
   | { kind: 'box'; series: VignetteBoxProps['series']; cases: readonly BoxCase[] }
 );
 
@@ -116,6 +122,7 @@ function Card({
         vignette={props.vignette}
         series={props.series}
         width={visualWidth}
+        serial={props.serial}
         shadow={big.shadow}
         still
         hidden

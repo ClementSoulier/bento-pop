@@ -11,6 +11,7 @@ import {
   Screen,
   ShareCollectionCard,
   Skeleton,
+  StatusPill,
   Text,
   TopBar,
   VignetteBox,
@@ -37,6 +38,7 @@ import { RouteTabBar } from '@/components/RouteTabBar';
 import { FIRST_COMPLETE_BOX } from '@/lib/achievement-celebration';
 import { CAPSULE_PROVENANCE, capsuleOdds, vignetteInCapsules } from '@/lib/capsules';
 import { episodeCodeLive } from '@/lib/codes';
+import { EVENT_PHASE_LABELS, eventDatesLine, eventPhase, eventPlaceLine } from '@/lib/events';
 import { boxSummaryLine, closesNow, type AlbumBox } from '@/lib/collection';
 import { COLLECTION_QUERY_ROOT, markVignettesSeen } from '@/lib/collection-actions';
 import { lightFeedback, likeFeedback, successFeedback } from '@/lib/haptics';
@@ -86,6 +88,9 @@ const OPENING = { full: 240, reduced: 120 } as const;
  * Chantier 45 : `case` ouvre la feuille d'une case vide à l'arrivée, celle
  * d'un code expiré (« Voir la vignette », q03) ; une case d'épisode dont le
  * code marche y gagne « J'ai un code » (v07).
+ *
+ * Chantier 46 (e01) : la série d'un salon dit s'il est en cours, ses jours et
+ * son lieu, au-dessus de sa présentation.
  */
 export default function SeriesScreen() {
   const {
@@ -153,6 +158,27 @@ export default function SeriesScreen() {
       )}
       <RouteTabBar />
     </Screen>
+  );
+}
+
+/** « En cours », « Du 8 au 11 juillet 2027 », puis « Paris Nord Villepinte · Stand K120 » (e01). */
+function EventLine({ event }: { event: NonNullable<AlbumBox['series']['event']> }) {
+  const [phase] = useState(() => eventPhase(event, Date.now()));
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <StatusPill
+          label={EVENT_PHASE_LABELS[phase]}
+          tone={phase === 'live' ? 'live' : phase === 'before' ? 'pending' : 'over'}
+        />
+        <Text variant="subhead" color="text-secondary" style={{ flexShrink: 1 }}>
+          {eventDatesLine(event)}
+        </Text>
+      </View>
+      <Text variant="subhead" color="text-secondary">
+        {eventPlaceLine(event)}
+      </Text>
+    </View>
   );
 }
 
@@ -331,7 +357,7 @@ function SeriesBox({
     }
     setEmptyCase({
       case: inPlay(c) ? { ...c, vignette: { ...c.vignette, provenance: CAPSULE_PROVENANCE } } : c,
-      series: { name: box.series.name, size: box.series.size },
+      series: { name: box.series.name, size: box.series.size, event: box.series.event },
     });
     setSheetOpen(true);
   };
@@ -345,6 +371,7 @@ function SeriesBox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const { event } = box.series;
   const intro = box.series.intro ? (
     <Text variant="body-l" color="text-secondary">
       {box.series.intro}
@@ -367,6 +394,7 @@ function SeriesBox({
         }}
         showsVerticalScrollIndicator={false}
       >
+        {event ? <EventLine event={event} /> : null}
         <View style={{ gap: 6 }}>
           {compact ? null : intro}
           <Text variant="label-l">{boxSummaryLine(box)}</Text>

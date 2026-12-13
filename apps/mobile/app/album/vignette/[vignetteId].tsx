@@ -54,6 +54,9 @@ const FLIP_MS = 320;
  * l'échange », capture l'image partagée (v13, lot 6). `owner` ouvre celle d'un
  * autre compte (v10) : sa date, sans sa provenance, que la base ne dit pas, et
  * rien à partager (D37).
+ *
+ * Chantier 46 (e02) : une légendaire de salon porte son badge et son sceau,
+ * « Exemplaire : 37 sur 200 », « Obtenue : QR du stand, 8 juil. 2027 ».
  */
 export default function VignetteScreen() {
   const { vignetteId, owner } = useLocalSearchParams<{ vignetteId: string; owner?: string }>();
@@ -153,7 +156,12 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
         },
   );
 
-  const obtained = obtainedLine(c.firstSource, c.firstObtainedAt, shortDateLabel);
+  const obtained = obtainedLine(
+    c.firstSource,
+    c.firstObtainedAt,
+    shortDateLabel,
+    c.serial !== null,
+  );
   const sharing = useCollectionShare();
   const canShare = own && sharing.pseudo !== null;
 
@@ -180,7 +188,13 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
                   }
                 : null)}
             >
-              <Vignette vignette={c.vignette} series={series} width={bigWidth} copies={c.copies} />
+              <Vignette
+                vignette={c.vignette}
+                series={series}
+                width={bigWidth}
+                serial={c.serial}
+                copies={c.copies}
+              />
             </Animated.View>
             <Animated.View
               style={[{ position: 'absolute', backfaceVisibility: 'hidden' }, back]}
@@ -192,7 +206,13 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
                     importantForAccessibility: 'no-hide-descendants' as const,
                   })}
             >
-              <Vignette vignette={c.vignette} series={series} width={bigWidth} side="verso" />
+              <Vignette
+                vignette={c.vignette}
+                series={series}
+                width={bigWidth}
+                serial={c.serial}
+                side="verso"
+              />
             </Animated.View>
           </View>
           <Button
@@ -208,12 +228,18 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
           <Fact label="Rareté" spoken={RARITY_LABELS[c.vignette.rarity].toLowerCase()}>
             <RarityPill rarity={c.vignette.rarity} />
           </Fact>
+          {c.serial ? (
+            <Fact label="Exemplaire" value={`${c.serial.number} sur ${c.serial.total}`} />
+          ) : null}
           <Fact
             label="Série"
             value={seriesNumberLine(series.name, c.vignette.number, series.size)}
           />
           {obtained ? <Fact label="Obtenue" value={obtained} /> : null}
-          <Fact label="Exemplaires" value={copiesLine(c.copies)} />
+          {/* Une légendaire numérotée est une par personne : son exemplaire est dit plus haut (e02). */}
+          {c.serial && c.copies === 1 ? null : (
+            <Fact label="Exemplaires" value={copiesLine(c.copies)} />
+          )}
         </View>
         {canShare ? (
           <Button
@@ -239,6 +265,7 @@ function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boo
             address={sharing.address}
             vignette={c.vignette}
             series={series}
+            serial={c.serial}
             onImages={sharing.onImages}
           />
         </OffscreenShare>

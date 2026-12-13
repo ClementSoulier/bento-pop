@@ -28,6 +28,7 @@ import {
 } from '@/lib/codes';
 import { errorFeedback } from '@/lib/haptics';
 import { TAB_HREFS } from '@/lib/tab-routes';
+import { useSession } from '@/state/session';
 
 type Added = Extract<CodeOutcome, { kind: 'added' }>;
 type SetAside = Extract<CodeOutcome, { kind: 'set_aside' }>;
@@ -101,7 +102,7 @@ export default function CodeScreen() {
       if (outcome.kind === 'refused') {
         if (shownCode.current !== sent) return;
         errorFeedback();
-        setRefusal(codeRefusalView(outcome.refusal));
+        setRefusal(codeRefusalView(outcome.refusal, useSession.getState().profile !== null));
       } else if (outcome.kind === 'set_aside') {
         setSetAside(outcome);
         setWaitingOpen(true);
@@ -246,8 +247,11 @@ function CodeForm({
           <Button
             variant="primary"
             block
-            label="Garder mon compte"
-            onPress={() => router.push('/account/keep')}
+            label={refusal?.compose ? 'Composer mon bento' : 'Garder mon compte'}
+            icon={refusal?.compose ? 'squares-four' : undefined}
+            onPress={() =>
+              refusal?.compose ? router.dismissTo(TAB_HREFS.compose) : router.push('/account/keep')
+            }
           />
         ) : (
           <Button

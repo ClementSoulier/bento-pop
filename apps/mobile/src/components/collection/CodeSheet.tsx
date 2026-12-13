@@ -10,10 +10,14 @@ import {
   type IconName,
   type VignetteArt,
 } from '@/design';
+import { PopyImage } from '@/design/brand/PopyImage';
+import type { AchievementPopy } from '@bento-pop/supabase-mobile/types';
 import { CARD_HELP_LABEL, CARD_HELP_MAIL } from '@/lib/codes';
 
 /** Le dos de la vignette dans la feuille : 120 de large, comme au dessin. */
 const BACK_WIDTH = 120;
+/** La Popy d'un refus du stand (e03). */
+const POPY_SIZE = 110;
 
 type SheetAction = {
   label: string;
@@ -42,6 +46,7 @@ export function CodeSheet({
   title,
   body,
   back,
+  popy,
   alert = false,
   loading = false,
   link,
@@ -58,6 +63,8 @@ export function CodeSheet({
   body?: string | null;
   /** Le dos de la vignette, au-dessus de la phrase. */
   back?: { vignette: VignetteArt; series: { name: string; size: number } } | null;
+  /** Chantier 46 (e03) : la Popy d'un refus du stand, au-dessus de la phrase centrée. */
+  popy?: AchievementPopy | null;
   /** Un refus : la phrase est annoncée dès qu'elle paraît. */
   alert?: boolean;
   /** L'aperçu se lit : la roue à la place de la phrase. */
@@ -67,7 +74,7 @@ export function CodeSheet({
   primary?: SheetAction | null;
   secondary?: SheetAction | null;
 }) {
-  useAnnouncement(alert && visible ? body : null);
+  useAnnouncement(alert && visible ? (popy ? `${title}. ${body ?? ''}` : body) : null);
   return (
     <Sheet
       visible={visible}
@@ -76,7 +83,8 @@ export function CodeSheet({
       inScreen={inScreen}
       close="none"
       eyebrow={eyebrow ?? undefined}
-      title={title}
+      // Sous sa Popy, centré, un refus du stand porte son titre (e03).
+      title={popy ? undefined : title}
       footer={
         primary || secondary ? (
           <SheetFooter>
@@ -123,12 +131,20 @@ export function CodeSheet({
                 />
               </View>
             ) : null}
+            {popy ? (
+              <View style={{ alignItems: 'center', gap: 12 }}>
+                <PopyImage mood={popy} size={POPY_SIZE} />
+                <Text variant="title-2" accessibilityRole="header" style={{ textAlign: 'center' }}>
+                  {title}
+                </Text>
+              </View>
+            ) : null}
             {body ? (
               <Text
                 variant="body-l"
-                color={alert ? 'text-danger' : 'text-primary'}
+                color={popy ? 'text-secondary' : alert ? 'text-danger' : 'text-primary'}
                 accessibilityLiveRegion={alert ? 'polite' : undefined}
-                style={{ textAlign: back ? 'center' : 'left' }}
+                style={{ textAlign: back || popy ? 'center' : 'left' }}
               >
                 {body}
               </Text>

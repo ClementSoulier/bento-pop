@@ -95,6 +95,19 @@ export const VG = {
     edge: 0.5,
     total: { size: 2.7, tracking: 0.08, gap: 0.6 },
   },
+  /** Le badge du salon (chantier 46), en bas à gauche de la fenêtre M. */
+  event: {
+    left: 2,
+    bottom: 2.4,
+    maxWidth: 38,
+    height: 6.6,
+    padH: 1.6,
+    radius: 1.6,
+    edge: 0.5,
+    rotate: -3,
+    text: { size: 2.7, tracking: 0.03 },
+    logo: 4.6,
+  },
   verso: {
     dotCell: 5.4,
     dotRadius: 0.65,

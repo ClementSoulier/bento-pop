@@ -285,6 +285,17 @@ export type CollectionCatalogueRow = {
   code_opens_at: string | null;
   /** Chantier 45 (§6.5) : sa fin, ou sa coupure si elle vient avant. */
   code_ends_at: string | null;
+  /** Chantier 46 (§3.7) : le salon de la série, 18 signes au plus. */
+  event_name: string | null;
+  event_place: string | null;
+  event_stand: string | null;
+  /** Ses jours, `AAAA-MM-JJ`, à Paris. */
+  event_starts_on: string | null;
+  event_ends_on: string | null;
+  event_logo_url: string | null;
+  /** Chantier 46 : le jour de cette légendaire, et son tirage. */
+  event_day: string | null;
+  event_total: number | null;
 };
 
 /** Chantier 44 (§6.1) : d'où vient une capsule. */
@@ -344,6 +355,9 @@ export type VignetteCodeKind = 'episode' | 'card';
  * Chantier 45 (§6.3) : les refus attendus d'un code. `unknown` couvre aussi
  * un code pas encore ouvert ou coupé, et compte comme un raté, comme
  * `rate_limited` après dix ratés en une heure ; les autres ne comptent pas.
+ *
+ * Chantier 46 (§3.4) : ceux du stand. `event_owned` vaut aussi pour une
+ * carte, qui reste bonne pour quelqu'un d'autre.
  */
 export type VignetteCodeError =
   | 'disabled'
@@ -351,18 +365,30 @@ export type VignetteCodeError =
   | 'unknown'
   | 'already_yours'
   | 'expired'
-  | 'card_used';
+  | 'card_used'
+  | 'event_over'
+  | 'stand_stale'
+  | 'event_sold_out'
+  | 'event_owned'
+  | 'needs_account';
 
 /** Chantier 45 : ce qu'une réponse dit d'un code, jamais son mot (D9). */
 export type VignetteCodeAbout = {
-  kind: VignetteCodeKind;
+  /** `event` : le QR du stand (chantier 46), qui n'est pas un code rangé. */
+  kind: VignetteCodeKind | 'event';
   /** Sa saison sur le site, `null` pour une carte (D25). */
   episode_season: number | null;
   episode_number: number | null;
   episode_title: string | null;
-  opens_at: string;
+  /** `null` pour un QR du stand. */
+  opens_at: string | null;
   /** `null` pour une carte sans fin. */
   ends_at: string | null;
+  /** Chantier 46 : le salon d'un QR ou d'une carte numérotée. */
+  event_name: string | null;
+  /** Chantier 46 : le numéro de l'exemplaire, et le tirage. */
+  serial: number | null;
+  total: number | null;
 };
 
 /** Chantier 45 : la vignette que donne un code, pour l'aperçu et la révélation. */
@@ -391,7 +417,26 @@ export type VignetteCodeRefusal =
       /** Mis de côté, pas encore remis : le compte n'est pas gardé. */
       waiting: boolean;
     }
-  | { error: 'expired'; code: VignetteCodeAbout; vignette: VignetteCodeVignette };
+  | { error: 'expired'; code: VignetteCodeAbout; vignette: VignetteCodeVignette }
+  /** Chantier 46 : le salon est fini, ou son QR a changé. */
+  | { error: 'event_over' | 'stand_stale'; code: VignetteCodeAbout; series_id: string | null }
+  /** Chantier 46 : plus un numéro pour le QR aujourd'hui. */
+  | { error: 'event_sold_out'; code: VignetteCodeAbout; vignette: VignetteCodeVignette }
+  | {
+      /** Chantier 46 (D32) : ce compte a déjà reçu cette légendaire ; `code.serial`, son numéro s'il l'a toujours. */
+      error: 'event_owned';
+      code: VignetteCodeAbout;
+      vignette: VignetteCodeVignette;
+      /** Par une carte mise de côté : le compte n'est pas gardé. */
+      waiting: boolean;
+    }
+  | {
+      /** Chantier 46 (E4) : au stand, rien n'est mis de côté pour un compte pas gardé. */
+      error: 'needs_account';
+      code: VignetteCodeAbout;
+      vignette: VignetteCodeVignette;
+      has_profile: boolean;
+    };
 
 /** Ce que rend `preview_vignette_code`, chantier 45 (§6.2) : sans rien consommer. */
 export type VignetteCodePreview =
@@ -482,6 +527,58 @@ export type AccountCollectionRow = {
   vignette_id: string;
   copies: number;
   first_obtained_at: string;
+  /** Chantier 46 : le numéro d'une légendaire ; `null` ailleurs. */
+  serial: number | null;
+};
+
+/** Chantier 46 (§3.5) : ce que montre l'écran du stand, `stand_screen`. */
+export type StandScreenRow = {
+  state: 'soon' | 'live' | 'paused' | 'sold_out' | 'over';
+  event_name: string;
+  logo_url: string | null;
+  /** La légendaire du jour ; `null` un jour sans vignette. */
+  vignette_name: string | null;
+  popy: AchievementPopy | null;
+  total: number | null;
+  /** Ce qu'il reste au QR aujourd'hui. */
+  remaining: number | null;
+  /** Le dernier jour du salon, ou après. */
+  last_day: boolean;
+  /** Le jeton du QR ; `null` hors de `live`. */
+  token: string | null;
+  /** Les secondes avant le jeton suivant. */
+  token_seconds_left: number | null;
+};
+
+/** Chantier 46 (§6) : le suivi d'une légendaire d'un salon, `admin_event_stats`. */
+export type AdminEventStatsRow = {
+  vignette_id: string;
+  /** `AAAA-MM-JJ`, à Paris. */
+  day: string;
+  total: number;
+  cards: number;
+  qr_given: number;
+  lot_id: string | null;
+  lot_created_at: string | null;
+  lot_created_by: string | null;
+  lot_cut_at: string | null;
+  cards_used: number;
+  /** Mises de côté par un compte pas encore gardé. */
+  cards_waiting: number;
+  cards_cut: number;
+  last_given_at: string | null;
+};
+
+/** Chantier 46 (§6) : l'état d'une carte d'un lot, `admin_card_lot`. */
+export type AdminCardRow = {
+  code_id: string;
+  serial: number;
+  used_at: string | null;
+  delivered_at: string | null;
+  user_id: string | null;
+  pseudo: string | null;
+  cut_at: string | null;
+  cut_reason: string | null;
 };
 
 /**
@@ -1571,6 +1668,31 @@ export type Database = {
         Relationships: [];
       };
       /**
+       * Chantier 46 (§3.1) : le salon d'une série d'événement. Sans accès
+       * client ; écrit par `admin_save_event`. Ce qui signe les jetons du QR
+       * n'est pas décrit ici : le back-office n'a pas à le lire.
+       */
+      vignette_events: {
+        Row: {
+          series_id: string;
+          agenda_id: string | null;
+          name: string;
+          place: string;
+          stand: string | null;
+          starts_on: string;
+          ends_on: string;
+          logo_url: string | null;
+          stand_state: 'off' | 'live' | 'paused' | 'stopped';
+          /** Le secret du lien de l'écran du stand. */
+          stand_key: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /**
        * Chantier 45 (§6.1) : les codes d'épisode et les cartes du 46. Sans
        * accès client ; une empreinte unique pour toujours (D8), le mot en
        * clair pour le back-office seulement (D9). Créés par les gestes
@@ -1596,6 +1718,9 @@ export type Database = {
           cut_reason: string | null;
           created_at: string;
           created_by: string;
+          /** Chantier 46 : le lot d'une carte, et le numéro imprimé dessus. */
+          lot_id: string | null;
+          serial: number | null;
         };
         Insert: {
           id?: string;
@@ -2449,6 +2574,71 @@ export type Database = {
       use_vignette_code: {
         Args: { p_code: string };
         Returns: VignetteCodeUse;
+      };
+      /**
+       * Chantier 46 (E8) : le lien ouvert par l'appareil photo. Un QR du
+       * stand sert tout de suite, comme `use_vignette_code` ; le reste
+       * s'annonce, comme `preview_vignette_code`.
+       */
+      open_vignette_link: {
+        Args: { p_code: string };
+        Returns: VignetteCodeUse | VignetteCodePreview;
+      };
+      /** Chantier 46 (§3.5) : l'écran du stand, par la clé de son lien ; vide sans elle. */
+      stand_screen: {
+        Args: { p_key: string };
+        Returns: StandScreenRow[];
+      };
+      /** Chantier 46 (§6) : crée ou change le salon d'une série. Service-role seulement. */
+      admin_save_event: {
+        Args: {
+          p_series: string;
+          p_agenda: string | null;
+          p_name: string;
+          p_place: string;
+          p_stand: string | null;
+          p_starts_on: string;
+          p_ends_on: string;
+          p_logo_url: string | null;
+          /** Tous les jours du salon ; absent, les jours ne changent pas. */
+          p_days?: { vignette_id: string; day: string; total: number; cards: number }[];
+        };
+        Returns: void;
+      };
+      /** Chantier 46 (§6) : le jour et le tirage d'une légendaire, figés au premier départ (E6). Service-role seulement. */
+      admin_set_event_day: {
+        Args: { p_vignette: string; p_day: string; p_total: number; p_cards: number };
+        Returns: void;
+      };
+      /** Chantier 46 (§6) : ouvre, met en pause ou arrête l'écran du stand. Service-role seulement. */
+      admin_set_stand_state: {
+        Args: { p_series: string; p_state: 'off' | 'live' | 'paused' | 'stopped' };
+        Returns: void;
+      };
+      /** Chantier 46 (§6) : révoque le lien de l'écran. Service-role seulement. */
+      admin_rotate_stand: {
+        Args: { p_series: string };
+        Returns: void;
+      };
+      /** Chantier 46 (§6) : tire le lot de cartes d'une légendaire ; rend son identifiant. Service-role seulement. */
+      admin_create_card_lot: {
+        Args: { p_vignette: string; p_codes: string[]; p_admin: string };
+        Returns: string;
+      };
+      /** Chantier 46 (§6) : coupe les cartes pas encore utilisées d'un lot ; rend leur nombre. Service-role seulement. */
+      admin_cut_card_lot: {
+        Args: { p_lot: string; p_reason: string };
+        Returns: number;
+      };
+      /** Chantier 46 (§6) : le suivi d'un salon, une ligne par légendaire. Service-role seulement. */
+      admin_event_stats: {
+        Args: { p_series: string };
+        Returns: AdminEventStatsRow[];
+      };
+      /** Chantier 46 (§6) : l'état de chaque carte d'un lot. Service-role seulement. */
+      admin_card_lot: {
+        Args: { p_lot: string };
+        Returns: AdminCardRow[];
       };
       /**
        * Chantier 45 (D15) : remet au compte gardé ses codes mis de côté, la
