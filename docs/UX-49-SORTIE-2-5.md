@@ -242,3 +242,13 @@ Toutes prises à l'option recommandée, **à relire**.
   pile c42, avec ses contrôles. **Pas joué en production.**
 - **Reste vrai** : un aperçu déjà posté dans une conversation reste chez
   Discord ou WhatsApp, qui en gardent leur propre copie.
+
+### La mise en service (13 décembre 2026)
+
+- **`main` reporté**, avec le 48 fusionné (PR #183) et la récupération d'un
+  compte (PR #180). Les trois textes portent la date du 13 décembre.
+- **La migration avec la récupération d'un compte** : celle-ci supprime elle
+  aussi des comptes, donc passe par `users_leave_landing`. Rejouée deux fois
+  sur une pile locale au niveau de la production, puis les contrôles de la
+  récupération, des codes d'invité, des codes, des capsules et de la
+  collection : aucun échec.
