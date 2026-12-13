@@ -13,7 +13,8 @@ import { useNewsletterForm, type NewsletterMessageKey } from './useNewsletterFor
  * inscrite : personne ne peut s'en servir pour savoir qui est inscrit.
  */
 const MESSAGES: Record<NewsletterMessageKey, string> = {
-  success: 'Presque fini : regarde ta boîte mail pour confirmer ton inscription.',
+  success:
+    'Presque fini : regarde ta boîte mail pour confirmer ton inscription. Rien reçu ? Jette un œil dans tes spams.',
   invalid_email: 'Cette adresse email ne semble pas valide.',
   rate_limited: 'Trop de tentatives à la suite. Réessaie dans un quart d’heure.',
   unavailable: 'L’inscription ne répond pas pour le moment. Réessaie un peu plus tard.',
@@ -101,7 +102,7 @@ export function NewsletterSignup({ source, variant }: Props) {
         aria-live="polite"
         className={clsx(
           'min-h-[1.5em] font-semibold',
-          isSection ? 'mt-4 text-center text-[15px] text-bento-ink' : 'mt-2.5 text-[13px]',
+          isSection ? 'mt-4 text-balance text-center text-[15px] text-bento-ink' : 'mt-2.5 text-[13px]',
           !isSection && (isError ? 'text-bento-red' : 'text-bento-yellow'),
         )}
       >
