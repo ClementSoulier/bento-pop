@@ -9,7 +9,7 @@ describe('searchPlaceholder', () => {
    * chanson… » sur l'écran « Son », et « Cherche un série… » sur l'écran
    * « Série ». Deux écrans sur six.
    */
-  it('accorde l\'article au genre du libellé', () => {
+  it("accorde l'article au genre du libellé", () => {
     for (const cle of CATEGORY_ORDER) {
       const attendu = `Cherche ${CATEGORY_META[cle].gender === 'f' ? 'une' : 'un'} ${CATEGORY_META[cle].label.toLowerCase()}…`;
       assert.equal(searchPlaceholder(CATEGORY_META[cle]), attendu, cle);
@@ -36,7 +36,7 @@ describe('searchPlaceholder', () => {
    * la série que tu caches… » ne veut rien dire. La question est déjà le
    * titre de la feuille, le champ n'a pas à la répéter.
    */
-  it('ne met pas d\'article devant la question d\'une édition', () => {
+  it("ne met pas d'article devant la question d'une édition", () => {
     assert.equal(
       searchPlaceholder({ label: 'La série que tu caches', gender: 'f' }, false),
       'Cherche…',

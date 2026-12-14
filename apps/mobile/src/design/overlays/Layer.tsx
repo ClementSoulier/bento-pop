@@ -21,8 +21,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Duration } from '../motion';
-import { FrameWidth, useLayerPlace } from '../structure/column';
-import { PANEL_WIDTH, WINDOW_WIDTH, type LayerPlace } from '../structure/wide-rules';
+import { FrameWidth, LIVE_BESIDE, useLayerPlace } from '../structure/column';
+import { WINDOW_WIDTH, panelWidth, type LayerPlace } from '../structure/wide-rules';
 import { useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
 
@@ -224,6 +224,7 @@ export function SheetLayer({
   grabber = true,
   inline,
   inScreen,
+  beside,
   head,
   overlay,
   onPanelHeight,
@@ -243,6 +244,11 @@ export function SheetLayer({
    * croix, au lieu de retirer la route d'un coup.
    */
   inScreen?: boolean;
+  /**
+   * En panneau d'ordinateur, l'écran à côté reste vivant (chantier 51) : pas de voile,
+   * ses cases se touchent. Sans effet quand la feuille couvre l'écran.
+   */
+  beside?: boolean;
   /** L'en-tête, qu'on peut tirer avec la poignée. */
   head?: ReactNode;
   /** Ce qui se pose au-dessus de la feuille : les confettis d'une `AskSheet`. */
@@ -260,8 +266,10 @@ export function SheetLayer({
   const insets = useLayerInsets(inline);
   const keyboard = useKeyboardShown();
   const { mounted, progress } = useLayer(visible, 'slow', onHidden);
-  const wanted = useLayerPlace(height, visible && !inline);
+  const wanted = useLayerPlace(height, visible && !inline, beside);
   const place: LayerPlace = inline ? 'sheet' : wanted;
+  const live = beside && place === 'panel';
+  const panel = panelWidth(window.width);
   const [layerHeight, setLayerHeight] = useState(window.height);
   const distance = useSharedValue(window.height);
   const drag = useSharedValue(0);
@@ -294,9 +302,9 @@ export function SheetLayer({
   }, [inScreen, mounted]);
 
   const onPanelLayout = (event: LayoutChangeEvent) => {
-    const panel = event.nativeEvent.layout.height;
-    distance.value = panel;
-    onPanelHeight?.(place === 'window' ? (layerHeight + panel) / 2 : panel);
+    const { height: tall } = event.nativeEvent.layout;
+    distance.value = tall;
+    onPanelHeight?.(place === 'window' ? (layerHeight + tall) / 2 : tall);
     if (measured.current) return;
     measured.current = true;
     if (latest.current.visible) enter();
@@ -327,7 +335,7 @@ export function SheetLayer({
   const moves = !motion.reduced;
   const slide = useAnimatedStyle(() => {
     if (place === 'panel' && moves) {
-      return { transform: [{ translateX: (1 - progress.value) * PANEL_WIDTH }] };
+      return { transform: [{ translateX: (1 - progress.value) * panel }] };
     }
     if (place !== 'sheet') {
       return {
@@ -352,12 +360,14 @@ export function SheetLayer({
         style={StyleSheet.absoluteFill}
         onLayout={(event) => setLayerHeight(event.nativeEvent.layout.height)}
       >
-        <Scrim
-          progress={progress}
-          closeLabel={closeLabel}
-          onPress={onClose}
-          clear={place === 'panel'}
-        />
+        {live ? null : (
+          <Scrim
+            progress={progress}
+            closeLabel={closeLabel}
+            onPress={onClose}
+            clear={place === 'panel'}
+          />
+        )}
         <KeyboardAvoidingView
           behavior="padding"
           enabled={!inline}
@@ -368,7 +378,8 @@ export function SheetLayer({
           ]}
         >
           <Animated.View
-            accessibilityViewIsModal
+            {...(live ? LIVE_BESIDE : null)}
+            accessibilityViewIsModal={!live}
             onAccessibilityEscape={onClose}
             onLayout={onPanelLayout}
             style={[
@@ -380,7 +391,12 @@ export function SheetLayer({
                 paddingBottom: keyboard && !inline ? 0 : insets.bottom,
               },
               place === 'panel'
-                ? { ...PANEL, borderLeftWidth: border.ink, borderLeftColor: colors.ink }
+                ? {
+                    ...PANEL,
+                    width: panel,
+                    borderLeftWidth: border.ink,
+                    borderLeftColor: colors.ink,
+                  }
                 : place === 'window'
                   ? { ...WINDOW, borderRadius: radius.xl }
                   : null,
@@ -416,7 +432,11 @@ export function SheetLayer({
               ) : null}
               {head}
             </View>
-            <LayerWidth place={place}>{children}</LayerWidth>
+            <LayerWidth
+              width={place === 'panel' ? panel : place === 'window' ? WINDOW_WIDTH : null}
+            >
+              {children}
+            </LayerWidth>
           </Animated.View>
         </KeyboardAvoidingView>
         {overlay}
@@ -434,8 +454,6 @@ const PLACES = {
 
 /** Le panneau : toute la hauteur, un filet d'encre à gauche et une ombre vers l'écran. */
 const PANEL = {
-  width: PANEL_WIDTH,
-  maxWidth: '100%',
   paddingTop: 10,
   borderTopLeftRadius: 0,
   borderTopRightRadius: 0,
@@ -452,11 +470,7 @@ const WINDOW = {
 } as const;
 
 /** Ce qui se calcule dans la feuille part de sa largeur, pas de celle de l'écran dessous. */
-function LayerWidth({ place, children }: { place: LayerPlace; children: ReactNode }) {
-  if (place === 'sheet') return children;
-  return (
-    <FrameWidth.Provider value={place === 'panel' ? PANEL_WIDTH : WINDOW_WIDTH}>
-      {children}
-    </FrameWidth.Provider>
-  );
+function LayerWidth({ width, children }: { width: number | null; children: ReactNode }) {
+  if (width === null) return children;
+  return <FrameWidth.Provider value={width}>{children}</FrameWidth.Provider>;
 }

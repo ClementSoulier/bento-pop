@@ -17,6 +17,8 @@ export const NAV_NAMES_WIDTH = 232;
 
 /** Le panneau à droite, où s'ouvre une grande feuille (D13). */
 export const PANEL_WIDTH = 440;
+/** Le plus serré que devient le composer à côté de son panneau : un petit téléphone. */
+export const BESIDE_MIN = 360;
 /** La fenêtre centrée d'une petite feuille (D13). */
 export const WINDOW_WIDTH = 420;
 
@@ -58,6 +60,40 @@ export function columnWidth(windowWidth: number, column: Column, nav: boolean): 
   return Math.min(COLUMNS[column], windowWidth - navWidth(windowWidth, nav));
 }
 
+/** La largeur d'un panneau : la sienne, moins ce qu'il faut pour que le composer tienne à côté. */
+export function panelWidth(windowWidth: number): number {
+  return Math.min(PANEL_WIDTH, windowWidth - NAV_ICONS_WIDTH - BESIDE_MIN);
+}
+
+/**
+ * La colonne du composer, sa recherche ouverte à côté : sa largeur d'usage tant
+ * qu'elle tient entre la navigation et le panneau, ce qui reste sinon. Toutes ses
+ * cases se voient et se touchent.
+ */
+export function besideWidth(windowWidth: number, nav: boolean): number {
+  const room = windowWidth - navWidth(windowWidth, nav) - panelWidth(windowWidth);
+  return Math.min(COLUMNS.feed, room);
+}
+
+/** À partir de celle-ci, une seconde colonne tient à droite du fil (planches 1 et 4). */
+export const SIDE_FROM = 1160;
+/** L'air entre les deux, en plus de la marge du fil. */
+export const SIDE_GAP = 40;
+/**
+ * Ce que porte la seconde colonne : `aside`, les cartes de La table ; `page`, tout
+ * ce qu'un compte dit à côté de son bento, aussi large que lui quand la place y est.
+ */
+export const SIDES = { aside: 320, page: 480 } as const;
+
+export type Side = keyof typeof SIDES;
+
+/** La largeur de la seconde colonne, ou `null` quand l'écran n'en a qu'une. */
+export function sideWidth(windowWidth: number, side: Side): number | null {
+  if (windowWidth < SIDE_FROM) return null;
+  const room = windowWidth - NAV_NAMES_WIDTH - COLUMNS.feed - SIDE_GAP - MARGIN;
+  return Math.min(SIDES[side], room);
+}
+
 /** Ce que prend une feuille (D13) : le bas de l'écran, un panneau à droite, ou une fenêtre. */
 export type LayerPlace = 'sheet' | 'panel' | 'window';
 
@@ -86,7 +122,7 @@ export function floatingFrame(
   within: FloatingIn,
 ): FloatingFrame {
   if (navShape(windowWidth) === 'bar') return { left: 12, right: 12 };
-  if (within === 'panel') return { right: 12, width: PANEL_WIDTH - 24 };
+  if (within === 'panel') return { right: 12, width: panelWidth(windowWidth) - 24 };
   const start = within === 'screen' ? navWidth(windowWidth, nav) : 0;
   const width = COLUMNS.form - 2 * MARGIN;
   return { left: Math.round(start + (windowWidth - start - width) / 2), width };

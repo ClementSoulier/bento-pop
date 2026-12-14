@@ -46,6 +46,8 @@ export type BentoProps = {
   onSlotPress?: (key: string) => void;
   /** La case qui vient d'arriver, et un jeton qui rejoue sa chute. */
   dropped?: { caseKey: string; seq: number } | null;
+  /** La case que cherche le panneau ouvert à côté, sur un ordinateur (chantier 51). */
+  active?: string | null;
   /** La hauteur que le composer rend à ce qui l'entoure sur un écran court (D8). */
   heightScale?: number;
   /** La largeur du plateau quand l'écran la connaît : sur l'image partagée. */
@@ -66,6 +68,7 @@ export function Bento({
   mode = 'edit',
   onSlotPress,
   dropped = null,
+  active = null,
   heightScale = 1,
   width: givenWidth,
   label = emptyBentoLabel(),
@@ -148,7 +151,8 @@ export function Bento({
                     label={slot.label}
                     question={slot.question}
                     stamp={slot.stamp}
-                    next={slot.next}
+                    next={active ? slot.key === active : slot.next}
+                    active={slot.key === active}
                     minHeight={row.height}
                     width={caseWidth}
                     onPress={onSlotPress ? () => onSlotPress(slot.key) : undefined}

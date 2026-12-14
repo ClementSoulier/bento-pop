@@ -13,6 +13,7 @@ import { keptEmail, maskEmail } from '@/lib/account';
 import { editableBentoId, unpublishBento } from '@/lib/bento-actions';
 import { exportUserData } from '@/lib/data-export';
 import { warningFeedback } from '@/lib/haptics';
+import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-urls';
 import { ON_WEB, webOr } from '@/lib/on-web';
 import { bentoName } from '@/lib/own-bento';
 import { userErrorMessage } from '@/lib/user-error-message';
@@ -23,9 +24,6 @@ import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 import { usePublicationRecheck } from '@/state/use-publication-recheck';
 import { publicSupabase } from '@/supabase/client';
-
-const PRIVACY_URL = 'https://bento-pop.com/confidentialite';
-const TERMS_URL = 'https://bento-pop.com/mentions-legales';
 
 type Confirm = 'unpublish' | 'sign-out' | 'delete';
 
@@ -176,17 +174,11 @@ export default function SettingsScreen() {
   // compte : un membre gardé fusionne aussi.
 
   const guestRow = guestClaims ? (
-
     <ListRow
-
       icon="sparkle"
-
       title="J’ai un code de récupération"
-
       onPress={() => router.push('/account/guest-code')}
-
     />
-
   ) : null;
 
   const unpublishRow = publishedAt ? (

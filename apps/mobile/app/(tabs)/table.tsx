@@ -14,6 +14,7 @@ import {
   TablePost,
   tablePlateWidth,
   tableSideInset,
+  useTableAside,
 } from '@/components/feed';
 import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
 import { BellCoachmark, useTableBell } from '@/components/notifications/TableBell';
@@ -184,6 +185,10 @@ export default function TableTab() {
   // sa bulle, une fois.
   const bell = useTableBell();
 
+  // Chantier 51 (planche 1) : sur un ordinateur, le sondage passe dans la seconde
+  // colonne, à côté du fil.
+  const aside = useTableAside();
+
   return (
     <Screen column="feed">
       {/* Un conteneur qui commence avec la barre : la bulle de la cloche s'y
@@ -207,12 +212,14 @@ export default function TableTab() {
         </TopBar>
         {/* Chantier 38 (D4) : le sondage de la semaine, sous les onglets, aux deux
           onglets, hors de la liste comme eux. */}
-        <PollBanner sideInset={sideInset} />
+        {aside ? null : <PollBanner sideInset={sideInset} />}
         <FlatList
           data={items}
           keyExtractor={(item) => item.key}
           renderItem={renderItem}
           ItemSeparatorComponent={PostGap}
+          ListHeaderComponent={aside}
+          ListHeaderComponentStyle={aside ? { position: 'static' } : undefined}
           // La barre d'onglets est un frère de l'écran, pas un calque par-dessus :
           // la liste s'arrête déjà au-dessus d'elle. Il ne reste à réserver que de
           // quoi ne pas coller le pied de liste au bord. Des marges et non une

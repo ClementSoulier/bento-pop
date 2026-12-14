@@ -15,11 +15,13 @@ import {
   TopBar,
   popyTint,
 } from '@/design';
-import { COLUMN_INSET } from '@/design/structure/column';
+import { BentoGrid } from '@/components/search/BentoGrid';
+import { COLUMN_INSET, useNavShape } from '@/design/structure/column';
 import { ScrollView, SectionList } from '@/design/structure/scroll';
 import { bentoRoute } from '@/lib/bento-address';
 import { selectionFeedback } from '@/lib/haptics';
 import {
+  byBox,
   isEmpty,
   isSearchable,
   loadSharedItems,
@@ -125,6 +127,9 @@ export default function SearchTab() {
   );
   const firstSection = sections[0]?.title;
   const nothing = isEmpty({ accounts, viaItems });
+  // Chantier 51 (planche 6) : un ordinateur a la place de montrer les boîtes.
+  const boxes = useNavShape() !== 'bar';
+  const found = useMemo(() => byBox(rows, accounts, viaItems), [rows, accounts, viaItems]);
 
   return (
     <Screen>
@@ -171,6 +176,28 @@ export default function SearchTab() {
           ) : nothing ? (
             <Scroll>
               <NoResult query={debounced} items={suggestions} onPick={onPickSuggestion} />
+            </Scroll>
+          ) : boxes ? (
+            <Scroll>
+              {found.accounts.length > 0 ? (
+                <Eyebrow header style={{ marginTop: 6, marginBottom: 12 }}>
+                  Comptes
+                </Eyebrow>
+              ) : null}
+              {found.accounts.map((match) => (
+                <Row key={match.bentoId} match={match} />
+              ))}
+              {found.boxes.length > 0 ? (
+                <>
+                  <Eyebrow
+                    header
+                    style={{ marginTop: found.accounts.length > 0 ? 18 : 6, marginBottom: 12 }}
+                  >
+                    Dans les bentos
+                  </Eyebrow>
+                  <BentoGrid matches={found.boxes} />
+                </>
+              ) : null}
             </Scroll>
           ) : (
             <SectionList

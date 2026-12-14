@@ -1,34 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router, useFocusEffect } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { Icon, IconButton, PopShadow, Text, useFontScale, useTheme } from '@/design';
 import { reachesWrapScale } from '@/design/type';
 import { selectionFeedback } from '@/lib/haptics';
-import { LANDING_URL } from '@/lib/landing-url';
 import {
   POLL_BANNER,
   pollBannerAccessibilityLabel,
   pollDismissKey,
-  pollQueryOptions,
   shouldShowPollBanner,
 } from '@/lib/poll';
 import { useIsOffline } from '@/lib/use-is-offline';
 import { useSession } from '@/state/session';
-import { supabase } from '@/supabase/client';
-
-/** Le jeton de la session, rafraîchi par `supabase-js` s'il a expiré ; `null` sans session. */
-export async function pollToken(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
-}
-
-/** Le sondage de la semaine du compte, partagé par le bandeau et la feuille. */
-export function usePoll() {
-  const viewerId = useSession((s) => s.user?.id ?? null);
-  return useQuery(pollQueryOptions(fetch, LANDING_URL, viewerId, pollToken));
-}
+import { useLivePoll } from './use-poll';
 
 const RADIUS = 16;
 const MEDALLION = 36;
@@ -54,8 +39,7 @@ export function PollBanner({ sideInset }: { sideInset: number }) {
   const fontScale = useFontScale();
   const userId = useSession((s) => s.user?.id ?? null);
   const offline = useIsOffline();
-  const poll = usePoll();
-  const { refetch } = poll;
+  const { poll, now } = useLivePoll();
   const pollId = poll.data?.id ?? null;
 
   // `undefined` tant que la croix n'est pas relue : rien ne paraît avant.
@@ -85,35 +69,6 @@ export function PollBanner({ sideInset }: { sideInset: number }) {
       console.warn('[sondage] croix', e),
     );
   }, [userId, pollId]);
-
-  // Relu au retour sur La table (après la feuille, un article, « Garder mon
-  // compte ») et au retour au premier plan ; pas à la première montée, que la
-  // requête fait déjà.
-  const mounted = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (mounted.current) void refetch();
-      mounted.current = true;
-    }, [refetch]),
-  );
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refetch();
-    });
-    return () => sub.remove();
-  }, [refetch]);
-
-  // À la date de fin, le bandeau s'en va (D12) : un rendu de plus à l'échéance.
-  const [now, setNow] = useState(() => Date.now());
-  const endsAt = poll.data?.endsAt ?? null;
-  useEffect(() => {
-    setNow(Date.now());
-    if (!endsAt) return;
-    const wait = Date.parse(endsAt) - Date.now();
-    if (wait <= 0 || wait > 2 ** 31 - 1) return;
-    const timer = setTimeout(() => setNow(Date.now()), wait + 50);
-    return () => clearTimeout(timer);
-  }, [endsAt, poll.dataUpdatedAt]);
 
   const [pressed, setPressed] = useState(false);
 

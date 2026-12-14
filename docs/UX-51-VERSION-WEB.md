@@ -4,8 +4,8 @@
 > partir de `main` (`5a9570c`). Rien n'est en ligne, rien n'est changé en
 > production.
 >
-> **État** : lots 1 et 2 faits et recettés le 14 décembre 2026 (§7.1, §7.2).
-> Lots 3 à 6 à faire.
+> **État** : lots 1 et 2 faits et recettés le 14 décembre 2026 (§7.1, §7.2),
+> lot 3 dans la nuit du 14 au 15 (§7.3). Lots 4 à 6 à faire.
 >
 > **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
 > web (desktop et mobile) » (14 décembre 2026). La proposition de la
@@ -165,6 +165,13 @@ navigateur » sous les badges des stores. Même adresse, mêmes aperçus.
 ne crée plus de compte. Il naît au premier geste qui en demande un : publier,
 proposer un item, saisir un code. `ensureAccount` fait déjà ce travail dans
 ces parcours. Corrige B5, et enlève les 6 secondes d'attente de B1.
+
+Précisé au lot 3 : aimer, signaler, lire les commentaires d'un bento et la
+liste des abonnés d'un compte en demandent un aussi, la base les refuse à un
+visiteur. Le compte naît donc à ce geste-là (`state/need-account.ts`), sans
+rien demander au visiteur, comme celui que l'app crée à son ouverture.
+L'autre voie, ouvrir ces lectures à tout le monde dans la base, laisserait
+n'importe quel robot lire les commentaires.
 
 **D6. Le captcha posé dans la page (à relire).** Le même courtier
 (`lib/captcha.ts`), la même clé, les mêmes délais, sans la vue web de
@@ -329,6 +336,42 @@ d'un écran d'ordinateur portable.
 
 **Fait quand** : les écrans sont ceux des planches validées.
 
+**Fait dans la nuit du 14 au 15 décembre 2026**, sur la branche, rien en ligne.
+Recette : §7.3.
+
+- **Composer et la recherche côte à côte.** Le panneau s'ouvre à droite, la
+  case qu'on remplit est entourée, choisir un item passe à la case vide
+  suivante, et le panneau se ferme quand la boîte est pleine.
+- **La table et sa seconde colonne** : le sondage, où l'on vote d'un clic, « Mêmes
+  goûts que toi » et trois comptes à suivre, les liens du bas. Les cartes restent
+  en vue quand le fil défile.
+- **La page d'un compte en deux colonnes** : le bento à gauche, qui reste en vue,
+  et à droite le compte, ses pourquoi, ses commentaires, ses succès. Même chose
+  pour son propre profil.
+- **Trouver montre les boîtes**, deux par rangée, au lieu de lignes.
+- **L'accueil et le pseudo** en deux moitiés. Le bento de l'accueil est le
+  dernier coup de cœur de l'équipe dont les six cases sont remplies : il change
+  tout seul, rien à choisir. Sans réponse du serveur, Popy prend sa place.
+- **Corrigé au passage** : un visiteur sans compte ne pouvait ni aimer, ni lire
+  les commentaires, ni voir des abonnés (D5) ; un panneau ouvert par son adresse
+  a maintenant sa page derrière lui ; un message passager ne couvre plus le
+  bouton du composer.
+
+**Écarts avec les planches, tous à relire.**
+
+- La seconde colonne paraît à 1 160 points et non à 1 100 : en dessous, elle
+  touchait le bord.
+- Le panneau garde le titre de l'app, « Série », plutôt que « Ta série » : le même
+  mot sur le téléphone et sur l'ordinateur.
+- Sous 1 100 points, la boîte se resserre quand le panneau est ouvert ; sous 884,
+  le panneau se réduit, pour que les six cases restent visibles.
+
+**Vu, laissé tel quel, sans lien avec le web** : Trouver range parmi les
+« Comptes » un bento trouvé par un item du catalogue qui n'a pas de catégorie
+(651 des 1 000 premières fiches en production), au lieu de « Dans les bentos ».
+C'est vrai aussi dans l'app du téléphone ; l'ordinateur, lui, les montre en
+boîtes.
+
 ### Lot 4 · Le clavier et le lecteur d'écran
 
 D14 sur tous les écrans, animations réduites, texte agrandi à 200 %.
@@ -450,6 +493,24 @@ refaire.**
 À reprendre au lot 4 : la tirette du podcast ne répond pas aux flèches du
 clavier ; ses boutons, si. Sous Firefox, le champ de commentaire ne grandit pas
 avec le texte, il défile.
+
+### 7.3 Lot 3, nuit du 14 au 15 décembre 2026
+
+Même banc, même réserve sur Safari. Les écrans ont été comparés un par un aux
+planches 1, 2, 4, 5 et 6.
+
+| #   | Résultat                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R12 | ✅ Chrome, 36 écrans à 390, 1160 et 1440 : aucun débordement. La table à 1160, 1280, 1440 et 1920 ; un compte et son propre profil à 768, 1160, 1280, 1440 et 1920 ; composer et sa recherche à 768, 900, 1280 et 1440                                                                                                                                             |
+| R1  | ✅ Chrome, 1440, sur les nouveaux écrans : de l'accueil au bento publié, code faux refusé, page rechargée pendant l'attente, un seul compte créé                                                                                                                                                                                                                   |
+| R6  | ✅ Chrome : lancer, La table, un compte, Profil, Notifs, Compose et Trouver ne créent aucun compte. Aimer, lire les commentaires, voir les abonnés et signaler en créent un, et un seul                                                                                                                                                                            |
+| R8  | 🟡 La table, composer côte à côte et Trouver, les 3 à 1440 : voter, changer de vote, molette sur la seconde colonne, panneau qui prend sa place puis la rend. J'aime et signalement : Chrome. Commenter, suivre et bloquer au clavier : lot 4                                                                                                                      |
+| R15 | ✅ iPhone SE simulé, 28 écrans, Pixel simulé, 16 écrans, deux séries de chaque version, alternées. Rien ne bouge plus d'une version à l'autre qu'entre deux prises de la même : affiche en chargement, Popy qui se balance, curseur. Le compte créé au premier geste (D5) est arrivé après ces prises, sans rien changer au dessin : ses écrans repassent au lot 6 |
+
+Le sondage a été joué avec un faux site : la vraie route s'ouvre au lot 5.
+
+Tests : 1 772 réussis pour l'app. **Aucun changement natif, aucune build à
+refaire.**
 
 ---
 

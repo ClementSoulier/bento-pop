@@ -37,6 +37,7 @@ import {
 import { selectionFeedback, warningFeedback } from '@/lib/haptics';
 import { useOpenAccount } from '@/lib/use-open-account';
 import { useBlocked } from '@/state/blocked';
+import { needAccount } from '@/state/need-account';
 import { supabase } from '@/supabase/client';
 
 type Tab = 'followers' | 'following';
@@ -74,7 +75,10 @@ export default function FollowsScreen() {
   const list = useInfiniteQuery({
     queryKey: followListKey(userId, active, viewerId),
     initialPageParam: null as FollowCursor | null,
-    queryFn: ({ pageParam }) => fetchFollowList(supabase, userId, active, pageParam),
+    queryFn: async ({ pageParam }) => {
+      await needAccount();
+      return fetchFollowList(supabase, userId, active, pageParam);
+    },
     getNextPageParam: (last) => followCursor(last),
     enabled: enabled && userId !== '',
   });

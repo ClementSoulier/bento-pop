@@ -78,7 +78,7 @@ export function TopBar({
   backLabel = 'Retour',
   onClose,
   closeLabel = 'Fermer',
-  actions = [],
+  actions: wanted = [],
   border,
   transparent,
   children,
@@ -87,6 +87,8 @@ export function TopBar({
   const { fontScale } = useWindowDimensions();
   // Le logotype est en haut de la navigation d'ordinateur (chantier 51, planche 1).
   const logoHere = useNavShape() === 'bar';
+  // L'étiquette décorative redit l'onglet : la navigation d'ordinateur suffit.
+  const actions = logoHere ? wanted : wanted.filter((a) => !('kind' in a && a.kind === 'label'));
   // Dès 130 %, les actions du grand titre passent dessous : à côté, elles lui
   // laissaient si peu de place qu'Android coupait « neuf » en deux à 200 %.
   const stacked = reachesWrapScale(fontScale) && actions.length > 0;

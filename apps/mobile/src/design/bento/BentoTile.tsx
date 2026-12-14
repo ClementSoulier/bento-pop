@@ -68,6 +68,8 @@ export type BentoTileProps = {
   stamp?: string;
   /** La case à remplir maintenant : contour plein et fond jaune pâle. */
   next?: boolean;
+  /** Celle que cherche le panneau à côté : remplie, elle prend un cerne. */
+  active?: boolean;
   onPress?: () => void;
   /** Dans un plateau, la hauteur de sa rangée. Seule, la case prend ses proportions. */
   minHeight?: number;
@@ -202,6 +204,7 @@ function FilledTile({
   label,
   question,
   stamp,
+  active,
   onPress,
   minHeight,
   width: givenWidth,
@@ -416,6 +419,7 @@ function FilledTile({
       borderRadius: measures.radius,
       backgroundColor: style ? colors[style.color] : colors['bg-sunken'],
     } as const,
+    active ? { boxShadow: `0 0 0 2px ${colors.accent}, 0 0 0 5px ${colors.ink}` } : null,
   ];
   const onLayout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => {
     const { width: w, height: h } = event.nativeEvent.layout;

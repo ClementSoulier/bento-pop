@@ -4,6 +4,8 @@ import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Logo, Popy, Screen, Steps, Sticker, Text } from '@/design';
 import { ScrollView } from '@/design/structure/scroll';
+import { WideSplash } from '@/components/onboarding/WideSplash';
+import { useNavShape } from '@/design/structure/column';
 import { webOr } from '@/lib/on-web';
 
 /**
@@ -25,6 +27,9 @@ export default function SplashOnboarding() {
   const guestClaims = useGuestClaimsEnabled();
   const { height } = useWindowDimensions();
   const short = height < SHORT_SCREEN;
+  // Chantier 51 (planche 5) : sur un ordinateur, deux moitiés côte à côte.
+  const wide = useNavShape() === 'names';
+  if (wide) return <WideSplash guestClaims={guestClaims} />;
   return (
     <Screen column="form" tone="brand">
       <View style={{ paddingTop: 8, paddingBottom: 8, paddingHorizontal: 16 }}>

@@ -2,17 +2,56 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { size } from '../tokens';
 import {
+  BESIDE_MIN,
   COLUMNS,
   NAV_ICONS_WIDTH,
   NAV_NAMES_WIDTH,
   PANEL_WIDTH,
+  SIDES,
+  SIDE_FROM,
+  SIDE_GAP,
+  WIDE_FROM,
+  besideWidth,
   columnWidth,
   floatingFrame,
   layerPlace,
   navShape,
   navWidth,
+  panelWidth,
   showsNav,
+  sideWidth,
 } from './wide-rules';
+
+describe('besideWidth', () => {
+  it('garde la colonne du composer tant qu’elle tient à côté du panneau', () => {
+    assert.equal(besideWidth(1440, true), COLUMNS.feed);
+    assert.equal(besideWidth(1280, true), COLUMNS.feed);
+  });
+
+  it('la resserre ensuite, sans qu’une case passe sous le panneau', () => {
+    for (const width of [WIDE_FROM, 820, 900, 960, 1024, 1100, 1180]) {
+      const column = besideWidth(width, true);
+      assert.ok(column >= BESIDE_MIN, `${width} : ${column}`);
+      assert.ok(navWidth(width, true) + column + panelWidth(width) <= width, `${width}`);
+      assert.ok(panelWidth(width) >= 320, `${width} : ${panelWidth(width)}`);
+    }
+  });
+});
+
+describe('sideWidth', () => {
+  it('n’ouvre une seconde colonne que si elle tient à côté du fil', () => {
+    assert.equal(sideWidth(SIDE_FROM - 1, 'aside'), null);
+    assert.equal(sideWidth(1440, 'aside'), SIDES.aside);
+    assert.equal(sideWidth(1440, 'page'), SIDES.page);
+    for (const width of [SIDE_FROM, 1200, 1280, 1366]) {
+      for (const side of ['aside', 'page'] as const) {
+        const taken = NAV_NAMES_WIDTH + COLUMNS.feed + SIDE_GAP + (sideWidth(width, side) ?? 0);
+        assert.ok(taken < width, `${side} à ${width} : ${taken}`);
+      }
+      assert.ok((sideWidth(width, 'page') ?? 0) >= 360, `${width}`);
+    }
+  });
+});
 
 describe('la mise en page d’ordinateur (chantier 51, D12)', () => {
   it('garde l’app du téléphone sous 768', () => {

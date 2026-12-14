@@ -92,6 +92,8 @@ type SessionState = {
  */
 let steering = 0;
 let listening = false;
+/** Le compte en train de naître : deux gestes de suite n'en créent qu'un. */
+let creating: ReturnType<SessionState['ensureAccount']> | null = null;
 
 /** Ce que lit le lancement, avec le jeton du captcha qui lui va. */
 function bootDeps(
@@ -237,22 +239,27 @@ export const useSession = create<SessionState>((set, get) => {
     ensureAccount: async () => {
       const present = get().user?.id;
       if (present) return { userId: present };
-      steering += 1;
-      try {
-        const outcome = await bootSession(bootDeps(screenCaptchaToken, true));
-        await applyOutcome(outcome);
-        const userId = get().user?.id;
-        if (userId) return { userId };
-        if (outcome.kind === 'lost') return { userId: null, error: null };
-        if (outcome.kind === 'offline') {
-          if (captchaCancelled(outcome.error)) return { userId: null, error: null };
-          // Sans erreur connue, le délai a passé : le réseau.
-          return { userId: null, error: outcome.error ?? new Error(ENSURE_ACCOUNT_TIMEOUT) };
+      const create = async () => {
+        steering += 1;
+        try {
+          const outcome = await bootSession(bootDeps(screenCaptchaToken, true));
+          await applyOutcome(outcome);
+          const userId = get().user?.id;
+          if (userId) return { userId };
+          if (outcome.kind === 'lost') return { userId: null, error: null };
+          if (outcome.kind === 'offline') {
+            if (captchaCancelled(outcome.error)) return { userId: null, error: null };
+            // Sans erreur connue, le délai a passé : le réseau.
+            return { userId: null, error: outcome.error ?? new Error(ENSURE_ACCOUNT_TIMEOUT) };
+          }
+          return { userId: null, error: new Error('Compte pas encore rendu') };
+        } finally {
+          steering -= 1;
+          creating = null;
         }
-        return { userId: null, error: new Error('Compte pas encore rendu') };
-      } finally {
-        steering -= 1;
-      }
+      };
+      creating ??= create();
+      return creating;
     },
 
     refreshProfile: async () => {

@@ -2,7 +2,19 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
-import { Button, CodeField, Screen, Text, TextField, TopBar, useTheme } from '@/design';
+import { MAIN_CASES } from '@bento-pop/supabase-mobile/bento';
+import {
+  Bento,
+  Button,
+  CodeField,
+  IconButton,
+  Screen,
+  Text,
+  TextField,
+  TopBar,
+  useTheme,
+} from '@/design';
+import { useNavShape } from '@/design/structure/column';
 import { ScrollView } from '@/design/structure/scroll';
 import {
   CODE_LENGTH,
@@ -17,17 +29,20 @@ import {
 } from '@/lib/account';
 import { confirmKeepCode, sendKeepCode } from '@/lib/account-actions';
 import { MAIN_CASE_SET } from '@/lib/case-set';
+import { sharedSlots } from '@/lib/compose-slots';
 import { publishFirst } from '@/lib/first-publication';
 import type { CodeWait } from '@/lib/form-memory';
 import { PSEUDO_MAX, generatePseudoSuggestions } from '@/lib/pseudo';
 import { pseudoLine } from '@/lib/pseudo-status';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
+import { publicBentoLabel } from '@/lib/share';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { useDraft } from '@/state/draft';
 import { formMemory } from '@/state/form-memory';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 import { supabase } from '@/supabase/client';
+import { TwoSides } from './TwoSides';
 import { usePseudoCheck } from './use-pseudo-check';
 
 /**
@@ -200,6 +215,7 @@ function FirstPublication() {
     return (
       <Step
         key="code"
+        pseudo={pseudo}
         onBack={forgetWait}
         footer={
           <>
@@ -264,6 +280,7 @@ function FirstPublication() {
   return (
     <Step
       key="formulaire"
+      pseudo={pseudo}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/compose'))}
       footer={
         <>
@@ -343,18 +360,62 @@ function FirstPublication() {
   );
 }
 
-/** Une étape : la barre, ce qui défile, et les boutons au bas de l'écran. */
+/** Le plateau composé, à côté du formulaire. */
+const PLATE = 404;
+
+/**
+ * Une étape : la barre, ce qui défile, et les boutons au bas de l'écran. Sur un
+ * ordinateur (planche 5), les boutons suivent les champs, et le bento qu'on
+ * s'apprête à publier est à leur droite, avec l'adresse qu'il aura.
+ */
 function Step({
+  pseudo,
   onBack,
   footer,
   children,
 }: {
+  pseudo: string;
   onBack: () => void;
   footer: ReactNode;
   children: ReactNode;
 }) {
   const { size } = useTheme();
   const insets = useSafeAreaInsets();
+  const wide = useNavShape() === 'names';
+  // Le brouillon se vide en publiant : le bento reste là jusqu'à sa page.
+  const [slots] = useState(() => useDraft.getState().slots);
+  if (wide) {
+    return (
+      <Screen column="form">
+        <TwoSides
+          gap={100}
+          width={440}
+          first={
+            <View style={{ gap: 18 }}>
+              <View style={{ alignSelf: 'flex-start', marginLeft: -12, marginBottom: -8 }}>
+                <IconButton icon="caret-left" label="Retour" onPress={onBack} />
+              </View>
+              {children}
+              <View style={{ gap: 4, marginTop: 4 }}>{footer}</View>
+            </View>
+          }
+          second={
+            <View style={{ width: PLATE, gap: 18 }}>
+              <Bento
+                slots={sharedSlots(MAIN_CASES, slots)}
+                density="feed"
+                mode="view"
+                width={PLATE}
+              />
+              <Text variant="label-m" color="text-secondary" style={{ textAlign: 'center' }}>
+                {publicBentoLabel(pseudo.trim() || 'ton_pseudo')}
+              </Text>
+            </View>
+          }
+        />
+      </Screen>
+    );
+  }
   return (
     <Screen column="form">
       <TopBar onBack={onBack} />

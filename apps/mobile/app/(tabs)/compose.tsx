@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHasGuestBadge } from '@/components/guest/use-guest-badges';
 import { AppState, View, useWindowDimensions } from 'react-native';
-import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { TilePulse } from '@/components/bento/TilePulse';
 import { BentoSelector } from '@/components/compose/BentoSelector';
 import { useToast } from '@/components/primitives';
@@ -20,7 +20,7 @@ import {
   reachesWrapScale,
   useTheme,
 } from '@/design';
-import { useScreenWidth } from '@/design/structure/column';
+import { KEEP_CLEAR, useScreenWidth } from '@/design/structure/column';
 import { ScrollView } from '@/design/structure/scroll';
 import { celebrateNewAchievements } from '@/components/achievements/celebrate';
 import {
@@ -50,6 +50,7 @@ import {
 } from '@/lib/push-runtime';
 import { REMINDER_LINK_LABEL, readyReminderKey, reminderWhenLabel } from '@/lib/ready-reminder';
 import { bentoRoute } from '@/lib/bento-address';
+import { useCaseSearch } from '@/lib/case-search';
 import { type Edition, loadReleasedEditions } from '@/lib/editions';
 import { bentoName } from '@/lib/own-bento';
 import { composeCta } from '@/lib/compose-cta';
@@ -102,7 +103,6 @@ export default function ComposeTab() {
   const hasPending = Object.values(slots).some((s) => s?.pending);
   const [publishing, setPublishing] = useState(false);
   const { fontScale } = useWindowDimensions();
-  const screenWidth = useScreenWidth('feed');
   const { size } = useTheme();
 
   const showToast = useToast((s) => s.show);
@@ -375,15 +375,20 @@ export default function ComposeTab() {
   // 16 septembre, publier « Le duel du samedi » ouvrait le bento principal.
   const adressePublique = pseudo ? bentoRoute(pseudo, current?.slug, current?.isPrimary) : null;
 
+  // La recherche d'une case : une feuille sur le composer, ou un panneau à côté du
+  // bento sur un ordinateur (chantier 51, D13).
+  const { openKey, openCase, leaveFor } = useCaseSearch();
+  const screenWidth = useScreenWidth('feed', openKey !== null);
+
   const onPrimary = () => {
     if (cta.kind === 'open-slot') {
-      router.push({ pathname: '/search-modal', params: { category: cta.caseKey } });
+      openCase(cta.caseKey);
       return;
     }
     // Sans profil, « Publier dès la validation » passe par le pseudo, comme
     // « Publier » : c'est `onPublish` qui y mène (chantier 18, D3).
     if (cta.kind === 'publish' || cta.kind === 'publish-on-validation') void onPublish();
-    if (cta.kind === 'view-public' && adressePublique) router.push(adressePublique);
+    if (cta.kind === 'view-public' && adressePublique) leaveFor(adressePublique);
   };
 
   // Appelée seulement quand `composeCta` a rendu 'publish', donc sur un bento
@@ -402,7 +407,7 @@ export default function ComposeTab() {
     if (!profile) {
       // Chantier 8 : revenir de cet écran sans avoir publié propose le rappel.
       publishFlowStarted.current = true;
-      router.push('/onboarding/pseudo');
+      leaveFor('/onboarding/pseudo');
       return;
     }
     if (!userId) return;
@@ -418,7 +423,7 @@ export default function ComposeTab() {
       setPublishedAt(new Date().toISOString());
       // Chantier 8 : publié, le rappel tombe.
       void cancelReadyReminder(bentoId);
-      if (adressePublique) router.push(adressePublique);
+      if (adressePublique) leaveFor(adressePublique);
       // Feedback de succès, montré après le push pour que le toast s'affiche sur
       // la page publique, où l'on peut partager. Sans émoji, et la publication
       // célèbre, une fois : confettis et retour de succès sur la page (D13 du 32).
@@ -558,10 +563,9 @@ export default function ComposeTab() {
               <Bento
                 slots={composerSlots(cases, slots)}
                 dropped={lastFilled}
+                active={openKey}
                 heightScale={heightScale}
-                onSlotPress={(caseKey) =>
-                  router.push({ pathname: '/search-modal', params: { category: caseKey } })
-                }
+                onSlotPress={openCase}
               />
             ) : (
               <BentoSkeleton count={cases.length} />
@@ -569,14 +573,16 @@ export default function ComposeTab() {
           </View>
 
           <TilePulse trigger={publishSpotlight > 0 ? publishSpotlight : null}>
-            <Button
-              block
-              variant={editionCapsule ? 'secondary' : undefined}
-              label={hydrated ? cta.label : 'Chargement…'}
-              disabled={cta.disabled || !hydrated}
-              loading={cta.kind === 'busy'}
-              onPress={onPrimary}
-            />
+            <View {...KEEP_CLEAR}>
+              <Button
+                block
+                variant={editionCapsule ? 'secondary' : undefined}
+                label={hydrated ? cta.label : 'Chargement…'}
+                disabled={cta.disabled || !hydrated}
+                loading={cta.kind === 'busy'}
+                onPress={onPrimary}
+              />
+            </View>
           </TilePulse>
 
           {/* Chantier 8, D10 : pour un départ que rien n'intercepte, l'app passée en
