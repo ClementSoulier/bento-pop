@@ -4,7 +4,8 @@
 --
 -- Chantier 47, lot 1. Cf. `docs/UX-47-ECHANGE.md`, §3.
 -- Base visée : « My Bento Pop » (projet mobile). Rejouable. Après les
--- événements (`20261212200000_evenements.sql`).
+-- événements (`20261212200000_evenements.sql`) et la récupération d'un compte
+-- (`20261213200000_recuperation_compte.sql`), dont elle reprend deux fonctions.
 --
 -- ─── Ce que cette migration pose ─────────────────────────────────────────
 --
@@ -18,7 +19,8 @@
 --   8. le ménage, les blocages (§3.7, T8) ;
 --   9. Notifs et les push (§3.8, T9, T10) ;
 --  10. le récap Discord et le compteur de succès (T12) ;
---  11. les gestes du back-office (§6).
+--  11. les gestes du back-office (§6) ;
+--  12. la récupération d'un compte, avec ses échanges (§3.9).
 --
 -- ─── Compatible avec les versions publiées ───────────────────────────────
 --
@@ -160,6 +162,12 @@ create trigger vignette_trades_guard
 
 -- Le garde-fou des exemplaires (43, 46) : un exemplaire peut maintenant
 -- changer de propriétaire, pour un compte gardé seulement.
+--
+-- Un compte récupéré (chantier 50) n'est pas un échange. Son profil change
+-- d'identifiant, et la cascade suit : l'ancien propriétaire n'existe plus,
+-- rien n'est à contrôler, même vers le profil qui attend à côté et n'a pas de
+-- compte. Puis les deux profils se fondent : tout passe au compte gardé, les
+-- exemplaires retirés aussi. Un passage, lui, change la provenance ou la date.
 create or replace function public.vignette_copies_guard()
 returns trigger
 language plpgsql
@@ -179,8 +187,10 @@ begin
       raise exception 'vignette_copies : un exemplaire retiré le reste'
         using errcode = '22023';
     end if;
-    if new.user_id is distinct from old.user_id then
-      if old.revoked_at is not null then
+    if new.user_id is distinct from old.user_id
+       and exists (select 1 from public.users u where u.id = old.user_id) then
+      if old.revoked_at is not null
+         and (new.source, new.obtained_at) is distinct from (old.source, old.obtained_at) then
         raise exception 'vignette_copies : un exemplaire retiré ne s''échange pas'
           using errcode = '22023';
       end if;
@@ -1168,9 +1178,10 @@ begin
 end;
 $$;
 
+-- `update` : un compte récupéré apporte ses blocages (`carry_account_rows`).
 drop trigger if exists account_blocks_close_trades on public.account_blocks;
 create trigger account_blocks_close_trades
-  after insert on public.account_blocks
+  after insert or update on public.account_blocks
   for each row
   execute function public.account_blocks_close_trades();
 
@@ -2140,7 +2151,271 @@ begin
 end;
 $$;
 
--- ─── 12. Droits ──────────────────────────────────────────────────────────
+-- ─── 12. La récupération d'un compte (§3.9) ──────────────────────────────
+--
+-- Reprises de `20261213200000_recuperation_compte.sql` (chantier 50), qui ne
+-- connaissait ni les échanges, ni les légendaires d'un salon.
+
+-- Les échanges s'ajoutent, et les capsules passent en premier : rangées après
+-- les abonnés, elles faisaient échouer la récupération dès que les deux
+-- profils avaient gagné le même succès, collection allumée.
+create or replace function public.absorb_profile(p_source uuid, p_target uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_source public.users%rowtype;
+  v_target public.users%rowtype;
+  v_has_primary boolean;
+  v_bento  record;
+  v_slug   text;
+  v_base   text;
+  v_suffix text;
+  v_n      int;
+  v_paths  jsonb := '[]'::jsonb;
+begin
+  select u.* into strict v_source from public.users u where u.id = p_source;
+  select u.* into strict v_target from public.users u where u.id = p_target;
+
+  v_has_primary := exists (
+    select 1 from public.bentos b where b.user_id = p_target and b.is_primary
+  );
+
+  -- 1. Les exemplaires et les capsules, avant tout le reste : un bento, un
+  --    abonné ou un succès qui arrive donne à la cible les capsules qui lui
+  --    manquent, et elles se heurteraient à celles-ci (`capsules_week_key`,
+  --    `capsules_achievement_key`). Un seul des deux profils en a : il faut un
+  --    compte gardé (D6 du 43).
+  update public.vignette_copies c
+  set user_id = p_target
+  where c.user_id = p_source;
+
+  update public.capsules c
+  set user_id = p_target
+  where c.user_id = p_source;
+
+  -- Les échanges (chantier 47) : ceux qu'il a proposés et reçus, ouverts
+  -- ou finis, l'histoire de ses exemplaires, et l'échange que l'équipe lui
+  -- a coupé. Sans cela, la suppression de la source les fermerait, et
+  -- récupérer son compte rendrait l'échange à qui ne l'a plus.
+  update public.vignette_trades t
+  set from_user = p_target
+  where t.from_user = p_source;
+
+  update public.vignette_trades t
+  set to_user = p_target
+  where t.to_user = p_source;
+
+  update public.vignette_copy_moves m
+  set from_user = p_target
+  where m.from_user = p_source;
+
+  update public.vignette_copy_moves m
+  set to_user = p_target
+  where m.to_user = p_source;
+
+  insert into public.vignette_trade_bans (user_id, reason, created_at, created_by)
+  select p_target, b.reason, b.created_at, b.created_by
+  from public.vignette_trade_bans b
+  where b.user_id = p_source
+  on conflict (user_id) do nothing;
+
+  -- 2. Les bentos, un par un : chacun prend un slug libre chez la cible.
+  for v_bento in
+    select b.id, b.slug, b.is_primary, b.published_at
+    from public.bentos b
+    where b.user_id = p_source
+    order by b.is_primary desc, b.created_at
+  loop
+    v_slug := v_bento.slug;
+    v_n := 1;
+    while exists (
+      select 1 from public.bentos b where b.user_id = p_target and b.slug = v_slug
+    ) loop
+      v_n := v_n + 1;
+      v_suffix := '-' || v_n;
+      v_base := rtrim(left(v_bento.slug, 40 - length(v_suffix)), '-');
+      v_slug := v_base || v_suffix;
+    end loop;
+
+    update public.bentos
+    set user_id = p_target,
+        slug = v_slug,
+        is_primary = v_bento.is_primary and not v_has_primary
+    where id = v_bento.id;
+
+    if v_bento.is_primary and not v_has_primary then
+      v_has_primary := true;
+    end if;
+
+    if v_bento.published_at is not null then
+      v_paths := v_paths
+        || jsonb_build_array('/u/' || lower(v_source.pseudo) || '/' || v_bento.slug,
+                             '/u/' || lower(v_target.pseudo) || '/' || v_slug);
+    end if;
+  end loop;
+
+  -- 3. Les abonnés : ceux de la source deviennent ceux de la cible, sans
+  --    elle-même ; un abonnement accepté l'emporte sur une demande.
+  delete from public.account_follows f
+  where (f.follower_id = p_target and f.followed_id = p_source)
+     or (f.follower_id = p_source and f.followed_id = p_target);
+
+  insert into public.account_follows (follower_id, followed_id, status, created_at, accepted_at)
+  select f.follower_id, p_target, f.status, f.created_at, f.accepted_at
+  from public.account_follows f
+  where f.followed_id = p_source
+  on conflict (follower_id, followed_id) do update
+    set status = case when excluded.status = 'accepted' then 'accepted'
+                      else public.account_follows.status end,
+        accepted_at = coalesce(public.account_follows.accepted_at, excluded.accepted_at);
+
+  insert into public.account_follows (follower_id, followed_id, status, created_at, accepted_at)
+  select p_target, f.followed_id, f.status, f.created_at, f.accepted_at
+  from public.account_follows f
+  where f.follower_id = p_source and f.followed_id <> p_target
+  on conflict (follower_id, followed_id) do nothing;
+
+  -- 4. Les commentaires écrits.
+  update public.bento_comments c
+  set author_id = p_target
+  where c.author_id = p_source;
+
+  -- 5. Les succès, réunis.
+  insert into public.account_achievements (user_id, key, unlocked_at)
+  select p_target, a.key, a.unlocked_at
+  from public.account_achievements a
+  where a.user_id = p_source
+  on conflict (user_id, key) do nothing;
+
+  -- 6. Les liens sociaux : ceux de la cible, à défaut ceux de la source.
+  insert into public.account_links (user_id, instagram, tiktok, updated_at)
+  select p_target, l.instagram, l.tiktok, l.updated_at
+  from public.account_links l
+  where l.user_id = p_source
+  on conflict (user_id) do nothing;
+
+  -- 7. Les anciens pseudos de la source.
+  update public.pseudo_history h
+  set user_id = p_target
+  where h.user_id = p_source;
+
+  -- 8. Le tampon d'invité et la date de réclamation.
+  update public.users
+  set guest_badge_at = coalesce(guest_badge_at, v_source.guest_badge_at),
+      claimed_at = coalesce(claimed_at, v_source.claimed_at)
+  where id = p_target;
+
+  -- 9. La source disparaît ; son pseudo mène à la cible pour toujours, et
+  --    lui reste réservé.
+  delete from public.users where id = p_source;
+
+  insert into public.pseudo_history (pseudo, user_id)
+  values (v_source.pseudo, p_target);
+
+  return v_paths
+    || jsonb_build_array('/u/' || lower(v_source.pseudo),
+                         '/u/' || lower(v_target.pseudo),
+                         '/sitemap.xml');
+end;
+$$;
+
+comment on function public.absorb_profile(uuid, uuid) is
+  'Fond un profil dans un autre, qui garde son pseudo, ses réglages et son '
+  'bento principal, puis supprime le premier. Les échanges suivent. Rend les '
+  'pages web à revalider. Interne : claim_guest_profile.';
+
+-- S'ajoutent les légendaires déjà reçues (46) : sans elles, un compte
+-- récupéré aurait droit deux fois à la même.
+create or replace function public.carry_account_rows(p_from uuid, p_to uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_codes uuid[];
+begin
+  -- Les cœurs. Aucun sur ses propres bentos (`set_like`, chantier 22), un
+  -- seul par bento.
+  delete from public.bento_likes l
+  using public.bentos b
+  where l.bento_id = b.id and b.user_id = p_to and l.user_id in (p_from, p_to);
+
+  delete from public.bento_likes l
+  where l.user_id = p_from
+    and exists (
+      select 1 from public.bento_likes k
+      where k.bento_id = l.bento_id and k.user_id = p_to
+    );
+
+  update public.bento_likes set user_id = p_to where user_id = p_from;
+
+  -- Les blocages, dans les deux sens, jamais de soi-même.
+  delete from public.account_blocks k
+  where k.blocker_id in (p_from, p_to) and k.blocked_id in (p_from, p_to);
+
+  delete from public.account_blocks k
+  where k.blocker_id = p_from
+    and exists (
+      select 1 from public.account_blocks o
+      where o.blocker_id = p_to and o.blocked_id = k.blocked_id
+    );
+  update public.account_blocks set blocker_id = p_to where blocker_id = p_from;
+
+  delete from public.account_blocks k
+  where k.blocked_id = p_from
+    and exists (
+      select 1 from public.account_blocks o
+      where o.blocked_id = p_to and o.blocker_id = k.blocker_id
+    );
+  update public.account_blocks set blocked_id = p_to where blocked_id = p_from;
+
+  -- Les propositions au catalogue, et les signalements : ceux qu'il a faits,
+  -- et ceux qui le visent, que récupérer son compte n'efface pas.
+  update public.items set submitted_by = p_to where submitted_by = p_from;
+  update public.reports set reporter_id = p_to where reporter_id = p_from;
+  update public.reports set target_user_id = p_to where target_user_id = p_from;
+
+  -- Les codes de vignettes mis de côté (chantier 45). Un usage ne change pas
+  -- de compte : il se libère, puis se repose. Deux instructions, pour que le
+  -- code soit libre quand il se repose. La carte d'une légendaire que le
+  -- compte a déjà reçue ne se repose pas : elle est bonne pour quelqu'un
+  -- d'autre (D32).
+  select array_agg(c.code_id) into v_codes
+  from public.vignette_code_claims c
+  join public.vignette_codes k on k.id = c.code_id
+  where c.user_id = p_from and c.delivered_at is null
+    and not (k.serial is not null and exists (
+      select 1 from public.vignette_event_receipts r
+      where r.vignette_id = k.vignette_id and r.user_id = p_to
+    ));
+
+  delete from public.vignette_code_claims c
+  where c.user_id = p_from and c.delivered_at is null;
+
+  insert into public.vignette_code_claims (code_id, user_id)
+  select x.code_id, p_to
+  from unnest(v_codes) as x (code_id)
+  on conflict do nothing;
+
+  -- Les légendaires déjà reçues (chantier 46), une fois pour toutes.
+  insert into public.vignette_event_receipts (vignette_id, user_id, received_at)
+  select r.vignette_id, p_to, r.received_at
+  from public.vignette_event_receipts r
+  where r.user_id = p_from
+  on conflict do nothing;
+end;
+$$;
+
+comment on function public.carry_account_rows(uuid, uuid) is
+  'Passe d''un compte à un autre ce qui pointe vers auth.users : cœurs, '
+  'blocages, propositions, signalements, codes mis de côté, légendaires déjà '
+  'reçues. Interne : claim_guest_profile, pour un compte récupéré.';
+
+-- ─── 13. Droits ──────────────────────────────────────────────────────────
 --
 -- `revoke ... from public` ne suffit pas : Supabase accorde `execute` à
 -- `anon` et `authenticated` par ses droits par défaut.
@@ -2148,6 +2423,8 @@ $$;
 revoke all on function public.trades_open() from public, anon, authenticated;
 revoke all on function public.vignette_trades_guard() from public, anon, authenticated;
 revoke all on function public.vignette_copies_guard() from public, anon, authenticated;
+revoke all on function public.absorb_profile(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.carry_account_rows(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.trade_spares(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.trade_day_start() from public, anon, authenticated;
 revoke all on function public.trades_done_today(uuid) from public, anon, authenticated;

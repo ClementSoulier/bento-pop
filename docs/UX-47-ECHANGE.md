@@ -119,6 +119,19 @@ siennes.
 - Récap Discord : les échanges faits dans les 24 heures.
 - Succès : un compteur `trades`, sans succès créé d'office (T12).
 
+### 3.9 Un compte récupéré
+
+Récupérer un compte perdu (chantier 50) n'est pas un échange. Le profil refait
+change d'identifiant, attend à côté, puis se fond dans l'ancien : ses
+vignettes le suivent, les retirées aussi, et **rien de ce qui touche à
+l'échange ne s'y perd** : propositions ouvertes, échanges faits, histoire des
+exemplaires, échanges du jour, et l'échange que l'équipe lui a coupé. Une
+proposition entre deux comptes dont l'un a bloqué l'autre se ferme.
+
+La migration reprend pour cela deux fonctions du 50, `absorb_profile` et
+`carry_account_rows`. Elle vient donc **après**
+`20261213200000_recuperation_compte.sql`.
+
 ## 4. L'app
 
 - **Mes doubles** (x01) : depuis Collection, dès qu'on a un double ou un
@@ -160,14 +173,18 @@ Chaque geste est journalisé.
 
 ## 8. Mise en service
 
-Un accord de Clément par étape, après le 46 :
+Un accord de Clément par étape, après le 46 et la récupération d'un compte
+(50) :
 
-1. la migration mobile `20261213100000_echanges.sql`, qui pose l'interrupteur
-   **éteint**, puis `check-trades.sql` en lecture seule ;
-2. le back-office et le site redéployés, **jamais avant la migration** : les
-   envois de push lisent la colonne `push_tokens.trades`, qu'elle ajoute ;
-3. l'app, dans la build 2.5 si elle n'est pas partie, sinon à distance ;
-4. un essai entre deux comptes de l'équipe, puis l'interrupteur.
+1. la PR, sa CI verte, **sans la fusionner** ;
+2. la migration mobile `20261214100000_echanges.sql`, qui pose l'interrupteur
+   **éteint**, puis `check-trades.sql` et `check-account-recovery.sql` en
+   lecture seule. Le back-office en ligne marche avec elle comme avant ;
+3. la fusion, qui redéploie le back-office et le site. **Jamais avant la
+   migration** : les envois de push lisent la colonne `push_tokens.trades`,
+   qu'elle ajoute ;
+4. l'app, dans la build 2.5 si elle n'est pas partie, sinon à distance ;
+5. un essai entre deux comptes de l'équipe, puis l'interrupteur.
 
 La branche `feat/ux-49-jour-j` touche la même page que ce chantier,
 `vignette/[code]/page.tsx`. Un seul conflit à la fusion, sur ses imports :
@@ -241,7 +258,7 @@ Développé le 12 décembre 2026, en l'absence de Clément, sur la branche
 
 ### Lot 1, la base
 
-Migration `20261213100000_echanges.sql`, jouée sur la base locale seulement.
+Migration `20261214100000_echanges.sql`, jouée sur la base locale seulement.
 `apps/mobile/scripts/check-trades.mjs` la passe de bout en bout, avec de vrais
 comptes ; `check-trades.sql` la contrôle en lecture seule, à jouer après la
 mise en service, avec l'empreinte attendue.
@@ -296,3 +313,31 @@ exemplaire la dit aussi : « Obtenue avec le code de l'épisode 11 de la
 saison 2 ». `my_vignette_history` la rend dans `origin.episode_season`, et
 l'empreinte attendue de `check-trades.sql` a changé avec elle. Deux contrôles
 de plus dans `check-trades.mjs`, un test de plus dans `trades.test.ts`.
+
+### Avant la PR (14 décembre 2026)
+
+`main` reportée dans la branche : le 48, le 49, la récupération d'un compte
+et le 46 tel qu'il est en service. La migration change de nom pour passer
+après eux.
+
+Trois défauts trouvés en croisant l'échange et la récupération d'un compte
+(§3.9), corrigés dans la migration :
+
+- **avec le 47**, un compte qui avait une vignette ne pouvait plus être
+  récupéré : la garde des exemplaires prenait son changement d'identifiant
+  pour un changement de mains ;
+- **déjà en production**, sans effet tant que la collection est éteinte : les
+  légendaires reçues d'un salon ne suivaient pas un compte récupéré, qui
+  aurait pu recevoir la même deux fois ;
+- **déjà en production** aussi, sans effet pour la même raison : la
+  récupération échouait quand les deux profils avaient gagné le même succès.
+
+`check-account-recovery.mjs` a deux parties de plus, les légendaires et les
+échanges. Huit défauts remis un par un dans la base locale : il les voit tous.
+
+La migration a été jouée une seule fois sur une base locale au niveau de la
+production, avec l'empreinte attendue. Les contrôles du code en ligne passent
+aussi contre cette base : le back-office actuel peut attendre la fusion.
+
+La page « Codes » du back-office ne dit plus que les cartes d'un salon
+« arriveront » : elle mène à l'onglet Événements.

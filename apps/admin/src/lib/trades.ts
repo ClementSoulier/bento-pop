@@ -2,7 +2,7 @@
  * Les échanges de vignettes de l'app mobile, côté back-office. Chantier 47,
  * §6 de `docs/UX-47-ECHANGE.md`.
  *
- * Depuis la migration `20261213100000_echanges.sql`, deux comptes gardés
+ * Depuis la migration `20261214100000_echanges.sql`, deux comptes gardés
  * s'échangent un double contre un double, à distance ou en vrai. Tout se
  * décide dans la base ; l'équipe lit le journal, annule un échange fait, et
  * coupe ou rend l'échange d'un compte. Chaque geste porte un motif.
@@ -135,7 +135,7 @@ export class TradesNotMigrated extends Error {
 const BEFORE_47_CODES = new Set(['42703', '42P01', 'PGRST205', 'PGRST202', 'PGRST204', '42883']);
 
 export const TRADES_NOT_MIGRATED =
-  'La base de l’app ne connaît pas encore les échanges : la migration 20261213100000_echanges.sql n’est pas jouée.';
+  'La base de l’app ne connaît pas encore les échanges : la migration 20261214100000_echanges.sql n’est pas jouée.';
 
 type BaseError = { code?: string; message: string };
 

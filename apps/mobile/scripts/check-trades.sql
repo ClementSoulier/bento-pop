@@ -1,4 +1,4 @@
--- Contrôles en lecture seule de la migration 20261213100000_echanges.sql,
+-- Contrôles en lecture seule de la migration 20261214100000_echanges.sql,
 -- chantier 47, à jouer dans l'éditeur SQL de « My Bento Pop » : la partie A
 -- juste avant de l'appliquer, le reste juste après. Rien n'y écrit.
 --
@@ -13,10 +13,12 @@
 --   4. l'interrupteur éteint, le réglage « Échanges » allumé partout ;
 --   5. les mêmes chiffres qu'en partie A ;
 --   6. l'empreinte des fonctions du 47, la même que sur la pile locale :
---      `c5aebeedaedfd5e34f94dfed718955ba`.
+--      `8b35e97f4e7e847821a0beb2debf5b07`.
 --
 -- Les empreintes du 40, du 42 au 45 changent pour les fonctions que cette
 -- migration redéfinit (Notifs, push, récap, succès, garde des exemplaires).
+-- Elle reprend aussi deux fonctions de la récupération d'un compte (50) :
+-- jouer ensuite `check-account-recovery.sql`, tout à `true`.
 
 -- ─── A. Avant la migration ───────────────────────────────────────────────
 
@@ -48,9 +50,10 @@ select p.oid::regprocedure as fonction,
 from pg_proc p
 where p.pronamespace = 'public'::regnamespace
   and p.proname in (
-    'account_blocks_close_trades', 'achievement_catalogue', 'achievement_events',
+    'absorb_profile', 'account_blocks_close_trades', 'achievement_catalogue', 'achievement_events',
     'admin_set_trade_ban', 'admin_void_trade', 'answer_trade', 'cancel_trade',
-    'choose_live_trade', 'confirm_live_trade', 'daily_recap_figures', 'daily_recap_text',
+    'carry_account_rows', 'choose_live_trade', 'confirm_live_trade',
+    'daily_recap_figures', 'daily_recap_text',
     'daily_recap_trade_counts', 'live_trade_choices', 'live_trade_refusal', 'my_trade',
     'my_collection_export', 'my_trades', 'my_vignette_history', 'notification_events_v2',
     'propose_trade',
@@ -86,9 +89,10 @@ select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.proname)) as empr
 from pg_proc p
 where p.pronamespace = 'public'::regnamespace
   and p.proname in (
-    'account_blocks_close_trades', 'achievement_catalogue', 'achievement_events',
+    'absorb_profile', 'account_blocks_close_trades', 'achievement_catalogue', 'achievement_events',
     'admin_set_trade_ban', 'admin_void_trade', 'answer_trade', 'cancel_trade',
-    'choose_live_trade', 'confirm_live_trade', 'daily_recap_figures', 'daily_recap_text',
+    'carry_account_rows', 'choose_live_trade', 'confirm_live_trade',
+    'daily_recap_figures', 'daily_recap_text',
     'daily_recap_trade_counts', 'live_trade_choices', 'live_trade_refusal', 'my_trade',
     'my_collection_export', 'my_trades', 'my_vignette_history', 'notification_events_v2',
     'propose_trade',
