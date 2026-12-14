@@ -5,10 +5,12 @@ import type { Session, User } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { AUTH_STORAGE_KEY, supabase } from '@/supabase/client';
-import { describeApp, recordVisit } from '@/lib/telemetry';
+import { ON_WEB } from '@/lib/on-web';
+import { describeApp, recordVisit, recordWebVisit } from '@/lib/telemetry';
 import type { Database } from '@/supabase/types';
 import { useBento } from '@/state/bento';
 import { useDraft } from '@/state/draft';
+import { formMemory } from '@/state/form-memory';
 import { REMOTE_SLOT_COLUMNS, mapRemoteSlots } from '@/lib/bento-slots';
 import { hydrateFromDraft } from '@/state/draft-hydrate';
 import { refreshDraftStatuses } from '@/state/draft-refresh';
@@ -92,12 +94,16 @@ let steering = 0;
 let listening = false;
 
 /** Ce que lit le lancement, avec le jeton du captcha qui lui va. */
-function bootDeps(captchaToken: () => Promise<string | undefined>): BootDeps {
+function bootDeps(
+  captchaToken: () => Promise<string | undefined>,
+  createIfMissing: boolean,
+): BootDeps {
   return {
     auth: supabase.auth,
     readStoredSession: async () => parseStoredSession(await AsyncStorage.getItem(AUTH_STORAGE_KEY)),
     readDeviceAccount: async () => parseDeviceAccount(await AsyncStorage.getItem(DEVICE_ACCOUNT_KEY)),
     captchaToken,
+    createIfMissing,
     timeoutMs: INIT_TIMEOUT_MS,
   };
 }
@@ -192,14 +198,15 @@ export const useSession = create<SessionState>((set, get) => {
       steering += 1;
       try {
         listen();
-        const outcome = await bootSession(bootDeps(bootCaptchaToken));
+        // Sur le web, une visite ne crée aucun compte (chantier 51, D5).
+        const outcome = await bootSession(bootDeps(bootCaptchaToken, !ON_WEB));
         await applyOutcome(outcome);
         if (outcome.kind === 'lost') return;
 
         // 'pending' : la session rangée se renouvelle encore, elle arrivera
         // par `onAuthStateChange` (D5). 'offline' : aucun compte, et le
-        // pseudo validé en recréera un (`ensureAccount`). Dans les deux cas
-        // l'app s'ouvre comme hors ligne, sur le brouillon.
+        // pseudo validé en recréera un (`ensureAccount`) ; 'none', sur le web,
+        // pareil. Dans tous ces cas l'app s'ouvre sur le brouillon.
         await get()
           .refreshProfile()
           .catch(() => {
@@ -215,7 +222,11 @@ export const useSession = create<SessionState>((set, get) => {
         // mettre à jour.
         const userId = get().user?.id;
         if (userId && get().profile) {
-          void recordVisit(supabase, userId, describeApp(Platform.OS, Constants.expoConfig?.version));
+          // Le web a sa propre ligne (chantier 51, D9) : écrire ici effacerait la
+          // version du téléphone, que lisent les envois de notifications.
+          void (ON_WEB
+            ? recordWebVisit(supabase)
+            : recordVisit(supabase, userId, describeApp(Platform.OS, Constants.expoConfig?.version)));
         }
       } finally {
         steering -= 1;
@@ -228,7 +239,7 @@ export const useSession = create<SessionState>((set, get) => {
       if (present) return { userId: present };
       steering += 1;
       try {
-        const outcome = await bootSession(bootDeps(screenCaptchaToken));
+        const outcome = await bootSession(bootDeps(screenCaptchaToken, true));
         await applyOutcome(outcome);
         const userId = get().user?.id;
         if (userId) return { userId };
@@ -298,6 +309,7 @@ export const useSession = create<SessionState>((set, get) => {
         if (error) throw error;
         await rememberDevice(next.user);
         useDraft.getState().clear();
+        formMemory.clearAll();
         useBento.getState().reset();
         set({ session: next, user: next.user, profile: null, lostAccount: null });
       } finally {
@@ -316,6 +328,7 @@ export const useSession = create<SessionState>((set, get) => {
         await supabase.auth.signOut({ scope: 'local' });
         useBento.getState().reset();
         useDraft.getState().reset();
+        formMemory.clearAll();
         set({ session: null, user: null, profile: null, lostAccount: null, initialized: false });
       } finally {
         steering -= 1;

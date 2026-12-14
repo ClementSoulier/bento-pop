@@ -3,6 +3,7 @@ import { useGuestClaimsEnabled } from '@/components/guest/use-guest-claims-enabl
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Logo, Popy, Screen, Steps, Sticker, Text } from '@/design';
+import { webOr } from '@/lib/on-web';
 
 /**
  * En dessous de cette hauteur, celle d'un iPhone SE, Popy passe au bas de sa
@@ -53,7 +54,7 @@ export default function SplashOnboarding() {
             paddingBottom: short ? 8 : 14,
           }}
         >
-          <Sticker label="L’app companion" tilt={-3} />
+          <Sticker label={webOr('Dans ton navigateur', 'L’app companion')} tilt={-3} />
         </View>
         <Display text={'Compose\nton bento'} outline="pop culture." align="center" />
         <Text

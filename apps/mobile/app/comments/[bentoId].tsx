@@ -24,6 +24,7 @@ import { ToastHost } from '@/components/ToastHost';
 import { warningFeedback } from '@/lib/haptics';
 import { keptEmail } from '@/lib/account';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
+import { webOr } from '@/lib/on-web';
 import { relativeDate } from '@/lib/relative-date';
 import {
   COMMENT_WARN_REMAINING,
@@ -275,7 +276,7 @@ export default function CommentsScreen() {
         text={
           gate === 'publish'
             ? 'Publie ton bento pour commenter. Ton pseudo vient avec.'
-            : 'Garde ton compte pour commenter. Un code par mail, et tes commentaires te suivent d’un téléphone à l’autre.'
+            : `Garde ton compte pour commenter. Un code par mail, et tes commentaires te suivent d’un ${webOr('appareil', 'téléphone')} à l’autre.`
         }
         action={gate === 'publish' ? 'Composer mon bento' : 'Garder mon compte'}
         onAction={() => {

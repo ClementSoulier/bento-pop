@@ -31,6 +31,7 @@ import { TradesCard } from '@/components/trades/TradesCard';
 import { keptEmail } from '@/lib/account';
 import { HAVE_A_CODE } from '@/lib/codes';
 import { liveEvent } from '@/lib/events';
+import { webOr } from '@/lib/on-web';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { tradesEntry } from '@/lib/trades';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
@@ -197,7 +198,7 @@ function KeepAccountCard() {
         </Text>
         <Text variant="body" color="text-secondary">
           Les vignettes sont réservées aux comptes gardés. Ta collection reste à toi, même si tu
-          changes de téléphone.
+          changes {webOr('d’appareil', 'de téléphone')}.
         </Text>
       </View>
       <Button

@@ -51,6 +51,7 @@ import {
   matchesPillAccessibilityLabel,
   visibleMatches,
 } from '@/lib/matches';
+import { ON_WEB } from '@/lib/on-web';
 import type { PublicBento, PublicBentoRef } from '@/lib/public-bento';
 import { PUBLIC_BENTO_QUERY_ROOT, publicBentoQueryOptions } from '@/lib/public-bento-query';
 import { publicPageState } from '@/lib/public-page-state';
@@ -203,9 +204,15 @@ export function AccountScreen({
   // Chantier 8 : chaque affichage d'un bento trouvé compte une visite, par le
   // client avec session, le seul qui laisse la base reconnaître le
   // propriétaire, pour qui elle ne compte rien. Une requête à part : le
-  // compteur n'attend jamais la page, et la page ne l'attend pas.
+  // compteur n'attend jamais la page, et la page ne l'attend pas. Dans un
+  // navigateur, on peut regarder sans compte (chantier 51) : on lit, sans compter.
+  const unknownVisitor = useSession((s) => ON_WEB && s.user === null);
   const { data: visits } = useQuery({
-    ...bentoVisitsQueryOptions(supabase, state.kind === 'found' ? state.bento.id : '', 'visit'),
+    ...bentoVisitsQueryOptions(
+      supabase,
+      state.kind === 'found' ? state.bento.id : '',
+      unknownVisitor ? 'own' : 'visit',
+    ),
     enabled: state.kind === 'found',
   });
 

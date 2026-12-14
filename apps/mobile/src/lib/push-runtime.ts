@@ -138,6 +138,9 @@ async function ensureAndroidChannels(): Promise<void> {
 }
 
 export async function readPermission(): Promise<PushPermission> {
+  // Un navigateur n'en reçoit aucune (chantier 51) : rien ne se demande, et
+  // rien ne s'enregistre, sous une plateforme qui ne serait pas la bonne.
+  if (Platform.OS === 'web') return { granted: false, canAskAgain: false };
   const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
   return { granted, canAskAgain };
 }

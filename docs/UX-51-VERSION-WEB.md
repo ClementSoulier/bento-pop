@@ -4,6 +4,9 @@
 > partir de `main` (`5a9570c`). Rien n'est en ligne, rien n'est changé en
 > production.
 >
+> **État** : lot 1 fait et recetté le 14 décembre 2026 (§7.1). Lots 2 à 6 à
+> faire.
+>
 > **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
 > web (desktop et mobile) » (14 décembre 2026). La proposition de la
 > [roadmap](./MON-BENTO-POP-UX-ROADMAP.md) (§51) est gardée : partir de la
@@ -14,6 +17,10 @@
 > l'adresse mail demandée pour publier (D3), les pages publiques gardées avec
 > un lien en plus (D4). Les autres décisions sont prises à l'option
 > recommandée et marquées **(à relire)**.
+>
+> **Planches validées le 14 décembre 2026**, en second QCM : Composer en
+> version A, le panneau à droite (D13) ; le pseudo et l'adresse sur le même
+> écran (D3) ; les deux ajouts à la base (M1) ; feu vert pour le lot 1.
 >
 > Voisins : [le chantier 28](./UX-28-COMPTE-RECUPERABLE.md) pour le compte et
 > ses codes, [le 48](./UX-48-WEB.md) et [le 1](./UX-01-PAGE-BENTO-PUBLIQUE.md)
@@ -136,7 +143,8 @@ ceux de `bento-pop.com`.
 **D2. Toute l'app dès la première version** (Clément).
 
 **D3. L'adresse pour publier** (Clément). On compose librement. Au moment de
-publier : le pseudo, l'adresse, le code à 6 chiffres, puis le bento sort.
+publier : le pseudo et l'adresse sur le même écran, le code à 6 chiffres,
+puis le bento sort.
 
 - Si le mail ne peut pas partir (plafond, panne), le bento se publie quand
   même ; l'adresse est redemandée à la visite suivante et dans les réglages.
@@ -144,6 +152,10 @@ publier : le pseudo, l'adresse, le code à 6 chiffres, puis le bento sort.
 - Le pseudo et l'adresse saisis survivent au rechargement de la page : sur un
   téléphone, on quitte l'onglet pour lire son mail.
 - Dans l'app installée, rien ne change : l'adresse reste proposée après.
+- Le code reçu attend lui aussi le rechargement, dix minutes, sa durée de vie,
+  à la publication comme aux trois autres écrans à code.
+- Un compte sans adresse se la voit redemander une fois par jour, au lieu d'une
+  fois pour toutes dans l'app : le navigateur, lui, peut l'oublier.
 
 **D4. Les pages publiques restent** (Clément), avec un lien « Compose dans ton
 navigateur » sous les badges des stores. Même adresse, mêmes aperçus.
@@ -168,10 +180,12 @@ web, qui cacherait l'adresse IP des visiteurs aux limites d'appels.
 dernière version : ni blocage, ni bandeau de mise à jour. Le mode maintenance,
 lui, s'applique. Corrige B3.
 
-**D9. Une visite web n'écrase plus rien (à relire).** Le web n'écrit pas dans
+**D9. Une visite web n'écrase plus rien** (Clément). Le web n'écrit pas dans
 la télémétrie du téléphone. Corrige B4. Pour compter les visites web et
 montrer les nombres de j'aime aux visiteurs sans compte, une petite migration
-est proposée (§6, M1) : sans elle, le reste marche.
+est écrite (§6, M1) : sans elle, le reste marche. Un visiteur sans compte lit
+le compteur de visites d'un bento sans l'augmenter : la base ne compte, dans
+l'app, que les visites d'un compte.
 
 **D10. La collection suit son interrupteur (à relire).** Sur le web, sans
 condition de version : elle s'allume en même temps que dans les stores.
@@ -190,9 +204,10 @@ sur tout `app.bento-pop.com` : Google garde les pages du site.
 Ces largeurs ne servent que sur le web : une tablette avec l'app installée
 garde ses écrans, jusqu'au 52.
 
-**D13. Les feuilles sur ordinateur (à relire au dessin).** Une grande feuille
+**D13. Les feuilles sur ordinateur** (Clément, planche 2). Une grande feuille
 (recherche d'une case, commentaires, sondage, pourquoi) devient un panneau à
-droite, et le bento reste visible à côté. Une petite feuille (options,
+droite, et le bento reste visible à côté ; en composant, choisir un item passe
+à la case vide suivante. Une petite feuille (options,
 question) devient une fenêtre centrée. Un seul composant à changer,
 `SheetLayer`.
 
@@ -227,6 +242,25 @@ Captcha dans la page (D6), compte au premier besoin (D5), adresse pour publier
 avec son adresse ; une simple visite ne crée aucun compte ; mail en panne, le
 bento sort quand même ; un membre retrouve son compte dans un navigateur neuf.
 
+**Fait le 14 décembre 2026**, sur la branche, rien en ligne. Recette : §7.1.
+
+- L'écran du pseudo a deux versions : celle du web,
+  `src/components/onboarding/PseudoScreen.web.tsx`, et celle de l'app, déplacée
+  telle quelle dans `PseudoScreen.tsx`. Toutes deux publient par
+  `src/lib/first-publication.ts`. **Une version `.web.tsx` vit dans `src/`,
+  jamais dans `app/`** : posée là, elle entrerait aussi dans l'app installée.
+- `src/lib/on-web.ts` porte les deux seuls outils du partage : `ON_WEB` et
+  `webOr('phrase du web', 'phrase du téléphone')`.
+- Une notification ne se demande ni ne s'enregistre dans un navigateur : sans
+  cela, l'app posait la question, et aurait rangé le navigateur comme un
+  Android.
+- `public/index.html` est la page du web : en français, `noindex`, avec un
+  message sans JavaScript. Elle corrige aussi deux rendus propres aux
+  navigateurs : une icône cachée par le rond posé derrière elle, et le double
+  contour des champs.
+- Le back-office dit qui vient par le navigateur, dans la liste et la fiche
+  d'un compte. Un compte né sur le web compte dans « Installations ».
+
 ### Lot 2 · La mise en page d'ordinateur
 
 La navigation à gauche, les largeurs (D12), les feuilles (D13), les messages
@@ -234,13 +268,26 @@ passagers, les formulaires et les réglages en colonne, la page d'un compte
 ramenée à sa largeur. Les écrans lisent leur largeur par un crochet commun,
 qui rend celle de la fenêtre sur iPhone et Android.
 
+**À faire d'abord, vu en recette du lot 1** : `react-native-web` ignore
+`onTextLayout`, dont l'app se sert pour mesurer un texte avant de le poser.
+Cinq endroits ne mesurent donc rien dans un navigateur : `useWidest`,
+`Display`, `ItemCard`, `ShareCard`, `EpisodeAbout`. Effet visible : à 390,
+« Compose le tien » est coupé sur la page d'un compte, les deux boutons ne
+s'empilent pas. Il faut une mesure propre au web, derrière le même crochet.
+
+Le fond à points (`BrandGround`) ne couvre que 300 sur 150 points, la taille
+qu'un navigateur donne à un dessin sans dimensions : vu sur l'accueil. Chercher
+les autres dessins posés de la même façon.
+
 **Fait quand** : aucun écran ne déborde ni ne s'étire de 320 à 2 560 points ;
 iPhone et Android identiques au pixel, avant et après.
 
 ### Lot 3 · Composer, La table et les profils sur ordinateur
 
 La boîte et la recherche côte à côte, le fil et sa colonne de droite, la page
-d'un compte en deux colonnes, Trouver.
+d'un compte en deux colonnes, Trouver. Le fil garde 480 points de large, la
+taille d'un grand téléphone : au-delà, une boîte ne tient plus dans la hauteur
+d'un écran d'ordinateur portable.
 
 **Fait quand** : les écrans sont ceux des planches validées.
 
@@ -272,10 +319,13 @@ Android, puis la PR.
 
 ## 6. La base
 
-**Aucune migration n'est nécessaire** pour la sortie. Une est proposée :
+**Aucune migration n'est nécessaire** pour la sortie. Une améliore le suivi :
 
-**M1, à relire.** Deux ajouts, joués à la mise en service, avec l'accord de
-Clément :
+**M1** (Clément, 14 décembre 2026 : « Oui, les deux »). Deux ajouts,
+`apps/mobile/supabase/migrations/20261214200000_version_web.sql`, à jouer à la
+mise en service, avec son accord ; contrôles en lecture seule dans
+`apps/mobile/scripts/check-version-web.sql`. Écrite et jouée deux fois sur la
+base d'essai, jamais en production :
 
 - `user_telemetry.web_seen_at`, la dernière visite web d'un compte, et une
   fonction qui l'écrit : le back-office saura qui vient par le web, sans
@@ -309,6 +359,36 @@ Clément :
 
 Le banc vit hors du dépôt, dans `~/.cache/bento-recette/c51/`.
 
+### 7.1 Lot 1, 14 décembre 2026
+
+Sur une pile Supabase locale, captcha vérifié par GoTrue avec les clés de test
+de Cloudflare. « Safari » est le moteur WebKit de Playwright, pas encore le
+Safari d'un vrai Mac ni d'un vrai iPhone.
+
+| #   | Résultat                                                                                                                                                                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | ✅ les 3 navigateurs, 390 et 1440 : bento publié, un seul compte créé, code faux refusé, visite web datée. La page publique du site pour ces bentos n'a pas été ouverte                                                                              |
+| R2  | 🟡 Chrome et Safari, 390 : la feuille du captcha s'ouvre et se ferme, aucun compte créé, on peut redemander. **La case n'a pas été cochée : geste de Clément, à la passe finale**                                                                    |
+| R3  | ✅ mail en panne : publié sans adresse, adresse redemandée à la visite suivante, compte gardé ensuite dans les 3                                                                                                                                     |
+| R4  | ✅ les 3, 390                                                                                                                                                                                                                                        |
+| R5  | 🟡 compte gardé dans l'app Android, retrouvé dans Safari : ✅. L'inverse n'a pas été joué                                                                                                                                                            |
+| R6  | ✅ les 3 : ni le lancement, ni La table, ni la page d'un compte, ni les réglages ne créent de compte, et la base ne refuse rien à ce visiteur                                                                                                        |
+| R7  | ✅ les 3, aussi sur « Garder mon compte », « J'ai déjà un compte » et « Reconnecte-toi »                                                                                                                                                             |
+| R10 | 🟡 l'écran du pseudo et celui du code se font au clavier dans les 3 ; le reste au lot 4                                                                                                                                                              |
+| R13 | ✅ Chrome                                                                                                                                                                                                                                            |
+| R15 | ✅ iPhone SE et Pixel simulés, 14 écrans, deux séries de chaque version. 0 pixel d'écart hors de ce qui bouge déjà d'une série à l'autre de la même version : Popy qui se balance, « il y a N min », suggestions de pseudo. Collection : iPhone seul |
+
+Publier depuis l'app Android, par le code désormais partagé : ✅, compte et
+visite rangés comme avant, aucune visite web. Tests : 1 751 réussis pour
+l'app, 613 pour le back-office.
+
+Ni `public/index.html` ni l'écran web du pseudo n'entrent dans les paquets
+iPhone et Android : **aucun changement natif, aucune build à refaire**.
+
+La carte « Garde ton compte » de l'onglet Collection n'a pas été photographiée,
+faute de boîte publiée sur la base d'essai : sa phrase est la même, lettre pour
+lettre, dans l'app.
+
 ---
 
 ## 8. Mise en service
@@ -324,9 +404,12 @@ Rien de ceci ne se fait sans l'accord de Clément, étape par étape.
    variables **de build** (`EXPO_PUBLIC_SUPABASE_URL`,
    `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_LANDING_URL`,
    `EXPO_PUBLIC_TURNSTILE_SITE_KEY`).
-4. **M1**, si elle est retenue, sur le projet « My Bento Pop ».
+4. **M1** sur le projet « My Bento Pop ». Avant ou après l'app web, sans ordre
+   imposé : l'app et le back-office marchent sans elle.
 5. **Contrôle** : un bento publié depuis un vrai téléphone et un ordinateur,
-   puis supprimé.
+   puis supprimé. C'est là que se voit le vrai captcha : la clé du site n'est
+   acceptée que sur `bento-pop.com` et ses sous-domaines, elle ne s'essaie pas
+   en local.
 6. **Le lien du site** : la variable posée, le site redéployé.
 
 **Retour arrière** : retirer la variable du lien, puis arrêter l'application

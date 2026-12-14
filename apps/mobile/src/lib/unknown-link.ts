@@ -23,9 +23,12 @@ function isSharedLink(pathname: string): boolean {
 export function unknownLinkView({
   pathname,
   updateAvailable,
+  alwaysLatest = false,
 }: {
   pathname: string;
   updateAvailable: boolean;
+  /** Le web sert toujours la dernière version (chantier 51, D8) : rien à attendre. */
+  alwaysLatest?: boolean;
 }): UnknownLinkView {
   const back = 'Revenir à l’app';
   if (updateAvailable) {
@@ -39,9 +42,10 @@ export function unknownLinkView({
   }
   return {
     title: 'Rien par ici',
-    message: isSharedLink(pathname)
-      ? 'Cette version de l’app ne sait pas ouvrir ce lien. Réessaie après sa prochaine mise à jour.'
-      : 'Ce lien ne mène nulle part. Il est peut-être mal copié.',
+    message:
+      !alwaysLatest && isSharedLink(pathname)
+        ? 'Cette version de l’app ne sait pas ouvrir ce lien. Réessaie après sa prochaine mise à jour.'
+        : 'Ce lien ne mène nulle part. Il est peut-être mal copié.',
     update: null,
     back,
   };

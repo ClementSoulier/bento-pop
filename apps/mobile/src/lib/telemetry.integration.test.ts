@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
-import { describeApp, recordVisit, type TelemetryClient } from './telemetry';
+import { describeApp, recordVisit, recordWebVisit, type TelemetryClient } from './telemetry';
 import { STUB_CLIENT_OPTIONS, startPostgrestStub, type PostgrestStub } from '../test/postgrest-stub';
 import type { Database } from '@/supabase/types';
 
@@ -96,5 +96,25 @@ describe('recordVisit', () => {
     reset();
     stub.enqueue([]);
     assert.equal(await recordVisit(client, 'user-1', describeApp('ios', '1.0.0'), FIXED), true);
+  });
+});
+
+describe('recordWebVisit (chantier 51, D9)', () => {
+  it('appelle sa fonction, sans rien écrire sur le profil', async () => {
+    reset();
+    stub.enqueue(null);
+    assert.equal(await recordWebVisit(client), true);
+    assert.deepEqual(
+      stub.requests.map((r) => [r.method, r.path]),
+      [['POST', '/rest/v1/rpc/record_web_visit']],
+    );
+  });
+
+  it('ne lève jamais : base d’avant la migration, ou réseau absent', async () => {
+    reset();
+    stub.enqueue({ code: 'PGRST202', message: 'Could not find the function' }, 404);
+    assert.equal(await recordWebVisit(client), false);
+    const dead = createClient<Database>('http://127.0.0.1:1', 'k', STUB_CLIENT_OPTIONS);
+    assert.equal(await recordWebVisit(dead), false);
   });
 });

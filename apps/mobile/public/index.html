@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta
+      name="description"
+      content="Compose ton bento pop culture : ton film, ta série, ton artiste, ta chanson, ton créateur et ton lieu. Dans ton navigateur, sans rien installer."
+    />
+    <!-- Le jaune de l'accueil (`bg-brand`) : la barre du navigateur, et la page avant l'app. -->
+    <meta name="theme-color" content="#f2a82a" />
+    <!-- Les pages à référencer sont celles de bento-pop.com (chantier 51, D11). -->
+    <meta name="robots" content="noindex" />
+    <!-- Les réglages que demande react-native-web pour son élément racine. -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Comme dans l'app, ce qui vient après passe devant : sans cela, une icône
+         disparaît sous le rond posé derrière elle. */
+      svg {
+        position: relative;
+      }
+      /* Les champs du design dessinent eux-mêmes leur focus. */
+      input:focus,
+      textarea:focus {
+        outline: none;
+      }
+      noscript {
+        display: block;
+        max-width: 32rem;
+        margin: 4rem auto;
+        padding: 0 1.5rem;
+        font:
+          1.125rem/1.5 system-ui,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>
+      Mon Bento Pop a besoin de JavaScript pour s’ouvrir dans ton navigateur. Tu peux l’activer dans
+      ses réglages, ou voir les bentos sur <a href="https://bento-pop.com">bento-pop.com</a>.
+    </noscript>
+    <div id="root"></div>
+  </body>
+</html>

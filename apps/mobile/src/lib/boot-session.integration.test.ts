@@ -68,6 +68,7 @@ function phone({ stored, device }: { stored?: object; device?: DeviceAccount } =
     readStoredSession: async () => parseStoredSession((await storage.getItem(key)) ?? null),
     readDeviceAccount: async () => parseDeviceAccount((await storage.getItem(DEVICE_ACCOUNT_KEY)) ?? null),
     captchaToken: async (): Promise<string | undefined> => undefined,
+    createIfMissing: true,
     timeoutMs: TIMEOUT,
   };
   const storedUser = () => parseStoredSession(storage.items.get(key) ?? null)?.userId ?? null;
@@ -211,9 +212,57 @@ describe('bootSession', () => {
       readStoredSession: async () => null,
       readDeviceAccount: async () => null,
       captchaToken: async () => undefined,
+      createIfMissing: true,
       timeoutMs: TIMEOUT,
     });
     assert.equal(outcome.kind, 'offline');
+  });
+});
+
+describe('bootSession sur le web (chantier 51, D5)', () => {
+  /** Le lancement d'une page : sans compte, il n'en crée pas et ne demande aucun jeton. */
+  const visit = (deps: ReturnType<typeof phone>['deps']) => {
+    const asked = { tokens: 0 };
+    const outcome = bootSession({
+      ...deps,
+      createIfMissing: false,
+      captchaToken: async () => {
+        asked.tokens += 1;
+        return 'jeton-de-test';
+      },
+    });
+    return { asked, outcome };
+  };
+
+  it('une première visite ne crée aucun compte', async () => {
+    const { deps } = phone();
+    const { asked, outcome } = visit(deps);
+    assert.deepEqual(await outcome, { kind: 'none' });
+    assert.equal(asked.tokens, 0);
+    assert.equal(stub.signups.length, 0);
+  });
+
+  it('un compte anonyme dont la session est refusée n’est pas remplacé par une visite', async () => {
+    stub.refresh = { kind: 'revoked', delayMs: 0 };
+    const { deps } = phone({
+      stored: makeSession(OLD, { expired: true }),
+      device: { userId: OLD.id, email: null },
+    });
+    assert.deepEqual(await visit(deps).outcome, { kind: 'none' });
+    assert.equal(stub.signups.length, 0);
+  });
+
+  it('rend la session rangée, et un compte gardé se reconnecte comme dans l’app', async () => {
+    const back = phone({ stored: makeSession(OLD), device: { userId: OLD.id, email: null } });
+    assert.equal((await visit(back.deps).outcome).kind, 'session');
+
+    stub.refresh = { kind: 'revoked', delayMs: 0 };
+    const lost = phone({
+      stored: makeSession(OLD, { expired: true }),
+      device: { userId: OLD.id, email: 'popy@recette.test' },
+    });
+    assert.equal((await visit(lost.deps).outcome).kind, 'lost');
+    assert.equal(stub.signups.length, 0);
   });
 });
 
