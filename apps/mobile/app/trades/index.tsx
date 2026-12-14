@@ -10,7 +10,8 @@ import {
   VignetteGrid,
   useTheme,
 } from '@/design';
-import { usePulledRefresh, useRefreshOnFocus } from '@/components/collection/use-collection';
+import { useRefreshOnFocus } from '@/components/collection/use-collection';
+import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { useMyDoubles } from '@/components/collection/use-trades';
 import { TradeFooter, useTradeSide } from '@/components/trades/TradeFooter';
 import { doubleItem } from '@/components/trades/trade-items';

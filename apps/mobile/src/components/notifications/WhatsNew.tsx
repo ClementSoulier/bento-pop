@@ -51,6 +51,7 @@ import {
 } from '@/lib/notifications';
 import { relativeDate } from '@/lib/relative-date';
 import { TAB_HREFS } from '@/lib/tab-routes';
+import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { usePushTarget } from '@/state/push-target';
 import { useSession } from '@/state/session';
 import { supabase } from '@/supabase/client';
@@ -151,6 +152,7 @@ export function WhatsNew({ pushed = false }: { pushed?: boolean }) {
   // Chaque arrivée sur l'onglet relit la zone (D9) ; la première lecture
   // vient de la requête elle-même.
   const { isFetched, refetch } = list;
+  const pull = usePulledRefresh(refetch);
   useFocusEffect(
     useCallback(() => {
       if (ready && isFetched) void refetch();
@@ -188,8 +190,8 @@ export function WhatsNew({ pushed = false }: { pushed?: boolean }) {
           refreshControl={
             ready ? (
               <RefreshControl
-                refreshing={list.isRefetching}
-                onRefresh={() => void list.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={colors['text-primary']}
                 colors={[colors['text-primary']]}
               />
@@ -245,7 +247,7 @@ export function WhatsNew({ pushed = false }: { pushed?: boolean }) {
                   message="On n’arrive pas à charger tes notifications. Vérifie ta connexion et réessaie."
                   action="Réessayer"
                   actionVariant="secondary"
-                  onAction={() => void list.refetch()}
+                  onAction={pull.onRefresh}
                 />
               </View>
             ) : (

@@ -10,7 +10,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { ShareCard } from '@/design/bento/ShareCard';
 import { SkeletonBar, useSkeletonPulse } from '@/design/overlays/Skeleton';
@@ -46,18 +46,20 @@ import { useBentoActions } from '@/components/social/use-bento-actions';
 import { stickerFor, tablePlateWidth, tableSideInset } from '@/components/feed';
 import { useToast } from '@/components/primitives';
 import {
+  BENTO_MATCHES_QUERY_ROOT,
   bentoMatchesQueryOptions,
   matchesPillAccessibilityLabel,
   visibleMatches,
 } from '@/lib/matches';
 import type { PublicBento, PublicBentoRef } from '@/lib/public-bento';
-import { publicBentoQueryOptions } from '@/lib/public-bento-query';
+import { PUBLIC_BENTO_QUERY_ROOT, publicBentoQueryOptions } from '@/lib/public-bento-query';
 import { publicPageState } from '@/lib/public-page-state';
 import { sharedSlots } from '@/lib/compose-slots';
 import { publicBentoLabel } from '@/lib/share';
 import { shareBentoImage } from '@/lib/share-image';
 import { useIsOffline } from '@/lib/use-is-offline';
-import { bentoVisitsQueryOptions } from '@/lib/visits';
+import { useOnReturn } from '@/lib/use-on-return';
+import { BENTO_VISITS_QUERY_ROOT, bentoVisitsQueryOptions } from '@/lib/visits';
 import { followSegment, profileDateLine, type FollowButtonModel } from '@/lib/follows';
 import { useSocialLinks, useSocialLinksEnabled } from '@/components/social-links/use-social-links';
 import {
@@ -72,6 +74,7 @@ import {
   useFollowsEnabled,
   useViewer,
 } from '@/components/follows/use-follows';
+import { FOLLOW_SUMMARY_ROOT } from '@/lib/follow-actions';
 import { useBlocked } from '@/state/blocked';
 import { useSession, useViewerAccount } from '@/state/session';
 import { publicSupabase, supabase } from '@/supabase/client';
@@ -90,6 +93,14 @@ type AccountMode = 'route' | 'tab';
  * sans fond tant que rien ne défile, et l'avatar s'y voit entier (D8).
  */
 const AVATAR_RISE = 18;
+
+/** Ce que l'onglet Profil relit à chaque retour : sa page, ses nombres. */
+const PROFILE_ROOTS = [
+  PUBLIC_BENTO_QUERY_ROOT,
+  BENTO_VISITS_QUERY_ROOT,
+  BENTO_MATCHES_QUERY_ROOT,
+  FOLLOW_SUMMARY_ROOT,
+];
 
 /** Au-delà, le pseudo est passé sous la barre : elle le prend pour titre (`r02`). */
 const TITLE_AFTER = 120;
@@ -209,6 +220,18 @@ export function AccountScreen({
   const blocked = useBlocked((s) => s.index);
   const viewer = useViewerAccount();
   const matchCount = matches ? visibleMatches(matches, blocked, viewer).length : 0;
+
+  // L'onglet Profil reste monté : sans relecture, les visites et les abonnés
+  // arrivés depuis son ouverture n'y paraissaient qu'à la relance de l'app. Seul
+  // ce qui est périmé se relit ; « Pas en ligne », toujours, un bento pouvant
+  // sortir de lui-même à la validation de son dernier item (chantier 18).
+  const queryClient = useQueryClient();
+  useOnReturn(() => {
+    for (const root of PROFILE_ROOTS) {
+      const stale = root === PUBLIC_BENTO_QUERY_ROOT && state.kind !== 'found' ? undefined : true;
+      void queryClient.refetchQueries({ queryKey: [root], type: 'active', stale });
+    }
+  }, mode === 'tab');
 
   // De retour en ligne après un échec, la page se recharge d'elle-même : sans
   // ça, « Connexion perdue » resterait affiché une fois le bandeau hors ligne

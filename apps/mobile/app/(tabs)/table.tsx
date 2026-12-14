@@ -35,6 +35,7 @@ import {
 import { interleaveFeed, type FeedItem, type SiteContent } from '@/lib/feed-merge';
 import { selectionFeedback } from '@/lib/haptics';
 import { LANDING_URL } from '@/lib/landing-url';
+import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { useBlocked } from '@/state/blocked';
 import { useTableFilter } from '@/state/table-filter';
 import { supabase } from '@/supabase/client';
@@ -93,16 +94,8 @@ export default function TableTab() {
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled: following,
   });
-  const {
-    data,
-    isLoading,
-    isError,
-    isFetching,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
-    refetch,
-  } = following ? followed : everyone;
+  const { data, isLoading, isError, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } =
+    following ? followed : everyone;
   // Vide, « Abonnements » dit si l'on ne suit personne ou si les comptes
   // suivis n'ont rien publié.
   const viewerSummary = useFollowSummary(following ? viewerId : null);
@@ -168,12 +161,13 @@ export default function TableTab() {
   const refetchArticles = articlesQuery.refetch;
   const queryClient = useQueryClient();
   const refresh = useCallback(() => {
-    void refetch();
     void refetchEpisodes();
     void refetchArticles();
     // Le sondage de la semaine se relit aussi au tirer pour rafraîchir (chantier 38).
     void queryClient.invalidateQueries({ queryKey: ['poll'] });
+    return refetch();
   }, [refetch, refetchEpisodes, refetchArticles, queryClient]);
+  const pull = usePulledRefresh(refresh);
 
   const onEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
@@ -238,7 +232,7 @@ export default function TableTab() {
                 message="On n'arrive pas à charger les bentos. Vérifie ta connexion et réessaie."
                 action="Réessayer"
                 actionVariant="secondary"
-                onAction={() => void refetch()}
+                onAction={pull.onRefresh}
               />
             ) : following ? (
               <FollowingEmpty followsSomeone={(viewerSummary.data?.following ?? 0) > 0} />
@@ -263,11 +257,8 @@ export default function TableTab() {
           scrollEventThrottle={32}
           refreshControl={
             <RefreshControl
-              // `isFetching` couvre aussi le chargement de page suivante :
-              // sans l'exclure, l'indicateur de rafraîchissement apparaîtrait
-              // en haut à chaque fois qu'on atteint le bas.
-              refreshing={isFetching && !isLoading && !isFetchingNextPage}
-              onRefresh={refresh}
+              refreshing={pull.refreshing}
+              onRefresh={pull.onRefresh}
               tintColor={colors['text-primary']}
             />
           }

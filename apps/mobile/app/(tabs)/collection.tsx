@@ -23,7 +23,6 @@ import {
   useCodesOpen,
   useCollectionEnabled,
   useMyAlbum,
-  usePulledRefresh,
   useRefreshOnFocus,
   useTradesOpen,
 } from '@/components/collection/use-collection';
@@ -34,6 +33,7 @@ import { HAVE_A_CODE } from '@/lib/codes';
 import { liveEvent } from '@/lib/events';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { tradesEntry } from '@/lib/trades';
+import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { useSession } from '@/state/session';
 
 /**
