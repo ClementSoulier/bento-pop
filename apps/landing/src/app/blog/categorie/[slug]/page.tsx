@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { Breadcrumbs, CategoryChips, EmptyBlog } from '@/components/blog/BlogChrome';
 import { PostGrid } from '@/components/blog/PostCard';
 import { blogBreadcrumbSchema, blogSchema } from '@/lib/seo/blog-structured-data';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 import { getBlogCategoriesInUse, getBlogCategory, getBlogPosts } from '@/content/blog';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `${category.name} · Le blog Bento Pop`,
       description,
       url: `/blog/categorie/${category.slug}`,
+      images: [SHARE_IMAGE],
     },
     // Une catégorie vide n'a rien à offrir aux moteurs (cf. docs/BLOG.md D4).
     ...(posts.length === 0 ? { robots: { index: false, follow: true } } : {}),
@@ -65,6 +67,7 @@ export default async function BlogCategoryPage({ params }: PageProps) {
             ]}
           />
           <SectionHead
+            as="h1"
             eyebrow="Le blog"
             title={category.name}
             description={category.description || undefined}

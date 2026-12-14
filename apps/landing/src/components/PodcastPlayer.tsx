@@ -178,7 +178,7 @@ export function PodcastPlayer({
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate font-mono text-[11px] uppercase tracking-[0.15em] text-bento-ink/60">
+          <p className="truncate font-mono text-[11px] uppercase tracking-[0.15em] text-bento-ink/70">
             {chapitre ? chapitre.label : 'Bento Pop!'}
           </p>
           <p className="line-clamp-2 text-[16px] font-semibold leading-tight text-bento-ink">

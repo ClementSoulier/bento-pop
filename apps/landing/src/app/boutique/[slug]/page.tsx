@@ -11,6 +11,7 @@ import { ProductGallery } from '@/components/shop/ProductGallery';
 import { ClosedNotice, DeliveryInfo } from '@/components/shop/ShopChrome';
 import { getPickupEvents, getShopProductBySlug, getShopSettings } from '@/content/shop';
 import { blogBreadcrumbSchema } from '@/lib/seo/blog-structured-data';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 import { productSchema } from '@/lib/seo/shop-structured-data';
 import { descriptionText, truncate } from '@/lib/shop/catalog';
 import { formatEuros } from '@/lib/shop/pricing';
@@ -37,7 +38,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `${product.name} · Boutique Bento Pop`,
       description,
       url: `/boutique/${product.slug}`,
-      ...(cover ? { images: [{ url: cover.url, width: cover.width, height: cover.height, alt: cover.alt || product.name }] } : {}),
+      images: [
+        cover
+          ? {
+              url: cover.url,
+              width: cover.width,
+              height: cover.height,
+              alt: cover.alt || product.name,
+            }
+          : SHARE_IMAGE,
+      ],
     },
     twitter: {
       card: 'summary_large_image',
@@ -82,7 +92,7 @@ export default async function ShopProductPage({ params }: PageProps) {
                 <h1 className="font-display text-[clamp(34px,4.5vw,56px)] leading-[1.02] text-bento-ink">{product.name}</h1>
                 <p className="mt-3 font-display text-[30px] leading-none text-bento-ink">
                   {formatEuros(product.priceCents)}
-                  <span className="ml-2 align-middle font-mono text-[12px] uppercase tracking-[0.12em] text-bento-ink/60">TTC</span>
+                  <span className="ml-2 align-middle font-mono text-[12px] uppercase tracking-[0.12em] text-bento-ink/70">TTC</span>
                 </p>
               </div>
               <AddToCart variants={product.variants} productName={product.name} />

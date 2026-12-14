@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Nav } from '@/sections/Nav/Nav';
 import { Footer } from '@/sections/Footer/Footer';
 import { SectionHead } from '@/components/SectionHead';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 import { EpisodeCard } from '@/components/EpisodeCard';
 import { JsonLd } from '@/components/JsonLd';
 import { tvSeriesSchema } from '@/lib/seo/structured-data';
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
     description:
       'Tous les épisodes du talk-show Bento Pop sur YouTube — pop culture sans filtre.',
     url: '/emissions',
+    images: [SHARE_IMAGE],
   },
 };
 
@@ -45,6 +47,7 @@ export default async function EmissionsPage() {
       <main id="main" tabIndex={-1} className="min-h-screen bg-bento-yellow px-5 pt-12 pb-20 md:px-7 md:pt-16">
         <div className="mx-auto max-w-[1180px]">
           <SectionHead
+            as="h1"
             eyebrow="Émissions YouTube"
             title="Tous les épisodes"
             description={`Le catalogue complet du talk-show Bento Pop. ${episodes.length} épisode${episodes.length > 1 ? 's' : ''} disponible${episodes.length > 1 ? 's' : ''}.`}

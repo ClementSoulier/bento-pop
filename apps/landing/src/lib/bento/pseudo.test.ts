@@ -94,6 +94,13 @@ describe('needsCanonicalRedirect', () => {
     assert.equal(needsCanonicalRedirect('a_b.9'), false);
   });
 
+  it('laisse à la page introuvable ce qui ne peut pas être un pseudo', () => {
+    // Tels que Next les livre : encodés, l'encodage en majuscules.
+    for (const requested of ['Jos%C3%A9', '%3Cscript%3E', 'Kerem%20Asan', 'INEXISTANT-CASSE']) {
+      assert.equal(needsCanonicalRedirect(requested), false, requested);
+    }
+  });
+
   it('redirige dès qu’une majuscule apparaît', () => {
     assert.equal(needsCanonicalRedirect('Keremasan'), true);
     assert.equal(needsCanonicalRedirect('KEREMASAN'), true);

@@ -5,6 +5,7 @@ import { SectionHead } from '@/components/SectionHead';
 import { EpisodeCard } from '@/components/EpisodeCard';
 import { JsonLd } from '@/components/JsonLd';
 import { podcastSeriesSchema } from '@/lib/seo/structured-data';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 import { getPodcastEpisodes } from '@/content/episodes';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
     description:
       'Tous les épisodes du podcast Bento Pop. Débriefs pop culture sans filtre.',
     url: '/podcasts',
+    images: [SHARE_IMAGE],
   },
 };
 
@@ -45,6 +47,7 @@ export default async function PodcastsPage() {
       <main id="main" tabIndex={-1} className="min-h-screen bg-bento-yellow px-5 pt-12 pb-20 md:px-7 md:pt-16">
         <div className="mx-auto max-w-[1180px]">
           <SectionHead
+            as="h1"
             eyebrow="Podcast Bento Pop"
             title="Tous les épisodes"
             description={`Le catalogue complet des débriefs en audio. ${episodes.length} épisode${episodes.length > 1 ? 's' : ''} disponible${episodes.length > 1 ? 's' : ''}.`}

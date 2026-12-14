@@ -30,6 +30,7 @@ const ALLOWED_HOSTS = new Set([
   'image.api.playstation.com',
   'blz-contentstack-images.akamaized.net',
   'cmsassets.rgpub.io',
+  'www.rockstargames.com',
 ]);
 
 /**
@@ -80,6 +81,14 @@ async function toDataUrl(url: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** `true` si toutes les illustrations demandées ont répondu. */
+export function allFetched(
+  urls: readonly (string | null)[],
+  images: ReadonlyMap<string, string>,
+): boolean {
+  return urls.every((url) => !url || images.has(url));
 }
 
 /**

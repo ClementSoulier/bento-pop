@@ -86,7 +86,7 @@ export function EpisodeCard({
         </h3>
         <div className="mt-auto flex items-center justify-between gap-2">
           {date ? (
-            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/60">
+            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/70">
               {date}
             </span>
           ) : (

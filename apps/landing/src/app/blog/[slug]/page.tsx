@@ -5,6 +5,7 @@ import { Footer } from '@/sections/Footer/Footer';
 import { JsonLd } from '@/components/JsonLd';
 import { BlogArticle } from '@/components/blog/BlogArticle';
 import { blogBreadcrumbSchema, blogPostingSchema } from '@/lib/seo/blog-structured-data';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 import { getBlogPostBySlug, getBlogPosts, getRelatedPosts } from '@/content/blog';
 
 /* ISR d'une heure, purgée par le BO à chaque enregistrement (docs/BLOG.md D9). */
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = post.seoDescription || post.excerpt.slice(0, 200) || undefined;
   const images = post.coverUrl
     ? [{ url: post.coverUrl, width: 1600, height: 900, alt: post.coverAlt || post.title }]
-    : undefined;
+    : [SHARE_IMAGE];
   return {
     title,
     description,
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       modifiedTime: post.updatedAt,
       section: post.category?.name,
       authors: post.authors.map((a) => a.name),
-      ...(images ? { images } : {}),
+      images,
     },
     twitter: {
       card: 'summary_large_image',

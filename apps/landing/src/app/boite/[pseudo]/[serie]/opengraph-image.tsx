@@ -9,12 +9,13 @@ import {
 } from '@bento-pop/ui/vignette';
 import { logoDataUrl } from '@/app/_og/assets';
 import { boxImageAlt, boxOwnerLine, shareBoxLayout, type ShareCell } from '@/lib/bento/box';
+import type { AlbumBox } from '@bento-pop/supabase-mobile/bento';
 import { getCompleteBox } from '@/lib/bento/box-lookup';
 import { bentoPath } from '@/lib/bento/metadata';
 import { canonicalPseudo } from '@/lib/bento/pseudo';
 import { brandFallback } from '@/lib/og/brand-fallback';
 import { brandPngDataUrl, readBrandFile } from '@/lib/og/brand-files';
-import { OG_CONTENT_TYPE, toJpegResponse } from '@/lib/og/encode';
+import { OG_CONTENT_TYPE, keptJpegResponse } from '@/lib/og/encode';
 import {
   coveredCodePoints,
   fetchFallbackFont,
@@ -22,7 +23,7 @@ import {
   missingGlyphs,
   normalizeForOg,
 } from '@/lib/og/fonts';
-import { prefetchImages } from '@/lib/og/images';
+import { allFetched, prefetchImages } from '@/lib/og/images';
 
 /**
  * L'aperçu de lien d'une boîte partagée, chantier 48 (w02) : la boîte
@@ -90,166 +91,172 @@ export default async function BoxImage({ params }: ImageParams) {
     if (lookup.kind === 'moved') lookup = await getCompleteBox(lookup.pseudo, serie);
     if (lookup.kind !== 'found') return brandFallback();
     const { box, pseudo } = lookup;
-    const vignettes = box.cases.map((c) => toCoreVignette(c.vignette, box.series, c.serial));
-
-    const [gasoek, fredoka] = await Promise.all([
-      loadGasoek(),
-      readBrandFile('fonts/google/fredoka-semicondensed-bold.ttf'),
-    ]);
-    const name = normalizeForOg(box.series.name).toUpperCase();
-    const owner = boxOwnerLine(box, pseudo);
-    const address = `bento-pop.com${bentoPath(canonicalPseudo(pseudo))}`;
-    const texts = vignettes.map(
-      (v) => `${normalizeForOg(v.name)}${v.kind === 'quote' ? quoteText(v) : ''}`,
-    );
-    const [fallbackFont, popys, images] = await Promise.all([
-      fetchFallbackFont(
-        missingGlyphs([name], coveredCodePoints(gasoek)) +
-          missingGlyphs([owner, address, ...texts], coveredCodePoints(fredoka)),
-      ),
-      popyDataUrls(vignettes),
-      prefetchImages(vignettes.map((v) => v.src ?? null)),
-    ]);
-
-    const layout = shareBoxLayout(box.series.size, 470, 470);
-    return toJpegResponse(
-      new ImageResponse(
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            padding: '0 60px',
-            position: 'relative',
-            backgroundColor: GROUND,
-            fontFamily: 'Fredoka, Noto',
-            color: INK,
-          }}
-        >
-          <img
-            src={DOTS}
-            alt=""
-            width={1200}
-            height={630}
-            style={{ position: 'absolute', top: 0, left: 0 }}
-          />
-          <div
-            style={{ position: 'relative', width: 470, display: 'flex', justifyContent: 'center' }}
-          >
-            {/* L'ombre et le contour en blocs pleins : le bord arrondi et le `boxShadow`
-                de Satori laissent un liseré clair dans les coins. */}
-            <div
-              style={{
-                position: 'absolute',
-                top: 8,
-                left: (470 - layout.width) / 2 + 8,
-                width: layout.width,
-                height: layout.height,
-                borderRadius: 34,
-                backgroundColor: INK,
-              }}
-            />
-            <div
-              style={{
-                width: layout.width,
-                height: layout.height,
-                display: 'flex',
-                padding: layout.border,
-                borderRadius: 34,
-                backgroundColor: INK,
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  width: layout.width - 2 * layout.border,
-                  height: layout.height - 2 * layout.border,
-                  gap: layout.gap,
-                  padding: layout.pad,
-                  borderRadius: 34 - layout.border,
-                  backgroundColor: CREAM,
-                }}
-              >
-                {rowsOf(layout.rows, vignettes).map((row, i) => (
-                  <div key={i} style={{ display: 'flex', gap: layout.gap }}>
-                    {row.map(({ cell, vignette }, j) => (
-                      <Case key={j} cell={cell} vignette={vignette} popys={popys} images={images} />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              width: 560,
-              marginLeft: 50,
-            }}
-          >
-            <img src={logoDataUrl} alt="" width={400} height={92} />
-            <div
-              style={{
-                display: 'flex',
-                marginTop: 18,
-                padding: '10px 20px',
-                borderRadius: 12,
-                backgroundColor: INK,
-                color: YOLK,
-                fontSize: 26,
-                letterSpacing: 1.5,
-                transform: 'rotate(-3deg)',
-              }}
-            >
-              BOÎTE COMPLÈTE
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                marginTop: 26,
-                fontFamily: 'GasoekOne, Noto',
-                fontSize: nameSize(name),
-                lineHeight: 1,
-              }}
-            >
-              {name}
-            </div>
-            <div style={{ display: 'flex', marginTop: 20, fontSize: 30, lineHeight: 1.2 }}>
-              {owner}
-            </div>
-            <div style={{ display: 'flex', marginTop: 12, fontSize: 25, opacity: 0.8 }}>
-              {address}
-            </div>
-          </div>
-        </div>,
-        {
-          ...size,
-          fonts: [
-            { name: 'GasoekOne', data: gasoek, weight: 900 as const, style: 'normal' as const },
-            { name: 'Fredoka', data: fredoka, weight: 700 as const, style: 'normal' as const },
-            ...(fallbackFont
-              ? [
-                  {
-                    name: 'Noto',
-                    data: fallbackFont,
-                    weight: 700 as const,
-                    style: 'normal' as const,
-                  },
-                ]
-              : []),
-          ],
-        },
-      ),
-    );
+    return await keptJpegResponse({ box, pseudo }, () => drawBox(box, pseudo));
   } catch (error) {
     console.error('[og] aperçu de boîte échoué, repli de marque:', error);
     return brandFallback();
   }
+}
+
+async function drawBox(box: AlbumBox, pseudo: string) {
+  const vignettes = box.cases.map((c) => toCoreVignette(c.vignette, box.series, c.serial));
+
+  const [gasoek, fredoka] = await Promise.all([
+    loadGasoek(),
+    readBrandFile('fonts/google/fredoka-semicondensed-bold.ttf'),
+  ]);
+  const name = normalizeForOg(box.series.name).toUpperCase();
+  const owner = boxOwnerLine(box, pseudo);
+  const address = `bento-pop.com${bentoPath(canonicalPseudo(pseudo))}`;
+  const texts = vignettes.map(
+    (v) => `${normalizeForOg(v.name)}${v.kind === 'quote' ? quoteText(v) : ''}`,
+  );
+  const missing =
+    missingGlyphs([name], coveredCodePoints(gasoek)) +
+    missingGlyphs([owner, address, ...texts], coveredCodePoints(fredoka));
+  const urls = vignettes.map((v) => v.src ?? null);
+  const [fallbackFont, popys, images] = await Promise.all([
+    fetchFallbackFont(missing),
+    popyDataUrls(vignettes),
+    prefetchImages(urls),
+  ]);
+
+  const layout = shareBoxLayout(box.series.size, 470, 470);
+  return {
+    complete: allFetched(urls, images) && (!missing || fallbackFont !== null),
+    image: new ImageResponse(
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          padding: '0 60px',
+          position: 'relative',
+          backgroundColor: GROUND,
+          fontFamily: 'Fredoka, Noto',
+          color: INK,
+        }}
+      >
+        <img
+          src={DOTS}
+          alt=""
+          width={1200}
+          height={630}
+          style={{ position: 'absolute', top: 0, left: 0 }}
+        />
+        <div
+          style={{ position: 'relative', width: 470, display: 'flex', justifyContent: 'center' }}
+        >
+          {/* L'ombre et le contour en blocs pleins : le bord arrondi et le `boxShadow`
+                de Satori laissent un liseré clair dans les coins. */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 8,
+              left: (470 - layout.width) / 2 + 8,
+              width: layout.width,
+              height: layout.height,
+              borderRadius: 34,
+              backgroundColor: INK,
+            }}
+          />
+          <div
+            style={{
+              width: layout.width,
+              height: layout.height,
+              display: 'flex',
+              padding: layout.border,
+              borderRadius: 34,
+              backgroundColor: INK,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                width: layout.width - 2 * layout.border,
+                height: layout.height - 2 * layout.border,
+                gap: layout.gap,
+                padding: layout.pad,
+                borderRadius: 34 - layout.border,
+                backgroundColor: CREAM,
+              }}
+            >
+              {rowsOf(layout.rows, vignettes).map((row, i) => (
+                <div key={i} style={{ display: 'flex', gap: layout.gap }}>
+                  {row.map(({ cell, vignette }, j) => (
+                    <Case key={j} cell={cell} vignette={vignette} popys={popys} images={images} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            width: 560,
+            marginLeft: 50,
+          }}
+        >
+          <img src={logoDataUrl} alt="" width={400} height={92} />
+          <div
+            style={{
+              display: 'flex',
+              marginTop: 18,
+              padding: '10px 20px',
+              borderRadius: 12,
+              backgroundColor: INK,
+              color: YOLK,
+              fontSize: 26,
+              letterSpacing: 1.5,
+              transform: 'rotate(-3deg)',
+            }}
+          >
+            BOÎTE COMPLÈTE
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              marginTop: 26,
+              fontFamily: 'GasoekOne, Noto',
+              fontSize: nameSize(name),
+              lineHeight: 1,
+            }}
+          >
+            {name}
+          </div>
+          <div style={{ display: 'flex', marginTop: 20, fontSize: 30, lineHeight: 1.2 }}>
+            {owner}
+          </div>
+          <div style={{ display: 'flex', marginTop: 12, fontSize: 25, opacity: 0.8 }}>
+            {address}
+          </div>
+        </div>
+      </div>,
+      {
+        ...size,
+        fonts: [
+          { name: 'GasoekOne', data: gasoek, weight: 900 as const, style: 'normal' as const },
+          { name: 'Fredoka', data: fredoka, weight: 700 as const, style: 'normal' as const },
+          ...(fallbackFont
+            ? [
+                {
+                  name: 'Noto',
+                  data: fallbackFont,
+                  weight: 700 as const,
+                  style: 'normal' as const,
+                },
+              ]
+            : []),
+        ],
+      },
+    ),
+  };
 }
 
 /** Le nom de la série, plus petit quand il est long : il tient sur deux lignes. */

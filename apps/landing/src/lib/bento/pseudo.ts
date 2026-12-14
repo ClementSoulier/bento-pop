@@ -64,7 +64,14 @@ export function canonicalPseudo(pseudo: string): string {
   return pseudo.toLowerCase();
 }
 
-/** `true` si l'URL demandée n'est pas déjà sous sa forme canonique. */
+/**
+ * `true` si l'URL demandée est celle d'un pseudo, hors de sa forme canonique.
+ *
+ * Seulement celle d'un pseudo possible : le paramètre arrive encodé, et
+ * `/u/José` donnait `jos%C3%A9`, redirigé vers `jos%c3%a9`, que Next réécrit
+ * en `jos%C3%A9`. Le navigateur tournait sans fin au lieu de la page
+ * introuvable (recette du 14 décembre 2026).
+ */
 export function needsCanonicalRedirect(requested: string): boolean {
-  return requested !== canonicalPseudo(requested);
+  return isValidPseudo(requested) && requested !== canonicalPseudo(requested);
 }

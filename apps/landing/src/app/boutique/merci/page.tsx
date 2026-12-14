@@ -96,7 +96,7 @@ export default async function ThanksPage({
         <div className="mx-auto max-w-[760px]">
           {state.kind === 'unpaid' ? (
             <>
-              <SectionHead eyebrow="La boutique" title="Paiement non abouti" align="left" />
+              <SectionHead as="h1" eyebrow="La boutique" title="Paiement non abouti" align="left" />
               <div className="rounded-[22px] border-[3px] border-bento-ink bg-bento-cream p-6 text-[16px] leading-[1.6] shadow-stamp">
                 <p>
                   Le paiement n’a pas abouti, ou il a expiré. Rien n’a été débité, et ton panier est
@@ -112,7 +112,7 @@ export default async function ThanksPage({
           ) : (
             <>
               <ClearCart />
-              <SectionHead eyebrow="La boutique" title="Merci" align="left" />
+              <SectionHead as="h1" eyebrow="La boutique" title="Merci" align="left" />
               <div className="rounded-[22px] border-[3px] border-bento-ink bg-bento-cream p-6 text-[16px] leading-[1.6] shadow-stamp">
                 {state.kind === 'pending' ? (
                   <p>

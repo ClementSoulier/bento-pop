@@ -6,6 +6,7 @@ import { CartButton } from '@/components/shop/CartButton';
 import { ProductGrid } from '@/components/shop/ProductCard';
 import { ClosedNotice, EmptyShop } from '@/components/shop/ShopChrome';
 import { getShopProducts, getShopSettings } from '@/content/shop';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 
 // Rendu à chaque requête : le stock affiché doit être juste (docs/BOUTIQUE.md, D19).
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,12 @@ export const metadata: Metadata = {
   title: 'La boutique',
   description: DESCRIPTION,
   alternates: { canonical: '/boutique' },
-  openGraph: { title: 'La boutique · Bento Pop', description: DESCRIPTION, url: '/boutique' },
+  openGraph: {
+    title: 'La boutique · Bento Pop',
+    description: DESCRIPTION,
+    url: '/boutique',
+    images: [SHARE_IMAGE],
+  },
 };
 
 export default async function ShopPage() {
@@ -29,6 +35,7 @@ export default async function ShopPage() {
         <div className="mx-auto max-w-[1180px]">
           <div className="flex flex-wrap items-start justify-between gap-x-6">
             <SectionHead
+              as="h1"
               eyebrow="La boutique"
               title="Le merch Bento Pop"
               description="T-shirts, stickers et posters, préparés par la team. Envoi en France métropolitaine, ou retrait gratuit sur nos plateaux en convention."
