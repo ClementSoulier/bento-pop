@@ -117,8 +117,12 @@ export default async function CodesPage() {
           <p className="border-b border-admin-border px-4 py-2.5 text-[12px] text-admin-muted">
             Un mot dit à l’antenne, le même pour tout le monde : il donne sa vignette une fois par
             compte, pendant sa fenêtre. Un compte pas encore gardé la met de côté ; elle arrive
-            quand il garde son compte, même après la fin. Les cartes à usage unique arriveront avec
-            le chantier 46.
+            quand il garde son compte, même après la fin. Les cartes à usage unique d’un salon se
+            tirent depuis{' '}
+            <Link href="/collection/evenements" className="underline">
+              Événements
+            </Link>
+            .
           </p>
           {codes.length === 0 ? (
             <p className="px-4 py-6 text-[13px] text-admin-muted">
