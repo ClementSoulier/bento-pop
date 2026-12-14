@@ -240,11 +240,16 @@ export type PushTarget =
    * Chantier 44 (§6.9) : une série annoncée par le back-office. Le tap ouvre
    * sa boîte dans l'album.
    */
-  | { kind: 'series'; seriesId: string };
+  | { kind: 'series'; seriesId: string }
+  /**
+   * Chantier 47 (x09) : un échange proposé, accepté, refusé ou expiré. Le tap
+   * ouvre cet échange, comme la ligne de Notifs.
+   */
+  | { kind: 'trade'; tradeId: string };
 
 /** Ce que le composer suit lui-même (chantier 17) ; le reste, la racine l'ouvre (D15 du 40). */
 export type ComposerPushTarget = Extract<PushTarget, { kind: 'item' | 'edition' | 'ready-bento' }>;
-/** Ce que la racine ouvre : les sortes sociales du 40, le succès du 42, la série du 44. */
+/** Ce que la racine ouvre : les sortes sociales du 40, le succès du 42, la série du 44, l'échange du 47. */
 export type SocialPushTarget = Exclude<PushTarget, ComposerPushTarget>;
 
 export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
@@ -253,7 +258,8 @@ export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
     target.kind === 'bento' ||
     target.kind === 'comments' ||
     target.kind === 'achievement' ||
-    target.kind === 'series'
+    target.kind === 'series' ||
+    target.kind === 'trade'
   );
 }
 
@@ -261,6 +267,8 @@ export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
 const ACHIEVEMENT_KEY = /^[a-z][a-z0-9_]{2,39}$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Les quatre push d'un échange (§3.8 du 47) ; annulé par l'équipe, il n'en a pas (T10). */
+const TRADE_TYPES: readonly unknown[] = ['trade_offer', 'trade_accepted', 'trade_refused', 'trade_expired'];
 const MODERATION_STATUSES = ['validated', 'merged', 'rejected'] as const;
 /** `editions.id` est un `smallint`. */
 const SMALLINT_MAX = 32767;
@@ -329,6 +337,11 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
     return isUuid(d.seriesId) ? { kind: 'series', seriesId: d.seriesId } : null;
   }
 
+  // Chantier 47 (§3.8) : `{type: 'trade_offer', tradeId}`.
+  if (TRADE_TYPES.includes(d.type)) {
+    return isUuid(d.tradeId) ? { kind: 'trade', tradeId: d.tradeId } : null;
+  }
+
   return null;
 }
 
@@ -338,6 +351,8 @@ export type SocialPushRoute =
   | { pathname: '/comments/[bentoId]'; params: { bentoId: string } }
   /** Chantier 44 : la boîte d'une série. */
   | { pathname: '/album/[seriesId]'; params: { seriesId: string } }
+  /** Chantier 47 : un échange. */
+  | { pathname: '/trades/[tradeId]'; params: { tradeId: string } }
   | `/u/${string}`
   /** L'onglet Profil, où l'on va plutôt qu'on ne l'empile (`router.navigate`). */
   | typeof PROFILE_TAB;
@@ -374,6 +389,10 @@ export function socialPushRoute(
     // Chantier 44 : la boîte de la série annoncée, qu'on ait un profil ou non.
     case 'series':
       return { pathname: '/album/[seriesId]', params: { seriesId: target.seriesId } };
+    // Chantier 47 : cet échange. Celui d'un autre compte ne s'y lit pas : la
+    // base ne le rend qu'à ses deux participants.
+    case 'trade':
+      return { pathname: '/trades/[tradeId]', params: { tradeId: target.tradeId } };
   }
 }
 
@@ -462,7 +481,7 @@ export function planItemTarget(
 /**
  * Les réglages de cet appareil, tels que la base les garde (D8) : « Mes
  * items » et « Les éditions » depuis le 17, les quatre sortes sociales depuis
- * le 40 (D3), « Succès » depuis le 42 (D2).
+ * le 40 (D3), « Succès » depuis le 42 (D2), « Échanges » depuis le 47 (T9).
  */
 export type DeviceSettings = {
   transactional: boolean;
@@ -473,6 +492,8 @@ export type DeviceSettings = {
   social_following: boolean;
   /** `null` : la base n'a pas encore la colonne (D12), la ligne ne se montre pas. */
   achievements: boolean | null;
+  /** De même pour les échanges : `null`, la ligne ne se montre pas. */
+  trades: boolean | null;
 };
 
 /**
@@ -486,9 +507,10 @@ export type NotificationLine =
   | 'likes'
   | 'comments'
   | 'following'
-  | 'achievements';
+  | 'achievements'
+  | 'trades';
 
-/** Dans l'ordre de la section : les deux du 17, les quatre du 40 (§5.4), puis celle du 42 (D2). */
+/** Dans l'ordre de la section : les deux du 17, les quatre du 40 (§5.4), celle du 42 (D2), celle du 47 (T9). */
 export const NOTIFICATION_LINES: readonly NotificationLine[] = [
   'items',
   'editions',
@@ -497,6 +519,7 @@ export const NOTIFICATION_LINES: readonly NotificationLine[] = [
   'comments',
   'following',
   'achievements',
+  'trades',
 ];
 
 /** La colonne de `push_tokens` que règle chaque ligne. */
@@ -508,6 +531,7 @@ export const LINE_SETTING: Record<NotificationLine, keyof DeviceSettings> = {
   comments: 'social_comments',
   following: 'social_following',
   achievements: 'achievements',
+  trades: 'trades',
 };
 
 /**
@@ -523,6 +547,7 @@ export const LINE_TEXT: Record<NotificationLine, { title: string; help: string }
   comments: { title: 'Commentaires', help: 'Quand quelqu’un commente ton bento.' },
   following: { title: 'Comptes suivis', help: 'Quand un compte que tu suis publie un bento.' },
   achievements: { title: 'Succès', help: 'Quand tu débloques un succès.' },
+  trades: { title: 'Échanges', help: 'Quand on te propose un échange, ou qu’on répond au tien.' },
 };
 
 /** Android laisse couper un canal depuis ses propres réglages (§1.4). */
@@ -536,6 +561,7 @@ export const NO_CHANNEL_BLOCKS: ChannelBlocks = {
   comments: false,
   following: false,
   achievements: false,
+  trades: false,
 };
 
 export type NotificationToggle = { on: boolean; blockedBySystem: boolean };
@@ -549,7 +575,11 @@ export type NotificationSection =
   | { state: 'unavailable' }
   | ({
       state: 'ready';
-      /** Les lignes à montrer, dans l'ordre : « Succès » seulement si la base le connaît (D12). */
+      /**
+       * Les lignes à montrer, dans l'ordre : « Succès » seulement si la base le
+       * connaît (D12), « Échanges » seulement l'échange ouvert, sinon on réglerait
+       * ce qu'on ne voit nulle part.
+       */
       lines: readonly NotificationLine[];
     } & Record<NotificationLine, NotificationToggle>);
 
@@ -562,6 +592,8 @@ export function notificationSection(input: {
   permission: PushPermission;
   device: DeviceSettings | null;
   channels: ChannelBlocks;
+  /** L'échange est ouvert sur ce téléphone (chantier 47, T4). */
+  tradesOpen: boolean;
 }): NotificationSection {
   if (!input.permission.granted) {
     return { state: input.permission.canAskAgain ? 'ask' : 'blocked' };
@@ -574,7 +606,9 @@ export function notificationSection(input: {
   });
   return {
     state: 'ready',
-    lines: NOTIFICATION_LINES.filter((line) => device[LINE_SETTING[line]] !== null),
+    lines: NOTIFICATION_LINES.filter(
+      (line) => device[LINE_SETTING[line]] !== null && (line !== 'trades' || input.tradesOpen),
+    ),
     items: toggle('items'),
     editions: toggle('editions'),
     followers: toggle('followers'),
@@ -582,6 +616,7 @@ export function notificationSection(input: {
     comments: toggle('comments'),
     following: toggle('following'),
     achievements: toggle('achievements'),
+    trades: toggle('trades'),
   };
 }
 

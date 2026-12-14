@@ -37,3 +37,11 @@ export function appDeepLink(pseudo: string): string {
 export function smartAppBanner(canonicalUrl: string): string {
   return `app-id=${IOS_APP_ID}, app-argument=${canonicalUrl}`;
 }
+
+/**
+ * Lien profond vers l'échange en vrai d'un QR (chantier 47, §5), pour la même
+ * raison. L'app y est à jour ou dit quoi faire.
+ */
+export function tradeDeepLink(token: string): string {
+  return `bentopop://echange/${encodeURIComponent(token)}`;
+}

@@ -979,6 +979,50 @@ describe('la page d’une vignette', () => {
 });
 
 /**
+ * Chantier 47 (§5) : la page d'un échange en vrai, `/echange/<jeton>`, pour
+ * qui lit le QR d'un ami sans l'app. Elle ne lit pas la base et ne dit ni
+ * qui, ni quoi.
+ */
+describe('la page d’un échange', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const TOKEN = 'ABCDEFGH2345';
+  const page = (path: string, userAgent?: string) =>
+    fetch(`${APP_URL}${path}`, { redirect: 'manual', headers: userAgent ? { 'user-agent': userAgent } : {} });
+
+  it('dit quoi faire sans l’app, sans lire la base', async () => {
+    const before = (await stubStats()).requests;
+    const res = await page(`/echange/${TOKEN}`);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('Un échange t’attend'));
+    assert.ok(html.includes('Lis un nouveau code'));
+    assert.ok(html.includes('apps.apple.com') && html.includes('play.google.com/store'));
+    assert.ok(!html.includes('bentopop://'), 'sur un ordinateur, pas de lien vers l’app');
+    assert.deepEqual((await stubStats()).paths.slice(before), [], 'aucune lecture de la base');
+  });
+
+  it('sur un téléphone, ouvre l’échange dans l’app déjà là', async () => {
+    const html = await (await page(`/echange/${TOKEN.toLowerCase()}`, IPHONE)).text();
+    assert.ok(html.includes(`href="bentopop://echange/${TOKEN}"`));
+    assert.ok(!html.includes('play.google.com/store'), 'le store du téléphone seulement');
+  });
+
+  it('jamais indexée, jamais le jeton dans l’en-tête', async () => {
+    const html = await (await page(`/echange/${TOKEN}`)).text();
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+    const head = /<head>[\s\S]*?<\/head>/.exec(html)?.[0] ?? '';
+    assert.ok(head.includes('<title>Un échange t’attend · Bento Pop</title>'));
+    assert.ok(!head.includes(TOKEN));
+  });
+
+  it('un lien qui ne peut pas être un jeton : 404', async () => {
+    for (const bad of ['ABCDEFGH234', 'ABCDEFGH2340', 'ABCDEFGH23456', 'K7MX2QPA']) {
+      assert.equal((await page(`/echange/${bad}`)).status, 404, bad);
+    }
+  });
+});
+
+/**
  * Chantier 46 (e04) : l'écran du stand d'un salon, `/stand/<clé>`. L'adresse
  * vaut le QR : jamais en cache, jamais indexée, jamais citée ailleurs.
  */
@@ -1192,13 +1236,18 @@ describe('la collection dans les pages légales', () => {
   it('la confidentialité dit ce qui est gardé, pourquoi et jusqu’à quand', async () => {
     const text = await words('/confidentialite');
     assert.equal(text.match(/Collection de vignettes/g)?.length, 2, 'données et bases légales');
-    assert.ok(text.includes('Vignettes, capsules et codes utilisés'), 'la durée');
+    assert.ok(text.includes('Vignettes, capsules, codes utilisés et échanges'), 'la durée');
     assert.ok(text.includes('les capsules et les codes, jamais'), 'ce qui n’est pas public');
+    // Chantier 47 : l'histoire d'une vignette montre des pseudos.
+    assert.ok(text.includes('Échanges de vignettes'), 'les échanges');
+    assert.ok(text.includes('de ne pas apparaître dans la recherche'), 'et comment n’y être pas nommé');
   });
 
   it('les mentions disent que rien ne s’achète, la suppression que tout part', async () => {
     assert.ok((await words('/mentions-legales')).includes("Rien ne s'achète"));
-    assert.ok((await words('/suppression-compte')).includes('ta collection de vignettes'));
+    const deletion = await words('/suppression-compte');
+    assert.ok(deletion.includes('ta collection de vignettes'));
+    assert.ok(deletion.includes('ton pseudo quitte son histoire'), 'chantier 47');
   });
 });
 

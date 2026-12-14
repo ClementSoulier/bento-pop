@@ -10,6 +10,7 @@ import { bentoRoute } from './bento-address';
 import { parseCapsuleNotification } from './capsules';
 import type { PushTarget } from './push';
 import { relativeDate } from './relative-date';
+import { parseTradeDetail } from './trades';
 
 /**
  * La zone de notifications, chantier 24 : de la ligne que rend
@@ -28,6 +29,9 @@ import { relativeDate } from './relative-date';
  *
  * Chantier 44 (k11) : une capsule reçue, et, capsules ouvertes (`capsules`),
  * la ligne d'un succès dit la sienne, sous la capsule fermée.
+ *
+ * Chantier 47 (x09) : les échanges, sous la double flèche, qui ouvrent
+ * l'échange.
  */
 
 /** Les sortes que cette version sait dire, celles de la 2.0.0 et de la 2.5. */
@@ -45,6 +49,11 @@ export const NOTIFICATION_KINDS: readonly NotificationKindV2[] = [
   'achievement',
   'vignette_gift',
   'capsule',
+  'trade_offer',
+  'trade_accepted',
+  'trade_refused',
+  'trade_expired',
+  'trade_voided',
 ];
 
 /** Une ligne d'une sorte que cette version sait dire. */
@@ -87,7 +96,9 @@ export type NotificationAvatar =
   /** Un succès du chantier 27 (D14) : la Popy de sa médaille, sur sa teinte (chantier 42). */
   | { kind: 'achievement'; popy: AchievementPopy; tint: AchievementTint }
   /** Une capsule reçue, ou celle d'un succès : la capsule fermée, de sa provenance (chantier 44). */
-  | { kind: 'capsule'; origin: CapsuleOrigin };
+  | { kind: 'capsule'; origin: CapsuleOrigin }
+  /** Un échange (chantier 47, x09) : la double flèche. */
+  | { kind: 'trade' };
 
 /** Ce qu'il faut pour nommer les lignes : les succès et les vignettes. */
 export type NotificationLookups = {
@@ -110,7 +121,9 @@ export type NotificationTarget =
   /** L'onglet Collection, où attend la vignette donnée (chantier 43). */
   | { kind: 'collection'; vignetteId: string }
   /** L'onglet Collection, où attend la capsule (chantier 44). */
-  | { kind: 'capsules' };
+  | { kind: 'capsules' }
+  /** L'échange (chantier 47, x03). */
+  | { kind: 'trade'; tradeId: string };
 
 export type Notification = {
   /** Unique dans la liste : un sujet a au plus une moitié nouvelle et une plus tôt. */
@@ -265,6 +278,42 @@ export function notificationParts(
           return [plain("Une capsule t'attend")];
       }
     }
+    case 'trade_offer':
+    case 'trade_accepted':
+    case 'trade_refused':
+    case 'trade_expired':
+    case 'trade_voided': {
+      // Chantier 47 (x09) : toujours ce que je donne contre ce que je reçois.
+      const trade = parseTradeDetail(row.detail);
+      const who = row.actor_pseudos[0] ? at(row.actor_pseudos[0]) : null;
+      const subject = who ?? plain('Un compte');
+      switch (row.kind) {
+        case 'trade_offer':
+          return [
+            subject,
+            plain(` te propose un échange${trade ? ` : ${trade.give} contre ${trade.get}` : ''}`),
+          ];
+        case 'trade_accepted':
+          return [
+            subject,
+            plain(` a accepté ton échange${trade ? ` : ${trade.get} est dans ta collection` : ''}`),
+          ];
+        case 'trade_refused':
+          return [subject, plain(' a refusé ton échange')];
+        case 'trade_expired':
+          return [
+            plain('Ta proposition'),
+            ...(who ? [plain(' à '), who] : []),
+            plain(` a expiré${trade ? ` : ${trade.give} est de nouveau libre` : ''}`),
+          ];
+        case 'trade_voided':
+          return [
+            plain("L'équipe a annulé ton échange"),
+            ...(who ? [plain(' avec '), who] : []),
+            plain(trade ? ` : ${trade.give} est de retour dans ta collection` : ''),
+          ];
+      }
+    }
   }
 }
 
@@ -304,6 +353,12 @@ function avatarOf(
       return { kind: 'team' };
     case 'capsule':
       return { kind: 'capsule', origin: parseCapsuleNotification(row.detail)?.origin ?? 'week' };
+    case 'trade_offer':
+    case 'trade_accepted':
+    case 'trade_refused':
+    case 'trade_expired':
+    case 'trade_voided':
+      return { kind: 'trade' };
   }
 }
 
@@ -354,6 +409,14 @@ export function notificationTarget(
       return row.detail ? { kind: 'collection', vignetteId: row.detail } : null;
     case 'capsule':
       return { kind: 'capsules' };
+    case 'trade_offer':
+    case 'trade_accepted':
+    case 'trade_refused':
+    case 'trade_expired':
+    case 'trade_voided': {
+      const trade = parseTradeDetail(row.detail);
+      return trade ? { kind: 'trade', tradeId: trade.tradeId } : null;
+    }
   }
 }
 

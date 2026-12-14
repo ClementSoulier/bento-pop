@@ -35,8 +35,13 @@ export type {
   NotificationRowV2,
   SocialLinksRow,
   SocialNetwork,
+  TradeError,
+  TradeMode,
+  TradePartnerRow,
+  TradeStatus,
   VignetteContent,
   VignetteCopySource,
+  VignetteHistoryRow,
   VignetteRarity,
   VignetteSeriesKind,
 } from '@bento-pop/supabase-mobile/types';

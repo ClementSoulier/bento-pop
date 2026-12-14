@@ -31,7 +31,7 @@ import {
   type CodeRefusalView,
 } from '@/lib/codes';
 import { errorFeedback } from '@/lib/haptics';
-import { setLinkSheetOnTop } from '@/lib/link-sheet';
+import { vignetteLink } from '@/lib/link-sheet';
 import { openStore } from '@/lib/open-store';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useOfflineInset } from '@/lib/use-offline-inset';
@@ -94,8 +94,8 @@ export default function VignetteCodeLink() {
   const { code: raw } = useLocalSearchParams<{ code?: string | string[] }>();
   useFocusEffect(
     useCallback(() => {
-      setLinkSheetOnTop(true);
-      return () => setLinkSheetOnTop(false);
+      vignetteLink.setOnTop(true);
+      return () => vignetteLink.setOnTop(false);
     }, []),
   );
   return <LinkSheet key={String(raw)} raw={raw} />;

@@ -16,7 +16,13 @@ import { AccountCapsules } from './AccountCapsules';
 import { AccountCollection } from './AccountCollection';
 import { type AccountCapsule, loadAccountCapsules } from '@/lib/capsules';
 import { type AccountCode, CodesNotMigrated, loadAccountCodes } from '@/lib/codes';
+import {
+  type AccountTrades as AccountTradesData,
+  TradesNotMigrated,
+  loadAccountTrades,
+} from '@/lib/trades';
 import { AccountCodes } from './AccountCodes';
+import { AccountTrades } from './AccountTrades';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,8 +39,8 @@ const date = (iso: string | null | undefined) => (iso ? PARIS_DATE.format(new Da
 
 /**
  * La fiche d'un compte de l'app (D4 du chantier 43, §7.2) : son profil, ses
- * bentos, son album, ses capsules (44) et ses codes (45). Elle accueillera les
- * échanges avec leur chantier. On y donne une vignette et on y retire un exemplaire.
+ * bentos, son album, ses capsules (44), ses codes (45) et ses échanges (47).
+ * On y donne une vignette, on y retire un exemplaire, on y coupe l'échange.
  */
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -108,6 +114,18 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       codes = await loadAccountCodes(mobile, id);
     } catch (error) {
       if (!(error instanceof CodesNotMigrated) && !(error instanceof CollectionNotMigrated)) {
+        throw error;
+      }
+    }
+  }
+
+  // Chantier 47 (§6) : ses échanges, et sa suspension.
+  let trades: AccountTradesData | null = null;
+  if (collection) {
+    try {
+      trades = await loadAccountTrades(mobile, id);
+    } catch (error) {
+      if (!(error instanceof TradesNotMigrated) && !(error instanceof CollectionNotMigrated)) {
         throw error;
       }
     }
@@ -219,6 +237,10 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         ) : null}
 
         {codes ? <AccountCodes codes={codes} /> : null}
+
+        {trades ? (
+          <AccountTrades userId={id} pseudo={profile?.pseudo ?? null} kept={kept} trades={trades} />
+        ) : null}
       </div>
     </PageShell>
   );

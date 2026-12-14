@@ -32,7 +32,9 @@
  *      fond dedans ;
  *   6. l'édition composée des deux côtés, qui refuse sans rien bouger ;
  *   7. un pseudo devenu interdit depuis, qui n'empêche rien ;
- *   8. les codes de vignettes mis de côté, qui suivent ;
+ *   8. les codes de vignettes mis de côté, qui suivent ; la légendaire d'un
+ *      salon (46), reçue une seule fois quand même ; les échanges (47), leur
+ *      histoire, et l'échange coupé, qui suivent aussi ;
  *   9. deux appels simultanés, un seul sert ;
  *  10. les pages web revalidées, et aucun push de succès.
  */
@@ -75,6 +77,7 @@ const editions = [];
 const items = [];
 const seriesIds = [];
 const patterns = [];
+let configBefore = null;
 
 async function anonymous() {
   const client = anonClient();
@@ -189,6 +192,94 @@ function psql(sql) {
   ).trim();
 }
 const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
+
+/** La collection et les codes ouverts, le temps des contrôles 8 bis et 8 ter. */
+async function openCollection() {
+  configBefore ??= await one(admin.from('app_config').select('*').eq('id', 1).single());
+  await admin
+    .from('app_config')
+    .update({ collection_enabled: true, codes_enabled: true })
+    .eq('id', 1);
+}
+
+async function publishedSeries(name, size) {
+  const { id } = await one(
+    admin
+      .from('vignette_series')
+      .insert({ name: `${name} ${tag}`, position: 951 })
+      .select('id')
+      .single(),
+  );
+  seriesIds.push(id);
+  const ids = [];
+  for (let number = 1; number <= size; number += 1) {
+    const row = await one(
+      admin
+        .from('vignettes')
+        .insert({ series_id: id, number, name: `Case ${number}`, content: 'popy', popy: 'content' })
+        .select('id')
+        .single(),
+    );
+    ids.push(row.id);
+  }
+  await one(
+    admin.from('vignette_series').update({ status: 'published' }).eq('id', id).select('id'),
+  );
+  return ids;
+}
+
+/** Un salon d'aujourd'hui : une légendaire de 10, dont les `cards` derniers en cartes. */
+async function fairWithCards(cards) {
+  const { id } = await one(
+    admin
+      .from('vignette_series')
+      .insert({ name: `Salon ${tag}`, position: 952, kind: 'event' })
+      .select('id')
+      .single(),
+  );
+  seriesIds.push(id);
+  const { id: vignetteId } = await one(
+    admin
+      .from('vignettes')
+      .insert({
+        series_id: id,
+        number: 1,
+        name: 'Légendaire',
+        content: 'popy',
+        popy: 'content',
+        rarity: 'legendary',
+      })
+      .select('id')
+      .single(),
+  );
+  await one(
+    admin.from('vignette_series').update({ status: 'published' }).eq('id', id).select('id'),
+  );
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(Date.now());
+  const saved = await admin.rpc('admin_save_event', {
+    p_series: id,
+    p_agenda: null,
+    p_name: 'Recette',
+    p_place: 'Paris',
+    p_stand: null,
+    p_starts_on: today,
+    p_ends_on: today,
+    p_logo_url: null,
+    p_days: [{ vignette_id: vignetteId, day: today, total: 10, cards }],
+  });
+  if (saved.error) throw new Error(`salon : ${saved.error.message}`);
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const codes = Array.from({ length: cards }, () =>
+    Array.from({ length: 8 }, () => alphabet[Math.floor(Math.random() * 32)]).join(''),
+  );
+  const lot = await admin.rpc('admin_create_card_lot', {
+    p_vignette: vignetteId,
+    p_codes: codes,
+    p_admin: 'recette@local',
+  });
+  if (lot.error) throw new Error(`cartes : ${lot.error.message}`);
+  return { vignetteId, codes };
+}
 
 async function main() {
   const now = new Date().toISOString();
@@ -752,6 +843,219 @@ async function main() {
     console.log("  sauté : la base n'a pas encore les codes de vignettes");
   }
 
+  // ── 8 bis. La légendaire d'un salon ──────────────────────────────────
+  section("8 bis. La légendaire d'un salon");
+  if (psql("select to_regclass('public.vignette_event_receipts') is not null") === 't') {
+    await openCollection();
+    const { vignetteId: legend, codes } = await fairWithCards(3);
+    const use = async (account, code) =>
+      (await account.client.rpc('use_vignette_code', { p_code: code })).data;
+    const received = (id) =>
+      psql(
+        `select count(*) from public.vignette_event_receipts where vignette_id = '${legend}' and user_id = '${id}'`,
+      );
+
+    const oldA = await giveProfile(await anonymous(), 'salon1');
+    const newA = await kept('salon2');
+    const aside = await use(oldA, codes[0]);
+    check('(témoin : la carte est mise de côté)', aside?.result === 'set_aside', aside?.error);
+    r = await claim(newA.client, (await issue(oldA.id)).code);
+    check(
+      'la carte mise de côté et le fait de l’avoir reçue suivent',
+      r.pseudo === oldA.pseudo && received(newA.id) === '1' && received(oldA.id) === '0',
+      JSON.stringify(r),
+    );
+    await newA.client.rpc('my_code_claims');
+    check(
+      'la légendaire arrive, avec son numéro',
+      psql(
+        `select string_agg(serial::text, ',') from public.vignette_copies where vignette_id = '${legend}' and user_id = '${newA.id}'`,
+      ) === '8',
+    );
+    const again = await use(newA, codes[1]);
+    check('une seconde carte lui est refusée', again?.error === 'event_owned', again?.result);
+
+    // La même légendaire des deux côtés : la seconde carte se libère.
+    const oldB = await giveProfile(await anonymous(), 'salon3');
+    const newB = await giveProfile(await kept('salon4'), 'salon4');
+    await use(oldB, codes[1]);
+    await use(newB, codes[2]);
+    r = await claim(newB.client, (await issue(oldB.id)).code);
+    await newB.client.rpc('my_code_claims');
+    check(
+      'reçue des deux côtés : un seul exemplaire',
+      r.pseudo === oldB.pseudo &&
+        psql(
+          `select string_agg(serial::text, ',') from public.vignette_copies where vignette_id = '${legend}' and user_id = '${newB.id}'`,
+        ) === '10',
+      JSON.stringify(r),
+    );
+    const other = await giveProfile(await kept('salon5'), 'salon5');
+    const freed = await use(other, codes[1]);
+    check(
+      "l'autre carte est bonne pour quelqu'un d'autre",
+      freed?.result === 'added' && freed?.code?.serial === 9,
+      freed?.error,
+    );
+  } else {
+    console.log("  sauté : la base n'a pas encore les événements");
+  }
+
+  // ── 8 ter. Les échanges ──────────────────────────────────────────────
+  section('8 ter. Les échanges');
+  if (psql("select to_regclass('public.vignette_trades') is not null") === 't') {
+    await openCollection();
+    await admin.from('app_config').update({ trades_enabled: true }).eq('id', 1);
+    const s = await publishedSeries('Échanges', 4);
+    const give = async (account, v, n = 1) => {
+      for (let i = 0; i < n; i += 1) {
+        await insert('vignette_copies', { vignette_id: v, user_id: account.id, source: 'gift' });
+      }
+    };
+    const mutual = async (a, b) =>
+      insert('account_follows', [
+        { follower_id: a.id, followed_id: b.id, status: 'accepted', accepted_at: now },
+        { follower_id: b.id, followed_id: a.id, status: 'accepted', accepted_at: now },
+      ]);
+    const propose = async (from, to, g, w) => {
+      const { data, error } = await from.client.rpc('propose_trade', {
+        p_to: to.id,
+        p_give: g,
+        p_get: w,
+      });
+      const id = data?.trade?.id;
+      if (!id) throw new Error(`proposition : ${data?.error ?? error?.message}`);
+      return id;
+    };
+    const tradeOf = (id) => one(admin.from('vignette_trades').select('*').eq('id', id).single());
+
+    const lost = await giveProfile(await anonymous(), 'troc1');
+    const redoT = await giveProfile(await kept('troc2'), 'troc2');
+    const mate = await giveProfile(await kept('troc3'), 'troc3');
+    const foe = await giveProfile(await kept('troc4'), 'troc4');
+    await mutual(redoT, mate);
+    await mutual(redoT, foe);
+    await give(redoT, s[0], 4);
+    await give(redoT, s[2], 1);
+    await give(mate, s[1], 3);
+    await give(foe, s[1], 2);
+    // Une vignette que l'équipe lui a retirée.
+    psql(
+      `update public.vignette_copies set revoked_at = now() where user_id = '${redoT.id}' and vignette_id = '${s[2]}'`,
+    );
+
+    const doneId = await propose(redoT, mate, s[0], s[1]);
+    const accepted = (await mate.client.rpc('answer_trade', { p_trade: doneId, p_accept: true }))
+      .data;
+    check(
+      '(témoin : un échange se fait)',
+      (await tradeOf(doneId)).status === 'done',
+      accepted?.error,
+    );
+    // Deux propositions encore ouvertes : l'une à un ami, l'autre venue d'un
+    // compte que l'ancien profil avait bloqué.
+    await give(mate, s[3], 2);
+    const openId = await propose(redoT, mate, s[0], s[3]);
+    const foeId = await propose(foe, redoT, s[1], s[0]);
+    const before = psql(
+      `select string_agg(id::text, ',' order by id) from public.vignette_copies where user_id = '${redoT.id}'`,
+    );
+    await insert('account_blocks', { blocker_id: lost.id, blocked_id: foe.id });
+    // L'ancien profil gagne « premier abonné » pendant la fusion, en recevant
+    // les abonnés du refait, qui a déjà la capsule de ce succès. Il reçoit
+    // avec elle celle de la semaine, que le refait a déjà aussi.
+    await insert('bento_comments', [
+      { bento_id: friendBento.id, author_id: lost.id, body: 'Cette semaine' },
+      { bento_id: friendBento.id, author_id: redoT.id, body: 'Cette semaine aussi' },
+    ]);
+    const capsuleIds = (origin) =>
+      psql(
+        `select coalesce(string_agg(id::text, ',' order by id), '') from public.capsules where user_id = '${redoT.id}' and origin = '${origin}'`,
+      );
+    const weekBefore = capsuleIds('week');
+    const earnedBefore = capsuleIds('achievement').split(',');
+    check(
+      '(témoin : le profil refait a sa capsule de la semaine et celles de ses succès)',
+      weekBefore.length === 36 && earnedBefore[0].length === 36,
+      `${weekBefore} ; ${earnedBefore.length}`,
+    );
+
+    r = await claim(redoT.client, (await issue(lost.id)).code);
+    check('le compte revient', r.pseudo === lost.pseudo && r.merged === true, JSON.stringify(r));
+    const afterCopies = psql(
+      `select string_agg(id::text, ',' order by id) from public.vignette_copies where user_id = '${redoT.id}'`,
+    );
+    check(
+      'ses vignettes sont toujours à lui, la retirée comprise',
+      before.split(',').length === 5 && afterCopies === before,
+      `${before.split(',').length} avant, ${afterCopies.split(',').length} après`,
+    );
+    check(
+      'ses capsules aussi, sans en gagner une seconde pour la même chose',
+      capsuleIds('week') === weekBefore &&
+        earnedBefore.every((id) => capsuleIds('achievement').includes(id)),
+      capsuleIds('week'),
+    );
+    const done = await tradeOf(doneId);
+    check(
+      "l'échange fait garde ses deux noms",
+      done.status === 'done' && done.from_user === redoT.id && done.to_user === mate.id,
+      JSON.stringify(done),
+    );
+    check(
+      "l'histoire des exemplaires aussi",
+      psql(
+        `select count(*) from public.vignette_copy_moves where trade_id = '${doneId}' and '${redoT.id}' in (from_user, to_user) and '${mate.id}' in (from_user, to_user)`,
+      ) === '2',
+    );
+    check(
+      "l'échange compte toujours dans sa journée",
+      psql(`select public.trades_done_today('${redoT.id}')`) === '1',
+    );
+    const seen = (await mate.client.rpc('my_trade', { p_trade: openId })).data;
+    check(
+      'sa proposition reste ouverte, sous le pseudo retrouvé',
+      seen?.status === 'open' && seen?.other?.pseudo === lost.pseudo,
+      JSON.stringify(seen?.other),
+    );
+    const foeTrade = await tradeOf(foeId);
+    check(
+      "celle d'un compte bloqué se ferme",
+      foeTrade.status === 'cancelled' || foeTrade.status === 'refused',
+      foeTrade.status,
+    );
+    const voided = await admin.rpc('admin_void_trade', {
+      p_trade: doneId,
+      p_reason: 'Recette',
+      p_admin: 'recette@local',
+    });
+    check(
+      "l'équipe peut encore annuler l'échange fait",
+      voided.error === null && (await tradeOf(doneId)).status === 'voided',
+      voided.error?.message,
+    );
+
+    // L'échange coupé par l'équipe ne se rend pas en récupérant un compte.
+    const lostBan = await giveProfile(await anonymous(), 'troc5');
+    const banned = await giveProfile(await kept('troc6'), 'troc6');
+    await admin.rpc('admin_set_trade_ban', {
+      p_user: banned.id,
+      p_on: true,
+      p_reason: 'Recette',
+      p_admin: 'recette@local',
+    });
+    r = await claim(banned.client, (await issue(lostBan.id)).code);
+    check(
+      "l'échange coupé le reste",
+      r.pseudo === lostBan.pseudo &&
+        psql(`select reason from public.vignette_trade_bans where user_id = '${banned.id}'`) ===
+          'Recette',
+      JSON.stringify(r),
+    );
+  } else {
+    console.log("  sauté : la base n'a pas encore les échanges");
+  }
+
   // ── 9. Deux appels simultanés ────────────────────────────────────────
   section('9. Deux appels simultanés');
   const old9 = await giveProfile(await anonymous(), 'course');
@@ -857,6 +1161,10 @@ async function main() {
 
 async function cleanup() {
   const ids = [...created];
+  if (configBefore) {
+    const { id, updated_at: _, ...config } = configBefore;
+    await admin.from('app_config').update(config).eq('id', id);
+  }
   for (const id of seriesIds) {
     if (psql("select to_regclass('public.vignette_code_claims') is not null") === 't') {
       psql(
@@ -864,6 +1172,11 @@ async function cleanup() {
       );
       psql(
         `delete from public.vignette_codes c using public.vignettes v where v.id = c.vignette_id and v.series_id = '${id}'`,
+      );
+    }
+    if (psql("select to_regclass('public.vignette_card_lots') is not null") === 't') {
+      psql(
+        `delete from public.vignette_card_lots l using public.vignettes v where v.id = l.vignette_id and v.series_id = '${id}'`,
       );
     }
   }

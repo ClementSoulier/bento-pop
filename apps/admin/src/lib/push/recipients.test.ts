@@ -21,6 +21,7 @@ const appareil = (id: string, over: Partial<PushTokenRow> = {}): PushTokenRow =>
   social_comments: true,
   social_following: true,
   achievements: true,
+  trades: true,
   last_seen_at: hier,
   revoked_at: null,
   ...over,

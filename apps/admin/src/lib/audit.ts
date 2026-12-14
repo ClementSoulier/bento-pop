@@ -86,6 +86,10 @@ export type AuditAction =
   | 'collection.cartes_ouvertes'
   | 'collection.cartes_coupees'
   | 'collection.carte_coupee'
+  // Chantier 47 : les échanges
+  | 'collection.echange_annule'
+  | 'collection.echange_coupe'
+  | 'collection.echange_rendu'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'

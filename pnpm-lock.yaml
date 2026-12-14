@@ -215,6 +215,9 @@ importers:
       '@bento-pop/supabase-mobile':
         specifier: workspace:*
         version: link:../../packages/supabase-mobile
+      '@bento-pop/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@expo-google-fonts/fredoka':
         specifier: ^0.4.1
         version: 0.4.1

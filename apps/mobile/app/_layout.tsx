@@ -21,7 +21,7 @@ import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
-import { linkSheetId } from '@/lib/link-sheet';
+import { tradeLink, vignetteLink } from '@/lib/link-sheet';
 import { startPlayer } from '@/lib/player-runtime';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
 import { PROFILE_TAB, isSocialTarget, socialPushRoute } from '@/lib/push';
@@ -231,13 +231,27 @@ function RootScreens() {
                   feuille sur l'écran ouvert, comme le sondage. */}
               <Stack.Screen
                 name="vignette/[code]"
-                dangerouslySingular={linkSheetId}
+                dangerouslySingular={vignetteLink.id}
                 options={{
                   presentation: 'transparentModal',
                   animation: 'none',
                   gestureEnabled: false,
                   contentStyle: { backgroundColor: 'transparent' },
                 }}
+              />
+              {/* Chantier 47 (x05) : l'échange en vrai, des deux côtés : celui qui
+                  montre son QR, et le lien `bento-pop.com/echange/<jeton>` qui
+                  l'ouvre chez l'autre. Plein écran, montés par le bas, refermés
+                  par leur croix : les quitter annule l'échange, un glissé ne doit
+                  pas le faire. */}
+              <Stack.Screen
+                name="trades/live"
+                options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+              />
+              <Stack.Screen
+                name="echange/[token]"
+                dangerouslySingular={tradeLink.id}
+                options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
               />
             </Stack>
             <PushResponder />
@@ -283,7 +297,8 @@ function RootScreens() {
  * **Un succès (chantier 42)** ouvre son profil, l'onglet plutôt qu'une page
  * empilée, et sa section « Succès » ouvre la feuille du succès.
  *
- * **Une série annoncée (chantier 44)** ouvre sa boîte dans l'album.
+ * **Une série annoncée (chantier 44)** ouvre sa boîte dans l'album, et **un
+ * échange (chantier 47)**, sa page.
  */
 function PushResponder() {
   const navigationReady = Boolean(useRootNavigationState()?.key);

@@ -122,12 +122,19 @@ Pop ». Aucune table, aucune colonne : des fonctions.
 `auth.users` doit se trancher dans `carry_account_rows`, et toute règle de
 fusion dans `absorb_profile`. `check-account-recovery.sql` nomme les clés
 connues et rend `cles_compte_connues` à `false` dès qu'une table neuve s'y
-ajoute. Deux chantiers pas encore fusionnés sont concernés :
+ajoute. Les deux chantiers qui attendaient l'ont fait dans la migration du 47,
+`20261214100000_echanges.sql` :
 
-- **46, les événements** : sa table de présence pointe vers `auth.users` ;
-- **47, l'échange** : `from_user` et `to_user` pointent vers `public.users`,
-  ils suivent une récupération simple, mais la fusion de deux profils reste à
-  trancher.
+- **46, les événements** : les légendaires déjà reçues d'un salon suivent le
+  compte, et une seconde carte du même salon lui reste refusée ;
+- **47, l'échange** : propositions, échanges faits, histoire des exemplaires et
+  échange coupé suivent, même quand deux profils se fondent
+  (§3.9 de `UX-47-ECHANGE.md`).
+
+Elle change aussi l'ordre d'`absorb_profile` : les capsules et les vignettes
+passent en premier. Rangées après les abonnés, elles faisaient échouer la
+récupération dès que les deux profils avaient gagné le même succès, collection
+allumée.
 
 ---
 

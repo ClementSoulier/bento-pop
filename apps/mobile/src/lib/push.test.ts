@@ -407,6 +407,7 @@ describe('pushTargetFromData, les sortes sociales (chantier 40)', () => {
       { kind: 'comments', bentoId: ITEM },
       { kind: 'achievement', key: 'ten_comments' },
       { kind: 'series', seriesId: ITEM },
+      { kind: 'trade', tradeId: ITEM },
     ];
     const composer: PushTarget[] = [
       { kind: 'item', status: 'validated', itemId: ITEM, keptItemId: null, publishedBentoId: null },
@@ -457,6 +458,28 @@ describe('l’annonce d’une série (chantier 44, §6.9)', () => {
     const route = { pathname: '/album/[seriesId]', params: { seriesId: ITEM } };
     assert.deepEqual(socialPushRoute({ kind: 'series', seriesId: ITEM }, { id: ITEM, pseudo: 'lea' }), route);
     assert.deepEqual(socialPushRoute({ kind: 'series', seriesId: ITEM }, null), route);
+  });
+});
+
+describe('le push d’un échange (chantier 47, §3.8)', () => {
+  it('lit les quatre sortes, ce que le back-office envoie', () => {
+    for (const type of ['trade_offer', 'trade_accepted', 'trade_refused', 'trade_expired']) {
+      assert.deepEqual(pushTargetFromData({ type, tradeId: ITEM }), { kind: 'trade', tradeId: ITEM });
+    }
+  });
+
+  it('annulé par l’équipe, il n’a pas de push (T10) ; un échange illisible n’ouvre rien', () => {
+    assert.equal(pushTargetFromData({ type: 'trade_voided', tradeId: ITEM }), null);
+    for (const tradeId of [undefined, null, '', 'troc', 42]) {
+      assert.equal(pushTargetFromData({ type: 'trade_offer', tradeId }), null, String(tradeId));
+    }
+  });
+
+  it('ouvre cet échange, comme la ligne de Notifs', () => {
+    assert.deepEqual(socialPushRoute({ kind: 'trade', tradeId: ITEM }, { id: ITEM, pseudo: 'lea' }), {
+      pathname: '/trades/[tradeId]',
+      params: { tradeId: ITEM },
+    });
   });
 });
 
@@ -633,39 +656,41 @@ describe('notificationSection', () => {
     social_comments: true,
     social_following: true,
     achievements: false,
+    trades: true,
   };
 
   it('jamais demandée : on propose d’activer', () => {
     assert.deepEqual(
-      notificationSection({ permission: { granted: false, canAskAgain: true }, device: null, channels: sans }),
+      notificationSection({ permission: { granted: false, canAskAgain: true }, device: null, channels: sans, tradesOpen: true }),
       { state: 'ask' },
     );
   });
 
   it('refusée pour de bon : on renvoie aux réglages du téléphone', () => {
     assert.deepEqual(
-      notificationSection({ permission: { granted: false, canAskAgain: false }, device: reglages, channels: sans }),
+      notificationSection({ permission: { granted: false, canAskAgain: false }, device: reglages, channels: sans, tradesOpen: true }),
       { state: 'blocked' },
     );
   });
 
   it('accordée sans appareil enregistré : indisponible, pas deux interrupteurs inertes', () => {
     assert.deepEqual(
-      notificationSection({ permission: { granted: true, canAskAgain: true }, device: null, channels: sans }),
+      notificationSection({ permission: { granted: true, canAskAgain: true }, device: null, channels: sans, tradesOpen: true }),
       { state: 'unavailable' },
     );
   });
 
-  it('accordée : les sept interrupteurs, et le canal qu’Android a coupé', () => {
+  it('accordée : les huit interrupteurs, et le canal qu’Android a coupé', () => {
     assert.deepEqual(
       notificationSection({
         permission: { granted: true, canAskAgain: false },
         device: reglages,
         channels: { ...sans, editions: true, comments: true, achievements: true },
+        tradesOpen: true,
       }),
       {
         state: 'ready',
-        lines: ['items', 'editions', 'followers', 'likes', 'comments', 'following', 'achievements'],
+        lines: ['items', 'editions', 'followers', 'likes', 'comments', 'following', 'achievements', 'trades'],
         items: { on: true, blockedBySystem: false },
         editions: { on: false, blockedBySystem: true },
         followers: { on: true, blockedBySystem: false },
@@ -673,6 +698,7 @@ describe('notificationSection', () => {
         comments: { on: true, blockedBySystem: true },
         following: { on: true, blockedBySystem: false },
         achievements: { on: false, blockedBySystem: true },
+        trades: { on: true, blockedBySystem: false },
       },
     );
   });
@@ -680,13 +706,30 @@ describe('notificationSection', () => {
   it('une base sans « Succès » (D12 du 42) : les six du 40, la ligne cachée', () => {
     const section = notificationSection({
       permission: { granted: true, canAskAgain: true },
-      device: { ...reglages, achievements: null },
+      device: { ...reglages, achievements: null, trades: null },
       channels: sans,
+      tradesOpen: true,
     });
     assert.equal(section.state, 'ready');
     if (section.state !== 'ready') return;
     assert.deepEqual(section.lines, ['items', 'editions', 'followers', 'likes', 'comments', 'following']);
     assert.equal(section.items.on, true);
+  });
+
+  it('« Échanges » (T9 du 47) : seulement l’échange ouvert, et si la base le connaît', () => {
+    const montre = (trades: boolean | null, tradesOpen: boolean) => {
+      const section = notificationSection({
+        permission: { granted: true, canAskAgain: true },
+        device: { ...reglages, trades },
+        channels: sans,
+        tradesOpen,
+      });
+      return section.state === 'ready' && section.lines.includes('trades');
+    };
+    assert.equal(montre(true, true), true);
+    assert.equal(montre(false, true), true);
+    assert.equal(montre(true, false), false);
+    assert.equal(montre(null, true), false);
   });
 
   it('chaque ligne lit sa propre colonne, aucune celle d’une autre (D26 du 40)', () => {
@@ -698,6 +741,7 @@ describe('notificationSection', () => {
         permission: { granted: true, canAskAgain: true },
         device: seule,
         channels: sans,
+        tradesOpen: true,
       });
       assert.equal(section.state, 'ready');
       if (section.state !== 'ready') continue;
@@ -709,8 +753,8 @@ describe('notificationSection', () => {
 });
 
 /** Chantier 40 (D3, D6) : les quatre lignes, et leurs canaux Android ; le 42 en ajoute une (D2). */
-describe('les lignes des réglages (chantiers 40 et 42)', () => {
-  it('les deux du 17, les quatre du 40, puis « Succès », dans l’ordre des spécifications', () => {
+describe('les lignes des réglages (chantiers 40, 42 et 47)', () => {
+  it('les deux du 17, les quatre du 40, « Succès » puis « Échanges », dans l’ordre des spécifications', () => {
     assert.deepEqual(NOTIFICATION_LINES, [
       'items',
       'editions',
@@ -719,10 +763,11 @@ describe('les lignes des réglages (chantiers 40 et 42)', () => {
       'comments',
       'following',
       'achievements',
+      'trades',
     ]);
     assert.deepEqual(
       NOTIFICATION_LINES.map((line) => LINE_TEXT[line].title),
-      ['Mes items', 'Les éditions', 'Abonnés', 'J’aime', 'Commentaires', 'Comptes suivis', 'Succès'],
+      ['Mes items', 'Les éditions', 'Abonnés', 'J’aime', 'Commentaires', 'Comptes suivis', 'Succès', 'Échanges'],
     );
   });
 
@@ -736,9 +781,9 @@ describe('les lignes des réglages (chantiers 40 et 42)', () => {
 
   it('les canaux sont ceux où le back-office envoie (SOCIAL_CHANNEL de son content.ts)', () => {
     // follow et follow_request → followers ; like → likes ; comment → comments ;
-    // followed_bento → following. Un canal que l'app ne crée pas tomberait
+    // followed_bento → following ; trade_* → trades. Un canal que l'app ne crée pas tomberait
     // dans le canal par défaut d'Android, qu'on ne peut pas couper seul.
-    for (const channel of ['followers', 'likes', 'comments', 'following']) {
+    for (const channel of ['followers', 'likes', 'comments', 'following', 'trades']) {
       assert.ok((NOTIFICATION_LINES as readonly string[]).includes(channel), channel);
     }
   });
@@ -752,6 +797,7 @@ describe('les lignes des réglages (chantiers 40 et 42)', () => {
       comments: 'social_comments',
       following: 'social_following',
       achievements: 'achievements',
+      trades: 'trades',
     });
   });
 

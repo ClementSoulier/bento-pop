@@ -60,7 +60,8 @@ export type TopBarProps = {
 /**
  * La barre du haut (chantier 30, famille de la structure), en trois versions.
  * Le titre en ligne tient sur une ligne et se coupe, et dès 130 % va à la
- * ligne plutôt que d'être coupé ; le grand titre va toujours à la ligne, et
+ * ligne plutôt que d'être coupé, une pilule à sa droite passant dessous (« Mes
+ * doubles » perdait son « s » sur un iPhone SE) ; le grand titre va toujours à la ligne, et
  * dès 130 % ses actions passent sous lui.
  *
  * Le design écrit le sur-titre en 13/18 : `label-s` (13/16), sur une ligne de 18.
@@ -86,6 +87,7 @@ export function TopBar({
   // Dès 130 %, les actions du grand titre passent dessous : à côté, elles lui
   // laissaient si peu de place qu'Android coupait « neuf » en deux à 200 %.
   const stacked = reachesWrapScale(fontScale) && actions.length > 0;
+  const pillBelow = stacked && actions.some((a) => 'kind' in a && a.kind === 'pill');
   const lead = onBack ? (
     <IconButton icon="caret-left" label={backLabel} onPress={onBack} />
   ) : onClose ? (
@@ -230,8 +232,19 @@ export function TopBar({
         ) : (
           <View style={{ flex: 1 }} />
         )}
-        {trail ?? <View style={{ minWidth: 44 }} />}
+        {pillBelow || !trail ? <View style={{ minWidth: 44 }} /> : trail}
       </View>
+      {pillBelow ? (
+        <View
+          style={{
+            alignItems: 'center',
+            paddingHorizontal: size['screen-margin'],
+            paddingBottom: 8,
+          }}
+        >
+          {trail}
+        </View>
+      ) : null}
       {children}
     </View>
   );

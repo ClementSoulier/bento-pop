@@ -223,6 +223,7 @@ export function MotifFields({
   setReasonId,
   setDetail,
   max = MOTIF_DETAIL_MAX,
+  placeholder = 'Le quiz du live du 12 décembre',
 }: {
   reasons: readonly { id: string; label: string }[];
   reasonId: string;
@@ -231,6 +232,7 @@ export function MotifFields({
   setDetail: (d: string) => void;
   /** La longueur permise de la précision ; 200 par défaut. */
   max?: number;
+  placeholder?: string;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -260,7 +262,7 @@ export function MotifFields({
           className="admin-input"
           value={detail}
           onChange={(e) => setDetail(e.target.value)}
-          placeholder="Le quiz du live du 12 décembre"
+          placeholder={placeholder}
         />
         <span className="font-normal text-admin-muted">Écrite au journal, avec le motif.</span>
       </label>

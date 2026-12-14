@@ -99,8 +99,10 @@ describe('ce que React Native lirait en anglais sur iOS', () => {
 
   it('aucune case à cocher ni bouton radio écrits en dur', () => {
     const literal = all.filter((t) => {
+      // Choisis selon le cas aussi : `{choosing ? 'radio' : 'button'}` passait
+      // au travers (chantier 47).
       const role = t.attributes.get('accessibilityRole') ?? t.attributes.get('role');
-      return role === 'checkbox' || role === 'radio';
+      return typeof role === 'string' && /^(checkbox|radio)$|['"](checkbox|radio)['"]/.test(role);
     });
     assert.equal(literal.length, 0, `rôle lu en anglais : ${where(literal)}`);
   });
@@ -108,7 +110,7 @@ describe('ce que React Native lirait en anglais sur iOS', () => {
   it('aucun état coché, déplié ou en attente écrit en dur, hors interrupteur', () => {
     const literal = all.filter((t) => {
       const state = t.attributes.get('accessibilityState');
-      if (typeof state !== 'string' || !state.trimStart().startsWith('{')) return false;
+      if (typeof state !== 'string' || !state.includes('{')) return false;
       if (t.attributes.get('accessibilityRole') === 'switch') return false;
       return /\b(checked|busy|expanded)\b/.test(state);
     });

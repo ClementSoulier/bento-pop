@@ -14,7 +14,7 @@ export default function SuppressionComptePage() {
     <LegalPage
       eyebrow="Compte utilisateur"
       title={'Supprimer\nmon compte.'}
-      updatedAt="13/12/2026"
+      updatedAt="14/12/2026"
     >
       <section>
         <h2>1. Depuis l’app mobile (recommandé)</h2>
@@ -83,8 +83,8 @@ export default function SuppressionComptePage() {
           <li>
             Tout ce que tu as écrit ou fait dans l’app : tes pourquoi, tes
             commentaires, tes j’aime, tes abonnements et tes abonnés, tes
-            réseaux, tes succès, ta collection de vignettes et tes capsules,
-            tes blocages, tes anciens pseudos, tes appareils de notification
+            réseaux, tes succès, ta collection de vignettes, tes capsules et
+            tes échanges, tes blocages, tes anciens pseudos, tes appareils de notification
             et les données techniques de tes lancements.
           </li>
           <li>
@@ -99,7 +99,8 @@ export default function SuppressionComptePage() {
           identité est rompu (anonymisation immédiate). Ceux qui visent ton
           compte gardent ton pseudo et une copie du texte signalé jusqu’à un
           an après leur traitement. Les items que tu as proposés restent au
-          catalogue, sans auteur.
+          catalogue, sans auteur. Une vignette que tu as échangée reste à la
+          personne qui l’a reçue, et ton pseudo quitte son histoire.
         </p>
       </section>
 

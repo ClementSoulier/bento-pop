@@ -609,7 +609,9 @@ Sur `feat/ux-45-codes`, rien en production.
   récap Discord.
 - **`check-codes.sql`**, pour la mise en service : la partie A avant la
   migration, le reste après ; empreinte des fonctions du 45 sur la pile :
-  `cf2a20694469e5245531078464e3ef94`. Celle du 44 (partie 8 de `check-capsules.sql`) change avec
+  `cf2a20694469e5245531078464e3ef94` au lot 1,
+  `8a6c821130f6d3b562a2e6b951a24346` depuis le correctif du lot 5, celle de la
+  production au 13 décembre. Celle du 44 (partie 8 de `check-capsules.sql`) change avec
   cette migration, qui redéfinit `collection_catalogue`,
   `daily_recap_figures` et `daily_recap_text`.
 - **Les types** du paquet partagé : `app_config.codes_enabled`, les deux

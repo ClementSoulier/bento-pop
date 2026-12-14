@@ -289,6 +289,8 @@ describe('ce que disent les push sociaux (chantier 40, §5.1)', () => {
     cases: null,
     comment_body: null,
     likes: null,
+    trade_give: null,
+    trade_get: null,
     ...over,
   });
 
@@ -358,8 +360,47 @@ describe('ce que disent les push sociaux (chantier 40, §5.1)', () => {
     assert.ok(long.includes(`« ${'x'.repeat(PUSH_TITLE_MAX - 1)}… »`), long);
   });
 
+  it('les échanges (chantier 47, x09) : ce que tu donnes contre ce que tu reçois', () => {
+    const trade = { trade_give: 'La nuit des nanars', trade_get: 'Yanis Okafor' };
+    assert.deepEqual(socialText(geste({ kind: 'trade_offer', ...trade })), {
+      title: '@lea te propose un échange',
+      body: 'La nuit des nanars contre Yanis Okafor. Tu as 3 jours pour répondre.',
+    });
+    assert.deepEqual(socialText(geste({ kind: 'trade_accepted', ...trade })), {
+      title: 'Échange accepté',
+      body: '@lea a accepté : Yanis Okafor est dans ta collection.',
+    });
+    assert.deepEqual(socialText(geste({ kind: 'trade_refused', ...trade })), {
+      title: 'Échange refusé',
+      body: '@lea a refusé. Ton double est de nouveau libre.',
+    });
+    assert.deepEqual(socialText(geste({ kind: 'trade_expired', ...trade })), {
+      title: 'Proposition expirée',
+      body: "@lea n'a pas répondu. La nuit des nanars est de nouveau libre.",
+    });
+  });
+
+  it('un échange sans le nom de ses vignettes', () => {
+    assert.equal(socialText(geste({ kind: 'trade_offer' })).body, 'Tu as 3 jours pour répondre.');
+    assert.equal(socialText(geste({ kind: 'trade_accepted' })).body, '@lea a accepté.');
+    assert.equal(
+      socialText(geste({ kind: 'trade_expired' })).body,
+      "@lea n'a pas répondu. Ton double est de nouveau libre.",
+    );
+  });
+
   it('sans pseudo, une phrase qui tient debout', () => {
-    for (const kind of ['follow', 'follow_request', 'comment', 'followed_bento'] as const) {
+    const kinds = [
+      'follow',
+      'follow_request',
+      'comment',
+      'followed_bento',
+      'trade_offer',
+      'trade_accepted',
+      'trade_refused',
+      'trade_expired',
+    ] as const;
+    for (const kind of kinds) {
       const text = socialText(geste({ kind, actor_pseudo: null, comment_body: 'Oui', cases: 2 }));
       assert.ok(!text.title.includes('@') && !text.body.includes('@'), JSON.stringify(text));
       assert.ok(!text.title.includes('null') && !text.body.includes('null'), JSON.stringify(text));
@@ -374,6 +415,7 @@ describe('ce que porte un push social pour son tap (D15)', () => {
     bento_slug: 'mon-bento',
     bento_owner_pseudo: 'lea',
     comment_id: 'com-1',
+    trade_id: 'trade-1',
   };
 
   it('abonné et demande : la liste de ses abonnés', () => {
@@ -389,6 +431,12 @@ describe('ce que porte un push social pour son tap (D15)', () => {
 
   it('commentaire : les commentaires du bento', () => {
     assert.deepEqual(socialData({ ...base, kind: 'comment' }), { bentoId: 'bento-1', commentId: 'com-1' });
+  });
+
+  it('un échange : lui-même, rien d’autre (chantier 47)', () => {
+    for (const kind of ['trade_offer', 'trade_accepted', 'trade_refused', 'trade_expired'] as const) {
+      assert.deepEqual(socialData({ ...base, kind }), { tradeId: 'trade-1' });
+    }
   });
 
   it('jamais de champ vide', () => {
@@ -413,6 +461,10 @@ describe('ce que porte un push social pour son tap (D15)', () => {
       like: 'likes',
       comment: 'comments',
       followed_bento: 'following',
+      trade_offer: 'trades',
+      trade_accepted: 'trades',
+      trade_refused: 'trades',
+      trade_expired: 'trades',
     });
   });
 });

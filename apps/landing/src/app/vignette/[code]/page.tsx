@@ -1,16 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import logo from '@bento-pop/brand/assets/logo/bento-pop.png';
-import { vignetteHTML } from '@bento-pop/ui/vignette';
-import '@bento-pop/ui/vignette.css';
 import { BentoPageShell } from '@/components/bento/BentoPageShell';
-import { StampLink } from '@/components/StampButton';
+import { AnonymousBack, Step, StoreButtons } from '@/components/vignette/AppInvite';
 import { CopyCodeButton } from '@/components/vignette/CopyCodeButton';
-import { fredokaSemiCondensed } from '@/components/vignette/font';
-import { popyImage } from '@/lib/bento/popy';
-import { APP_STORE_URL, IOS_APP_ID, PLAY_STORE_URL } from '@/lib/bento/stores';
+import { IOS_APP_ID } from '@/lib/bento/stores';
 import { pageCode, storeChoice } from '@/lib/vignette/page';
 import styles from './page.module.css';
 
@@ -45,48 +40,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-/** Le dos d'une vignette anonyme (D1) : ni série ni rareté, le logo. */
-function anonymousBackHTML(): string {
-  return vignetteHTML(
-    {
-      kind: 'popy',
-      mood: 'content',
-      name: 'Une vignette',
-      series: 'Mon Bento Pop',
-      rarity: 'courante',
-      tint: 'yolk',
-    },
-    {
-      side: 'dos',
-      width: 150,
-      hidden: true,
-      static: true,
-      popySrc: () => popyImage('content').src,
-      logoSrc: logo.src,
-    },
-  );
-}
-
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
-  return (
-    <li className="grid grid-cols-[36px_minmax(0,1fr)] gap-x-3">
-      <span
-        aria-hidden
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-bento-ink text-[16px] font-extrabold text-bento-yellow"
-      >
-        {number}
-      </span>
-      <div className="min-w-0 pt-1">
-        <h2 className="text-[19px] font-extrabold leading-[1.2] text-bento-ink">
-          <span className="sr-only">{`Étape ${number} : `}</span>
-          {title}
-        </h2>
-        <div className="mt-2 text-[16px] leading-[1.45] text-bento-ink">{children}</div>
-      </div>
-    </li>
-  );
-}
-
 export default async function VignettePage({ params }: PageProps) {
   const { code: raw } = await params;
   const code = pageCode(raw);
@@ -97,11 +50,7 @@ export default async function VignettePage({ params }: PageProps) {
     <BentoPageShell>
       <div className="mx-auto w-full max-w-[560px]">
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
-          <div
-            aria-hidden
-            className={`${fredokaSemiCondensed.variable} mbp-scope ${styles.back}`}
-            dangerouslySetInnerHTML={{ __html: anonymousBackHTML() }}
-          />
+          <AnonymousBack />
           <div className="min-w-0">
             <h1 className="font-display text-[clamp(26px,8vw,44px)] text-bento-ink">
               Une vignette t’attend
@@ -118,23 +67,7 @@ export default async function VignettePage({ params }: PageProps) {
 
         <ol className="mt-8 flex flex-col gap-7">
           <Step number={1} title="Installe Mon Bento Pop">
-            <div className="flex flex-wrap gap-2.5">
-              {stores !== 'android' ? (
-                <StampLink
-                  href={APP_STORE_URL}
-                  variant="primary"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Sur l&apos;App Store
-                </StampLink>
-              ) : null}
-              {stores !== 'ios' ? (
-                <StampLink href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
-                  Sur Google Play
-                </StampLink>
-              ) : null}
-            </div>
+            <StoreButtons stores={stores} />
           </Step>
           <Step number={2} title="Garde ton compte">
             <p>Un pseudo et une adresse : ta collection te suit, même sur un autre téléphone.</p>

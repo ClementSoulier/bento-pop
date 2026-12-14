@@ -3,7 +3,11 @@ import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Button, type ButtonVariant } from '../actions/Button';
 import { Popy } from '../brand/Popy';
 import type { Mood } from '../brand/popy-images';
+import { Icon } from '../Icon';
+import type { IconName } from '../icons';
+import { PopShadow } from '../PopShadow';
 import { Text } from '../Text';
+import { useTheme } from '../theme';
 import { textStyle } from '../type';
 import { Confetti } from './Confetti';
 import { SheetLayer } from './Layer';
@@ -14,6 +18,11 @@ export type AskSheetProps = {
   onClose: () => void;
   /** `content` par défaut. */
   mood?: Mood;
+  /**
+   * Un pictogramme à la place de la Popy, là où l'écran montre déjà des
+   * vignettes Popy (chantier 47, x08).
+   */
+  icon?: IconName;
   /** La question. */
   title: string;
   /** Une phrase. */
@@ -53,6 +62,7 @@ export function AskSheet({
   visible,
   onClose,
   mood = 'content',
+  icon,
   title,
   message,
   primary,
@@ -93,7 +103,7 @@ export function AskSheet({
           paddingBottom: 8,
         }}
       >
-        <Popy mood={mood} size={112} wiggle />
+        {icon ? <AskIcon name={icon} /> : <Popy mood={mood} size={112} wiggle />}
         <Text
           variant="title-2"
           accessibilityRole="header"
@@ -123,5 +133,30 @@ export function AskSheet({
         </View>
       </ScrollView>
     </SheetLayer>
+  );
+}
+
+/** Le pictogramme d'une feuille (`.mbp-ask__icon`) : un disque jaune cerclé d'encre, son ombre franche. */
+function AskIcon({ name }: { name: IconName }) {
+  const { palette } = useTheme();
+  return (
+    <PopShadow radius={44} style={{ marginTop: 4, marginBottom: 2 }}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          width: 88,
+          height: 88,
+          borderRadius: 44,
+          borderWidth: 2,
+          borderColor: palette['nori-900'],
+          backgroundColor: palette['yolk-300'],
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={name} weight="bold" size={40} tint={palette['nori-900']} />
+      </View>
+    </PopShadow>
   );
 }

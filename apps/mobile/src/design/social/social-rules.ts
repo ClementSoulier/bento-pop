@@ -201,7 +201,9 @@ export type MedallionKind =
   | 'achievement'
   | 'follow'
   | 'comment'
-  | 'capsule';
+  | 'capsule'
+  /** Un échange de vignettes (chantier 47, x09). */
+  | 'trade';
 
 /** Un médaillon à icône : la sienne, en 22, à l'encre, sur son fond du garde-manger. */
 export type MedallionIcon = {
@@ -212,12 +214,13 @@ export type MedallionIcon = {
 };
 
 const MEDALLION_ICONS: Readonly<
-  Record<'like' | 'validated' | 'refused' | 'edition', MedallionIcon>
+  Record<'like' | 'validated' | 'refused' | 'edition' | 'trade', MedallionIcon>
 > = {
   like: { icon: 'heart', background: 'ume-300', weight: 'fill' },
   validated: { icon: 'check', background: 'wasabi-300', weight: 'bold' },
   refused: { icon: 'x', background: 'neutral-100', weight: 'bold' },
   edition: { icon: 'sparkle', background: 'yolk-300', weight: 'bold' },
+  trade: { icon: 'arrows-left-right', background: 'yolk-300', weight: 'bold' },
 };
 
 export type MedallionDrawing =
@@ -234,8 +237,8 @@ export type MedallionDrawing =
 export function medallionDrawing(kind: MedallionKind | undefined): MedallionDrawing {
   if (kind === 'achievement') return { kind: 'achievement' };
   if (kind === 'capsule') return { kind: 'capsule' };
-  if (kind === 'like' || kind === 'validated' || kind === 'refused' || kind === 'edition') {
-    return { kind: 'icon', icon: MEDALLION_ICONS[kind] };
+  if (kind && kind in MEDALLION_ICONS) {
+    return { kind: 'icon', icon: MEDALLION_ICONS[kind as keyof typeof MEDALLION_ICONS] };
   }
   return { kind: 'avatar' };
 }

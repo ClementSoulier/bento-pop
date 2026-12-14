@@ -371,9 +371,62 @@ describe('la collection dans Quoi de neuf ? (chantier 43)', () => {
   it('ne montre que les sortes que cette version sait dire', () => {
     assert.equal(isKnownNotification(gift()), true);
     assert.equal(isKnownNotification(row({ kind: 'achievement' })), true);
-    assert.equal(isKnownNotification({ kind: 'trade_offer' }), false);
+    assert.equal(isKnownNotification({ kind: 'une_sorte_a_venir' }), false);
     assert.equal(isKnownNotification({ kind: null }), false);
     assert.equal(NOTIFICATION_KINDS.length, new Set(NOTIFICATION_KINDS).size);
+  });
+
+  describe('les échanges (chantier 47, x09)', () => {
+    const TRADE = '1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9';
+    const trade = (
+      kind: NotificationRowV2['kind'],
+      over: Partial<NotificationRowV2> = {},
+    ): NotificationRowV2 => ({
+      ...gift(JSON.stringify([TRADE, 'Popy diable', 'Popy intello'])),
+      kind,
+      group_key: `trade:${kind}:${TRADE}`,
+      actor_pseudos: ['sam.joue'],
+      ...over,
+    });
+    const said = (kind: NotificationRowV2['kind'], over?: Partial<NotificationRowV2>) =>
+      toNotification(trade(kind, over), viewer).text;
+
+    it('disent toujours ce que je donne contre ce que je reçois', () => {
+      assert.equal(
+        said('trade_offer'),
+        '@sam.joue te propose un échange : Popy diable contre Popy intello',
+      );
+      assert.equal(
+        said('trade_accepted'),
+        '@sam.joue a accepté ton échange : Popy intello est dans ta collection',
+      );
+      assert.equal(said('trade_refused'), '@sam.joue a refusé ton échange');
+      assert.equal(
+        said('trade_expired'),
+        'Ta proposition à @sam.joue a expiré : Popy diable est de nouveau libre',
+      );
+      assert.equal(
+        said('trade_voided'),
+        "L'équipe a annulé ton échange avec @sam.joue : Popy diable est de retour dans ta collection",
+      );
+    });
+
+    it('un compte supprimé ne se nomme plus, un détail illisible se tait', () => {
+      assert.equal(
+        said('trade_expired', { actor_pseudos: [] }),
+        'Ta proposition a expiré : Popy diable est de nouveau libre',
+      );
+      assert.equal(said('trade_refused', { actor_pseudos: [] }), 'Un compte a refusé ton échange');
+      assert.equal(said('trade_offer', { detail: null }), '@sam.joue te propose un échange');
+    });
+
+    it('portent la double flèche et mènent à l’échange', () => {
+      const n = toNotification(trade('trade_offer'), viewer);
+      assert.deepEqual(n.avatar, { kind: 'trade' });
+      assert.deepEqual(n.target, { kind: 'trade', tradeId: TRADE });
+      assert.equal(toNotification(trade('trade_offer', { detail: '{}' }), viewer).target, null);
+      assert.equal(isKnownNotification(trade('trade_voided')), true);
+    });
   });
 
   it('la cloche se dit comme l’onglet, sans sa place', () => {

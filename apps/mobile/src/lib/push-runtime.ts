@@ -39,6 +39,7 @@ import {
   type PushTarget,
 } from './push';
 import { markCelebrated, wasCelebrated } from './achievement-celebrated-store';
+import { isCollectionNativeVersion } from './collection';
 import { selectDeviceSettings } from './push-settings';
 import {
   DRAFT_REMINDER_KEY,
@@ -62,7 +63,9 @@ const REMINDER_CHANNEL = 'reminders';
 /**
  * Les canaux nommés comme leur ligne des réglages : les sortes sociales du
  * chantier 40 (D6), et les succès du 42 (§8.1), canal `achievements` où le
- * back-office les envoie.
+ * back-office les envoie. Les échanges du 47 (T9), seulement dans une app qui
+ * les montre : avant la 2.5, aucun push n'y part, et Android afficherait un
+ * réglage que rien n'explique.
  */
 const LINE_CHANNELS: readonly NotificationLine[] = [
   'followers',
@@ -70,6 +73,9 @@ const LINE_CHANNELS: readonly NotificationLine[] = [
   'comments',
   'following',
   'achievements',
+  ...(__DEV__ || isCollectionNativeVersion(Application.nativeApplicationVersion)
+    ? (['trades'] as const)
+    : []),
 ];
 
 /**
@@ -402,6 +408,18 @@ export function onAchievementPushReceived(listener: () => void): () => void {
   return () => subscription.remove();
 }
 
+/**
+ * Un push d'échange reçu pendant qu'on se sert de l'app (chantier 47) : ses
+ * échanges et son album se relisent, l'autre vient d'y toucher.
+ */
+export function onTradePushReceived(listener: () => void): () => void {
+  if (Platform.OS === 'web') return () => {};
+  const subscription = Notifications.addNotificationReceivedListener((notification) => {
+    if (pushTargetFromData(notification.request.content.data)?.kind === 'trade') listener();
+  });
+  return () => subscription.remove();
+}
+
 // ─── Lot 4 : les réglages de cet appareil ────────────────────────────────
 
 /**
@@ -421,7 +439,8 @@ export async function readDeviceSettings(): Promise<DeviceSettings | null> {
 
 /**
  * Règle un type sur cet appareil. La base ne laisse écrire que ces colonnes,
- * six depuis le 40, sept depuis le 42, et seulement sur ses propres appareils.
+ * six depuis le 40, sept depuis le 42, huit depuis le 47, et seulement sur ses
+ * propres appareils.
  */
 export async function writeDeviceSetting(
   setting: keyof DeviceSettings,

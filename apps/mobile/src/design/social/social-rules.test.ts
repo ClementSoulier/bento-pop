@@ -213,6 +213,11 @@ describe('les médaillons du dossier (chantier 34)', () => {
   });
 
   it('la Popy d’un succès, sinon l’avatar d’un compte', () => {
+    // Chantier 47 (x09) : la double flèche d'un échange.
+    assert.deepEqual(medallionDrawing('trade'), {
+      kind: 'icon',
+      icon: { icon: 'arrows-left-right', background: 'yolk-300', weight: 'bold' },
+    });
     assert.deepEqual(medallionDrawing('achievement'), { kind: 'achievement' });
     assert.deepEqual(medallionDrawing('capsule'), { kind: 'capsule' });
     assert.deepEqual(medallionDrawing('follow'), { kind: 'avatar' });

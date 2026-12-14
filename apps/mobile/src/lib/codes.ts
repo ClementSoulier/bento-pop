@@ -530,7 +530,7 @@ export type CodeOrigin = Pick<VignetteCodeAbout, 'kind' | 'episode_season' | 'ep
  */
 const episodeInName = (season: number | null, number: number): string =>
   season === null ? `${number}` : `${number}, saison\u00a0${season}`;
-const episodeInSentence = (season: number | null, number: number): string =>
+export const episodeInSentence = (season: number | null, number: number): string =>
   season === null ? `${number}` : `${number} de la saison\u00a0${season}`;
 
 /** « Code de l'épisode 11, saison 2 », l'étiquette au-dessus de la vignette (q02) ; « Japan Expo 2027 » au stand (e03). */

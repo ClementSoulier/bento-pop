@@ -1027,8 +1027,9 @@ export function achievementLabel(key: AchievementKey): string {
 // ─── Chantier 42 : les succès en base ────────────────────────────────────
 
 /**
- * Les neuf compteurs, dans l'ordre où le back-office les propose (§6.2 de la
- * spécification ; les deux de la collection au 43, §6.6). La liste est tenue
+ * Les dix compteurs, dans l'ordre où le back-office les propose (§6.2 de la
+ * spécification ; les deux de la collection au 43, §6.6 ; celui des échanges
+ * au 47). La liste est tenue
  * par la base : un compteur neuf demande une migration et du code.
  */
 export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
@@ -1041,6 +1042,7 @@ export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'account_days',
   'distinct_vignettes',
   'complete_boxes',
+  'trades',
 ];
 
 export type AchievementCounterMeta = {
@@ -1098,6 +1100,7 @@ export const ACHIEVEMENT_COUNTER_META: Readonly<Record<AchievementCounter, Achie
     many: 'boîtes complètes',
     action: null,
   },
+  trades: { label: 'Échanges de vignettes réussis (collection)', one: 'échange', many: 'échanges', action: null },
 };
 
 /** Les neuf Popys d'une médaille, les fichiers `popy-<nom>.png` de la marque. */
@@ -2167,6 +2170,18 @@ export function codeFromLink(raw: string | string[] | undefined): string | null 
   }
   const code = cleanCode(decoded);
   return code.length >= CODE_MIN_LENGTH && code.length <= CODE_MAX_LENGTH ? code : null;
+}
+
+/** Le jeton d'un QR d'échange, chantier 47 (§3.6) : 12 signes sans O, I, 0 ni 1. */
+const TRADE_TOKEN = /^[A-HJ-NP-Z2-9]{12}$/;
+
+/**
+ * Le jeton d'un lien `bento-pop.com/echange/<jeton>`, lu pareil par l'app et
+ * par la page du site ; `null` s'il ne peut pas en être un.
+ */
+export function tradeTokenFromLink(raw: unknown): string | null {
+  const token = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  return TRADE_TOKEN.test(token) ? token : null;
 }
 
 /** Un code qu'on peut valider : assez de signes. */

@@ -22,6 +22,32 @@ export const REVOKE_REASONS = [
   { id: 'autre', label: 'Autre' },
 ] as const;
 
+/** Chantier 47 (§6) : annuler un échange fait rend chaque exemplaire à son propriétaire. */
+export const VOID_TRADE_REASONS = [
+  { id: 'arnaque', label: 'Un compte trompé par l’autre' },
+  { id: 'fraude', label: 'Comptes multiples ou fraude' },
+  { id: 'erreur', label: 'Erreur, à la demande des deux' },
+  { id: 'test', label: 'Test' },
+  { id: 'autre', label: 'Autre' },
+] as const;
+
+/** Chantier 47 (§6) : couper l'échange d'un compte. */
+export const TRADE_BAN_REASONS = [
+  { id: 'arnaque', label: 'Trompe d’autres comptes' },
+  { id: 'fraude', label: 'Comptes multiples ou fraude' },
+  { id: 'harcelement', label: 'Propositions insistantes' },
+  { id: 'test', label: 'Test' },
+  { id: 'autre', label: 'Autre' },
+] as const;
+
+/** Chantier 47 (§6) : le lui rendre. */
+export const TRADE_UNBAN_REASONS = [
+  { id: 'erreur', label: 'Coupé par erreur' },
+  { id: 'fin', label: 'La sanction a assez duré' },
+  { id: 'test', label: 'Test' },
+  { id: 'autre', label: 'Autre' },
+] as const;
+
 /**
  * Les motifs d'une capsule offerte, chantier 44 (§7.4) : le support d'abord,
  * pour réparer un souci, puis les mêmes occasions qu'un don de vignette. Le

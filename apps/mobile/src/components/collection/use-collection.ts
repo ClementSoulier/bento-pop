@@ -20,6 +20,7 @@ import {
   type Album,
 } from '@/lib/collection';
 import type { VignetteLookup } from '@/lib/notifications';
+import { onTradePushReceived } from '@/lib/push-runtime';
 import { useAppStatus } from '@/state/app-status';
 import { useSession } from '@/state/session';
 import { supabase } from '@/supabase/client';
@@ -95,15 +96,31 @@ export function useCodesOpen(): boolean {
   return collection && codes;
 }
 
-/** Un seul écouteur pour toute l'app : l'album se relit au retour au premier plan. */
+/**
+ * L'échange est ouvert (chantier 47, T4) : la collection allumée et son
+ * interrupteur. Éteint, ses entrées disparaissent, et un lien d'échange dit
+ * qu'il fait une pause.
+ */
+export function useTradesOpen(): boolean {
+  const collection = useCollectionEnabled();
+  const trades = useAppStatus((s) => s.config?.tradesEnabled ?? false);
+  return collection && trades;
+}
+
+/**
+ * Un seul écouteur pour toute l'app : l'album se relit au retour au premier
+ * plan, et au push d'un échange reçu app ouverte.
+ */
 let listening: QueryClient | null = null;
 
 function refreshOnForeground(client: QueryClient): void {
   if (listening === client) return;
   listening = client;
+  const refresh = () => void client.invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] });
   AppState.addEventListener('change', (next) => {
-    if (next === 'active') void client.invalidateQueries({ queryKey: [COLLECTION_QUERY_ROOT] });
+    if (next === 'active') refresh();
   });
+  onTradePushReceived(refresh);
 }
 
 /**

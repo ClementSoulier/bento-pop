@@ -106,6 +106,20 @@ export {
   riseDuration,
   type OpeningStep,
 } from './collection/capsule-motion';
+export {
+  TradeSummary,
+  TradeSwap,
+  tradeCardWidth,
+  type TradeSide,
+  type TradeSummaryProps,
+} from './collection/TradeSummary';
+export { TradeRow, type TradeRowProps } from './collection/TradeRow';
+export { QrTile, type QrTileProps } from './collection/QrTile';
+export {
+  VignetteGrid,
+  type VignetteGridItem,
+  type VignetteGridProps,
+} from './collection/VignetteGrid';
 export { SHELF, boxLayout, shelfCellWidth } from './collection/box-geometry';
 export {
   VIGNETTE_HEIGHT_U,

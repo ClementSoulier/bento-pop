@@ -22,9 +22,18 @@ const BATCH = 100;
 /** De quoi relire 3 000 accusés par battement, 864 000 par jour. */
 const MAX_TICKETS_PER_TICK = 3 * PAGE;
 
-// D'un seul tenant : supabase-js lit les colonnes dans le type de la chaîne.
-const TOKEN_COLUMNS =
-  'id, user_id, token, transactional, editorial, social_followers, social_likes, social_comments, social_following, achievements, last_seen_at, revoked_at';
+/**
+ * Les appareils, ligne entière plutôt que colonnes nommées. `trades`, le
+ * réglage « Échanges » du chantier 47, n'existe pas tant que sa migration
+ * n'est pas jouée : la nommer ferait échouer la lecture, donc **tous** les
+ * push, alors que le back-office peut être redéployé avant elle. Absente,
+ * elle vaut son défaut, allumée.
+ */
+const TOKEN_COLUMNS = '*';
+
+function tokenRows(rows: PushTokenRow[] | null): PushTokenRow[] {
+  return (rows ?? []).map((row) => ({ ...row, trades: row.trades ?? true }));
+}
 
 function fail(what: string, error: { message: string } | null): void {
   if (error) throw new Error(`${what} : ${error.message}`);
@@ -136,7 +145,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
         .gte('last_seen_at', seenSince.toISOString())
         .order('created_at');
       fail('lecture des appareils de l’auteur', error);
-      return (data ?? []) as PushTokenRow[];
+      return tokenRows(data);
     },
 
     async editorialTokens(seenSince) {
@@ -151,7 +160,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
           .order('id')
           .range(from, from + PAGE - 1);
         fail('lecture des appareils abonnés aux éditions', error);
-        rows.push(...((data ?? []) as PushTokenRow[]));
+        rows.push(...tokenRows(data));
         if (!data || data.length < PAGE) return rows;
       }
     },
@@ -367,7 +376,7 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
             .order('id')
             .range(from, from + PAGE - 1);
           fail('lecture des appareils des destinataires', error);
-          rows.push(...((data ?? []) as PushTokenRow[]));
+          rows.push(...tokenRows(data));
           if (!data || data.length < PAGE) break;
         }
       }
