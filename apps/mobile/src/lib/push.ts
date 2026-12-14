@@ -541,7 +541,7 @@ export const LINE_SETTING: Record<NotificationLine, keyof DeviceSettings> = {
 export const LINE_TEXT: Record<NotificationLine, { title: string; help: string }> = {
   items: { title: 'Mes items', help: 'Quand l’équipe valide ou refuse ce que tu proposes.' },
   // « 18 h » d'un bloc : au-delà de 200 % au SE, « h. » passait seul à la ligne.
-  editions: { title: 'Les éditions', help: 'Quand une nouvelle édition sort, le jeudi à 18 h.' },
+  editions: { title: 'Les éditions', help: 'Quand une nouvelle édition sort, le lundi à 18 h.' },
   followers: { title: 'Abonnés', help: 'Quand quelqu’un te suit ou demande à te suivre.' },
   likes: { title: 'J’aime', help: 'Quand ton bento est aimé, au plus une fois par heure.' },
   comments: { title: 'Commentaires', help: 'Quand quelqu’un commente ton bento.' },
@@ -680,6 +680,6 @@ export function shouldOfferEditorialAsk(input: {
 
 export const EDITORIAL_ASK_TITLE = 'On te prévient quand une édition sort\u00a0?';
 // Insécables : « 18 h » et « ? » ne finissent jamais seuls sur leur ligne (chantier 32).
-export const EDITORIAL_ASK_MESSAGE = 'Une notification par semaine, le jeudi à 18\u00a0h.';
+export const EDITORIAL_ASK_MESSAGE = 'Une notification par semaine, le lundi à 18\u00a0h.';
 export const EDITORIAL_ASK_ACCEPT = 'Oui';
 export const EDITORIAL_ASK_DECLINE = 'Non merci';

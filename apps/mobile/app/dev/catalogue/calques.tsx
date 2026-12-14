@@ -139,7 +139,7 @@ export default function Calques() {
             mood="content"
             confetti
             title={'On te prévient quand une édition sort ?'}
-            message={'Une notification par semaine, le jeudi à 18 h.'}
+            message={'Une notification par semaine, le lundi à 18 h.'}
             primary="Oui"
             onPrimary={() => setAsk(false)}
             secondary="Non merci"

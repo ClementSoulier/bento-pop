@@ -425,7 +425,7 @@ export default function ComposeTab() {
       });
       celebrate();
       // Le premier des deux moments de l'accord éditorial (D20) : on est
-      // désormais dans le fil, l'édition de jeudi a un sens.
+      // désormais dans le fil, l'édition de lundi a un sens.
       void offerEditorialConsent();
       // Chantier 42 (D13) : publier pose Premier bento, Trois bentos… Leur
       // toast suit celui de la publication, et la feuille de l'accord. Chantier

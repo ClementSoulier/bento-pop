@@ -89,8 +89,9 @@ l'équipe a donné des vignettes pendant que la collection était éteinte.
 
 > **À corriger aussi** (vu le 14 décembre 2026) : la fiche de l'App Store
 > annonce « chaque jeudi » le bento de la semaine, alors que les éditions
-> sortent le lundi à 18 h. L'app le dit aussi dans ses notifications
-> (`EDITORIAL_ASK_MESSAGE` et l'aide « Les éditions », `lib/push.ts`).
+> sortent le lundi à 18 h. L'app le disait aussi à deux endroits
+> (`EDITORIAL_ASK_MESSAGE` et l'aide « Les éditions », `lib/push.ts`) :
+> corrigé le 14 décembre 2026.
 
 ### 6.1 Ce qui change par rapport à la 2.0 (§6 du 29)
 
