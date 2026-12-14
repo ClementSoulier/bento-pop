@@ -1,0 +1,338 @@
+# Chantier 51 · Mon Bento Pop en version web
+
+> Planifié le 14 décembre 2026, sur la branche `claude/ux-51-web-3a1e89`, à
+> partir de `main` (`5a9570c`). Rien n'est en ligne, rien n'est changé en
+> production.
+>
+> **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
+> web (desktop et mobile) » (14 décembre 2026). La proposition de la
+> [roadmap](./MON-BENTO-POP-UX-ROADMAP.md) (§51) est gardée : partir de la
+> version web de l'app, un seul code, plutôt que la réécrire dans le site.
+>
+> **Ses quatre choix, en QCM le 14 décembre 2026** : l'adresse
+> `app.bento-pop.com` (D1), toute l'app dès la première version (D2),
+> l'adresse mail demandée pour publier (D3), les pages publiques gardées avec
+> un lien en plus (D4). Les autres décisions sont prises à l'option
+> recommandée et marquées **(à relire)**.
+>
+> Voisins : [le chantier 28](./UX-28-COMPTE-RECUPERABLE.md) pour le compte et
+> ses codes, [le 48](./UX-48-WEB.md) et [le 1](./UX-01-PAGE-BENTO-PUBLIQUE.md)
+> pour les pages publiques du site, le 52 (tablette), qui reprendra la mise en
+> page d'ordinateur.
+
+---
+
+## 1. L'état des lieux, vérifié
+
+Fait le 14 décembre 2026, sur l'app compilée (`expo export --platform web`),
+ouverte dans Chromium, Firefox et WebKit par Playwright, contre une base
+d'essai locale : 1 467 items, 87 bentos réels recopiés des lectures publiques.
+Largeurs : 390 × 844 et 1440 × 900.
+
+### 1.1 Ce qui marche déjà
+
+| Parcours                                                          | Chromium | WebKit     | Firefox    |
+| ----------------------------------------------------------------- | -------- | ---------- | ---------- |
+| Un nouveau venu compose, prend un pseudo, publie (captcha éteint) | 390      | 390        | 1440       |
+| Garder son compte par une adresse, code reçu par mail             | 390      | pas essayé | pas essayé |
+| Le retrouver dans un navigateur neuf, même pseudo, même bento     | 390      | pas essayé | pas essayé |
+
+- Au téléphone, La table, Trouver, Compose, Notifs, Profil, Réglages, la page
+  d'un compte, Crédits et Modifier le profil s'affichent comme dans l'app.
+- **Sans aucun compte, on lit tout** : le fil, la recherche, les profils, les
+  réglages. Seuls les nombres de j'aime et de commentaires sont refusés.
+- Chaque bouton s'atteint par Tab et porte son nom pour le lecteur d'écran.
+- Compilation : 4,1 Mo de JavaScript en un fichier, environ 1 Mo compressé.
+
+### 1.2 Ce qui bloque la sortie
+
+| #   | Constat                                                                                                                                                                                                    | Conséquence                                                                                      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| B1  | Le captcha ne s'affiche pas sur le web (`Captcha.tsx:66` et `:126`). Essai avec une clé posée : 6 s d'attente au lancement, six cases remplies, puis « Publier mon bento » n'aboutit pas                   | Personne ne peut créer de compte, ni recevoir un code de connexion                               |
+| B2  | Aucune route du site n'accepte une autre adresse que la sienne. Vu à l'écran sur `/api/blog`, `/api/episodes` et `/api/thermometre/app`                                                                    | Ni articles, ni podcasts, ni sondage, ni newsletter sur `app.bento-pop.com`                      |
+| B3  | Sur le web, l'app se compare à la version minimale **d'Android** (`app-config.ts:183`)                                                                                                                     | Le jour où ce minimum passe à 2.5, la version web se bloque sur « Mets l'app à jour »            |
+| B4  | Une visite web écrit sa version et une plateforme vide dans `user_telemetry`, à la place de celles du téléphone. Le back-office y lit qui reçoit les notifications de la collection (`push/recipients.ts`) | Un membre en 2.5 qui passe sur le web pourrait ne plus recevoir ces notifications                |
+| B5  | Chaque visite crée un compte anonyme, même sans rien faire                                                                                                                                                 | Des comptes vides à chaque curieux, et une limite de créations par adresse IP atteinte pour rien |
+
+### 1.3 Ce qui gêne
+
+1. **Sur ordinateur, tout s'étire.** La case Film fait environ 1 400 points de
+   large et la boîte dépasse l'écran ; Trouver, Notifs, Réglages et les
+   boutons prennent toute la largeur ; la barre d'onglets du téléphone reste
+   en bas. La table et les profils tiennent dans 420 points, le reste est vide.
+2. **La recherche d'une case** : le champ sort par le haut une fois le texte
+   saisi. Échap ne ferme pas la feuille, et Tab finit par en sortir.
+3. **La page d'un compte mesure 4 080 points de large** : l'image de partage,
+   cachée hors de l'écran, élargit la page, et le lecteur d'écran la lit.
+4. La page se dit **en anglais** (`<html lang="en">`), message sans JavaScript
+   compris : un lecteur d'écran lirait le français avec une voix anglaise.
+5. Le contour du focus est celui du navigateur, pas celui du design.
+6. Tous les titres sont de niveau 1, et l'onglet du navigateur dit toujours
+   « Mon Bento Pop ».
+7. Des phrases parlent du téléphone : « coupées dans les réglages du
+   téléphone », « si tu changes de téléphone ou réinstalles l'app ».
+8. Les messages passagers recouvrent le bouton « Publier mon bento ».
+9. Rien ne remplace le « tirer pour rafraîchir ».
+
+### 1.4 Ce qui n'est pas vérifié
+
+Le captcha de bout en bout sur le web (il n'existe pas encore), le lecteur de
+podcast, les commentaires et les j'aime au navigateur, l'export des données,
+un vrai Safari et un vrai téléphone. L'effacement par Safari vient de la
+documentation de WebKit, pas d'une mesure.
+
+### 1.5 Ce que disent les navigateurs et l'hébergement
+
+- **Safari efface ce qu'un site a rangé au bout de 7 jours** d'utilisation du
+  navigateur sans visite du site. Une page ajoutée à l'écran d'accueil ou au
+  Dock y échappe ([WebKit](https://webkit.org/tracking-prevention/)).
+- **Turnstile** : un nom d'hôte autorisé couvre ses sous-domaines
+  ([Cloudflare](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/)).
+  L'app se présente déjà comme `bento-pop.com`.
+- **Les mails** : 30 par heure côté Supabase, 100 par jour côté Resend, sans
+  dépassement facturé ([UX-28](./UX-28-COMPTE-RECUPERABLE.md), §1.3).
+- `app.bento-pop.com` n'existe pas encore chez OVH. Le site et le back-office
+  pointent vers `51.91.76.179`.
+
+---
+
+## 2. Objectif et critères de fin
+
+1. Sur Chrome, Safari et Firefox, à largeur de téléphone et d'ordinateur, un
+   nouveau venu compose et publie son bento.
+2. Un membre retrouve son compte par son adresse, celui de l'app compris.
+3. Tout se fait au clavier.
+4. Les liens des pages publiques, leurs aperçus et l'ouverture de l'app
+   installée marchent comme avant.
+5. Les écrans iPhone et Android n'ont pas bougé d'un pixel.
+6. 0 € : aucun service payant, aucun dépassement facturable.
+
+## 3. Périmètre
+
+**Dans le chantier.** Toute l'app au navigateur : La table, Trouver, Compose,
+les éditions, les profils, j'aime, commentaires, abonnements, signalement,
+blocage, notifications lues dans l'app, réglages, articles, podcasts, sondage,
+newsletter, code de récupération et profils invités.
+
+**Hors du chantier.**
+
+- Les notifications du téléphone et l'image de story : le partage envoie un
+  lien.
+- La collection : elle s'affichera quand Clément l'allumera pour les stores
+  (D10). Ses écrans sont mis à largeur d'ordinateur, sans dessin à part.
+- La tablette dans l'app installée : le chantier 52.
+- La connexion par Google ou Apple.
+- La traduction, le mode sombre.
+
+---
+
+## 4. Décisions
+
+**D1. `app.bento-pop.com`** (Clément). Une application à part dans Coolify,
+sur le même serveur : une panne de l'une n'arrête pas l'autre, et ce que le
+navigateur range pour l'app reste séparé du site. Les liens partagés restent
+ceux de `bento-pop.com`.
+
+**D2. Toute l'app dès la première version** (Clément).
+
+**D3. L'adresse pour publier** (Clément). On compose librement. Au moment de
+publier : le pseudo, l'adresse, le code à 6 chiffres, puis le bento sort.
+
+- Si le mail ne peut pas partir (plafond, panne), le bento se publie quand
+  même ; l'adresse est redemandée à la visite suivante et dans les réglages.
+- Une adresse déjà prise propose « J'ai déjà un compte », comme dans l'app.
+- Le pseudo et l'adresse saisis survivent au rechargement de la page : sur un
+  téléphone, on quitte l'onglet pour lire son mail.
+- Dans l'app installée, rien ne change : l'adresse reste proposée après.
+
+**D4. Les pages publiques restent** (Clément), avec un lien « Compose dans ton
+navigateur » sous les badges des stores. Même adresse, mêmes aperçus.
+
+**D5. Un compte seulement quand il sert (à relire).** Sur le web, le lancement
+ne crée plus de compte. Il naît au premier geste qui en demande un : publier,
+proposer un item, saisir un code. `ensureAccount` fait déjà ce travail dans
+ces parcours. Corrige B5, et enlève les 6 secondes d'attente de B1.
+
+**D6. Le captcha posé dans la page (à relire).** Le même courtier
+(`lib/captcha.ts`), la même clé, les mêmes délais, sans la vue web de
+l'app : le widget Turnstile se charge au premier besoin, invisible d'abord,
+avec sa case seulement si Cloudflare la demande.
+
+**D7. Le site ouvre ses routes à une seule autre adresse (à relire).**
+`Access-Control-Allow-Origin: https://app.bento-pop.com`, jamais `*`, sur les
+quatre routes que l'app appelle : `/api/blog`, `/api/episodes`,
+`/api/thermometre/app`, `/api/newsletter/app`. Plutôt qu'un relais par l'app
+web, qui cacherait l'adresse IP des visiteurs aux limites d'appels.
+
+**D8. Pas de version à mettre à jour (à relire).** Le web sert toujours la
+dernière version : ni blocage, ni bandeau de mise à jour. Le mode maintenance,
+lui, s'applique. Corrige B3.
+
+**D9. Une visite web n'écrase plus rien (à relire).** Le web n'écrit pas dans
+la télémétrie du téléphone. Corrige B4. Pour compter les visites web et
+montrer les nombres de j'aime aux visiteurs sans compte, une petite migration
+est proposée (§6, M1) : sans elle, le reste marche.
+
+**D10. La collection suit son interrupteur (à relire).** Sur le web, sans
+condition de version : elle s'allume en même temps que dans les stores.
+
+**D11. Les pages de l'app web ne sont pas référencées (à relire).** `noindex`
+sur tout `app.bento-pop.com` : Google garde les pages du site.
+
+**D12. Trois largeurs (à relire).**
+
+| Largeur       | Mise en page                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| moins de 768  | l'app du téléphone, telle quelle                                                                     |
+| 768 à 1 099   | une colonne de navigation en icônes à gauche, une colonne de contenu                                 |
+| 1 100 et plus | la navigation avec ses noms à gauche, le contenu, et une colonne à droite quand l'écran en a l'usage |
+
+Ces largeurs ne servent que sur le web : une tablette avec l'app installée
+garde ses écrans, jusqu'au 52.
+
+**D13. Les feuilles sur ordinateur (à relire au dessin).** Une grande feuille
+(recherche d'une case, commentaires, sondage, pourquoi) devient un panneau à
+droite, et le bento reste visible à côté. Une petite feuille (options,
+question) devient une fenêtre centrée. Un seul composant à changer,
+`SheetLayer`.
+
+**D14. Le clavier (à relire).** Échap ferme la feuille du dessus ; Tab reste
+dedans et le focus revient au bouton qui l'a ouverte ; un lien « Aller au
+contenu » passe la navigation ; le contour de focus est celui du design ; un
+titre de niveau 1 par page ; l'onglet du navigateur nomme la page.
+
+**D15. À l'écran d'accueil (à relire).** Un manifeste et ses icônes : la
+version web s'ajoute à l'écran d'accueil ou au Dock, et échappe alors à
+l'effacement des 7 jours. Sur iPhone, la bannière de Safari propose aussi
+l'app de l'App Store, comme sur les pages du site.
+
+**D16. `version` ne bouge pas.** Rien dans `app.json` : la sortie 2.5 se
+prépare en même temps. Aucun module natif ajouté : pas de nouvelle build à
+refaire pour ce chantier.
+
+---
+
+## 5. Les lots
+
+Chaque lot se recette dans Chrome, Safari et Firefox, à 390 et 1440, au
+clavier, puis se commite sur la branche. Un compte rendu, et le feu vert de
+Clément avant le suivant.
+
+### Lot 1 · Entrer et publier
+
+Captcha dans la page (D6), compte au premier besoin (D5), adresse pour publier
+(D3), version et télémétrie (D8, D9), phrases du web, page en français.
+
+**Fait quand** : captcha allumé sur la base d'essai, un nouveau venu publie
+avec son adresse ; une simple visite ne crée aucun compte ; mail en panne, le
+bento sort quand même ; un membre retrouve son compte dans un navigateur neuf.
+
+### Lot 2 · La mise en page d'ordinateur
+
+La navigation à gauche, les largeurs (D12), les feuilles (D13), les messages
+passagers, les formulaires et les réglages en colonne, la page d'un compte
+ramenée à sa largeur. Les écrans lisent leur largeur par un crochet commun,
+qui rend celle de la fenêtre sur iPhone et Android.
+
+**Fait quand** : aucun écran ne déborde ni ne s'étire de 320 à 2 560 points ;
+iPhone et Android identiques au pixel, avant et après.
+
+### Lot 3 · Composer, La table et les profils sur ordinateur
+
+La boîte et la recherche côte à côte, le fil et sa colonne de droite, la page
+d'un compte en deux colonnes, Trouver.
+
+**Fait quand** : les écrans sont ceux des planches validées.
+
+### Lot 4 · Le clavier et le lecteur d'écran
+
+D14 sur tous les écrans, animations réduites, texte agrandi à 200 %.
+
+**Fait quand** : composer, publier, aimer, commenter, suivre, retrouver son
+compte et supprimer son compte se font sans souris ; contrôle automatique
+d'accessibilité sans défaut bloquant.
+
+### Lot 5 · Le site et l'hébergement
+
+Les routes du site (D7), le lien des pages publiques (D4), l'image Docker de
+l'app web (fichiers statiques servis par nginx), ses en-têtes de sécurité,
+`noindex` (D11), le manifeste (D15), la mise en service écrite.
+
+**Fait quand** : l'image tourne en local à côté du site, articles, podcasts,
+sondage et newsletter répondent d'une adresse à l'autre ; les pages publiques
+et leurs aperçus sont inchangés, le lien excepté ; la mémoire prise par la
+compilation est mesurée.
+
+### Lot 6 · La recette d'ensemble
+
+Le tableau du §7 en entier, la comparaison au pixel des écrans iPhone et
+Android, puis la PR.
+
+---
+
+## 6. La base
+
+**Aucune migration n'est nécessaire** pour la sortie. Une est proposée :
+
+**M1, à relire.** Deux ajouts, joués à la mise en service, avec l'accord de
+Clément :
+
+- `user_telemetry.web_seen_at`, la dernière visite web d'un compte, et une
+  fonction qui l'écrit : le back-office saura qui vient par le web, sans
+  toucher à la version du téléphone (B4) ;
+- `bento_social` ouverte aux visiteurs sans compte : elle ne rend que des
+  nombres de bentos publiés. Sans elle, un visiteur voit les bentos sans
+  leurs nombres de j'aime et de commentaires.
+
+---
+
+## 7. Recette
+
+| #   | Contrôle                                                                                                      | Navigateurs et largeurs   |
+| --- | ------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| R1  | Nouveau venu : composer, pseudo, adresse, code, publier ; la page publique du site le montre                  | les 3, 390 et 1440        |
+| R2  | Même parcours, captcha qui demande sa case                                                                    | Chrome, 390               |
+| R3  | Même parcours, mail en panne : publié, adresse redemandée ensuite                                             | Chrome, 1440              |
+| R4  | Adresse déjà prise : « J'ai déjà un compte », compte retrouvé                                                 | les 3, 390                |
+| R5  | Compte gardé dans l'app, retrouvé sur le web, et l'inverse                                                    | Chrome et simulateur      |
+| R6  | Une visite sans geste ne crée aucun compte                                                                    | les 3                     |
+| R7  | Page rechargée pendant l'attente du code : on reprend au même endroit                                         | Safari, 390               |
+| R8  | J'aime, commentaire, abonnement, signalement, blocage                                                         | les 3, 1440               |
+| R9  | Article, podcast (lecture, avance, vitesse), sondage, newsletter                                              | les 3, 1440               |
+| R10 | Tout R1 et R8 au clavier                                                                                      | les 3, 1440               |
+| R11 | Texte à 200 %, animations réduites                                                                            | Chrome, 390 et 1440       |
+| R12 | Aucun débordement de 320 à 2 560                                                                              | Chrome, tous les écrans   |
+| R13 | Version minimale montée à 9.9.9 sur la base d'essai : le web reste ouvert ; maintenance allumée : il se ferme | Chrome                    |
+| R14 | Lien `bento-pop.com/u/…` : ouvre l'app installée, et la page sinon ; aperçu de lien inchangé                  | simulateur, émulateur     |
+| R15 | iPhone et Android identiques au pixel, avant et après                                                         | simulateur, émulateur     |
+| R16 | Vrai iPhone, vrai Android, vrai Safari sur Mac                                                                | passe finale avec Clément |
+
+Le banc vit hors du dépôt, dans `~/.cache/bento-recette/c51/`.
+
+---
+
+## 8. Mise en service
+
+Rien de ceci ne se fait sans l'accord de Clément, étape par étape.
+
+1. **Le nom** : chez OVH, `app` en adresse A vers `51.91.76.179`.
+2. **Fusion de la PR.** Le site se redéploie seul, avec le lien et les routes
+   ouvertes. Le lien vers l'app web dépend d'une variable du site : il
+   n'apparaît pas tant qu'elle n'est pas posée.
+3. **Coolify** : une application neuve, son fichier Docker, son domaine
+   `https://app.bento-pop.com`, et les quatre variables publiques de l'app, en
+   variables **de build** (`EXPO_PUBLIC_SUPABASE_URL`,
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_LANDING_URL`,
+   `EXPO_PUBLIC_TURNSTILE_SITE_KEY`).
+4. **M1**, si elle est retenue, sur le projet « My Bento Pop ».
+5. **Contrôle** : un bento publié depuis un vrai téléphone et un ordinateur,
+   puis supprimé.
+6. **Le lien du site** : la variable posée, le site redéployé.
+
+**Retour arrière** : retirer la variable du lien, puis arrêter l'application
+dans Coolify. Ni le site ni les apps n'en dépendent.
+
+**À savoir.** Après la sortie, une fusion sur `main` qui touche à l'app met la
+version web à jour aussitôt, sans attendre les stores. Les nouveautés à garder
+pour une version des stores restent derrière leur interrupteur, comme la
+collection.
