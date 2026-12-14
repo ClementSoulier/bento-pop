@@ -26,9 +26,9 @@ import {
   missingGlyphs,
   normalizeForOg,
 } from '@/lib/og/fonts';
-import { prefetchImages } from '@/lib/og/images';
+import { allFetched, prefetchImages } from '@/lib/og/images';
 import { brandFallback } from '@/lib/og/brand-fallback';
-import { OG_CONTENT_TYPE, toJpegResponse } from '@/lib/og/encode';
+import { OG_CONTENT_TYPE, keptJpegResponse } from '@/lib/og/encode';
 import {
   DESIGN_HEIGHT,
   DESIGN_WIDTH,
@@ -106,65 +106,78 @@ export default async function OpenGraphImage({ params }: ImageParams) {
     // disposition, comme dans l'app et sur la page web.
     const cases = lookup.kind === 'published' ? lookup.bento.cases : MAIN_CASES;
 
-    const gasoek = await loadGasoek();
-    const covered = coveredCodePoints(gasoek);
-
-    // Textes réellement rendus, pour ne demander en repli que les glyphes
-    // qui manquent vraiment.
-    const rendered = [
-      `@${pseudo}`,
-      lookup.kind === 'published' ? (lookup.bento.displayName ?? '') : '',
-      ...Object.values(slots).flatMap((tile) =>
-        tile ? [cleanTitle(tile.title), tile.subtitle ?? ''] : [],
-      ),
-      // Les étiquettes du bento dessiné, questions d'édition comprises.
-      ...cases.flatMap((c) => [c.stamp, c.prompt]),
-    ];
-
-    const [fallbackFont, imageMap] = await Promise.all([
-      fetchFallbackFont(missingGlyphs(rendered, covered)),
-      prefetchImages(Object.values(slots).map((tile) => tile?.imageUrl ?? null)),
-    ]);
-
-    const fonts = [
-      { name: 'GasoekOne', data: gasoek, weight: 900 as const, style: 'normal' as const },
-      ...(fallbackFont
-        ? [{ name: 'Noto', data: fallbackFont, weight: 700 as const, style: 'normal' as const }]
-        : []),
-    ];
-
-    return toJpegResponse(
-      new ImageResponse(
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            background: YELLOW,
-            fontFamily: 'GasoekOne, Noto',
-            padding: '0 44px',
-          }}
-        >
-          <BentoBox cases={publicCases(cases, slots)} images={imageMap} />
-          <SidePanel
-            pseudo={pseudo}
-            displayName={lookup.kind === 'published' ? lookup.bento.displayName : null}
-            isEmpty={lookup.kind !== 'published'}
-            guestBadge={
-              lookup.kind === 'published'
-                ? lookup.bento.guestBadge
-                : lookup.kind === 'unpublished' && lookup.guestBadge
-            }
-          />
-        </div>,
-        { ...size, fonts },
-      ),
-    );
+    const panel = {
+      pseudo,
+      displayName: lookup.kind === 'published' ? lookup.bento.displayName : null,
+      isEmpty: lookup.kind !== 'published',
+      guestBadge:
+        lookup.kind === 'published'
+          ? lookup.bento.guestBadge
+          : lookup.kind === 'unpublished' && lookup.guestBadge,
+    };
+    return await keptJpegResponse({ panel, cases, slots }, () => drawBento(panel, cases, slots));
   } catch (error) {
     console.error('[og] génération échouée, repli de marque:', error);
     return brandFallback();
   }
+}
+
+type Panel = Parameters<typeof SidePanel>[0];
+
+async function drawBento(
+  panel: Panel,
+  cases: Parameters<typeof publicCases>[0],
+  slots: BentoSlots,
+) {
+  const gasoek = await loadGasoek();
+  const covered = coveredCodePoints(gasoek);
+
+  // Textes réellement rendus, pour ne demander en repli que les glyphes
+  // qui manquent vraiment.
+  const rendered = [
+    `@${panel.pseudo}`,
+    panel.displayName ?? '',
+    ...Object.values(slots).flatMap((tile) =>
+      tile ? [cleanTitle(tile.title), tile.subtitle ?? ''] : [],
+    ),
+    // Les étiquettes du bento dessiné, questions d'édition comprises.
+    ...cases.flatMap((c) => [c.stamp, c.prompt]),
+  ];
+
+  const missing = missingGlyphs(rendered, covered);
+  const urls = Object.values(slots).map((tile) => tile?.imageUrl ?? null);
+  const [fallbackFont, imageMap] = await Promise.all([
+    fetchFallbackFont(missing),
+    prefetchImages(urls),
+  ]);
+
+  const fonts = [
+    { name: 'GasoekOne', data: gasoek, weight: 900 as const, style: 'normal' as const },
+    ...(fallbackFont
+      ? [{ name: 'Noto', data: fallbackFont, weight: 700 as const, style: 'normal' as const }]
+      : []),
+  ];
+
+  return {
+    complete: allFetched(urls, imageMap) && (!missing || fallbackFont !== null),
+    image: new ImageResponse(
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          background: YELLOW,
+          fontFamily: 'GasoekOne, Noto',
+          padding: '0 44px',
+        }}
+      >
+        <BentoBox cases={publicCases(cases, slots)} images={imageMap} />
+        <SidePanel {...panel} />
+      </div>,
+      { ...size, fonts },
+    ),
+  };
 }
 
 // ─── Boîte bento ───────────────────────────────────────────────────────

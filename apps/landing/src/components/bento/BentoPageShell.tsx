@@ -113,7 +113,7 @@ export function BentoReportLink({ pseudo }: { pseudo: string }) {
     `Bonjour,\n\nJe signale le bento publié à l'adresse https://bento-pop.com/u/${pseudo}.\n\nSi c'est un pourquoi, la case visée :\n\nMotif :\n`,
   );
   return (
-    <p className="mt-10 text-center text-[12px] text-bento-ink/60">
+    <p className="mt-10 text-center text-[12px] text-bento-ink/70">
       Un contenu inapproprié ?{' '}
       <a
         href={`mailto:contact@bento-pop.com?subject=${subject}&body=${body}`}

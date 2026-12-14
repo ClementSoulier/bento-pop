@@ -10,10 +10,12 @@ type SectionHeadProps = {
   align?: 'center' | 'left';
   tone?: 'default' | 'dark';
   className?: string;
+  /** `h1` quand l'en-tête ouvre la page : elle n'a alors pas d'autre titre. */
+  as?: 'h1' | 'h2';
 };
 
 /**
- * En-tête d'une section : eyebrow + h2 display + lead descriptif.
+ * En-tête d'une section : eyebrow + titre display + lead descriptif.
  * `tone="dark"` pour les sections sur fond ink (Vote, Footer).
  */
 export function SectionHead({
@@ -23,6 +25,7 @@ export function SectionHead({
   align = 'center',
   tone = 'default',
   className,
+  as: Title = 'h2',
 }: SectionHeadProps) {
   const isDark = tone === 'dark';
   return (
@@ -34,7 +37,7 @@ export function SectionHead({
       )}
     >
       {eyebrow ? <Eyebrow tone={isDark ? 'yellow' : 'red'}>{eyebrow}</Eyebrow> : null}
-      <h2
+      <Title
         className={clsx(
           'font-display mt-3 mb-3.5',
           'text-[clamp(36px,5vw,64px)]',
@@ -46,7 +49,7 @@ export function SectionHead({
         )}
       >
         {title}
-      </h2>
+      </Title>
       {description ? (
         <p
           className={clsx(

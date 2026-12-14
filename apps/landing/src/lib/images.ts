@@ -50,6 +50,7 @@ const CATALOG_IMAGE_PATHS: Record<string, readonly string[]> = {
   'image.api.playstation.com': ['/vulcan/'],
   'blz-contentstack-images.akamaized.net': ['/v3/assets/'],
   'cmsassets.rgpub.io': ['/sanity/images/'],
+  'www.rockstargames.com': ['/VI/_next/static/media/'],
 };
 
 function hostnameOf(rawUrl: string | undefined): string | null {

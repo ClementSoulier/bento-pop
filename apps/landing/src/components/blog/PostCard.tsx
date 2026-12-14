@@ -48,7 +48,7 @@ export function PostCard({ post, priority = false }: { post: BlogPostSummary; pr
           <p className="line-clamp-3 text-[14px] leading-[1.5] text-bento-ink/75">{post.excerpt}</p>
         ) : null}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/60">
+          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/70">
             {date ? `${date} · ` : ''}
             {post.readingMinutes} min
           </span>

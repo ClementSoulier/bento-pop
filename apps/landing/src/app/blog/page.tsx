@@ -6,6 +6,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { CategoryChips, EmptyBlog } from '@/components/blog/BlogChrome';
 import { PostGrid } from '@/components/blog/PostCard';
 import { blogSchema } from '@/lib/seo/blog-structured-data';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 import { getBlogCategoriesInUse, getBlogPosts } from '@/content/blog';
 
 // Comme /emissions : rendu à chaque requête, un article programmé paraît à son heure.
@@ -21,7 +22,12 @@ export const metadata: Metadata = {
     canonical: '/blog',
     types: { 'application/rss+xml': [{ url: '/blog/feed.xml', title: 'Le blog Bento Pop' }] },
   },
-  openGraph: { title: 'Le blog · Bento Pop', description: DESCRIPTION, url: '/blog' },
+  openGraph: {
+    title: 'Le blog · Bento Pop',
+    description: DESCRIPTION,
+    url: '/blog',
+    images: [SHARE_IMAGE],
+  },
 };
 
 export default async function BlogIndexPage() {
@@ -33,6 +39,7 @@ export default async function BlogIndexPage() {
       <main id="main" tabIndex={-1} className="min-h-screen bg-bento-yellow px-5 pt-12 pb-20 md:px-7 md:pt-16">
         <div className="mx-auto max-w-[1180px]">
           <SectionHead
+            as="h1"
             eyebrow="Le blog"
             title="Ça parle pop culture"
             description="Dossiers, critiques, actus et coulisses, écrits par la team Bento Pop."

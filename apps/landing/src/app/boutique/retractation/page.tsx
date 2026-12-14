@@ -25,7 +25,7 @@ export default function WithdrawalPage() {
       <main id="main" tabIndex={-1} className="min-h-screen bg-bento-yellow px-5 pt-12 pb-20 md:px-7 md:pt-16">
         <div className="mx-auto grid max-w-[1080px] gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div>
-            <SectionHead eyebrow="Droit de rétractation" title="Renoncer à une commande" align="left" />
+            <SectionHead as="h1" eyebrow="Droit de rétractation" title="Renoncer à une commande" align="left" />
             <p className="mb-6 max-w-[60ch] text-[16px] leading-[1.6]">
               Tu as changé d’avis ? Tu as 14 jours après avoir reçu ta commande, ou après l’avoir retirée sur un
               événement, pour y renoncer, sans avoir à te justifier. Remplis ce formulaire : la date et l’heure de ton

@@ -299,7 +299,7 @@ async function RelatedShowEpisodes({ currentSlug }: { currentSlug: string }) {
               />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/60">
+              <div className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/70">
                 S{e.season}
                 {e.episodeNumber != null ? ` · E${e.episodeNumber}` : ''}
               </div>

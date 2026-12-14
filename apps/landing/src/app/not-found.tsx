@@ -38,7 +38,7 @@ export default function NotFound() {
             <StampLink href="/emissions">Voir les émissions</StampLink>
             <StampLink href="/podcasts">Voir les podcasts</StampLink>
           </div>
-          <p className="mt-12 font-mono text-[11px] uppercase tracking-[0.2em] text-bento-ink/50">
+          <p className="mt-12 font-mono text-[11px] uppercase tracking-[0.2em] text-bento-ink/70">
             Si tu pensais arriver quelque part en particulier,{' '}
             <Link href="mailto:contact@bento-pop.com" className="underline hover:text-bento-ink">
               écris-nous

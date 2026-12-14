@@ -18,6 +18,7 @@ import {
 } from '@/lib/podcast-platform';
 import { isRealEpisodeId } from '@/lib/podcast-player';
 import { formatDurationShort, formatPublishedDate, formatTimecode } from '@/lib/episodes';
+import { SHARE_IMAGE } from '@/lib/seo/share-image';
 import { getDebriefs } from '@/content/debriefs';
 import { getPodcastEpisodeBySlug, getPodcastEpisodes } from '@/content/episodes';
 
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       url: `/podcasts/${ep.slug}`,
-      images: ep.thumbnailUrl ? [{ url: ep.thumbnailUrl, alt: ep.title }] : undefined,
+      images: [ep.thumbnailUrl ? { url: ep.thumbnailUrl, alt: ep.title } : SHARE_IMAGE],
     },
     twitter: { card: 'summary_large_image', title, description },
   };
@@ -381,7 +382,7 @@ async function RelatedPodcastEpisodes({ currentSlug }: { currentSlug: string }) 
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/60">
+              <div className="font-mono text-[10px] uppercase tracking-[0.15em] text-bento-ink/70">
                 S{e.season}
                 {e.episodeNumber != null ? ` · E${e.episodeNumber}` : ''}
               </div>

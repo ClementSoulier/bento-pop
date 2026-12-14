@@ -185,7 +185,7 @@ function ArticleImage({ attrs }: { attrs: Record<string, unknown> }) {
         />
       </div>
       {caption ? (
-        <figcaption className="mt-3 text-center font-mono text-[12px] uppercase tracking-[0.12em] text-bento-ink/60">
+        <figcaption className="mt-3 text-center font-mono text-[12px] uppercase tracking-[0.12em] text-bento-ink/70">
           {caption}
         </figcaption>
       ) : null}

@@ -20,7 +20,7 @@ export default function CartPage() {
       <Nav />
       <main id="main" tabIndex={-1} className="min-h-screen bg-bento-yellow px-5 pt-12 pb-20 md:px-7 md:pt-16">
         <div className="mx-auto max-w-[1180px]">
-          <SectionHead eyebrow="La boutique" title="Ton panier" align="left" />
+          <SectionHead as="h1" eyebrow="La boutique" title="Ton panier" align="left" />
           <CartView />
         </div>
       </main>

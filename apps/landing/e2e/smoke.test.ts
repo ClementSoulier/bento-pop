@@ -137,7 +137,7 @@ describe('codes de statut', () => {
   it('redirige en 308 vers l’URL en minuscules', async () => {
     for (const [requested, expected] of [
       ['/u/MaJuScUlE', '/u/majuscule'],
-      ['/u/INEXISTANT-CASSE', '/u/inexistant-casse'],
+      ['/u/INEXISTANT.CASSE', '/u/inexistant.casse'],
     ]) {
       const res = await get(requested!);
       assert.equal(res.status, 308, `attendu 308 pour ${requested}`);
@@ -176,7 +176,17 @@ describe('validation avant requête', () => {
     await resetStub();
     const before = (await stubStats()).requests;
 
-    for (const bad of ['%25', 'ab', 'a'.repeat(21), 'kerem-asan', 'kerem%20asan']) {
+    // Les trois derniers tournaient sans fin en redirections, cf. `needsCanonicalRedirect`.
+    for (const bad of [
+      '%25',
+      'ab',
+      'a'.repeat(21),
+      'kerem-asan',
+      'kerem%20asan',
+      'Kerem-Asan',
+      'Jos%C3%A9',
+      '%3Cscript%3E',
+    ]) {
       assert.equal((await get(`/u/${bad}`)).status, 404, `attendu 404 pour « ${bad} »`);
     }
 
@@ -227,6 +237,19 @@ describe('métadonnées', () => {
       const url = meta(html, key);
       assert.ok(url?.startsWith(`${SITE_URL}/`), `${key} n'est pas absolue : ${url}`);
     }
+  });
+
+  it('donne une image à partager aux pages qui n’ont pas la leur', async () => {
+    for (const page of ['/emissions', '/podcasts', '/blog', '/boutique']) {
+      const html = await (await get(page)).text();
+      for (const key of ['og:image', 'twitter:image']) {
+        assert.equal(meta(html, key), `${SITE_URL}/opengraph-image`, `${key} de ${page}`);
+      }
+      assert.equal(html.match(/<h1[\s>]/g)?.length, 1, `un seul h1 sur ${page}`);
+    }
+    const image = await fetch(`${APP_URL}/opengraph-image`);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/png');
   });
 
   it('n’indexe que les bentos mis en avant', async () => {
@@ -368,6 +391,19 @@ describe('image Open Graph', () => {
     assert.deepEqual([...bytes.subarray(0, 3)], [0xff, 0xd8, 0xff], 'en-tête JPEG absent');
     assert.ok(bytes.byteLength < 300 * 1024, `${Math.round(bytes.byteLength / 1024)} Ko`);
     assert.deepEqual(jpegSize(bytes), { width: 1200, height: 630 });
+  });
+
+  it('rend deux fois le même aperçu, la seconde sans le refabriquer', async () => {
+    const read = async () => {
+      const start = performance.now();
+      const res = await fetch(`${APP_URL}/u/keremasan/opengraph-image/bento`);
+      const bytes = Buffer.from(await res.arrayBuffer());
+      return { bytes, ms: performance.now() - start };
+    };
+    const first = await read();
+    const second = await read();
+    assert.deepEqual(second.bytes, first.bytes);
+    assert.ok(second.ms < 150, `${Math.round(second.ms)} ms à la seconde demande`);
   });
 
   it('sert aussi l’image Twitter', async () => {

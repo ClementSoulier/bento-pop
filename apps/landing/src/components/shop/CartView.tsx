@@ -350,7 +350,7 @@ function CartRow({
               +
             </button>
           </div>
-          <span className="font-mono text-[12px] text-bento-ink/60">{formatEuros(info.unitPriceCents)} pièce</span>
+          <span className="font-mono text-[12px] text-bento-ink/70">{formatEuros(info.unitPriceCents)} pièce</span>
           <button
             type="button"
             onClick={onRemove}
