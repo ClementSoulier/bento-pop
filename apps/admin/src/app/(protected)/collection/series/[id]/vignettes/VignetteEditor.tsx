@@ -150,7 +150,7 @@ export function VignetteEditor({
   const content = values.content as VignetteContent;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
       <form onSubmit={submit} className="flex min-w-0 flex-col gap-6">
         <section className="admin-card flex flex-col gap-4 p-5">
           <h2 className="text-[14px] font-semibold">L’étiquette</h2>

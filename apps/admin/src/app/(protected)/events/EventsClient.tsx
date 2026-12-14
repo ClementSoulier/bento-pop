@@ -262,7 +262,7 @@ function EventEditor({
           <Field label="Ordre d'affichage" hint="0 = premier" error={errors.display_order?.message}>
             <input className="admin-input" type="number" min={0} {...register('display_order')} />
           </Field>
-          <label className="col-span-2 flex items-start gap-3 rounded-admin-input border border-admin-border bg-admin-surface-2 px-3 py-2.5">
+          <label className="sm:col-span-2 flex items-start gap-3 rounded-admin-input border border-admin-border bg-admin-surface-2 px-3 py-2.5">
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 accent-admin-ink"

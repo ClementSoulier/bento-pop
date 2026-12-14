@@ -27,6 +27,28 @@ export type Result<T = undefined> = T extends undefined
   ? { ok: true } | { ok: false; error: string }
   : { ok: true; value: T } | { ok: false; error: string };
 
+// ─── Quand sort une édition ────────────────────────────────────────────
+
+/** Lundi 18 h de Paris, depuis le 9 décembre 2026 ; jeudi au chantier 13 (D4). */
+const RELEASE_DAY = 1;
+const RELEASE_HOUR = 18;
+
+/**
+ * Le prochain lundi 18 h, en heure locale, au format d'un `datetime-local`.
+ *
+ * Le champ HTML travaille en heure locale et sans fuseau : c'est la même
+ * heure que celle de l'équipe, donc celle de Paris. La conversion en instant
+ * se fait à l'enregistrement, par `new Date(valeur).toISOString()`.
+ */
+export function nextReleaseInput(from: Date = new Date()): string {
+  const d = new Date(from);
+  d.setHours(RELEASE_HOUR, 0, 0, 0);
+  const ahead = (RELEASE_DAY - d.getDay() + 7) % 7;
+  d.setDate(d.getDate() + (ahead === 0 && d <= from ? 7 : ahead));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 // ─── Ce qu'est une édition ─────────────────────────────────────────────
 
 /** L'état d'une édition, déduit de sa seule date de sortie. */

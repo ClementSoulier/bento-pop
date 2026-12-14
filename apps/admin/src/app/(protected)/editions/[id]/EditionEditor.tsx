@@ -11,31 +11,12 @@ import {
   type EditionDetail,
   caseVerdicts,
   editionStatus,
+  nextReleaseInput,
   validateCases,
 } from '@/lib/editions';
 import { saveCasesAction, updateEditionAction } from '../actions';
 
 export type TypeOption = { id: number; label: string; active: boolean };
-
-/** Jeudi 18 h de Paris, la sortie retenue au chantier 13 (D4). */
-const JOUR_DE_SORTIE = 4;
-const HEURE_DE_SORTIE = 18;
-
-/**
- * Le prochain jeudi 18 h, en heure locale, au format d'un `datetime-local`.
- *
- * Le champ HTML travaille en heure locale et sans fuseau : c'est la même
- * heure que celle de l'équipe, donc celle de Paris. La conversion en instant
- * se fait à l'enregistrement, par `new Date(valeur).toISOString()`.
- */
-function prochaineSortie(depuis: Date = new Date()): string {
-  const d = new Date(depuis);
-  d.setHours(HEURE_DE_SORTIE, 0, 0, 0);
-  const avance = (JOUR_DE_SORTIE - d.getDay() + 7) % 7;
-  d.setDate(d.getDate() + (avance === 0 && d <= depuis ? 7 : avance));
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
 
 /** Une case neuve, dans le type le plus courant. */
 function caseVierge(order: number, typeId: number): EditionCase {
@@ -202,39 +183,39 @@ export function EditionEditor({
       <section className="admin-card p-4">
         <h2 className="mb-3 text-[13px] font-semibold">Cadre</h2>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="block">
+          <label className="block w-full sm:w-auto">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
               Titre
             </span>
             <input
               id="cadre-title"
-              className="admin-input h-[34px] w-[280px] py-0 text-[13px]"
+              className="admin-input h-[34px] w-full py-0 text-[13px] sm:w-[280px]"
               value={title}
               maxLength={EDITION_TITLE_MAX}
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
-          <label className="block">
+          <label className="block w-full sm:w-auto">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
               Adresse
             </span>
             <input
               id="cadre-slug"
-              className="admin-input h-[34px] w-[200px] py-0 font-mono text-[13px]"
+              className="admin-input h-[34px] w-full py-0 font-mono text-[13px] sm:w-[200px]"
               value={slug}
               maxLength={40}
               disabled={verrouillee}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
             />
           </label>
-          <label className="block">
+          <label className="block w-full sm:w-auto">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
               Sortie
             </span>
             <input
               id="cadre-released"
               type="datetime-local"
-              className="admin-input h-[34px] w-[210px] py-0 font-mono text-[13px]"
+              className="admin-input h-[34px] w-full py-0 font-mono text-[13px] sm:w-[210px]"
               value={releasedAt}
               disabled={dateBloquee}
               onChange={(e) => setReleasedAt(e.target.value)}
@@ -243,10 +224,10 @@ export function EditionEditor({
           <button
             type="button"
             className="admin-btn admin-btn-sm h-[34px] py-0"
-            onClick={() => setReleasedAt(prochaineSortie())}
+            onClick={() => setReleasedAt(nextReleaseInput())}
             disabled={dateBloquee}
           >
-            Jeudi 18 h
+            Lundi 18 h
           </button>
           <span className="inline-block h-[34px] rounded-full border-2 border-bento-ink px-3 py-[7px] font-mono text-[9px] uppercase tracking-[0.12em]">
             {EDITION_STATUS_LABELS[statut]}
@@ -275,8 +256,8 @@ export function EditionEditor({
 
       {/* ─── Les cases, et l'aperçu ───────────────────────────────── */}
       <div className="flex flex-wrap items-start gap-5">
-        <section className="admin-card min-w-[520px] flex-1 overflow-hidden">
-          <header className="flex items-center justify-between gap-3 border-b border-admin-border bg-admin-bg/60 px-4 py-3">
+        <section className="admin-card min-w-full flex-1 overflow-hidden md:min-w-[520px]">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-admin-border bg-admin-bg/60 px-4 py-3">
             <span className="text-[13px] font-semibold">
               Cases · {cases.length} sur 6
             </span>
@@ -300,8 +281,9 @@ export function EditionEditor({
             </span>
           </header>
 
-          <table className="w-full border-collapse text-[13px]">
-            <thead>
+          {/* Sous 768 px, chaque ligne devient une fiche : les champs y gardent leur place. */}
+          <table className="block w-full min-w-0 border-collapse text-[13px] md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="border-b border-admin-border text-left font-mono text-[10px] uppercase tracking-[0.18em] text-admin-muted">
                 <th className="px-4 py-2 font-medium">Rang</th>
                 <th className="px-2 py-2 font-medium">Intitulé</th>
@@ -311,12 +293,15 @@ export function EditionEditor({
                 <th className="px-4 py-2 text-right font-medium">Tient ?</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-admin-border">
+            <tbody className="block divide-y divide-admin-border md:table-row-group">
               {[...cases].sort((a, b) => a.order - b.order).map((c) => {
                 const v = verdictPar.get(c.order);
                 return (
-                  <tr key={c.order} className="hover:bg-admin-bg/40">
-                    <td className="px-4 py-2">
+                  <tr
+                    key={c.order}
+                    className="grid grid-cols-2 items-center gap-3 px-4 py-4 hover:bg-admin-bg/40 md:table-row"
+                  >
+                    <td className="md:px-4 md:py-2">
                       <span className="flex items-center gap-1">
                         <span className="font-mono text-[12px]">{c.order}</span>
                         <button
@@ -332,7 +317,8 @@ export function EditionEditor({
                         >↓</button>
                       </span>
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="order-1 col-span-2 md:px-2 md:py-2">
+                      <FieldName>Intitulé</FieldName>
                       <input
                         id={`case-prompt-${c.order}`}
                         className="admin-input h-[30px] w-full py-0 text-[12px]"
@@ -341,18 +327,20 @@ export function EditionEditor({
                         onChange={(e) => majCase(c.order, { prompt: e.target.value })}
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="order-2 md:px-2 md:py-2">
+                      <FieldName>Tampon</FieldName>
                       <input
                         id={`case-stamp-${c.order}`}
-                        className="admin-input h-[30px] w-[80px] py-0 font-mono text-[12px] uppercase"
+                        className="admin-input h-[30px] w-full py-0 md:w-[80px] font-mono text-[12px] uppercase"
                         value={c.stamp} maxLength={8} disabled={verrouillee} placeholder="FILM"
                         onChange={(e) => majCase(c.order, { stamp: e.target.value.toUpperCase() })}
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="order-3 md:px-2 md:py-2">
+                      <FieldName>Genre</FieldName>
                       <select
                         id={`case-gender-${c.order}`}
-                        className="admin-select h-[30px] w-[78px] py-0 text-[12px]"
+                        className="admin-select h-[30px] w-full py-0 md:w-[78px] text-[12px]"
                         value={c.gender} disabled={verrouillee}
                         onChange={(e) => majCase(c.order, { gender: e.target.value as 'm' | 'f' })}
                       >
@@ -360,10 +348,11 @@ export function EditionEditor({
                         <option value="f">une</option>
                       </select>
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="order-4 col-span-2 md:px-2 md:py-2">
+                      <FieldName>Type</FieldName>
                       <select
                         id={`case-type-${c.order}`}
-                        className="admin-select h-[30px] w-[130px] py-0 text-[12px]"
+                        className="admin-select h-[30px] w-full py-0 md:w-[130px] text-[12px]"
                         value={c.typeId} disabled={verrouillee}
                         onChange={(e) => majCase(c.order, { typeId: Number(e.target.value) })}
                       >
@@ -374,7 +363,7 @@ export function EditionEditor({
                         ))}
                       </select>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-2 text-right">
+                    <td className="whitespace-nowrap text-right md:px-4 md:py-2">
                       <Verdict v={v} />
                     </td>
                   </tr>
@@ -415,6 +404,15 @@ export function EditionEditor({
         </section>
       </div>
     </div>
+  );
+}
+
+/** Le nom d'un champ, là où l'en-tête du tableau ne paraît pas. */
+function FieldName({ children }: { children: string }) {
+  return (
+    <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-admin-muted md:hidden">
+      {children}
+    </span>
   );
 }
 

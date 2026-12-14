@@ -12,6 +12,7 @@ import {
   explainEditionError,
   validateCases,
   validateEdition,
+  nextReleaseInput,
 } from './editions';
 
 /**
@@ -29,6 +30,20 @@ const cas = (order: number, prompt: string, over: Partial<EditionCase> = {}): Ed
   gender: 'm',
   typeId: 1,
   ...over,
+});
+
+describe('nextReleaseInput', () => {
+  it('propose le prochain lundi à 18 h', () => {
+    // Mercredi 16 décembre 2026.
+    assert.equal(nextReleaseInput(new Date(2026, 11, 16, 9, 30)), '2026-12-21T18:00');
+    // Dimanche : le lendemain.
+    assert.equal(nextReleaseInput(new Date(2026, 11, 20, 23, 0)), '2026-12-21T18:00');
+  });
+
+  it('le lundi même, jusqu’à 18 h ; ensuite, la semaine suivante', () => {
+    assert.equal(nextReleaseInput(new Date(2026, 11, 14, 17, 59)), '2026-12-14T18:00');
+    assert.equal(nextReleaseInput(new Date(2026, 11, 14, 18, 0)), '2026-12-21T18:00');
+  });
 });
 
 describe('l’état d’une édition se lit dans sa date', () => {

@@ -238,6 +238,37 @@ a {
   }
 }
 
+/* ---------- Téléphone et tablette, sous la largeur du menu fixe ----------
+   Les tableaux gardent la largeur qui les rend lisibles et défilent dans leur
+   carte ; coupés par `overflow-hidden`, leurs dernières colonnes et leurs
+   boutons étaient hors d'atteinte, sur un petit ordinateur aussi. */
+@media screen {
+  .admin-card.overflow-hidden:has(> table) {
+    overflow-x: auto;
+  }
+}
+@media screen and (max-width: 1023px) {
+  .admin-card:has(> table),
+  .admin-card :has(> table) {
+    overflow-x: auto;
+  }
+  /* `:where` : un petit tableau s'en dispense par la classe `min-w-0`. */
+  :where(.admin-card table) {
+    min-width: 680px;
+  }
+  .admin-topbar-actions .admin-btn {
+    padding: 9px 12px;
+  }
+}
+/* Sous 16 px, Safari agrandit la page à chaque champ touché et n'en revient pas. */
+@media screen and (max-width: 1023px) and (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* ---------- Contenu de l'éditeur d'articles (Tiptap) ----------
    Proche du rendu de la landing, sans en copier la charte : le reset global
    ci-dessus efface marges, puces et tailles, on les remet pour l'édition. */

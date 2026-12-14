@@ -29,7 +29,7 @@ export function GuestsField<T extends FieldValues & EpisodeFormCommon>({
   });
 
   return (
-    <div className="col-span-2">
+    <div className="sm:col-span-2">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
           Invités ({fields.length})
@@ -54,7 +54,7 @@ export function GuestsField<T extends FieldValues & EpisodeFormCommon>({
           {fields.map((field, i) => (
             <div
               key={field.id}
-              className="grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-admin-input border border-admin-border bg-admin-surface-2 p-2"
+              className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-admin-input border border-admin-border bg-admin-surface-2 p-2 sm:grid-cols-[auto_1fr_auto]"
             >
               <Controller
                 control={control}
@@ -72,7 +72,7 @@ export function GuestsField<T extends FieldValues & EpisodeFormCommon>({
                   />
                 )}
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="order-last col-span-2 grid grid-cols-2 gap-2 sm:order-none sm:col-span-1">
                 <input
                   className="admin-input"
                   placeholder="Nom"

@@ -99,7 +99,7 @@ export function ShopSettingsClient({
         <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-admin-muted">
           Envoi en France métropolitaine
         </h2>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Forfait d’envoi TTC" error={errors.shipping_fee_cents}>
             <input
               className={clsx('admin-input font-mono', errors.shipping_fee_cents && 'border-bento-red')}
@@ -204,7 +204,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className={clsx('block', full && 'col-span-2')}>
+    <label className={clsx('block', full && 'sm:col-span-2')}>
       <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
         {label}
       </span>

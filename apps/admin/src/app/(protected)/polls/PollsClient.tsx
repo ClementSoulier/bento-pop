@@ -266,7 +266,7 @@ function PollEditor({
               {...register('question')}
             />
           </Field>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
                 Options ({fields.length})

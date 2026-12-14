@@ -27,7 +27,7 @@ export function HostsField<T extends FieldValues & EpisodeFormCommon>({
   error,
 }: HostsFieldProps<T>) {
   return (
-    <div className="col-span-2">
+    <div className="sm:col-span-2">
       <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
         Animateurs
       </span>

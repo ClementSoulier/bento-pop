@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth';
 import { createServerClient } from '@/lib/supabase/server';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { loadReportedComments } from '@/lib/moderation/comments';
+import { NavDrawerProvider } from '@/components/AppShell/NavDrawer';
 import { Sidebar } from '@/components/AppShell/Sidebar';
 
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
@@ -32,25 +33,27 @@ export default async function ProtectedLayout({ children }: { children: React.Re
   ]);
 
   return (
-    <div className="grid min-h-screen grid-cols-[240px_1fr] print:block">
-      <Sidebar
-        user={{ email: session.email, role: session.role }}
-        siteUrl={process.env.LANDING_URL || undefined}
-        badges={{
-          events: eventsRes.count ?? 0,
-          polls: pollsRes.count ?? 0,
-          emissions: showDraftsRes.count ?? 0,
-          podcasts: podcastDraftsRes.count ?? 0,
-          blog: blogDraftsRes.count ?? 0,
-          catalogue: catalogueRes.count ?? 0,
-          // Commandes à préparer et rétractations à traiter.
-          boutique: (shopOrdersRes.count ?? 0) + (withdrawalsRes.count ?? 0),
-          // Signalements en attente, et commentaires qu'ils visent.
-          reports: reportsRes.count ?? 0,
-          comments: commentReportsRes.size,
-        }}
-      />
-      <div className="flex min-w-0 flex-col">{children}</div>
-    </div>
+    <NavDrawerProvider>
+      <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr] print:block">
+        <Sidebar
+          user={{ email: session.email, role: session.role }}
+          siteUrl={process.env.LANDING_URL || undefined}
+          badges={{
+            events: eventsRes.count ?? 0,
+            polls: pollsRes.count ?? 0,
+            emissions: showDraftsRes.count ?? 0,
+            podcasts: podcastDraftsRes.count ?? 0,
+            blog: blogDraftsRes.count ?? 0,
+            catalogue: catalogueRes.count ?? 0,
+            // Commandes à préparer et rétractations à traiter.
+            boutique: (shopOrdersRes.count ?? 0) + (withdrawalsRes.count ?? 0),
+            // Signalements en attente, et commentaires qu'ils visent.
+            reports: reportsRes.count ?? 0,
+            comments: commentReportsRes.size,
+          }}
+        />
+        <div className="flex min-w-0 flex-col">{children}</div>
+      </div>
+    </NavDrawerProvider>
   );
 }

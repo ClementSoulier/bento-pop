@@ -131,9 +131,9 @@ function ProposalCard({
     <article
       className={`admin-card flex flex-col gap-3 p-4 ${likely ? 'border-admin-purple/50' : ''}`}
     >
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start gap-4 sm:flex-nowrap">
         <ItemThumb item={item} size="md" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-[200px] flex-1 flex-col gap-1 sm:min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[12px] text-admin-muted">
             <TypeTag label={item.typeLabel} />
             <span>
@@ -155,7 +155,7 @@ function ProposalCard({
           <ItemLink item={item} className="text-[17px]" />
           {metaLine(item) ? <p className="text-[13px] text-admin-muted">{metaLine(item)}</p> : null}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
           <button
             type="button"
             onClick={() => setPanel((p) => (p === 'image' ? 'none' : 'image'))}

@@ -120,7 +120,7 @@ function LinkRowEditor({ link }: { link: LinkRow }) {
   };
 
   return (
-    <div className="grid grid-cols-[180px_1fr_auto] items-center gap-4 border-b border-admin-border px-4 py-3 last:border-b-0">
+    <div className="grid items-center gap-3 md:grid-cols-[180px_1fr_auto] md:gap-4 border-b border-admin-border px-4 py-3 last:border-b-0">
       <div className="flex items-center gap-2.5">
         <span
           className="grid h-7 w-7 place-items-center rounded-md text-[12px] font-bold uppercase text-white"
@@ -160,7 +160,7 @@ function LinkRowEditor({ link }: { link: LinkRow }) {
       >
         {pending ? '…' : dirty ? 'Enregistrer' : 'OK'}
       </button>
-      {error ? <div className="col-span-3 text-[11px] text-bento-red">{error}</div> : null}
+      {error ? <div className="text-[11px] md:col-span-3 text-bento-red">{error}</div> : null}
     </div>
   );
 }
@@ -183,7 +183,7 @@ function CtaRowEditor({ cta }: { cta: CtaRow }) {
   };
 
   return (
-    <div className="grid grid-cols-[120px_1fr_2fr_auto] items-center gap-4 border-b border-admin-border px-4 py-3 last:border-b-0">
+    <div className="grid items-center gap-3 md:grid-cols-[120px_1fr_2fr_auto] md:gap-4 border-b border-admin-border px-4 py-3 last:border-b-0">
       <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-admin-muted">
         {cta.slot === 'primary' ? 'Primary' : 'Secondary'}
       </div>
@@ -207,7 +207,7 @@ function CtaRowEditor({ cta }: { cta: CtaRow }) {
       >
         {pending ? '…' : dirty ? 'Enregistrer' : 'OK'}
       </button>
-      {error ? <div className="col-span-4 text-[11px] text-bento-red">{error}</div> : null}
+      {error ? <div className="text-[11px] md:col-span-4 text-bento-red">{error}</div> : null}
     </div>
   );
 }
@@ -240,9 +240,9 @@ function HeroTiktokEditor({ heroTiktok }: { heroTiktok: HeroTiktokRow }) {
   };
 
   return (
-    <div className="grid grid-cols-[200px_1fr] items-start gap-6 px-4 py-4">
+    <div className="grid items-start gap-6 sm:grid-cols-[200px_1fr] px-4 py-4">
       {/* Aperçu iframe — même player que la landing (v1, video-only). */}
-      <div className="overflow-hidden rounded-admin-input border border-admin-border bg-admin-ink">
+      <div className="max-w-[200px] overflow-hidden rounded-admin-input border border-admin-border bg-admin-ink">
         {previewId ? (
           <iframe
             src={`https://www.tiktok.com/player/v1/${previewId}?music_info=0&description=0&rel=0&loop=1&controls=1`}

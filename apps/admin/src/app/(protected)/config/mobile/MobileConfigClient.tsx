@@ -116,7 +116,7 @@ export function MobileConfigClient({ config }: Props) {
           Versions supportées
         </h2>
         <div className="admin-card overflow-hidden">
-          <div className="grid grid-cols-2 gap-4 px-6 py-5">
+          <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
                 iOS — version minimum

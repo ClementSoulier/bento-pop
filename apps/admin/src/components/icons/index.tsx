@@ -29,6 +29,18 @@ export const DashboardIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+export const MenuIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </Svg>
+);
+
+export const CloseIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Svg>
+);
+
 export const CalendarIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <rect x="3" y="5" width="18" height="16" rx="2" />
