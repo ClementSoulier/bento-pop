@@ -14,7 +14,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="13/12/2026"
+      updatedAt="14/12/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
