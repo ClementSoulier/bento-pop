@@ -173,7 +173,8 @@ Un accord de Clément par étape, après le 45 et le 48 :
 1. la migration mobile `20261212200000_evenements.sql` ;
 2. la migration du site, `20261212210000_bucket_cartes.sql`, pour le bucket
    privé ;
-3. le back-office et le site redéployés ;
+3. le back-office et le site redéployés : ils le sont dès la fusion, donc avant
+   les deux migrations, sans risque (voir « Avant la PR », §11) ;
 4. l'app, dans la build 2.5 si elle n'est pas partie, sinon à distance ;
 5. **un essai complet sur un faux salon d'un jour**, en brouillon d'abord,
    puis avec une carte imprimée sur papier et scannée par de vrais
@@ -354,3 +355,23 @@ stand ; un vrai logo de salon ; VoiceOver écouté ; le vrai lien `https` lu par
 l'appareil photo, qui demande le site en ligne.
 
 **Rien n'est joué en production.**
+
+### Avant la PR (13 décembre 2026)
+
+`main` reporté (48, 49, saison des épisodes, récupération de compte,
+catalogue), sans conflit. Le compte des actions journalisées du back-office
+passe à 79 : six de `main`, six d'ici.
+
+**La fusion passe avant les migrations**, parce qu'elle redéploie tout de
+suite le site et le back-office. Vu sur une base au niveau de la production,
+collection allumée :
+
+- le back-office marche, et seul l'onglet « Événements » dit que la migration
+  n'est pas jouée ;
+- l'album, la boîte complète, son image de partage et la page d'une vignette
+  sont les mêmes avant et après la migration ;
+- l'adresse d'un stand, que personne n'a encore, ne casse rien.
+
+Les deux migrations, jouées deux fois de suite, passent. Rejoué ensuite :
+collection, capsules, codes, événements, invités, récupération de compte,
+succès, sans échec ; 118 tests de bout en bout sur le site.

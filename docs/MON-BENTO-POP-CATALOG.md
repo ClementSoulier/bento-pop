@@ -1050,3 +1050,80 @@ l'image ; il faut attendre puis recliquer, sans rien changer en base.
   publie pas ses bandes originales chez Deezer, seules des reprises y sont) ;
 - jeux sans réédition : Tekken 3 et Gran Turismo (1997) ;
 - sans photo libre : Eiichirō Oda.
+
+## 16. Les 39 items sans image (13 décembre 2026)
+
+La file « À illustrer » comptait 35 items : les 17 du §15.3, moins Gerudo
+Valley, Zelda's Lullaby et Ces soirées-là, illustrés depuis, et 21 nouveaux,
+surtout des saisies de joueurs. Quatre autres saisies sont arrivées pendant le
+travail, soit 39. Bilan : 26 illustrés, 13 sans image.
+
+### 16.1 Les images posées
+
+**14 par la fiche de l'item au back-office** (envoi de fichier et crédit) :
+
+- 7 photos Commons : Jean-Michel Basquiat, Raye, Bruno Cathala, Phoebe
+  Bridgers, Amiens, Murcie, Norvège ;
+- 2 photos d'équipe du site, bucket `team-photos` : Keremasan et Thodalf ;
+- l'avatar de la chaîne YouTube d'Interstate Intercourse ;
+- 4 images fournies par Clément, sans crédit faute de source connue :
+  Alabasta, La Rue Ketanou, Megumi Ishitani et Gran Turismo (jaquette
+  PlayStation de 1997).
+
+**12 servies par leur fournisseur**, par
+`corrections/20261213210000_illustration_affiches_pochettes.sql`, éprouvé en
+local puis joué en production le 13 décembre par le connecteur Supabase de
+claude.ai : 4 affiches TMDb, 7 pochettes Deezer et 1 pochette Cover Art
+Archive. Contrôle fait à la clé publique : 12 sur 12 au caractère près, et
+toutes passent par l'optimiseur d'images de la landing.
+
+Saisies sans artiste, identifiées par les autres saisies de la même personne ou
+de la même minute :
+
+- « feel good » : Feel Good Inc. de Gorillaz, saisi une minute avant « clint
+  eastwood » ;
+- « almarita » : La Rue Ketanou, saisie à la même minute que le groupe ;
+- « Nausicaa » : le film de Miyazaki (1984), déduit du titre seul.
+
+Pièges relevés :
+
+- Bruno Cathala a un homonyme sur Commons, photographié à son bureau : la bonne
+  photo est celle du salon où l'auteur présente Cyclades ;
+- Cover Art Archive a les singles japonais absents de Deezer, et son hôte est
+  déjà admis par la landing ;
+- TMDb rend la fiche de Nausicaä sous le titre « Le Vaisseau fantôme ».
+
+### 16.2 Les 13 items restés sans image
+
+- pas de vraies entrées : « [unknown] » (repère de MusicBrainz) et « J. »
+  (une initiale dans Wikidata) ;
+- impossibles à identifier : Lease, dawns7, Marko Ventura, brittany depalma ;
+- sans photo libre : Eiichirō Oda et Sui Ishida ;
+- chansons sans pochette sûre : G G. G, The Secret, Si loin de toi, Wake Up
+  World ;
+- sans jaquette trouvée : Tekken 3.
+
+### 16.3 Les textes des saisies de joueurs
+
+Appliqué en production le 13 décembre 2026, sur le feu vert de Clément, par
+`corrections/20261213220000_textes_saisies_joueurs.sql` : les items saisis
+depuis le 7 décembre passent à la règle du §11.
+
+- **22 items** : casse et accents du titre, puis l'année pour un film ou une
+  série, l'artiste pour une chanson, le rôle pour une personne, le pays pour un
+  lieu. Keremasan et Thodalf restent sans sous-titre ;
+- **13 alias** : l'ancienne saisie quand elle diffère au-delà de la casse
+  (« l’hymne a lamour », « la rue ketanou »), et deux titres originaux
+  (« Die Hard with a Vengeance », « Kusuriya no Hitorigoto »).
+
+Deux de ces items avaient déjà leur image avant cette séance : Shaolin Soccer
+et Where Is My Mind?. Norvège n'a besoin de rien : un pays n'a pas de
+sous-titre.
+
+Éprouvé en local dans une transaction annulée (écriture, second passage
+refusé, retour arrière), puis contrôlé à la clé publique : 22 textes sur 22,
+13 alias sur 13.
+
+Laissé tel quel : « zelda ocarina of time (Switch 2) », à côté de « The Legend
+of Zelda: Ocarina of Time » déjà au catalogue. Titre à corriger ou doublon à
+fusionner, c'est à trancher dans le centre de tri (§14).

@@ -10,8 +10,10 @@ import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
  *      chaque setAll côté Supabase, et auquel on rattache les cookies de
  *      refresh. Sinon les nouveaux cookies de session sont perdus dès qu'un
  *      redirect prend la main → boucle infinie de login.
- *   2. Si pas de user et pas sur /login → redirect vers /login (en
- *      réutilisant les cookies déjà posés sur supabaseResponse).
+ *   2. Si pas de user et pas sur /login ni /invitation → redirect vers
+ *      /login (en réutilisant les cookies déjà posés sur supabaseResponse).
+ *      /invitation est ouverte à qui n'a pas encore de mot de passe : c'est
+ *      le jeton du lien qui fait foi (lib/invitation.ts).
  *   3. Pas de check `admin_users` ici : runtime edge, on garde la vérif
  *      role pour les Server Components via `requireAdmin()` (lib/auth.ts).
  */
@@ -48,7 +50,7 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isLogin = pathname === '/login';
 
-  if (!user && !isLogin) {
+  if (!user && !isLogin && pathname !== '/invitation') {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     loginUrl.searchParams.set('next', pathname);

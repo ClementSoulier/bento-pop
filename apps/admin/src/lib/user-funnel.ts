@@ -92,10 +92,13 @@ export type UserListRow = {
   /** Chantier 35 (D16) : la date à laquelle l'invité a réclamé ce profil. */
   claimedAt: string | null;
   /**
-   * Chantier 35 (D9) : l'état du dernier code d'un profil invité ; `null`
-   * pour un membre, qui n'en a jamais.
+   * L'état du dernier code de récupération, d'un profil invité (chantier 35,
+   * D9) ou d'un membre sans adresse (chantier 50) ; `null` pour un compte
+   * gardé, qui n'en a pas besoin.
    */
   guestCode: GuestCodeState | null;
+  /** Chantier 50 : la date à laquelle un membre a récupéré ce compte perdu. */
+  recoveredAt: string | null;
 };
 
 /**
@@ -215,6 +218,8 @@ export function buildUserRows(
       // Le principal porte la cellule ; à défaut, le premier venu, pour ne
       // pas afficher « aucun » à quelqu'un qui en a.
       const bento = siens.find((b) => b.is_primary) ?? siens[0];
+      const keptEmail = keptEmails.get(p.id) ?? null;
+      const code = codeStates.get(p.id) ?? { kind: 'none' as const };
       return {
         id: p.id,
         pseudo: p.pseudo,
@@ -225,7 +230,7 @@ export function buildUserRows(
         platform: p.platform,
         appVersion: p.app_version,
         hasAuthAccount: authIds.has(p.id),
-        keptEmail: keptEmails.get(p.id) ?? null,
+        keptEmail,
         slots: bento?.slots ?? 0,
         publishedAt: bento?.published_at ?? null,
         isFeatured: bento?.is_featured ?? false,
@@ -233,7 +238,11 @@ export function buildUserRows(
         publishedCount: siens.filter((b) => b.published_at !== null).length,
         guestBadge: Boolean(p.guest_badge_at),
         claimedAt: p.claimed_at ?? null,
-        guestCode: p.kind === 'editorial' ? (codeStates.get(p.id) ?? { kind: 'none' }) : null,
+        guestCode: p.kind === 'editorial' || !keptEmail ? code : null,
+        // Le code d'un invité qui a réclamé son profil le suit aussi : sa
+        // date est déjà dans `claimedAt`.
+        recoveredAt:
+          p.kind === 'member' && !p.claimed_at && code.kind === 'used' ? code.usedAt : null,
       };
     })
     .sort((a, b) => {

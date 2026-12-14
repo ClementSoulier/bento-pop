@@ -6,8 +6,12 @@ import {
   codeState,
   explainCodeFailure,
   guestCodeMessage,
+  keptAccountMessage,
   latestCodeStates,
+  maskEmail,
   parisDate,
+  recoveryCodeMessage,
+  seenRecently,
   type GuestCodeRow,
 } from './guest-claim';
 
@@ -80,7 +84,8 @@ describe('guestCodeMessage', () => {
   it('porte le code, les deux stores et les deux entrées de l’app', () => {
     assert.match(message, /Entre ce code : 7KQ2-M9XD/);
     assert.ok(message.includes(APP_STORE_URL) && message.includes(PLAY_STORE_URL));
-    assert.match(message, /« J'ai un code d'invité »/);
+    assert.match(message, /« J'ai un code d'invité »/, 'le nom dans la 2.0.0');
+    assert.match(message, /« J'ai un code de récupération »/, 'le nom après la mise à jour');
     assert.match(message, /Réglages/);
   });
 
@@ -95,6 +100,44 @@ describe('guestCodeMessage', () => {
   });
 });
 
+describe('recoveryCodeMessage', () => {
+  const message = recoveryCodeMessage('7KQ2-M9XD', 'elda', '2026-12-20T10:00:00Z');
+
+  it('porte le pseudo, le code, l’échéance et les deux noms du bouton', () => {
+    assert.match(message, /@elda/);
+    assert.match(message, /Entre ce code : 7KQ2-M9XD/);
+    assert.match(message, /jusqu'au 20\/12\/2026\. Ne le donne à personne/);
+    assert.match(message, /« J'ai un code de récupération » ou « J'ai un code d'invité »/);
+  });
+
+  it('se colle en texte brut, une puce par étape', () => {
+    assert.equal(message.split('\n').filter((l) => l.startsWith('• ')).length, 4);
+    assert.ok(!message.includes('—'));
+  });
+});
+
+describe('keptAccountMessage', () => {
+  it("ne donne jamais l'adresse en entier", () => {
+    const message = keptAccountMessage('laura.dubois@exemple.fr', 'elda');
+    assert.ok(!message.includes('laura'));
+    assert.match(message, /l•••@exemple\.fr/);
+    assert.match(message, /« J'ai déjà un compte »/);
+  });
+
+  it('masque une adresse comme l’app', () => {
+    assert.equal(maskEmail('a@b.fr'), 'a•••@b.fr');
+    assert.equal(maskEmail('sans-arobase'), 'sans-arobase');
+  });
+});
+
+describe('seenRecently', () => {
+  it('compte sept jours, et ne suppose rien sans visite connue', () => {
+    assert.equal(seenRecently('2026-11-25T12:00:00Z', NOW), true);
+    assert.equal(seenRecently('2026-11-24T12:00:00Z', NOW), false);
+    assert.equal(seenRecently(null, NOW), false);
+  });
+});
+
 describe('parisDate', () => {
   it('écrit JJ/MM/AAAA', () => {
     assert.equal(parisDate('2026-07-14T10:00:00Z'), '14/07/2026');
@@ -102,8 +145,9 @@ describe('parisDate', () => {
 });
 
 describe('explainCodeFailure', () => {
-  it('traduit les deux refus de la base', () => {
-    assert.match(explainCodeFailure('guest_profile_not_editorial'), /réclamé/);
+  it('traduit les refus de la base, celle d’avant la migration comprise', () => {
+    assert.match(explainCodeFailure('guest_profile_kept'), /gardé par une adresse/);
+    assert.match(explainCodeFailure('guest_profile_not_editorial'), /migration/);
     assert.match(explainCodeFailure('guest_profile_not_found'), /introuvable/);
   });
 

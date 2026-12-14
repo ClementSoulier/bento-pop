@@ -15,7 +15,7 @@ export default function MentionsLegalesPage() {
     <LegalPage
       eyebrow="Information légale"
       title="Mentions légales"
-      updatedAt="12/12/2026"
+      updatedAt="13/12/2026"
     >
       <section>
         <h2>1. Éditeur du site et de l&apos;application</h2>

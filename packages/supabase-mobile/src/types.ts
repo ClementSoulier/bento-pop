@@ -63,7 +63,9 @@ export type GuestClaimError =
   | 'guest_claims_disabled'
   | 'guest_claim_needs_kept_account'
   | 'guest_claim_needs_terms'
-  | 'guest_claim_edition_conflict';
+  | 'guest_claim_edition_conflict'
+  /** Chantier 50 : le code ouvre le compte même qui le saisit. */
+  | 'guest_claim_own_profile';
 
 /** Chantier 35 : ce que `preview_guest_claim` rend, sans rien consommer. */
 export type GuestClaimPreview =
@@ -77,8 +79,18 @@ export type GuestClaimPreview =
       /** Le bento principal du profil invité, à défaut le plus récent. */
       bento_id: string | null;
       bento_slug: string | null;
-      /** Le compte qui regarde a déjà un profil : ce sera une fusion. */
+      /**
+       * Le compte qui regarde a déjà un profil, et l'invité s'y fondra.
+       * Toujours faux pour une récupération : lire `merge_pseudo`.
+       */
       has_profile: boolean;
+      /**
+       * Chantier 50 : le code ouvre un compte perdu, pas un profil invité.
+       * Absent d'une base d'avant la migration.
+       */
+      recovery?: boolean;
+      /** Chantier 50 : le pseudo du profil refait, qui se fondra dans l'ancien. */
+      merge_pseudo?: string | null;
     };
 
 /** Chantier 35 : ce que `claim_guest_profile` rend. */

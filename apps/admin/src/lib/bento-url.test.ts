@@ -24,6 +24,14 @@ describe('publicBentoUrl', () => {
     assert.equal(publicBentoUrl('noxito', 'archives-2025', true), 'https://bento-pop.com/u/noxito');
   });
 
+  it('met le pseudo en minuscules, sans toucher au slug', () => {
+    assert.equal(publicBentoUrl('Dark_Hifus'), 'https://bento-pop.com/u/dark_hifus');
+    assert.equal(
+      publicBentoUrl('Dark_Hifus', 'hebdo-38', false),
+      'https://bento-pop.com/u/dark_hifus/hebdo-38',
+    );
+  });
+
   it('rend un chemin sans domaine pour l’affichage', () => {
     assert.equal(publicBentoPath('noxito', 'hebdo-38', false), '/u/noxito/hebdo-38');
     assert.equal(publicBentoPath('noxito'), '/u/noxito');
