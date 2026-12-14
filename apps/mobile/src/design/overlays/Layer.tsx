@@ -25,6 +25,8 @@ import { FrameWidth, LIVE_BESIDE, useLayerPlace } from '../structure/column';
 import { WINDOW_WIDTH, panelWidth, type LayerPlace } from '../structure/wide-rules';
 import { useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
+import { POINTER_ONLY } from '../structure/pointer-only';
+import { dialogProps, useEscape } from './layer-keys';
 
 /**
  * Ce que partagent les calques posés sur l'écran (chantier 30, famille des
@@ -188,6 +190,7 @@ export function Scrim({
           accessibilityLabel={closeLabel}
           onPress={onPress}
           style={StyleSheet.absoluteFill}
+          {...POINTER_ONLY}
         />
       ) : null}
     </Animated.View>
@@ -270,6 +273,7 @@ export function SheetLayer({
   const place: LayerPlace = inline ? 'sheet' : wanted;
   const live = beside && place === 'panel';
   const panel = panelWidth(window.width);
+  useEscape(onClose, visible && Boolean(inScreen), () => covering > 0);
   const [layerHeight, setLayerHeight] = useState(window.height);
   const distance = useSharedValue(window.height);
   const drag = useSharedValue(0);
@@ -378,6 +382,7 @@ export function SheetLayer({
           ]}
         >
           <Animated.View
+            {...(inScreen ? dialogProps(Boolean(live)) : null)}
             {...(live ? LIVE_BESIDE : null)}
             accessibilityViewIsModal={!live}
             onAccessibilityEscape={onClose}

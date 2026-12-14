@@ -42,6 +42,21 @@
       textarea:focus {
         outline: none;
       }
+      /* Le contour du design au clavier (`focus-ring` et `focus-halo`), jamais celui du
+         navigateur ; le titre d'une page reçoit le focus sans se montrer. */
+      :focus-visible:not(input):not(textarea) {
+        outline: 2px solid #0e0e0e !important;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 6px #ffc845 !important;
+      }
+      /* Arrondi, sauf si l'élément a déjà son rayon : `:where` cède à toute classe. */
+      :where(:focus-visible) {
+        border-radius: 16px;
+      }
+      [tabindex='-1']:focus {
+        outline: none !important;
+        box-shadow: none !important;
+      }
       /* Un champ de plusieurs lignes grandit avec son texte, comme dans l'app. */
       textarea {
         field-sizing: content;

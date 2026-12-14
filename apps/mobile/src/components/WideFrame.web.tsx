@@ -5,6 +5,8 @@ import { useNavShape } from '@/design/structure/column';
 import { showsNav } from '@/design/structure/wide-rules';
 import { panelParent } from '@/lib/panel-parent';
 import { SideNav } from './SideNav';
+import { SkipLink } from './SkipLink';
+import { useWebPage } from './web-page';
 
 /**
  * Les écrans, et à leur gauche la navigation dès 768 points (chantier 51, D12).
@@ -15,10 +17,14 @@ export function WideFrame({ children }: { children: ReactNode }) {
   const shape = useNavShape();
   const shown = showsNav(useSegments());
   useScreenBehindPanel();
+  useWebPage();
   return (
     <View style={styles.frame}>
+      {shape !== 'bar' && shown ? <SkipLink /> : null}
       {shape !== 'bar' && shown ? <SideNav names={shape === 'names'} /> : null}
-      <View style={styles.screens}>{children}</View>
+      <View role="main" style={styles.screens}>
+        {children}
+      </View>
     </View>
   );
 }

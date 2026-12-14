@@ -36,6 +36,7 @@ import {
 import { interleaveFeed, type FeedItem, type SiteContent } from '@/lib/feed-merge';
 import { selectionFeedback } from '@/lib/haptics';
 import { LANDING_URL } from '@/lib/landing-url';
+import { ON_WEB } from '@/lib/on-web';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { useBlocked } from '@/state/blocked';
 import { useTableFilter } from '@/state/table-filter';
@@ -45,6 +46,9 @@ import { supabase } from '@/supabase/client';
 const NO_EPISODES: FeedEpisode[] = [];
 const NO_ARTICLES: FeedArticle[] = [];
 const NO_SITE_CONTENT: SiteContent[] = [];
+
+/** Lu par un lecteur d'écran, jamais vu : le titre de la page dans un navigateur. */
+const FOR_EARS = { position: 'absolute', width: 1, height: 1, overflow: 'hidden' } as const;
 
 /** Rien entre deux posts qu'un espace de 22, comme le dossier (`t02`). */
 const POST_GAP = 22;
@@ -191,6 +195,12 @@ export default function TableTab() {
 
   return (
     <Screen column="feed">
+      {/* La page n'a pas de grand titre : un navigateur en veut un, pour les oreilles. */}
+      {ON_WEB ? (
+        <Text variant="title-1" accessibilityRole="header" style={FOR_EARS}>
+          La table
+        </Text>
+      ) : null}
       {/* Un conteneur qui commence avec la barre : la bulle de la cloche s'y
           pose par-dessus le fil, et y reçoit ses touchers. */}
       <View style={{ flex: 1 }}>

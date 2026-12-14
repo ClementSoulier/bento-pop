@@ -5,7 +5,7 @@
 > production.
 >
 > **État** : lots 1 et 2 faits et recettés le 14 décembre 2026 (§7.1, §7.2),
-> lot 3 dans la nuit du 14 au 15 (§7.3). Lots 4 à 6 à faire.
+> lots 3 et 4 dans la nuit du 14 au 15 (§7.3, §7.4). Lots 5 et 6 à faire.
 >
 > **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
 > web (desktop et mobile) » (14 décembre 2026). La proposition de la
@@ -224,6 +224,21 @@ dedans et le focus revient au bouton qui l'a ouverte ; un lien « Aller au
 contenu » passe la navigation ; le contour de focus est celui du design ; un
 titre de niveau 1 par page ; l'onglet du navigateur nomme la page.
 
+Précisé au lot 4, **(à relire)** :
+
+- une boîte de confirmation donne le focus à son titre, pas à son premier
+  bouton : « Supprimer mon compte » ne part pas d'un second appui sur Entrée ;
+- un bouton qui s'éteint le temps d'un envoi garde le focus, et un élément
+  remplacé (« Suivre » devenu « Abonné ») le passe à celui qui prend sa place ;
+- revenir sur une page rend le focus au dernier élément touché ; une page neuve
+  le donne à son titre ;
+- la navigation de gauche est faite de vrais liens : Cmd-clic ou clic du
+  milieu ouvrent un onglet ;
+- la jauge du podcast se règle aux flèches (5 s), Page haut et bas (comme les
+  boutons), Début et Fin ;
+- une image sans texte est décorative, son cadre la dit déjà ;
+- La table n'a pas de grand titre à l'écran : elle en a un, lu seulement.
+
 **D15. À l'écran d'accueil (à relire).** Un manifeste et ses icônes : la
 version web s'ajoute à l'écran d'accueil ou au Dock, et échappe alors à
 l'effacement des 7 jours. Sur iPhone, la bannière de Safari propose aussi
@@ -376,6 +391,23 @@ boîtes.
 
 D14 sur tous les écrans, animations réduites, texte agrandi à 200 %.
 
+**Fait le 15 décembre 2026** (§7.4). Deux couches :
+
+- **une retouche de react-native-web** (`patches/react-native-web@0.21.2.patch`,
+  web seulement) : ce que l'app dit déjà à VoiceOver et TalkBack (coché,
+  choisi, en cours, valeur d'une jauge, indication, élément caché) passe enfin
+  au navigateur ; la barre d'espace coche et choisit ; un bouton éteint garde
+  le focus ; un seul titre de niveau 1 ;
+- **`src/components/web-page.ts`**, tenu par `WideFrame.web.tsx` : l'onglet du
+  navigateur, le titre de niveau 1, le nom des fenêtres, l'écran du dessous
+  rendu inerte sous un panneau (le composer reste vivant à côté du sien), le
+  focus à l'arrivée, au retour et quand un élément est remplacé, Tab gardé
+  dans un panneau, le champ de commentaire qui grandit sous Firefox. Échap des
+  panneaux dans `layer-keys.web.ts`, le voile hors du clavier dans
+  `pointer-only.web.ts`.
+
+Dans l'app iPhone et Android, les fichiers jumeaux ne font rien.
+
 **Fait quand** : composer, publier, aimer, commenter, suivre, retrouver son
 compte et supprimer son compte se font sans souris ; contrôle automatique
 d'accessibilité sans défaut bloquant.
@@ -510,6 +542,27 @@ planches 1, 2, 4, 5 et 6.
 Le sondage a été joué avec un faux site : la vraie route s'ouvre au lot 5.
 
 Tests : 1 772 réussis pour l'app. **Aucun changement natif, aucune build à
+refaire.**
+
+### 7.4 Lot 4, 15 décembre 2026
+
+Même banc. Le contrôle automatique est axe-core 4.11.4 (WCAG 2.2 AA et bonnes
+pratiques), déjà présent dans le dépôt.
+
+| #   | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R10 | ✅ Sans souris, dans les 3 à 1440 et dans Chrome à 390 : accueil, règles cochées à l'espace, six cases choisies, pseudo, adresse, code, bento publié ; aimer, commenter, suivre ; se déconnecter, retrouver son compte par son adresse, le supprimer. Signaler, bloquer et débloquer : les 3 à 1440. Échap ferme la recherche d'une case, les commentaires, le signalement, les pourquoi et les boîtes, et rend le focus au bouton d'ouverture ; Tab reste dans le panneau |
+| R11 | ✅ Zoom à 200 % (720 × 450) et 320 de large : tous les écrans, aucun débordement, rien de coupé. Animations réduites : aucune animation en cours sur La table                                                                                                                                                                                                                                                                                                              |
+| R12 | ✅ Contrôle automatique : 0 défaut sur 22 écrans à 390 et à 1440 avec un compte, 6 sans compte, et 11 fenêtres ou panneaux ouverts. Les 16 défauts du premier passage sont corrigés : images sans texte, tampon d'invité focalisable sous un bouton, lien trop petit pour le doigt, contenu hors repères                                                                                                                                                                   |
+| R9  | ✅ La jauge du podcast aux flèches, dans les 3                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| R15 | Les fichiers partagés changés ne bougent rien dans l'app (jumeaux vides, `ON_WEB`) : la comparaison au pixel complète est au lot 6                                                                                                                                                                                                                                                                                                                                         |
+
+Le Safari réel ne passe d'un bouton à l'autre par Tab que si l'option
+« Appuyer sur Tab pour sélectionner chaque élément » est cochée (Réglages de
+Safari, Avancé), ou avec Option-Tab : c'est le réglage de Safari pour tous les
+sites. La recette l'a fait avec Option-Tab.
+
+Tests : 1 775 réussis pour l'app. **Aucun changement natif, aucune build à
 refaire.**
 
 ---

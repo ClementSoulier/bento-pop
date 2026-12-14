@@ -26,7 +26,7 @@ import { TABS } from '@/design/structure/tab-items';
 import { NAV_ICONS_WIDTH, NAV_NAMES_WIDTH } from '@/design/structure/wide-rules';
 import { capsuleDotLabel } from '@/lib/capsules';
 import { notificationsLabel } from '@/lib/notifications';
-import { TAB_HREFS, originTab, tabOfRoute } from '@/lib/tab-routes';
+import { TAB_HREFS, TAB_ROUTES, originTab, tabOfRoute } from '@/lib/tab-routes';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useDraft } from '@/state/draft';
 import { useSession } from '@/state/session';
@@ -112,6 +112,7 @@ export function SideNav({ names }: { names: boolean }) {
               <Avatar mood={popy} color={popyTint(popy)} size={26} />
             ) : undefined
           }
+          href={`/${TAB_ROUTES[tab.key]}`}
           onPress={() => open(tab.key)}
         />
       ))}
@@ -125,10 +126,26 @@ export function SideNav({ names }: { names: boolean }) {
         spoken="Réglages"
         icon="gear-six"
         on={onSettings}
+        href="/settings"
         onPress={() => router.navigate('/settings')}
       />
     </View>
   );
+}
+
+/**
+ * De vrais liens : le clic du milieu et « Ouvrir dans un nouvel onglet » marchent. Un
+ * clic simple garde la pile d'écrans, au lieu de recharger la page.
+ */
+function asLink(href: string, onPress: () => void): object {
+  return {
+    href,
+    onPress: (event: Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey' | 'preventDefault'>) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      onPress();
+    },
+  };
 }
 
 /** Une ligne : l'icône, pleine quand on y est, son nom, et ce qui attend. */
@@ -141,6 +158,7 @@ function NavLink({
   on,
   count = 0,
   dot = false,
+  href,
   onPress,
 }: {
   names: boolean;
@@ -151,6 +169,7 @@ function NavLink({
   on: boolean;
   count?: number;
   dot?: boolean;
+  href: string;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -161,7 +180,7 @@ function NavLink({
       accessibilityRole="link"
       accessibilityLabel={spoken}
       aria-current={on ? 'page' : undefined}
-      onPress={onPress}
+      {...asLink(href, onPress)}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       style={{
@@ -217,7 +236,7 @@ function ComposeButton({
       accessibilityRole="link"
       accessibilityLabel="Compose"
       aria-current={on ? 'page' : undefined}
-      onPress={onPress}
+      {...asLink(`/${TAB_ROUTES.compose}`, onPress)}
     >
       <PopShadow radius={radius}>
         <View
