@@ -26,9 +26,9 @@
 >
 > **En service le 2 décembre** (§9.7) : PR #150 fusionnée, back-office et
 > landing redéployés, migration appliquée en production et contrôlée, ses
-> sept verdicts à `true`. **Reste l'app** : la mise à jour à distance après
-> la sortie de la 2.0.0, puis le drapeau du back-office qui laisse partir les
-> codes.
+> sept verdicts à `true`. **L'app depuis la 2.0.0**, sortie le 6 décembre, qui
+> embarque le chantier ; le drapeau du back-office en service le 7 décembre
+> (PR #168) : les codes peuvent partir.
 >
 > **Étendu le 13 décembre** par [le chantier 50](./UX-50-RECUPERER-UN-COMPTE.md) :
 > le même code rend aussi son compte à un membre qui l'a perdu. L'entrée de
@@ -1137,14 +1137,15 @@ builds de sortie de la 2.0.0, iOS 21 (`62b2abd`) et Android 19 (`1e64a5a`),
 partent de `main` après la fusion du 35 et l'embarquent, publiées sur les
 deux stores le 6 décembre ; `guest_claims_enabled` est allumé en production.
 Le drapeau passe à `true` dans un commit à part (branche
-`feat/codes-invites-en-service`), en service au redéploiement du
-back-office qui suit sa fusion : les codes peuvent alors partir.
+`feat/codes-invites-en-service`, PR #168), fusionné et le back-office
+redéployé le même jour : les codes peuvent partir.
 
 ---
 
 ## 10. Definition of Done
 
-Relue point par point le 1er décembre 2026, au lot 6.
+Relue point par point le 1er décembre 2026, au lot 6 ; le treizième point
+refermé le 7 décembre.
 
 1. ✅ Un invité réclame son profil à la première ouverture, avec un code de
    l'équipe, et retrouve bento, abonnés, succès et adresse publique :
@@ -1175,9 +1176,9 @@ Relue point par point le 1er décembre 2026, au lot 6.
     grandir sans casser une ligne : VoiceOver et TalkBack, 130 % au SE,
     200 % au Pixel 8 (§9.6).
 12. ✅ La recette de §7.2 aux trois appareils (§9.6).
-13. 🟡 La migration prouvée compatible ✅ ; la CI rejouée en local ✅ ;
-    appliquée et contrôlée ✅ le 2 décembre (§9.7) ; mise à jour à distance
-    publiée ⬜ : étape 5 de §9.7, après la sortie de la 2.0.0.
+13. ✅ La migration prouvée compatible ; la CI rejouée en local ; appliquée et
+    contrôlée le 2 décembre (§9.7) ; la mise à jour à distance sans objet, la
+    2.0.0 des stores embarquant le chantier (étape 5 de §9.7).
 
 ---
 
