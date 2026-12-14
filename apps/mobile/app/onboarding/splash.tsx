@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useGuestClaimsEnabled } from '@/components/guest/use-guest-claims-enabled';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Logo, Popy, Screen, Steps, Sticker, Text } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import { webOr } from '@/lib/on-web';
 
 /**
@@ -25,7 +26,7 @@ export default function SplashOnboarding() {
   const { height } = useWindowDimensions();
   const short = height < SHORT_SCREEN;
   return (
-    <Screen tone="brand">
+    <Screen column="form" tone="brand">
       <View style={{ paddingTop: 8, paddingBottom: 8, paddingHorizontal: 16 }}>
         <Steps count={3} index={0} />
       </View>

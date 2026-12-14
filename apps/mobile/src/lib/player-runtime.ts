@@ -8,6 +8,7 @@ import {
   parseProgress,
   type PlayableEpisode,
 } from '@/lib/player-rules';
+import { ON_WEB } from '@/lib/on-web';
 import { configurePlayer, usePlayer, type EngineStatus, type PlayerEngine } from '@/state/player';
 import { useToast } from '@/state/toast';
 
@@ -39,7 +40,10 @@ let audio: ExpoAudio | null | undefined;
  */
 function expoAudio(): ExpoAudio | null {
   if (audio === undefined) {
-    audio = requireOptionalNativeModule('ExpoAudio')
+    // Dans un navigateur, il n'y a pas de module natif à chercher : le paquet
+    // y joue avec l'élément audio de la page (chantier 51).
+    const present = ON_WEB || requireOptionalNativeModule('ExpoAudio');
+    audio = present
       ? // eslint-disable-next-line @typescript-eslint/no-require-imports
         (require('expo-audio') as ExpoAudio)
       : null;

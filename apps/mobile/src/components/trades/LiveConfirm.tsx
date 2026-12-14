@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import {
   Button,
   Icon,
@@ -10,6 +10,8 @@ import {
   useAnnouncement,
   useTheme,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { useSecondsLeft, useTradeGestures } from '@/components/collection/use-trades';
 import { selectionFeedback } from '@/lib/haptics';
 import {
@@ -32,7 +34,7 @@ import { tradeSide } from './trade-items';
  * deux minutes passent : une feuille le dit, puis l'écran part.
  */
 export function LiveConfirm({ trade, onLeave }: { trade: Trade; onLeave: () => void }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const side = useTradeSide(width);
   const { confirm } = useTradeGestures();
   const [busy, setBusy] = useState(false);
@@ -74,7 +76,7 @@ export function LiveConfirm({ trade, onLeave }: { trade: Trade; onLeave: () => v
 
   const hurry = trade.status === 'open' ? confirmCaption(seconds) : null;
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar title="Échange en vrai" onClose={onLeave} closeLabel="Annuler l’échange" />
       <ScrollView
         style={{ flex: 1 }}

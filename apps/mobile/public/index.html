@@ -21,11 +21,16 @@
       body {
         margin: 0;
         overflow: hidden;
+        /* Derrière un panneau ouvert par son adresse : la couleur d'une page (`bg-app`). */
+        background: #fffcf6;
       }
       #root {
         display: flex;
         height: 100%;
         flex: 1;
+        /* `clip` plutôt que `hidden` : donner le focus au champ d'une feuille qui
+           monte encore faisait défiler toute la page, et la feuille avec. */
+        overflow: clip;
       }
       /* Comme dans l'app, ce qui vient après passe devant : sans cela, une icône
          disparaît sous le rond posé derrière elle. */
@@ -36,6 +41,10 @@
       input:focus,
       textarea:focus {
         outline: none;
+      }
+      /* Un champ de plusieurs lignes grandit avec son texte, comme dans l'app. */
+      textarea {
+        field-sizing: content;
       }
       noscript {
         display: block;

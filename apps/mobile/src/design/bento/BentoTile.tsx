@@ -17,6 +17,7 @@ import type { CategoryKey } from '@/supabase/types';
 import { Icon } from '../Icon';
 import { PopShadow } from '../PopShadow';
 import { Text, useFontScale } from '../Text';
+import { useCutEdge } from '../text-layout';
 import { useTheme } from '../theme';
 import {
   TILE_RATIO,
@@ -261,6 +262,7 @@ function FilledTile({
     tagHeight,
     pixelRatio,
   });
+  const cut = useCutEdge(fit.titleLines);
 
   const ink = hasImage ? colors['text-on-media'] : palette['nori-900'];
   const accentRoom = displayAccentRoom(
@@ -340,6 +342,7 @@ function FilledTile({
         <Text
           variant={size === 'xl' ? 'tile-xl' : size === 'l' ? 'tile-l' : 'tile-m'}
           numberOfLines={fit.titleLines}
+          onTextLayout={cut?.onTextLayout}
           // Android, avec ses réglages par défaut, coupe au milieu d'un mot et refuse
           // de couper après un trait d'union (chantier 7). Sa césure ne sert plus :
           // `tileTextFit` fait tenir le plus long mot sur une ligne.
@@ -366,6 +369,7 @@ function FilledTile({
                 },
               ],
             },
+            cut?.style,
           ]}
         >
           {item.title}

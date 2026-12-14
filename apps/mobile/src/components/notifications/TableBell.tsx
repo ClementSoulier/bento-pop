@@ -3,6 +3,7 @@ import { useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { Coachmark, reachesWrapScale, useTheme, type TopBarAction } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { notificationsLabel } from '@/lib/notifications';
 import { useNotificationBadge, useNotificationsEnabled } from './use-notifications';
@@ -95,7 +96,8 @@ export function useTableBell(): {
  */
 export function BellCoachmark({ onDismiss }: { onDismiss: () => void }) {
   const { size } = useTheme();
-  const { width: screen, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  const screen = useScreenWidth();
   const width = reachesWrapScale(fontScale) ? screen - 20 : Math.min(270, screen - 20);
   // Le centre de la cloche, depuis le bord droit : 8 de marge, la moitié de 44.
   const bellFromRight = 8 + 22;

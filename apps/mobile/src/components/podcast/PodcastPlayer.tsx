@@ -1,15 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Platform,
-  Share,
-  View,
-  findNodeHandle,
-  useWindowDimensions,
-} from 'react-native';
+import { AccessibilityInfo, Platform, Share, View, findNodeHandle } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, useTheme } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
 import { episodeBadgeLabel, episodeImageUrl, type FeedEpisode } from '@/lib/episodes';
 import { selectionFeedback } from '@/lib/haptics';
 import { formatClock, type PlayableEpisode } from '@/lib/player-rules';
@@ -80,7 +74,7 @@ export function PodcastPlayer({
 }: PodcastPlayerProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const playback = usePodcastPlayback(playable);
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? playback.position;

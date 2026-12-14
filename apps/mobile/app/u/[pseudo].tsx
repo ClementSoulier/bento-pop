@@ -3,9 +3,7 @@ import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import {
   AccessibilityInfo,
   Linking,
-  ScrollView,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -39,6 +37,8 @@ import {
   type ProfileHeaderStat,
   type TopBarAction,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import type { ProfileAction } from '@/design/social/ProfileHeader';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import { selectionFeedback, warningFeedback } from '@/lib/haptics';
@@ -310,7 +310,7 @@ export function AccountScreen({
   const shownPseudo = state.kind === 'found' ? state.bento.pseudo : pseudo;
 
   return (
-    <Screen>
+    <Screen column="feed">
       <View style={{ flex: 1 }}>
         {state.kind === 'found' ? (
           <FoundPage
@@ -447,7 +447,7 @@ export function NotPublished({
   const guest = useGuestMarks()({ pseudo });
   // Chantier 42 (b09) : ses succès sous le bouton, tous à débloquer.
   const userId = useSession((s) => s.user?.id ?? null);
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
       <View style={{ alignItems: 'center', gap: 14, paddingTop: 40, paddingHorizontal: 24 }}>
@@ -495,7 +495,7 @@ export function NotPublished({
  */
 function LoadingPage({ pseudo }: { pseudo: string }) {
   const pulse = useSkeletonPulse();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   return (
     <View
       accessible
@@ -546,7 +546,7 @@ function FoundPage({
   top: number;
   onScrollY: (y: number) => void;
 }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const plateWidth = tablePlateWidth(width);
   const sideInset = tableSideInset(width);
   const showToast = useToast((s) => s.show);

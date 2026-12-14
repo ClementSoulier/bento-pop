@@ -1,3 +1,5 @@
+import { PLATE_MAX } from './plate-max';
+
 /**
  * La largeur d'un post de La table au design (chantier 33). Pur, donc testable
  * dans node.
@@ -13,7 +15,7 @@ export const TABLE_MARGIN = 16;
  * Au-delà, sur tablette, le plateau s'étalerait jusqu'à des cases plus grandes
  * que l'écran d'un téléphone, et le fil perdrait son unité.
  */
-export const MAX_PLATE_WIDTH = 420;
+export const MAX_PLATE_WIDTH = PLATE_MAX;
 
 /**
  * Plancher défensif. `useWindowDimensions` peut rendre 0 sur la toute

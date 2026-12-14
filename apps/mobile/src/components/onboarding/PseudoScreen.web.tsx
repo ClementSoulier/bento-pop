@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, View, type TextInput } from 'react-native';
+import { View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { Button, CodeField, Screen, Text, TextField, TopBar, useTheme } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import {
   CODE_LENGTH,
   RESEND_DELAY_S,
@@ -47,7 +48,7 @@ import { usePseudoCheck } from './use-pseudo-check';
 export function PseudoScreen() {
   const draftHydrated = useDraft((s) => s.hydrated);
   // L'adresse de l'écran se tape : le brouillon se lit avant de rien décider.
-  if (!draftHydrated) return <Screen>{null}</Screen>;
+  if (!draftHydrated) return <Screen column="form">{null}</Screen>;
   return <FirstPublication />;
 }
 
@@ -57,11 +58,14 @@ function FirstPublication() {
   const kept = useSession((s) => keptEmail(s.user));
 
   // Décidé à l'arrivée seulement : la publication vide le brouillon et pose le
-  // profil avant d'ouvrir la page du bento.
+  // profil avant d'ouvrir la page du bento. Sans les règles acceptées, l'accueil
+  // d'abord : le composer s'ouvre aussi par son adresse, et le brouillon attend.
   const [nothingToPublish] = useState(() => {
-    const { slots } = useDraft.getState();
+    const { slots, termsAcceptedAt } = useDraft.getState();
     return (
-      Boolean(useSession.getState().profile) || MAIN_CASE_SET.some((entry) => !slots[entry.key])
+      Boolean(useSession.getState().profile) ||
+      !termsAcceptedAt ||
+      MAIN_CASE_SET.some((entry) => !slots[entry.key])
     );
   });
   const [form] = useState(() => formMemory.form());
@@ -352,7 +356,7 @@ function Step({
   const { size } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Screen>
+    <Screen column="form">
       <TopBar onBack={onBack} />
       <ScrollView
         style={{ flex: 1 }}

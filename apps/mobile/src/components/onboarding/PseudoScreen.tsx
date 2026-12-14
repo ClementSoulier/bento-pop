@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Button, Chip, Popy, Screen, Text, TextField, TopBar, useTheme } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import { useToast } from '@/components/primitives';
 import { PSEUDO_MAX, generatePseudoSuggestions } from '@/lib/pseudo';
 import { pseudoLine } from '@/lib/pseudo-status';

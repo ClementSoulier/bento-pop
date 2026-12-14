@@ -8,6 +8,7 @@ import { Text } from '../Text';
 import { GuestStamp, type GuestMark } from '../brand/GuestStamp';
 import { STAMP_GAP } from '../brand/guest-stamp-rules';
 import { useTheme } from '../theme';
+import { useNavShape } from './column';
 import { reachesWrapScale, textStyle } from '../type';
 
 /**
@@ -84,6 +85,8 @@ export function TopBar({
 }: TopBarProps) {
   const { colors, size, border: borders } = useTheme();
   const { fontScale } = useWindowDimensions();
+  // Le logotype est en haut de la navigation d'ordinateur (chantier 51, planche 1).
+  const logoHere = useNavShape() === 'bar';
   // Dès 130 %, les actions du grand titre passent dessous : à côté, elles lui
   // laissaient si peu de place qu'Android coupait « neuf » en deux à 200 %.
   const stacked = reachesWrapScale(fontScale) && actions.length > 0;
@@ -176,20 +179,22 @@ export function TopBar({
   if (variant === 'brand') {
     return (
       <View style={frame}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            minHeight: size.topbar,
-            paddingLeft: size['screen-margin'],
-            paddingRight: 8,
-          }}
-        >
-          <Logo height={30} />
-          <View style={{ flex: 1 }} />
-          {trail}
-        </View>
+        {logoHere || trail ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              minHeight: size.topbar,
+              paddingLeft: size['screen-margin'],
+              paddingRight: 8,
+            }}
+          >
+            {logoHere ? <Logo height={30} /> : null}
+            <View style={{ flex: 1 }} />
+            {trail}
+          </View>
+        ) : null}
         {children}
       </View>
     );

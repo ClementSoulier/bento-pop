@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { cancelAnimation, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -20,6 +20,8 @@ import {
   useTheme,
   type BoxMotion,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { celebrateUnlocked } from '@/components/achievements/celebrate';
 import { announceNewCapsules } from '@/components/collection/use-capsules';
 import { boxCases, boxSeries, freshKeys } from '@/components/collection/album-view';
@@ -120,11 +122,11 @@ export default function SeriesScreen() {
     };
   }, [recheck, refetch]);
   const { size } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
 
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar
         title={box?.series.name ?? ''}
         onBack={() => (router.canGoBack() ? router.back() : router.replace(TAB_HREFS.collection))}
@@ -204,7 +206,8 @@ function SeriesBox({
 }) {
   const own = ownerId === null;
   const { size } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const width = useScreenWidth();
   const motion = useMotion();
   const queryClient = useQueryClient();
   const side = Math.max(tableSideInset(width), size['screen-margin']);

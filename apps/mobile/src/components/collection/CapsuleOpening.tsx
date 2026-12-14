@@ -152,7 +152,7 @@ export function CapsuleOpening({ capsuleId }: { capsuleId: string }) {
 
   if (capsule) return <OpeningStage capsule={capsule} />;
   return (
-    <Screen tone="brand">
+    <Screen column="feed" tone="brand">
       <TopBar transparent onClose={close} closeLabel="Fermer" />
       {!checked ? null : (
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20 }}>
@@ -534,7 +534,7 @@ function OpeningStage({ capsule }: { capsule: MyCapsule }) {
   ) : null;
 
   return (
-    <Screen tone="brand">
+    <Screen column="feed" tone="brand">
       <TopBar transparent onClose={close} closeLabel="Fermer" />
       <View style={{ flex: 1 }}>
         {/* L'emballage (k03, k04, k05). */}

@@ -21,6 +21,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Duration } from '../motion';
+import { FrameWidth, useLayerPlace } from '../structure/column';
+import { PANEL_WIDTH, WINDOW_WIDTH, type LayerPlace } from '../structure/wide-rules';
 import { useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
 
@@ -157,8 +159,11 @@ export function Scrim({
   progress,
   closeLabel,
   onPress,
+  clear,
 }: {
   progress: SharedValue<number>;
+  /** Sans couleur, sous un panneau d'ordinateur : l'écran reste visible à côté. */
+  clear?: boolean;
   /** Le voile d'une feuille la ferme ; celui d'une boîte de dialogue ne fait rien. */
   closeLabel?: string;
   onPress?: () => void;
@@ -169,7 +174,11 @@ export function Scrim({
   }));
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, shown]}
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: clear ? 'transparent' : colors.scrim },
+        shown,
+      ]}
       accessibilityElementsHidden={!onPress}
       importantForAccessibility={onPress ? 'auto' : 'no-hide-descendants'}
     >
@@ -201,6 +210,10 @@ export type SheetHeight = 'auto' | 'large' | 'full';
  * Le voile et le panneau sont frères, et le panneau est modal pour
  * VoiceOver : un fond qui l'enveloppait ne laissait au lecteur d'écran
  * qu'un bouton, « Fermer » (relevé au chantier 22, `social/ActionSheet`).
+ *
+ * Dans un navigateur d'ordinateur (chantier 51, D13), une grande feuille devient un
+ * panneau à droite, sans voile : l'écran reste visible à côté. Une petite devient
+ * une fenêtre centrée. Ni l'un ni l'autre ne se tire : pas de poignée.
  */
 export function SheetLayer({
   visible,
@@ -234,16 +247,21 @@ export function SheetLayer({
   head?: ReactNode;
   /** Ce qui se pose au-dessus de la feuille : les confettis d'une `AskSheet`. */
   overlay?: ReactNode;
-  /** La hauteur du panneau, à chaque mise en page : un toast se pose au-dessus (D12 du 32). */
+  /**
+   * De combien la feuille monte depuis le bas de l'écran, à chaque mise en page : un
+   * toast se pose au-dessus (D12 du 32).
+   */
   onPanelHeight?: (height: number) => void;
   children: ReactNode;
 }) {
-  const { colors, radius } = useTheme();
+  const { border, colors, radius } = useTheme();
   const motion = useMotion();
   const window = useWindowDimensions();
   const insets = useLayerInsets(inline);
   const keyboard = useKeyboardShown();
   const { mounted, progress } = useLayer(visible, 'slow', onHidden);
+  const wanted = useLayerPlace(height, visible && !inline);
+  const place: LayerPlace = inline ? 'sheet' : wanted;
   const [layerHeight, setLayerHeight] = useState(window.height);
   const distance = useSharedValue(window.height);
   const drag = useSharedValue(0);
@@ -276,8 +294,9 @@ export function SheetLayer({
   }, [inScreen, mounted]);
 
   const onPanelLayout = (event: LayoutChangeEvent) => {
-    distance.value = event.nativeEvent.layout.height;
-    onPanelHeight?.(event.nativeEvent.layout.height);
+    const panel = event.nativeEvent.layout.height;
+    distance.value = panel;
+    onPanelHeight?.(place === 'window' ? (layerHeight + panel) / 2 : panel);
     if (measured.current) return;
     measured.current = true;
     if (latest.current.visible) enter();
@@ -306,14 +325,23 @@ export function SheetLayer({
   ).current;
 
   const moves = !motion.reduced;
-  const slide = useAnimatedStyle(() =>
-    moves
+  const slide = useAnimatedStyle(() => {
+    if (place === 'panel' && moves) {
+      return { transform: [{ translateX: (1 - progress.value) * PANEL_WIDTH }] };
+    }
+    if (place !== 'sheet') {
+      return {
+        opacity: progress.value,
+        transform: [{ translateY: moves ? (1 - progress.value) * 16 : 0 }],
+      };
+    }
+    return moves
       ? { transform: [{ translateY: (1 - progress.value) * distance.value + drag.value }] }
-      : { opacity: progress.value, transform: [{ translateY: drag.value }] },
-  );
+      : { opacity: progress.value, transform: [{ translateY: drag.value }] };
+  });
 
   const sizing =
-    height === 'full'
+    place === 'panel' || height === 'full'
       ? { flex: 1 }
       : height === 'large'
         ? { height: layerHeight * 0.82, flexShrink: 1 }
@@ -324,12 +352,20 @@ export function SheetLayer({
         style={StyleSheet.absoluteFill}
         onLayout={(event) => setLayerHeight(event.nativeEvent.layout.height)}
       >
-        <Scrim progress={progress} closeLabel={closeLabel} onPress={onClose} />
+        <Scrim
+          progress={progress}
+          closeLabel={closeLabel}
+          onPress={onClose}
+          clear={place === 'panel'}
+        />
         <KeyboardAvoidingView
           behavior="padding"
           enabled={!inline}
           pointerEvents="box-none"
-          style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top + 10 }}
+          style={[
+            { flex: 1, justifyContent: 'flex-end', paddingTop: insets.top + 10 },
+            PLACES[place],
+          ]}
         >
           <Animated.View
             accessibilityViewIsModal
@@ -343,23 +379,30 @@ export function SheetLayer({
                 borderTopRightRadius: radius.xl,
                 paddingBottom: keyboard && !inline ? 0 : insets.bottom,
               },
+              place === 'panel'
+                ? { ...PANEL, borderLeftWidth: border.ink, borderLeftColor: colors.ink }
+                : place === 'window'
+                  ? { ...WINDOW, borderRadius: radius.xl }
+                  : null,
               slide,
             ]}
           >
             {/* Sous le panneau, son fond prolongé : rien ne se découvre quand la courbe de sortie le soulève. */}
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                top: '100%',
-                height: 200,
-                backgroundColor: colors['bg-elevated'],
-              }}
-            />
-            <View {...pan.panHandlers}>
-              {grabber ? (
+            {place === 'sheet' ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: '100%',
+                  height: 200,
+                  backgroundColor: colors['bg-elevated'],
+                }}
+              />
+            ) : null}
+            <View {...(place === 'sheet' ? pan.panHandlers : null)}>
+              {grabber && place === 'sheet' ? (
                 <View
                   style={{
                     alignSelf: 'center',
@@ -373,11 +416,47 @@ export function SheetLayer({
               ) : null}
               {head}
             </View>
-            {children}
+            <LayerWidth place={place}>{children}</LayerWidth>
           </Animated.View>
         </KeyboardAvoidingView>
         {overlay}
       </View>
     </LayerHost>
+  );
+}
+
+/** Où se range une feuille dans la fenêtre d'un ordinateur (chantier 51, D13). */
+const PLACES = {
+  sheet: null,
+  panel: { justifyContent: 'flex-start', alignItems: 'flex-end', paddingTop: 0 },
+  window: { justifyContent: 'center', alignItems: 'center', padding: 24 },
+} as const;
+
+/** Le panneau : toute la hauteur, un filet d'encre à gauche et une ombre vers l'écran. */
+const PANEL = {
+  width: PANEL_WIDTH,
+  maxWidth: '100%',
+  paddingTop: 10,
+  borderTopLeftRadius: 0,
+  borderTopRightRadius: 0,
+  boxShadow: '-24px 0 48px rgba(14, 14, 14, 0.08)',
+} as const;
+
+/** La fenêtre centrée : ses quatre coins arrondis, et de l'air en haut et en bas. */
+const WINDOW = {
+  width: WINDOW_WIDTH,
+  maxWidth: '100%',
+  maxHeight: '100%',
+  overflow: 'hidden',
+  paddingVertical: 8,
+} as const;
+
+/** Ce qui se calcule dans la feuille part de sa largeur, pas de celle de l'écran dessous. */
+function LayerWidth({ place, children }: { place: LayerPlace; children: ReactNode }) {
+  if (place === 'sheet') return children;
+  return (
+    <FrameWidth.Provider value={place === 'panel' ? PANEL_WIDTH : WINDOW_WIDTH}>
+      {children}
+    </FrameWidth.Provider>
   );
 }

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
 import { ArticleContent } from '@/components/article/ArticleContent';
 import { EpisodePost } from '@/components/feed';
 import { RouteTabBar } from '@/components/RouteTabBar';
@@ -19,6 +19,7 @@ import {
   useWordFit,
   type TopBarAction,
 } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import { articleLinkTarget } from '@/lib/article-links';
 import {
   ARTICLES_QUERY_KEY,

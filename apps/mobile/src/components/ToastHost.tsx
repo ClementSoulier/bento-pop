@@ -3,6 +3,7 @@ import { Keyboard, Platform } from 'react-native';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Confetti, Toast } from '@/design';
+import { useFloatingFrame, useNavShape } from '@/design/structure/column';
 import { toastBottom, toastIcon } from '@/design/overlays/toast-rules';
 import { useFontScale } from '@/design/Text';
 import { miniPlayerHeight, miniPlayerShown } from '@/lib/mini-player';
@@ -65,6 +66,10 @@ export function ToastHost({
   const fontScale = useFontScale();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  const frame = useFloatingFrame(
+    scope === 'modal' ? 'panel' : scope === 'ask' ? 'window' : 'screen',
+  );
+  const barBelow = useNavShape() === 'bar';
   const ownHostInFront = OWN_HOST.has(segments[0] ?? '');
   // Une feuille de demande à l'écran : son hôte montre les toasts, cf. `AskHost`.
   const askInFront = useAsk((s) => s.shown);
@@ -98,11 +103,12 @@ export function ToastHost({
       onAction={action?.onPress}
       duration={durationMs ?? undefined}
       onDismiss={() => dismiss(seq)}
+      frame={frame}
       offset={
         bottom ??
         toastBottom({
           // Un onglet, ou la page d'un compte, qui porte la barre (D22 du 33).
-          tabBar: showsTabBar(segments[0]),
+          tabBar: barBelow && showsTabBar(segments[0]),
           insetBottom: insets.bottom,
           // Le mini-lecteur, sur la barre ou au bas de l'écran d'un autre épisode.
           raised: miniPlayerShown({ firstSegment: segments[0], routeSlug: slug, loadedSlug })

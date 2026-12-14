@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { busyA11y } from '@/lib/a11y-states';
 import type { CategoryKey } from '@/supabase/types';
 import { SkeletonBar, useSkeletonPulse } from '../overlays/Skeleton';
 import { PopShadow } from '../PopShadow';
+import { useScreenWidth } from '../structure/column';
 import { useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
 import {
@@ -70,7 +71,7 @@ export function Bento({
   label = emptyBentoLabel(),
 }: BentoProps) {
   const { colors, palette, radius, size } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useScreenWidth();
   const [laidWidth, setLaidWidth] = useState<number>();
   const width = givenWidth ?? laidWidth ?? windowWidth - 2 * size['screen-margin'];
   const plate = PLATE[density];
@@ -168,7 +169,7 @@ export function Bento({
  */
 export function BentoSkeleton({ count = 6 }: { count?: number }) {
   const { colors, radius, size } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useScreenWidth();
   const [laidWidth, setLaidWidth] = useState<number>();
   const pulse = useSkeletonPulse();
   const width = laidWidth ?? windowWidth - 2 * size['screen-margin'];

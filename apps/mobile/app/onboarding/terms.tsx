@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Button, Checkbox, Rule, Screen, Steps, Text, useTheme } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import { useToast } from '@/components/primitives';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { supabase } from '@/supabase/client';
@@ -65,7 +66,7 @@ export default function TermsOnboarding() {
   };
 
   return (
-    <Screen>
+    <Screen column="form">
       {/* Pas d'étapes pour un compte revenu accepter les règles : il n'est pas
           dans un parcours. */}
       {profile ? null : (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import {
   BoxShelf,
@@ -13,6 +13,8 @@ import {
   TopBar,
   useTheme,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { shelfBoxes } from '@/components/collection/album-view';
 import { CapsuleSection } from '@/components/collection/CapsuleSection';
 import { EventCard } from '@/components/collection/EventCard';
@@ -61,7 +63,7 @@ import { useSession } from '@/state/session';
  */
 export default function CollectionTab() {
   const { colors, size } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const enabled = useCollectionEnabled();
   const codesOpen = useCodesOpen();
   const focused = useIsFocused();
@@ -100,7 +102,7 @@ export default function CollectionTab() {
     router.push({ pathname: '/album/[seriesId]', params: { seriesId } });
 
   return (
-    <Screen>
+    <Screen column="feed">
       <ScrollView
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={

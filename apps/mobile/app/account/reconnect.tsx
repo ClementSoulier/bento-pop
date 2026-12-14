@@ -54,7 +54,7 @@ export default function ReconnectScreen() {
     if (!email && !busy) router.replace('/');
   }, [email, busy]);
 
-  if (!email) return <Screen>{null}</Screen>;
+  if (!email) return <Screen column="form">{null}</Screen>;
 
   const send = async () => {
     setBusy(true);

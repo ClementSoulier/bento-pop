@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHasGuestBadge } from '@/components/guest/use-guest-badges';
-import { AppState, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AppState, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { TilePulse } from '@/components/bento/TilePulse';
 import { BentoSelector } from '@/components/compose/BentoSelector';
@@ -20,6 +20,8 @@ import {
   reachesWrapScale,
   useTheme,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { celebrateNewAchievements } from '@/components/achievements/celebrate';
 import {
   announceNewCapsules,
@@ -99,7 +101,8 @@ export default function ComposeTab() {
   // (le SQL strict `can_publish_bento` arrive plus tard, cf. spec §7.1).
   const hasPending = Object.values(slots).some((s) => s?.pending);
   const [publishing, setPublishing] = useState(false);
-  const { width: screenWidth, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  const screenWidth = useScreenWidth('feed');
   const { size } = useTheme();
 
   const showToast = useToast((s) => s.show);
@@ -491,7 +494,7 @@ export default function ComposeTab() {
 
   return (
     // `Screen` réserve la place du bandeau hors connexion (chantier 33, D9).
-    <Screen>
+    <Screen column="feed">
       {/* L'écran défile quand le plateau a rendu ce qu'il pouvait et que le reste ne
           tient plus : à la plus grande police, et sur un petit téléphone. */}
       <ScrollView

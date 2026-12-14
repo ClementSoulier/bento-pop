@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useGuestMarks } from '@/components/guest/use-guest-badges';
-import { FlatList, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
@@ -17,6 +17,7 @@ import {
   popyTint,
   useTheme,
 } from '@/design';
+import { FlatList } from '@/design/structure/scroll';
 import {
   useFollowSummary,
   useFollowsEnabled,

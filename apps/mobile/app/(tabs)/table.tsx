@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
   Platform,
   RefreshControl,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -21,6 +19,8 @@ import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/fol
 import { BellCoachmark, useTableBell } from '@/components/notifications/TableBell';
 import { PollBanner } from '@/components/poll/PollBanner';
 import { EmptyState, Screen, Skeleton, Spinner, Tabs, Text, TopBar, useTheme } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { FlatList } from '@/design/structure/scroll';
 import { articlesQueryOptions, type FeedArticle } from '@/lib/articles';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
 import { EPISODES_GRACE_MS, episodesQueryOptions, type FeedEpisode } from '@/lib/episodes';
@@ -66,7 +66,7 @@ const LIST_TOP = 12;
  * publiés d'un coup représenterait près de deux mille vues natives.
  */
 export default function TableTab() {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const { colors } = useTheme();
   const plateWidth = tablePlateWidth(width);
   const sideInset = tableSideInset(width);
@@ -185,7 +185,7 @@ export default function TableTab() {
   const bell = useTableBell();
 
   return (
-    <Screen>
+    <Screen column="feed">
       {/* Un conteneur qui commence avec la barre : la bulle de la cloche s'y
           pose par-dessus le fil, et y reçoit ses touchers. */}
       <View style={{ flex: 1 }}>

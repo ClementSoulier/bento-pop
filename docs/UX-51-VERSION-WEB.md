@@ -4,8 +4,8 @@
 > partir de `main` (`5a9570c`). Rien n'est en ligne, rien n'est changé en
 > production.
 >
-> **État** : lot 1 fait et recetté le 14 décembre 2026 (§7.1). Lots 2 à 6 à
-> faire.
+> **État** : lots 1 et 2 faits et recettés le 14 décembre 2026 (§7.1, §7.2).
+> Lots 3 à 6 à faire.
 >
 > **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
 > web (desktop et mobile) » (14 décembre 2026). La proposition de la
@@ -85,7 +85,8 @@ Largeurs : 390 × 844 et 1440 × 900.
 
 Le captcha de bout en bout sur le web (il n'existe pas encore), le lecteur de
 podcast, les commentaires et les j'aime au navigateur, l'export des données,
-un vrai Safari et un vrai téléphone. L'effacement par Safari vient de la
+un vrai Safari et un vrai téléphone (depuis : le podcast, au lot 2).
+L'effacement par Safari vient de la
 documentation de WebKit, pas d'une mesure.
 
 ### 1.5 Ce que disent les navigateurs et l'hébergement
@@ -282,6 +283,43 @@ les autres dessins posés de la même façon.
 **Fait quand** : aucun écran ne déborde ni ne s'étire de 320 à 2 560 points ;
 iPhone et Android identiques au pixel, avant et après.
 
+**Fait le 14 décembre 2026**, sur la branche, rien en ligne. Recette : §7.2.
+
+- **Les règles de largeur sont dans un seul fichier**, testé :
+  `src/design/structure/wide-rules.ts`. Trois colonnes : 480 points pour un
+  bento, 680 pour une liste ou un texte, 440 pour un formulaire. Un écran dit la
+  sienne par `<Screen column="…">`, et lit sa largeur par `useScreenWidth`.
+- **C'est le navigateur qui centre** (`column.web.ts`), pas chaque écran : une
+  page qui défile garde toute la largeur et rentre son contenu, la molette
+  marche donc partout et l'ascenseur reste au bord. Pour cela un écran prend
+  `ScrollView`, `FlatList` et `SectionList` dans `@/design/structure/scroll`.
+- **Une grande feuille est un panneau de 440 points à droite, une petite une
+  fenêtre de 420 au centre** (D13), dans `SheetLayer` seulement. Le panneau
+  pousse la page vers la gauche sans la rétrécir, et la navigation reste active
+  à côté.
+- **« Précédent » revient à l'onglet d'avant**, et non au premier onglet comme
+  dans l'app.
+- La mesure de texte propre au web est dans `text-layout.web.ts`, derrière le
+  même crochet que l'app.
+- **Les podcasts s'écoutent dans le navigateur**, mini-lecteur compris : l'app y
+  cherchait un module de téléphone.
+- Corrigé au passage, sur le web seulement : la feuille de recherche s'ouvrait
+  sur un téléphone avec son titre coupé ; « Pas de connexion » ne s'affichait
+  pas dans Chrome ; un trait restait sous un titre de case raccourci ; le champ
+  de commentaire écrivait en haut de sa bulle ; l'écran du pseudo s'ouvrait par
+  son adresse sans que les règles soient acceptées.
+
+**Deux pièges, à connaître avant d'ajouter un fichier.** Une version `.web.tsx`
+demande que sa jumelle soit aussi en `.tsx` : à côté d'un `.ts`, le navigateur
+prend celle du téléphone sans rien dire. Et une zone de tap ne reçoit pas son
+style par une fonction (`accessibilite.test.ts`) : le survol se lit par
+`onHoverIn`.
+
+**Laissé au lot 3** : un panneau ouvert par son adresse n'a rien derrière lui ;
+un message passager peut couvrir le bouton du composer sur un ordinateur.
+**Laissé au lot 5** : « Partager » un article ou un podcast ne fait rien dans
+Firefox sur ordinateur, qui n'a pas de menu de partage.
+
 ### Lot 3 · Composer, La table et les profils sur ordinateur
 
 La boîte et la recherche côte à côte, le fil et sa colonne de droite, la page
@@ -388,6 +426,30 @@ iPhone et Android : **aucun changement natif, aucune build à refaire**.
 La carte « Garde ton compte » de l'onglet Collection n'a pas été photographiée,
 faute de boîte publiée sur la base d'essai : sa phrase est la même, lettre pour
 lettre, dans l'app.
+
+### 7.2 Lot 2, 14 décembre 2026
+
+Même banc, même réserve sur Safari : c'est le moteur WebKit de Playwright.
+
+| #   | Résultat                                                                                                                                                                                                                                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R12 | ✅ plus large que demandé. Chrome : 24 écrans à 320, 390, 600, 767, 768, 900, 1100, 1280, 1440, 1920 et 2560. Safari et Firefox : 36 écrans chacun à 390, 768, 1100, 1440 et 2560. Aucun débordement, aucun écran étiré ; captures regardées à 320, 390, 768, 1100, 1440 et 2560                                                              |
+| R1  | ✅ rejoué en entier sur la nouvelle mise en page : les 3 navigateurs à 1440, et Chrome à 390. Quatre comptes, quatre bentos publiés, six cases chacun                                                                                                                                                                                         |
+| R9  | 🟡 article et podcast, les 3 à 1440 : lire, avancer, reculer, vitesse, tirette à la souris, chapitres, mini-lecteur, reprise. Sondage et newsletter attendent les routes du lot 5                                                                                                                                                             |
+| R15 | ✅ iPhone SE simulé, 38 écrans, collection et échanges compris ; Pixel simulé, 29 écrans, plus le mini-lecteur et un message passager. Deux séries de chaque version, alternées : 0 pixel d'écart hors de ce qui bouge déjà entre deux prises de la même version (Popy qui se balance, « il y a N min », curseur, image encore en chargement) |
+
+Vus aussi : la navigation de gauche et son onglet courant, « Précédent » et
+« Suivant » du navigateur, le panneau des commentaires qui pousse la page, les
+fenêtres centrées, les messages passagers, et le bandeau « Pas de connexion ».
+Les écrans de la collection et des échanges ont été vus ouverts, interrupteurs
+allumés sur la base d'essai.
+
+Tests : 1 762 réussis pour l'app. **Aucun changement natif, aucune build à
+refaire.**
+
+À reprendre au lot 4 : la tirette du podcast ne répond pas aux flèches du
+clavier ; ses boutons, si. Sous Firefox, le champ de commentaire ne grandit pas
+avec le texte, il défile.
 
 ---
 
