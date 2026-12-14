@@ -358,3 +358,10 @@ celle de la pile locale (`8b35e97f…`), trois tables vides et fermées aux
 clients, mêmes chiffres qu'avant (160 comptes, 142 profils, 135 bentos, 12
 appareils), contrôle de la récupération (50) tout à `true`. **En service
 éteint** : `trades_enabled` et `collection_enabled` sont à `false`.
+
+Back-office en ligne relu vers 9 h 10, sans rien y toucher : l'onglet Échanges
+s'ouvre (éteints, quatre chiffres à zéro, journal vide), son filtre par pseudo
+et par état répond, le Suivi compte une ligne « Échange », et la fiche d'un
+compte gardé porte « Ses échanges » et « Couper l'échange ». Aucun de ces
+gestes n'a été essayé en production. Reste l'essai entre deux comptes de
+l'équipe, avec l'app 2.5.
