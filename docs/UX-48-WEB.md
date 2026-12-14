@@ -102,7 +102,8 @@ autres bentos, mais pas encore sa collection : c'est le premier écran du
 
 - **les badges officiels d'Apple et de Google** (D42 de la roadmap) : leurs
   fichiers viennent des kits d'Apple et de Google, que Clément télécharge
-  (D2) ; d'ici là, les boutons du site restent ceux d'aujourd'hui ;
+  (D2) ; d'ici là, les boutons du site restent ceux d'aujourd'hui. Posés
+  le 14 décembre 2026, voir la fin de ce document ;
 - **la déclaration de `/vignette/*` dans le fichier d'association d'iOS**
   (`apple-app-site-association`) : au 49, avec la sortie de la 2.5 (D6) ;
 - la carte imprimée et sa page (46), l'échange (47).
@@ -392,7 +393,7 @@ les captures de chaque lot sont à relire au retour de Clément.
   par Next (400). Pas indexée, le code jamais dans l'en-tête.
 - **Les stores** : celui du téléphone (iPhone, Android), les deux ailleurs,
   par l'agent du navigateur (`storeChoice`). Les boutons d'aujourd'hui en
-  attendant les badges officiels (D2).
+  attendant les badges officiels (D2), posés le 14 décembre 2026.
 - **« Copier le code »** copie le code sans tiret ; sans presse-papiers, il
   copie une sélection, que les navigateurs intégrés laissent souvent passer ;
   sinon il dit de le recopier. « Code copié » se lit au lecteur d'écran par
@@ -479,3 +480,28 @@ les captures de chaque lot sont à relire au retour de Clément.
   passe. Rien à changer.
 - **En production, en lecture** : la clé anonyme peut lire
   `collection_catalogue` et `account_collection_of` ; collection éteinte.
+
+### Les badges officiels (14 décembre 2026)
+
+Ce que D2 attendait. Les deux boutons texte laissent la place aux badges
+d'Apple et de Google sur les cinq pages qui en portaient : un compte, un
+compte introuvable, une boîte partagée, une vignette, un échange.
+
+- **Les fichiers** : `packages/brand/assets/stores/`, en français, posés
+  tels quels. Apple par son outil (« Télécharger dans l'App Store », noir) ;
+  Google par le Partner Marketing Hub (« Disponible sur Google Play »), dont
+  l'engagement d'usage a été accepté avec l'accord de Clément.
+- **Leurs règles** : Apple d'abord, 40 px de haut au moins, Google à la même
+  hauteur ou plus grand, un quart de leur hauteur de vide autour, ni ombre,
+  ni rotation, ni animation, ni autre couleur. Google ne demande pas de
+  validation sous un million d'affichages estimés ; au-delà, ou pour la
+  télévision et l'affichage, il faut la lui demander.
+- **Un seul composant**, `StoreBadges` : 40 px côte à côte sur un téléphone,
+  48 px dès 430 points, et 48 px pour un badge seul. Sous 360 points, ils
+  s'empilent.
+- **La mention des marques**, une fois par page, sous le contenu
+  (`StoreTrademarks`) : la phrase de Google sort de son générateur, celle
+  d'Apple suit le modèle de ses règles.
+- **Vérifié** : cinq pages à dix largeurs, de 320 à 1 440 points, mesurées
+  dans Chromium ; un compte et une vignette dans le moteur de Safari. L'e2e
+  tient l'ordre, la mention et le service des deux fichiers.

@@ -3,8 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import logo from '@bento-pop/brand/assets/logo/bento-pop.png';
 import { Footer } from '@/sections/Footer/Footer';
-import { StampLink } from '@/components/StampButton';
-import { APP_STORE_URL, PLAY_STORE_URL, appDeepLink } from '@/lib/bento/stores';
+import { StoreBadges, StoreTrademarks } from '@/components/StoreBadges';
+import { appDeepLink } from '@/lib/bento/stores';
 
 /**
  * Habillage commun aux trois états de `/u/[pseudo]` : bento publié, bento
@@ -17,7 +17,8 @@ import { APP_STORE_URL, PLAY_STORE_URL, appDeepLink } from '@/lib/bento/stores';
  * minimale : le logo, cliquable, qui suffit à situer la marque.
  *
  * Le `<Footer />` standard est conservé, pour les obligations légales et la
- * cohérence de site.
+ * cohérence de site. Toutes ces pages montrent un badge de store : la mention
+ * des marques est posée ici, une fois, sous leur contenu.
  */
 export function BentoPageShell({
   children,
@@ -52,6 +53,7 @@ export function BentoPageShell({
 
         <main id="main" tabIndex={-1} className="bg-bento-yellow px-5 pb-16 pt-4 md:px-7">
           {children}
+          <StoreTrademarks />
         </main>
       </div>
       <Footer />
@@ -67,10 +69,8 @@ export function BentoPageShell({
  * gain marginal. Le cas iOS est de toute façon traité gratuitement par la
  * bannière Smart App de Safari (cf. `stores.ts`).
  *
- * Libellés textuels et non badges officiels : les visuels d'Apple et de
- * Google ne sont pas dans le paquet de marque, et une reproduction
- * approximative poserait un problème de conformité. Les remplacer par les
- * badges officiels plus tard ne touchera que ce composant.
+ * Les badges officiels depuis le 14 décembre 2026 : leurs règles sont dans
+ * `StoreBadges`.
  */
 export function BentoCallToAction({
   heading,
@@ -92,18 +92,8 @@ export function BentoCallToAction({
       </h2>
       <p className="mt-2 text-[14px] leading-[1.5] text-bento-ink/80">{blurb}</p>
       {more ? <p className="mt-2 text-[14px] leading-[1.5] text-bento-ink/80">{more}</p> : null}
-      <div className="mt-4 flex flex-wrap gap-2.5">
-        <StampLink
-          href={APP_STORE_URL}
-          variant="primary"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Sur l&apos;App Store
-        </StampLink>
-        <StampLink href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
-          Sur Google Play
-        </StampLink>
+      <div className="mt-3">
+        <StoreBadges />
       </div>
     </section>
   );

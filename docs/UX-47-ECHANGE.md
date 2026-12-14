@@ -169,7 +169,7 @@ Chaque geste est journalisé.
 - plusieurs vignettes contre une, ni un don ;
 - une contre-proposition : on refuse, puis on propose ;
 - un message joint à une proposition ;
-- une légendaire de salon, tant qu'on n'en a qu'une (T1).
+- une légendaire de salon : elle ne s'échange jamais (T1).
 
 ## 8. Mise en service
 
@@ -202,32 +202,34 @@ place d'`IOS_APP_ID`.
 
 ## 10. Décisions à relire
 
-| N°      | Décision                                                                                                                                                                                                                                  |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **T1**  | **Seulement les doubles, légendaires comprises.** Or une légendaire est donnée une seule fois par compte (D32) : personne n'en a deux, donc elle ne s'échange pas, alors que x07 en montre une. À trancher ; une seule fonction à changer |
-| **T2**  | L'exemplaire le plus récent part, le premier reste                                                                                                                                                                                        |
-| **T3**  | Un exemplaire change de propriétaire sur la même ligne ; son histoire vit à part                                                                                                                                                          |
-| **T4**  | L'interrupteur des échanges naît **éteint**, à la différence des trois autres : l'échange arrive après la 2.5                                                                                                                             |
-| **T5**  | La vignette demandée n'est pas bloquée chez l'autre ; tout est revérifié à la réponse                                                                                                                                                     |
-| **T6**  | 20 propositions par jour et par compte, pour que proposer puis annuler ne devienne pas un harcèlement                                                                                                                                     |
-| **T7**  | En vrai, deux minutes de plus pour confirmer une fois le choix fait                                                                                                                                                                       |
-| **T8**  | Un blocage ferme les propositions ouvertes ; l'autre lit « Refusé »                                                                                                                                                                       |
-| **T9**  | Un réglage « Échanges » de plus dans les notifications, allumé d'office ; aucun push à une app d'avant la 2.5                                                                                                                             |
-| **T10** | Un échange annulé par l'équipe se lit « Annulé » et prévient les deux dans Notifs, sans push                                                                                                                                              |
-| **T11** | Un compte coupé : lui lit pourquoi, les autres lisent le refus neutre                                                                                                                                                                     |
-| **T12** | Le compteur « échanges réussis » existe pour un succès, sans en créer                                                                                                                                                                     |
-| **T13** | L'histoire se lit sur ses propres vignettes ; chez un autre compte, la date seule, comme au 43                                                                                                                                            |
-| **T14** | Un QR que personne n'a lu n'entre pas au journal du back-office ; un échange en vrai abandonné n'entre pas dans « Mes échanges »                                                                                                          |
-| **T15** | L'interrupteur est dans l'onglet Échanges, comme celui des codes dans le sien. L'allumer donne aussitôt les succès déjà mérités par le compteur « échanges »                                                                              |
-| **T16** | Annuler, couper et rendre demandent un motif pris dans une liste, plus une précision facultative                                                                                                                                          |
-| **T17** | Le réglage « Échanges » ne se montre que si les échanges sont ouverts ; le canal Android n'est créé que dans une app 2.5                                                                                                                  |
-| **T18** | Le temps restant se compte sur l'heure de la base, pas sur celle du téléphone                                                                                                                                                             |
-| **T19** | Une app d'avant la 2.5 qui ouvre le lien lit « Mets l'app à jour pour échanger »                                                                                                                                                          |
-| **T20** | La page du site ne lit pas la base : elle ne dit ni qui, ni quoi, et fait demander un nouveau code, car deux minutes ne suffisent pas pour installer l'app                                                                                |
-| **T21** | « Exporter mes données » porte la collection entière (vignettes, capsules, codes, échanges), même quand l'équipe a tout mis en pause. Elle y manquait depuis le 43 ; les motifs de l'équipe n'y sont pas                                  |
+| N°      | Décision                                                                                                                                                                                                                                                                                                                     |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **T1**  | **Les légendaires ne s'échangent jamais** (tranché par Clément le 14 décembre 2026) : elles restent la preuve qu'on était au salon. Rien à changer dans le code : seuls les doubles s'échangent, et la base n'en donne jamais deux fois la même (D32). Ouvrir plus tard reste possible ; refermer après coup serait mal vécu |
+| **T2**  | L'exemplaire le plus récent part, le premier reste                                                                                                                                                                                                                                                                           |
+| **T3**  | Un exemplaire change de propriétaire sur la même ligne ; son histoire vit à part                                                                                                                                                                                                                                             |
+| **T4**  | L'interrupteur des échanges naît **éteint**, à la différence des trois autres : l'échange arrive après la 2.5                                                                                                                                                                                                                |
+| **T5**  | La vignette demandée n'est pas bloquée chez l'autre ; tout est revérifié à la réponse                                                                                                                                                                                                                                        |
+| **T6**  | 20 propositions par jour et par compte, pour que proposer puis annuler ne devienne pas un harcèlement                                                                                                                                                                                                                        |
+| **T7**  | En vrai, deux minutes de plus pour confirmer une fois le choix fait                                                                                                                                                                                                                                                          |
+| **T8**  | Un blocage ferme les propositions ouvertes ; l'autre lit « Refusé »                                                                                                                                                                                                                                                          |
+| **T9**  | Un réglage « Échanges » de plus dans les notifications, allumé d'office ; aucun push à une app d'avant la 2.5                                                                                                                                                                                                                |
+| **T10** | Un échange annulé par l'équipe se lit « Annulé » et prévient les deux dans Notifs, sans push                                                                                                                                                                                                                                 |
+| **T11** | Un compte coupé : lui lit pourquoi, les autres lisent le refus neutre                                                                                                                                                                                                                                                        |
+| **T12** | Le compteur « échanges réussis » existe pour un succès, sans en créer                                                                                                                                                                                                                                                        |
+| **T13** | L'histoire se lit sur ses propres vignettes ; chez un autre compte, la date seule, comme au 43                                                                                                                                                                                                                               |
+| **T14** | Un QR que personne n'a lu n'entre pas au journal du back-office ; un échange en vrai abandonné n'entre pas dans « Mes échanges »                                                                                                                                                                                             |
+| **T15** | L'interrupteur est dans l'onglet Échanges, comme celui des codes dans le sien. L'allumer donne aussitôt les succès déjà mérités par le compteur « échanges »                                                                                                                                                                 |
+| **T16** | Annuler, couper et rendre demandent un motif pris dans une liste, plus une précision facultative                                                                                                                                                                                                                             |
+| **T17** | Le réglage « Échanges » ne se montre que si les échanges sont ouverts ; le canal Android n'est créé que dans une app 2.5                                                                                                                                                                                                     |
+| **T18** | Le temps restant se compte sur l'heure de la base, pas sur celle du téléphone                                                                                                                                                                                                                                                |
+| **T19** | Une app d'avant la 2.5 qui ouvre le lien lit « Mets l'app à jour pour échanger »                                                                                                                                                                                                                                             |
+| **T20** | La page du site ne lit pas la base : elle ne dit ni qui, ni quoi, et fait demander un nouveau code, car deux minutes ne suffisent pas pour installer l'app                                                                                                                                                                   |
+| **T21** | « Exporter mes données » porte la collection entière (vignettes, capsules, codes, échanges), même quand l'équipe a tout mis en pause. Elle y manquait depuis le 43 ; les motifs de l'équipe n'y sont pas                                                                                                                     |
 
 **Écarts avec le dessin, à relire** :
 
+- x07 montre une légendaire échangée : le dessin est dépassé sur ce point (T1),
+  l'app ne peut pas le montrer ;
 - « Avec qui » avance d'un toucher, sans « Continuer ». Un abonné qui n'a
   aucun double pour moi ne se touche pas ; le champ de recherche est toujours
   là (x02) ;
@@ -347,3 +349,19 @@ l'échange, avant et après la correction, et le back-office regardé dans cet
 
 La page « Codes » du back-office ne dit plus que les cartes d'un salon
 « arriveront » : elle mène à l'onglet Événements.
+
+### En ligne (14 décembre 2026)
+
+PR #188 fusionnée à 8 h 18, site et back-office redéployés. La migration est
+jouée à 8 h 41 sur « My Bento Pop » : empreinte des 47 fonctions identique à
+celle de la pile locale (`8b35e97f…`), trois tables vides et fermées aux
+clients, mêmes chiffres qu'avant (160 comptes, 142 profils, 135 bentos, 12
+appareils), contrôle de la récupération (50) tout à `true`. **En service
+éteint** : `trades_enabled` et `collection_enabled` sont à `false`.
+
+Back-office en ligne relu vers 9 h 10, sans rien y toucher : l'onglet Échanges
+s'ouvre (éteints, quatre chiffres à zéro, journal vide), son filtre par pseudo
+et par état répond, le Suivi compte une ligne « Échange », et la fiche d'un
+compte gardé porte « Ses échanges » et « Couper l'échange ». Aucun de ces
+gestes n'a été essayé en production. Reste l'essai entre deux comptes de
+l'équipe, avec l'app 2.5.
