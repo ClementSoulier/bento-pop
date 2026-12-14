@@ -12,8 +12,8 @@ import { cleanTitle } from './text';
  *
  * La formule de recherche vient d'un essai, pas d'une intuition (§3 de la spec).
  * Le titre seul se trompe dès qu'un nom est aussi un mot : « Savant » rend le
- * dictionnaire, « Ado » une radio, « Laos » le pays. Le titre entre guillemets
- * suivi du sous-titre de l'équipe est le meilleur partout.
+ * dictionnaire, « Ado » une radio, « Laos » le pays. Le titre suivi du sous-titre
+ * de l'équipe tombe juste presque partout.
  */
 
 /** Ce qu'il faut savoir d'une case remplie pour en faire la feuille. */
@@ -117,46 +117,49 @@ export function sheetSubtitle(item: SheetItem, type: string | null): string | nu
   return text.charAt(0).toLocaleUpperCase('fr') + text.slice(1);
 }
 
-/** Les mots d'un texte, sans les guillemets qui casseraient ceux de la requête. */
+/**
+ * Les mots d'un texte, sans ses guillemets, qui demanderaient au moteur la
+ * phrase exacte, ni ses parenthèses, dont le contenu reste.
+ */
 function words(text: string): string {
-  return text.replace(/["“”«»]/g, ' ').replace(/\s+/g, ' ').trim();
+  return text
+    .replace(/["“”«»()[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /**
- * Ce qu'on demande au moteur, ou `null` quand il n'y a rien à demander.
+ * Ce qu'on demande au moteur, ou `null` quand il n'y a rien à demander : le
+ * titre, son sous-titre, puis le mot du type. « Ado chanteuse japonaise »,
+ * « Demons Imagine Dragons chanson », « Fury 2014 film ».
  *
- * - **Avec un sous-titre**, relu par l'équipe : `"Ado" chanteuse japonaise`,
- *   `"Demons" Imagine Dragons chanson`, `"Fury" 2014 film`. Les guillemets
- *   tiennent le titre, le sous-titre lève l'ambiguïté.
- * - **Sans sous-titre**, l'item vient d'une proposition et peut porter une
- *   faute : pas de guillemets, qui empêcheraient le moteur de la corriger. Le
- *   mot de la case remplace le sous-titre (« Théa artiste »), et ce que le titre
- *   dit entre parenthèses reste, c'est alors la seule précision (« zelda ocarina
- *   of time Switch 2 jeu vidéo »).
+ * - **Sans sous-titre**, une personne prend le mot de sa case : « Théa artiste ».
+ * - **Ce que le titre dit entre parenthèses reste** : c'est une précision, la
+ *   seule parfois (« zelda ocarina of time Switch 2 jeu vidéo »).
+ * - **Pas de guillemets** autour du titre. Ils ne changeaient le premier résultat
+ *   d'aucun des cas les plus ambigus, et un titre proposé avec une faute
+ *   (« G G. G ») ne rendait alors plus rien de juste.
  */
 export function webSearchQuery(item: SheetItem, meta: SheetCase): string | null {
   const type = sheetItemType(meta);
   if (isPersonalPlace(item, type)) return null;
-  const title = words(cleanTitle(item.title));
   // « [unknown] » et les titres sans lettre ni chiffre : rien à chercher.
-  if (!/[\p{L}\p{N}]/u.test(title)) return null;
-
-  const word = (type && SEARCH_WORD[type]) ?? '';
-  const subtitle = words(item.subtitle ?? '');
-  if (subtitle) return [`"${title}"`, subtitle, word].filter(Boolean).join(' ');
+  if (!/[\p{L}\p{N}]/u.test(cleanTitle(item.title))) return null;
 
   const who = type === 'person' ? (isCreatorCase(meta) ? 'créateur de contenu' : 'artiste') : '';
-  const raw = words(item.title.replace(/[()[\]]/g, ' '));
-  return [raw, who, word].filter(Boolean).join(' ');
+  const about = words(item.subtitle ?? '') || who;
+  const word = (type && SEARCH_WORD[type]) ?? '';
+  return [words(item.title), about, word].filter(Boolean).join(' ');
 }
 
 /**
- * Le moteur. Google résume l'inconnu en français dès le premier écran, là où
- * les autres rendent une liste de liens (§3.4 de la spec). `hl` demande
- * l'interface en français, `safe` le filtre des contenus pour adultes : le
- * catalogue porte des titres comme « Hooker », et l'app a un public jeune.
+ * Le moteur. Google a trouvé la bonne personne là où un autre se trompait, et
+ * résume souvent l'inconnu en français dès le premier écran (§3.4 de la spec).
+ * `hl` demande l'interface en français, `safe` le filtre des contenus pour
+ * adultes : le catalogue porte des titres comme « Hooker », et l'app a un public
+ * jeune.
  *
- * Rien d'autre ne part que les mots cherchés : ni compte, ni identifiant, ni
+ * L'adresse ne porte que les mots cherchés : ni compte, ni identifiant, ni
  * provenance.
  */
 const SEARCH_URL = 'https://www.google.com/search?hl=fr&safe=active&q=';
@@ -192,9 +195,27 @@ export function otherBentosLabel(count: number, capped = false): string | null {
 }
 
 /** La même ligne à l'oreille : elle mène à Trouver, le titre déjà écrit. */
-export function otherBentosAccessibilityLabel(item: SheetItem, count: number, capped = false): string {
+export function otherBentosAccessibilityLabel(
+  item: SheetItem,
+  count: number,
+  capped = false,
+): string {
   const label = otherBentosLabel(count, capped)?.replace(/ /g, ' ') ?? '';
   return `${label} avec ${sheetTitle(item)}. Voir lesquels`;
+}
+
+/**
+ * Le sur-titre de la feuille, à côté de la puce de la case : de qui est ce
+ * choix, ou, dans un bento d'édition, la question à laquelle il répond et que la
+ * case coupe souvent.
+ */
+export function sheetEyebrow(
+  meta: SheetCase & { prompt: string },
+  pseudo: string,
+  isOwn: boolean,
+): string {
+  if (!isMainCaseKey(meta.key)) return meta.prompt;
+  return isOwn ? 'Ton choix' : `Le choix de @${pseudo}`;
 }
 
 /**

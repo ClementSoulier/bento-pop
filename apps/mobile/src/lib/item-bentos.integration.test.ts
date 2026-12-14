@@ -105,12 +105,10 @@ describe('loadItemBentos', () => {
 });
 
 describe('otherBentos', () => {
-  const rows = ['alice', 'bob', 'carla', 'dan'].flatMap(
-    (pseudo, i): ItemBento[] => {
-      const parsed = parseItemBentoRow(row(`b${i + 1}`, pseudo));
-      return parsed ? [parsed] : [];
-    },
-  );
+  const rows = ['alice', 'bob', 'carla', 'dan'].flatMap((pseudo, i): ItemBento[] => {
+    const parsed = parseItemBentoRow(row(`b${i + 1}`, pseudo));
+    return parsed ? [parsed] : [];
+  });
   const names = (list: { bentos: ItemBento[] }) => list.bentos.map((b) => b.pseudo);
 
   it('écarte le bento affiché', () => {
@@ -127,11 +125,18 @@ describe('otherBentos', () => {
 
   it('ne compte qu’une fois un bento qui porte l’item dans deux cases', () => {
     const twice = [...rows, ...rows];
-    assert.equal(otherBentos(twice, { bentoId: 'b1' }, NO_BLOCKED_ACCOUNTS, NO_VIEWER).bentos.length, 3);
+    assert.equal(
+      otherBentos(twice, { bentoId: 'b1' }, NO_BLOCKED_ACCOUNTS, NO_VIEWER).bentos.length,
+      3,
+    );
   });
 
   it('dit quand le nombre n’est qu’un minimum', () => {
-    const many = Array.from({ length: ITEM_BENTOS_LIMIT }, (_, i) => ({ ...rows[0]!, bentoId: `x${i}`, pseudo: `p${i}` }));
+    const many = Array.from({ length: ITEM_BENTOS_LIMIT }, (_, i) => ({
+      ...rows[0]!,
+      bentoId: `x${i}`,
+      pseudo: `p${i}`,
+    }));
     const others = otherBentos(many, { bentoId: 'x0' }, NO_BLOCKED_ACCOUNTS, NO_VIEWER);
     assert.equal(others.capped, true);
     assert.equal(others.bentos.length, ITEM_BENTOS_LIMIT - 1);

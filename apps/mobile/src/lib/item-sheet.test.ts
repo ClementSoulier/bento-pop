@@ -4,6 +4,7 @@ import {
   isPersonalPlace,
   otherBentosAccessibilityLabel,
   otherBentosLabel,
+  sheetEyebrow,
   sheetItemType,
   sheetSubtitle,
   sheetTitle,
@@ -38,46 +39,58 @@ describe('sheetItemType', () => {
 });
 
 describe('webSearchQuery, avec un sous-titre', () => {
-  it('tient le titre entre guillemets et laisse le sous-titre lever l’ambiguïté', () => {
+  it('laisse le sous-titre lever l’ambiguïté du titre', () => {
     assert.equal(
       webSearchQuery({ title: 'Ado', subtitle: 'chanteuse japonaise' }, artist),
-      '"Ado" chanteuse japonaise',
+      'Ado chanteuse japonaise',
     );
     assert.equal(
       webSearchQuery({ title: 'Sora', subtitle: 'vidéaste français' }, creator),
-      '"Sora" vidéaste français',
+      'Sora vidéaste français',
     );
-    assert.equal(webSearchQuery({ title: 'Caen', subtitle: 'France' }, place), '"Caen" France');
+    assert.equal(webSearchQuery({ title: 'Caen', subtitle: 'France' }, place), 'Caen France');
   });
 
   it('ajoute le mot du type quand le sous-titre est une année, un artiste ou un studio', () => {
-    assert.equal(webSearchQuery({ title: 'Fury', subtitle: '2014' }, { key: 'film' }), '"Fury" 2014 film');
-    assert.equal(webSearchQuery({ title: 'H', subtitle: '1998' }, { key: 'series' }), '"H" 1998 série');
+    assert.equal(
+      webSearchQuery({ title: 'Fury', subtitle: '2014' }, { key: 'film' }),
+      'Fury 2014 film',
+    );
+    assert.equal(
+      webSearchQuery({ title: 'H', subtitle: '1998' }, { key: 'series' }),
+      'H 1998 série',
+    );
     assert.equal(
       webSearchQuery({ title: 'Demons', subtitle: 'Imagine Dragons' }, { key: 'track' }),
-      '"Demons" Imagine Dragons chanson',
+      'Demons Imagine Dragons chanson',
     );
     assert.equal(
       webSearchQuery({ title: 'Doom', subtitle: 'id Software' }, edition('video_game')),
-      '"Doom" id Software jeu vidéo',
+      'Doom id Software jeu vidéo',
     );
-    assert.equal(webSearchQuery({ title: 'Nana', subtitle: 'Ai Yazawa' }, edition('book')), '"Nana" Ai Yazawa livre');
+    assert.equal(
+      webSearchQuery({ title: 'Nana', subtitle: 'Ai Yazawa' }, edition('book')),
+      'Nana Ai Yazawa livre',
+    );
   });
 
-  it('cherche le titre de la case, sans ses parenthèses ni guillemets', () => {
+  it('garde ce que disent les parenthèses, et retire les guillemets', () => {
     assert.equal(
-      webSearchQuery({ title: 'Waka Waka (This Time for Africa)', subtitle: 'Shakira' }, { key: 'track' }),
-      '"Waka Waka" Shakira chanson',
+      webSearchQuery(
+        { title: 'Waka Waka (This Time for Africa)', subtitle: 'Shakira' },
+        { key: 'track' },
+      ),
+      'Waka Waka This Time for Africa Shakira chanson',
     );
     assert.equal(
       webSearchQuery({ title: 'Le « Grand » "Bleu"', subtitle: ' 1988 ' }, { key: 'film' }),
-      '"Le Grand Bleu" 1988 film',
+      'Le Grand Bleu 1988 film',
     );
   });
 });
 
 describe('webSearchQuery, sans sous-titre', () => {
-  it('ne met pas de guillemets, pour que le moteur corrige une faute', () => {
+  it('part du titre tel que proposé, faute comprise : le moteur la corrige', () => {
     assert.equal(
       webSearchQuery({ title: 'Star Treck : Next Generation' }, { key: 'series' }),
       'Star Treck : Next Generation série',
@@ -87,7 +100,10 @@ describe('webSearchQuery, sans sous-titre', () => {
   it('dit « artiste » ou « créateur de contenu » selon la case, édition comprise', () => {
     assert.equal(webSearchQuery({ title: 'Théa', subtitle: null }, artist), 'Théa artiste');
     assert.equal(webSearchQuery({ title: 'J.', subtitle: '' }, creator), 'J. créateur de contenu');
-    assert.equal(webSearchQuery({ title: 'J.' }, edition('person', ' créa ')), 'J. créateur de contenu');
+    assert.equal(
+      webSearchQuery({ title: 'J.' }, edition('person', ' créa ')),
+      'J. créateur de contenu',
+    );
     assert.equal(webSearchQuery({ title: 'J.' }, edition('person', 'DUEL')), 'J. artiste');
   });
 
@@ -107,16 +123,34 @@ describe('webSearchQuery, sans sous-titre', () => {
 
 describe('webSearchQuery, sans rien à chercher', () => {
   it('n’offre pas la recherche d’un lieu à soi', () => {
-    for (const title of ['Chez moi', 'Ma chambre', 'Maison', 'Mon lit', 'La maison', 'CHEZ  NOUS', 'Chez ma grand-mère']) {
+    for (const title of [
+      'Chez moi',
+      'Ma chambre',
+      'Maison',
+      'Mon lit',
+      'La maison',
+      'CHEZ  NOUS',
+      'Chez ma grand-mère',
+    ]) {
       assert.equal(webSearchQuery({ title }, place), null, title);
     }
   });
 
   it('la garde pour un vrai lieu, même s’il commence pareil', () => {
-    for (const title of ['Maisons-Laffitte', 'Monaco', 'Marseille', 'Chez Janou', 'Lituanie', 'Cinéma']) {
+    for (const title of [
+      'Maisons-Laffitte',
+      'Monaco',
+      'Marseille',
+      'Chez Janou',
+      'Lituanie',
+      'Cinéma',
+    ]) {
       assert.equal(webSearchQuery({ title }, place), title, title);
     }
-    assert.equal(webSearchQuery({ title: 'Mon Repos', subtitle: 'Suisse' }, place), '"Mon Repos" Suisse');
+    assert.equal(
+      webSearchQuery({ title: 'Mon Repos', subtitle: 'Suisse' }, place),
+      'Mon Repos Suisse',
+    );
   });
 
   it('ne prend pas une chanson ou un film pour un lieu à soi', () => {
@@ -135,7 +169,10 @@ describe('webSearchQuery, sans rien à chercher', () => {
 describe('webSearchUrl', () => {
   it('écrit une adresse Google en français, filtrée, sans rien de la personne', () => {
     const url = webSearchUrl({ title: 'Ado', subtitle: 'chanteuse japonaise' }, artist);
-    assert.equal(url, 'https://www.google.com/search?hl=fr&safe=active&q=%22Ado%22%20chanteuse%20japonaise');
+    assert.equal(
+      url,
+      'https://www.google.com/search?hl=fr&safe=active&q=Ado%20chanteuse%20japonaise',
+    );
     const params = new URL(url ?? '').searchParams;
     assert.deepEqual([...params.keys()], ['hl', 'safe', 'q']);
   });
@@ -144,7 +181,7 @@ describe('webSearchUrl', () => {
     const titles = ['Bigflo & Oli', 'C# ?', '100 %', 'Møn', '千と千尋', 'a=b+c', 'P!nk'];
     for (const title of titles) {
       const url = webSearchUrl({ title, subtitle: 'x' }, artist);
-      assert.equal(new URL(url ?? '').searchParams.get('q'), `"${title}" x`, title);
+      assert.equal(new URL(url ?? '').searchParams.get('q'), `${title} x`, title);
     }
   });
 });
@@ -156,9 +193,18 @@ describe('les textes de la feuille', () => {
   });
 
   it('met la majuscule au sous-titre d’une personne, pas à un nom propre', () => {
-    assert.equal(sheetSubtitle({ title: 'Ado', subtitle: 'chanteuse japonaise' }, 'person'), 'Chanteuse japonaise');
-    assert.equal(sheetSubtitle({ title: 'X', subtitle: 'écrivain  belge' }, 'person'), 'Écrivain belge');
-    assert.equal(sheetSubtitle({ title: 'Journey', subtitle: 'thatgamecompany' }, 'video_game'), 'thatgamecompany');
+    assert.equal(
+      sheetSubtitle({ title: 'Ado', subtitle: 'chanteuse japonaise' }, 'person'),
+      'Chanteuse japonaise',
+    );
+    assert.equal(
+      sheetSubtitle({ title: 'X', subtitle: 'écrivain  belge' }, 'person'),
+      'Écrivain belge',
+    );
+    assert.equal(
+      sheetSubtitle({ title: 'Journey', subtitle: 'thatgamecompany' }, 'video_game'),
+      'thatgamecompany',
+    );
     assert.equal(sheetSubtitle({ title: 'Ado', subtitle: '  ' }, 'person'), null);
     assert.equal(sheetSubtitle({ title: 'Ado' }, 'person'), null);
   });
@@ -177,6 +223,14 @@ describe('les textes de la feuille', () => {
       'Dans 2 autres bentos avec Dune. Voir lesquels',
     );
     assert.equal(webSearchAccessibilityLabel({ title: 'Ado' }), 'Chercher Ado sur le web');
+  });
+
+  it('dit de qui est le choix, ou la question d’une case d’édition', () => {
+    const main = { key: 'film', prompt: 'Film' };
+    assert.equal(sheetEyebrow(main, 'alice', false), 'Le choix de @alice');
+    assert.equal(sheetEyebrow(main, 'alice', true), 'Ton choix');
+    const question = { key: 'ed7_1', prompt: 'Le film que tu reverrais ce soir' };
+    assert.equal(sheetEyebrow(question, 'alice', false), 'Le film que tu reverrais ce soir');
   });
 
   it('nomme l’auteur du pourquoi', () => {
