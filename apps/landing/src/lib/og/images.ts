@@ -1,4 +1,5 @@
 import 'server-only';
+import { toDrawableImage } from './drawable';
 
 /**
  * Pré-chargement des illustrations pour l'image Open Graph.
@@ -77,7 +78,8 @@ async function toDataUrl(url: string): Promise<string | null> {
     const buffer = await res.arrayBuffer();
     if (buffer.byteLength > MAX_IMAGE_BYTES) return null;
 
-    return `data:${type};base64,${Buffer.from(buffer).toString('base64')}`;
+    const image = await toDrawableImage(Buffer.from(buffer), type);
+    return `data:${image.type};base64,${image.bytes.toString('base64')}`;
   } catch {
     return null;
   }

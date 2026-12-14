@@ -512,14 +512,15 @@ export const NAME_PROBE_WIDTH = 158;
 
 /**
  * Les images d'une vignette, recadrées à la fenêtre du cadre (D8) : la photo
- * détourée en PNG transparent, 50 sur 54 ; la photo pleine en 5:7, la
+ * détourée, 50 sur 54, déposée en PNG transparent ; la photo pleine en 5:7, la
  * fenêtre de la petite vignette (la grande, presque carrée, en rogne un
- * huitième en haut et en bas) ; l'image en écran 16:9. Rangées dans le
+ * huitième en haut et en bas) ; l'image en écran 16:9. Toutes rangées en
+ * WebP, qui garde la transparence : un polaroïd y pèse 56 Ko, 936 en PNG. Dans le
  * bucket `vignettes` du Supabase du site, lues par l'optimiseur.
  */
 export const IMAGE_SPECS = {
   cutout: {
-    format: 'png',
+    format: 'webp',
     aspect: 50 / 54,
     targetSize: 800,
     prefix: 'detourees/',

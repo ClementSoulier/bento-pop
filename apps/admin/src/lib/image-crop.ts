@@ -66,9 +66,8 @@ async function cropToBlob(
 }
 
 export type CropOptions = {
-  /* 'png' garde la transparence (les photos détourées des vignettes, D8 du
-     chantier 43) ; sans perte, donc plus lourd : l'optimiseur du site le
-     convertit à la lecture. */
+  /* 'webp' et 'png' gardent la transparence ; 'png' est sans perte, donc bien
+     plus lourd (une vignette détourée : 56 Ko en WebP, 936 en PNG). */
   format?: 'jpeg' | 'webp' | 'png';
   /* Plus grande dimension finale en pixels (= largeur). Default 800 pour JPEG
      (legacy team), conseillé 600 pour WebP (assez pour avatars/covers). */

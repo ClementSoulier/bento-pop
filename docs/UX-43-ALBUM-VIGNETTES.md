@@ -359,7 +359,7 @@ onglets : **Séries**, **Succès** (la page du 42, déplacée sous
   ses quatre états (recto, dos, petite taille, pas encore obtenue), dans la
   boîte, avec le reflet de la brillante. Le nom trop long pour l'étiquette
   est refusé (D9).
-- **Les images** : `PhotoUploader` gagne la sortie PNG et le contrôle de
+- **Les images** : `PhotoUploader` gagne le contrôle de
   transparence ; une photo détourée exige un PNG transparent, vérifié dans
   le navigateur avant l'envoi ; recadrage à la fenêtre du cadre (D8). Une
   photo pleine part en WebP 800 px, recadrée en 5:7 (D25).
@@ -528,7 +528,7 @@ Chacun validé par Clément avant le suivant.
 | **D5**  | Le nombre de cases est le nombre de vignettes de la série, de 1 à 9                                                                                                                                                                                               | Une case sans vignette n'aurait rien à montrer, pas même sa silhouette                                                                                                                                                                                                        |
 | **D6**  | Seuls les comptes gardés possèdent des exemplaires, le don du back-office compris                                                                                                                                                                                 | §9 de la roadmap ; un compte anonyme perd tout avec son téléphone                                                                                                                                                                                                             |
 | **D7**  | « Programmée » se calcule à la lecture, sans tâche planifiée                                                                                                                                                                                                      | Une série sort à l'heure même si personne ne touche au back-office                                                                                                                                                                                                            |
-| **D8**  | Une photo détourée : PNG transparent exigé, vérifié dans le navigateur, rangé en PNG ; lu par l'optimiseur de bento-pop.com                                                                                                                                       | §12.2 de la roadmap ; l'optimiseur convertit en WebP et garde la transparence, un an en cache                                                                                                                                                                                 |
+| **D8**  | Une photo détourée : PNG transparent exigé, vérifié dans le navigateur, rangé en WebP depuis le 14/12 (en PNG avant) ; lu par l'optimiseur de bento-pop.com                                                                                                       | §12.2 de la roadmap ; l'optimiseur convertit en WebP et garde la transparence, un an en cache                                                                                                                                                                                 |
 | **D9**  | Le nom tient en deux lignes dans l'étiquette, mesuré par l'aperçu du back-office à la plus petite taille ; 40 signes au plus en base                                                                                                                              | §12.2 : refusé s'il ne tient pas, la base garde une borne simple                                                                                                                                                                                                              |
 | **D10** | Un exemplaire retiré garde sa ligne et ne compte plus ; un succès gagné reste                                                                                                                                                                                     | Le journal et l'histoire du 47 gardent la trace ; un succès n'est jamais repris (27)                                                                                                                                                                                          |
 | **D11** | Collectionneur est créé actif, caché tant que la collection est éteinte                                                                                                                                                                                           | Un seul interrupteur à allumer le jour de la 2.5                                                                                                                                                                                                                              |
@@ -637,10 +637,11 @@ Sur `feat/ux-43-album-vignettes`, rien en production.
   la marque) ; s'il passe sur une troisième ligne, il est refusé et
   l'enregistrement grisé. La provenance d'une case vide est mesurée de même,
   en simple avertissement.
-- **Les images (D8)** : `PhotoUploader` sort aussi du PNG. Une photo
-  détourée doit être un PNG (signature lue) avec au moins un pixel
+- **Les images (D8)** : une photo
+  détourée doit être déposée en PNG (signature lue) avec au moins un pixel
   transparent, vérifié dans le navigateur avant l'envoi ; recadrée à 50:54,
-  800 px, dans `vignettes/detourees/`. Une image 16:9 part en WebP 960 px
+  800 px, dans `vignettes/detourees/`, en WebP depuis le 14/12 : un polaroïd
+  y pèse 56 Ko, contre 936 en PNG. Une image 16:9 part en WebP 960 px
   dans `vignettes/images/`.
 - **Le suivi** : séries sorties, exemplaires distribués et retirés, boîtes
   complètes, collectionneurs, provenance des exemplaires, chiffres par série.

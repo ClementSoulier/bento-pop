@@ -431,6 +431,14 @@ describe('la fiche d’une vignette', () => {
     assert.equal(IMAGE_SPECS.full.aspect, 5 / 7);
     assert.equal(IMAGE_SPECS.full.transparent, false);
   });
+
+  it('range toutes les images en WebP, la détourée avec sa transparence', () => {
+    assert.deepEqual(
+      Object.values(IMAGE_SPECS).map((spec) => spec.format),
+      ['webp', 'webp', 'webp'],
+    );
+    assert.equal(IMAGE_SPECS.cutout.transparent, true);
+  });
 });
 
 describe('groupAlbum', () => {

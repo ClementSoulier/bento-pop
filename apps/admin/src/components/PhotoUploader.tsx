@@ -20,8 +20,8 @@ type PhotoUploaderProps = {
   /** Callback quand un upload réussit, avec l'URL publique. */
   onUploaded: (url: string) => void;
   /** Format de sortie. Default 'jpeg' pour préserver le comportement Team
-      historique. Passer 'webp' pour les nouveaux usages (≈ 30 % plus léger),
-      'png' pour garder la transparence (photo détourée d'une vignette). */
+      historique. Passer 'webp' pour les nouveaux usages (≈ 30 % plus léger,
+      transparence gardée), 'png' pour une image sans aucune perte. */
   outputFormat?: 'jpeg' | 'webp' | 'png';
   /** N'accepte qu'un PNG qui a de la transparence, vérifié dans le navigateur
       avant le recadrage (D8 du chantier 43). */
@@ -72,6 +72,7 @@ export function PhotoUploader({
   disabled = false,
   requireTransparency = false,
 }: PhotoUploaderProps) {
+  const transparent = requireTransparency || outputFormat === 'png';
   const previewHeight = PREVIEW_HEIGHT[size];
   const previewStyle = { height: previewHeight, width: Math.round(previewHeight * aspect) };
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -178,10 +179,10 @@ export function PhotoUploader({
             src={currentUrl}
             alt="Aperçu photo"
             style={
-              outputFormat === 'png'
+              transparent
                 ? {
                     ...previewStyle,
-                    // Un damier sous un PNG transparent, pour voir le détourage.
+                    // Un damier sous une image transparente, pour voir le détourage.
                     background:
                       'repeating-conic-gradient(#e5e5e5 0% 25%, #fff 0% 50%) 0 0 / 12px 12px',
                   }
@@ -189,7 +190,7 @@ export function PhotoUploader({
             }
             className={clsx(
               'rounded-admin-input border border-admin-border',
-              outputFormat === 'png' ? 'object-contain' : 'object-cover',
+              transparent ? 'object-contain' : 'object-cover',
             )}
           />
         ) : (
