@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
+  EDITORIAL_ASK_MESSAGE,
   LINE_SETTING,
   LINE_TEXT,
   NOTIFICATION_LINES,
@@ -807,6 +808,11 @@ describe('les lignes des réglages (chantiers 40, 42 et 47)', () => {
     assert.equal(LINE_TEXT.comments.help, 'Quand quelqu’un commente ton bento.');
     assert.equal(LINE_TEXT.following.help, 'Quand un compte que tu suis publie un bento.');
     assert.ok(LINE_TEXT.editions.help.includes('18\u00a0h'));
+  });
+
+  it('le jour des éditions, le même dans les réglages et dans la demande', () => {
+    assert.ok(LINE_TEXT.editions.help.endsWith('le lundi à 18\u00a0h.'));
+    assert.ok(EDITORIAL_ASK_MESSAGE.endsWith('le lundi à 18\u00a0h.'));
   });
 });
 

@@ -76,7 +76,7 @@ export function shouldOfferReminder(input: {
 }
 
 const HOUR_MS = 60 * 60 * 1000;
-/** 18 h, l'heure où l'on rouvre son téléphone, comme les éditions du jeudi (D20 du 17). */
+/** 18 h, l'heure où l'on rouvre son téléphone, comme les éditions du lundi (D20 du 17). */
 export const REMINDER_HOUR = 18;
 /** Au moins 12 heures entre le départ et le rappel : quitté à 3 h, rappelé à 18 h. */
 export const REMINDER_MIN_DELAY_MS = 12 * HOUR_MS;

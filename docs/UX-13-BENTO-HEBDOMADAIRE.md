@@ -611,6 +611,10 @@ vérités.
 
 ### 5.5 Le rythme, la date, et les éditions passées
 
+> **Changé le 9 décembre 2026** : les éditions sortent **le lundi à 18 h** de
+> Paris, et non plus le jeudi (D4). L'app le dit ainsi depuis le 14 décembre,
+> et le bouton de la fiche d'une édition, au back-office, remplit ce jour-là.
+
 - **Hebdomadaire, jeudi 18 h de Paris** (D4). La date est un `timestamptz`, la
   saisie du back-office se fait en heure de Paris, et l'affichage aussi. Rien
   ne sort si rien n'est programmé : la sortie est une date sur une ligne, pas

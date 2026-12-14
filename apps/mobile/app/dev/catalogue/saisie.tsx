@@ -53,7 +53,7 @@ export default function Saisie() {
           <ListRow
             icon="sparkle"
             title="Les éditions"
-            subtitle={'Quand une nouvelle édition sort, le jeudi à 18 h.'}
+            subtitle={'Quand une nouvelle édition sort, le lundi à 18 h.'}
             trailing="switch"
             checked={editions}
             onValueChange={setEditions}
