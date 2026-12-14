@@ -6,6 +6,8 @@
 >
 > **Ajouté le 5 décembre 2026 : le chantier 41**, compiler l'app iOS avec Xcode 27, sur un avertissement d'Apple reçu avec la build iOS 20 : à partir d'avril 2027, aucune build iOS ne passe plus sans le SDK d'iOS 27, cf. [le chantier 41](#41-compiler-lapp-ios-avec-xcode-27).
 >
+> **Ajoutés le 14 décembre 2026 : les chantiers 51 et 52**, demandés par Clément : Mon Bento Pop en version web, sur ordinateur et sur téléphone, cf. [le chantier 51](#51-mon-bento-pop-en-version-web), et sur tablette, iPad et Android, cf. [le chantier 52](#52-mon-bento-pop-sur-tablette). À faire, ni planifiés ni arbitrés.
+>
 > Chaque chantier se traite **un par un**, avec une étape de planification dédiée avant implémentation. Cocher au fur et à mesure et noter la PR en face.
 
 **Légende effort** : S = moins d'une journée · M = 1 à 3 jours · L = plus de 3 jours ou arbitrage produit nécessaire.
@@ -260,6 +262,8 @@ doit être présente en **runtime**, jamais préfixée `NEXT_PUBLIC_`.
 | 35 | Réclamer un profil invité, et le tampon d'invité | Acquisition | L | 14, 28 | 🟡 **fait et recetté le 01/12**, six lots · **en service le 02/12, sauf l'app** : PR #150 fusionnée (`03c23d3`), back-office et landing redéployés, migration appliquée en production et contrôlée (sept verdicts à `true`) · DoD 12 sur 13, la 13e attend le drapeau du back-office · la base (85 contrôles, treize défauts introduits tous attrapés, batterie existante inchangée) ; le back-office (codes, tampon, filtre) et la landing (tampon, bulle, image de partage, confidentialité), recettés dans le navigateur ; l'app, tampon validé par Clément (D21) et posé partout, écran « Code d'invité », réclamation et fusion, recettée aux trois appareils, les neuf cas de la recette, 130 et 200 %, VoiceOver et TalkBack, deux défauts corrigés au lot 6 · **l'app depuis la 2.0.0** : ses builds de sortie (iOS 21, Android 19) embarquent le 35, la mise à jour à distance n'a plus d'objet · **reste le drapeau du back-office** qui laisse partir les codes, passé à `true` le 07/12, en service au redéploiement du back-office (§9.7 de la spec) · **spécifié et arbitré le 01/12**, D1 à D8 en QCM, D9 à D27 par la spécification · **hors de la sortie unique** (D26, confirmée par Clément) · aucun profil invité en production au 01/12 · [spec](./UX-35-RECLAMER-UN-PROFIL-INVITE.md) |
 | 41 | Compiler l'app iOS avec Xcode 27 | Conformité | S à M | rien | ⬜ **ajouté le 05/12**, sur l'avertissement ITMS-90725 d'Apple reçu avec la build iOS 20 : à partir d'avril 2027, plus d'envoi iOS sans le SDK d'iOS 27 · après la sortie, ou avant elle si elle glisse en mars 2027 · deux voies à trancher à la planification : le SDK 58 d'Expo, ou Xcode 27 avec les scènes d'UIKit |
 | 50 | Récupérer un compte perdu avec un code de l'équipe | Rétention | M | 28, 35 | 🟡 **demandé, arbitré, développé et recetté le 13/12** : « Code » au back-office pour un membre sans adresse (89 sur 101), même écran que les invités dans l'app, l'ancien profil l'emporte sur un profil refait · migration `20261213200000` à jouer, puis back-office à redéployer ; la 2.0.0 des stores accepte déjà ces codes · numéros 42 à 49 : [la collection de la 2.5](./ROADMAP-2-5-COLLECTION.md) · [spec](./UX-50-RECUPERER-UN-COMPTE.md) |
+| 51 | Mon Bento Pop en version web, ordinateur et téléphone | Acquisition | L | 28 | ⬜ **ajouté le 14/12**, demandé par Clément · la version web se compile déjà (`react-native-web`, essai du 14/12), jamais mise en ligne · deux blocages relevés : sans captcha, aucun compte ne s'ouvre depuis un navigateur ; le site n'autorise pas les appels venus d'une autre adresse · adresse et périmètre à trancher à la planification |
+| 52 | Mon Bento Pop sur tablette, iPad et Android | Acquisition | L | 51, build native | ⬜ **ajouté le 14/12**, demandé par Clément · iPad non pris en charge (`supportsTablet: false`), tablette Android en colonne de téléphone · reprend la mise en page grand écran du 51 · passe par une sortie store ; l'iPad, une fois publié, ne se retire plus |
 
 **Arbitré le 15 septembre 2026 : la roadmap produit passe devant les
 chantiers 8 à 12.** Elle suit l'ordre donné par l'équipe, le 13 y prenant la
@@ -295,6 +299,13 @@ pour que les builds de développement du banc portent `expo-audio`.
 d'un avertissement d'Apple et se range en dernier, après la sortie : il ne
 retient pas la 2.0.0 tant qu'elle part avant avril 2027. Si elle glisse
 jusque-là, il passe avant la build de production, étape 5 du 29.
+
+**Ajoutés le 14 décembre 2026 : le web et la tablette.** Les chantiers 51 et
+52 se rangent en dernier, après la 2.5, rang à confirmer par Clément. Le 51
+d'abord : il se met en ligne sans les stores, et la mise en page grand écran
+qu'il demande pour l'ordinateur sert ensuite à la tablette. Le 41 garde sa
+date, avril 2027 : s'il n'est pas fait quand le 52 part en build, il passe
+devant.
 
 ---
 
@@ -1774,6 +1785,57 @@ vide.
 **Proposition.** Le code du chantier 35, ouvert aux membres : tiré dans Utilisateurs, saisi dans l'app au même endroit, valable 7 jours. Le compte revient tel quel ; un profil refait entre-temps s'y fond. Un compte gardé n'a pas de code, il se retrouve par son adresse.
 
 **Fait quand** : un membre qui a perdu son compte le retrouve par un code tiré au back-office, avec et sans profil refait ; la migration en production et le back-office redéployé.
+
+---
+
+## 51. Mon Bento Pop en version web
+
+> **Ajouté le 14 décembre 2026**, à la demande de Clément. Ni planifié ni arbitré.
+
+**Demandé.** « Activer - Développer Mon Bento Pop version web (desktop et mobile). »
+
+**Constat.** Le site montre déjà des pages de l'app en lecture : un compte et ses bentos, une boîte complète, une vignette, un échange. Composer, aimer, commenter ou suivre demande l'app. Or celle-ci a une version web en sommeil : `react-native-web` est installé, `pnpm --filter @bento-pop/mobile dev:web` la lance, et `expo export --platform web` la compile sans erreur (essai du 14 décembre sur `main`, 4,1 Mo de JavaScript, 1 Mo compressé). Elle n'a jamais été mise en ligne ni recettée. Relevé dans le code, pas encore à l'écran :
+
+- **personne ne peut entrer.** Le captcha ne s'affiche pas sur le web (`Captcha.tsx`), alors que la production l'exige depuis le 6 décembre pour créer un compte comme pour recevoir un code de connexion ;
+- **le site refuse les autres adresses.** Aucune de ses routes ne pose d'en-tête CORS : servie ailleurs que sur `bento-pop.com`, sous-domaine compris, l'app web n'aurait ni articles, ni podcasts, ni sondage, ni newsletter ;
+- **la collection reste cachée** : son interrupteur lit la version du store, qu'un navigateur n'a pas ;
+- les notifications push sont coupées, et le partage en image devient un partage de lien ;
+- les écrans sont dessinés pour un téléphone : le fil est plafonné à 420 points, rien ne profite d'un écran large.
+
+**Le compte est le vrai sujet.** Un compte anonyme tient au stockage du navigateur, que Safari efface au bout de sept jours sans visite. Et un membre ne retrouve son compte sur le web que s'il l'a gardé par une adresse : 89 sur 101 ne l'avaient pas fait au 13 décembre.
+
+**Proposition.** Partir de la version web de l'app plutôt que la réécrire dans le site : un seul code, les mêmes règles. À trancher à la planification :
+
+- l'adresse : un chemin de `bento-pop.com`, qui évite le blocage ci-dessus, ou un sous-domaine ;
+- le périmètre de la première version : toute l'app, ou La table, Trouver, le profil et Compose d'abord ;
+- le compte : anonyme comme dans l'app, ou une adresse demandée dès le premier bento ;
+- la mise en page sur ordinateur, à dessiner avant de coder, et que le 52 reprendra ;
+- ce que deviennent les pages publiques du site, qui portent le référencement et les aperçus de liens : elles restent, l'app web y renvoie.
+
+**Fait quand** : sur Chrome, Safari et Firefox, à largeur de téléphone et d'ordinateur, un nouveau venu compose et publie son bento, un membre retrouve son compte par son adresse, et tout se fait au clavier ; les liens des pages publiques et l'ouverture de l'app installée marchent comme avant.
+
+---
+
+## 52. Mon Bento Pop sur tablette
+
+> **Ajouté le 14 décembre 2026**, à la demande de Clément. Ni planifié ni arbitré.
+
+**Demandé.** « Mon Bento Pop version tablette (iPadOS et Android). »
+
+**Constat.**
+
+- **iPad** : l'app ne le prend pas en charge (`supportsTablet: false`). Elle s'y installe comme une app d'iPhone, dans une fenêtre de téléphone.
+- **Android** : elle s'installe sur tablette, verrouillée en portrait. Debout, le fil tient dans une colonne de 420 points au milieu de l'écran ; couchée, l'app tourne dans une fenêtre de 600 × 800 (émulateur `Pixel_Tablet`, [`RECETTE-MOBILE.md`](./RECETTE-MOBILE.md)).
+- **Le verrou portrait ne tient plus partout** : à partir d'Android 16, une app qui vise l'API 36, notre cas, voit ce verrou ignoré sur les écrans d'au moins 600 points de large. Une exemption existe, que nous ne posons pas, et Google annonce sa fin avec l'API 37. L'app tourne donc sans doute déjà en paysage sur ces tablettes, sans qu'on l'ait regardée : à vérifier en premier, même avant le chantier.
+
+**Proposition.** Une vraie mise en page de tablette, en portrait et en paysage, reprise du grand écran du 51 : le fil et le bento à la bonne taille, la barre d'onglets, les feuilles et les fenêtres adaptées. Puis l'iPad allumé, avec le partage d'écran. À trancher à la planification :
+
+- les écrans à refaire pour la tablette et ceux qui restent une colonne centrée ;
+- Android et iPad ensemble, ou Android d'abord, l'app y étant déjà installable.
+
+**À savoir avant de partir.** Allumer l'iPad est une décision sans retour : des développeurs rapportent qu'Apple refuse ensuite une mise à jour qui le retire. Elle demande aussi des captures d'iPad sur la fiche de l'App Store, et une nouvelle build : rien de tout cela ne part à distance.
+
+**Fait quand** : sur un iPad et une tablette Android, en portrait, en paysage et en écran partagé, aucun écran n'est étiré, coupé ni en fenêtre de téléphone, à 100 et 200 % de taille de texte ; les écrans de téléphone restent identiques au pixel ; les fiches des deux stores portent leurs captures de tablette.
 
 ---
 
