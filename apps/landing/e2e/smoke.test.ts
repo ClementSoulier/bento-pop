@@ -1023,6 +1023,66 @@ describe('la page d’un échange', () => {
 });
 
 /**
+ * Les badges officiels des stores (D42 de la roadmap de la collection), aux
+ * règles d'Apple et de Google : Apple d'abord, Google à côté, et la mention
+ * des marques une seule fois par page.
+ */
+describe('les badges des stores', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const APPLE = 'alt="Télécharger dans l’App Store"';
+  const GOOGLE = 'alt="Disponible sur Google Play"';
+  const MENTIONS = ['des marques d’Apple Inc.', 'Google Play est une marque de Google LLC.'];
+  /** Le contenu de la page, sans les données que Next répète plus bas. */
+  const content = async (path: string, userAgent?: string) => {
+    const res = await fetch(`${APP_URL}${path}`, { headers: userAgent ? { 'user-agent': userAgent } : {} });
+    return /<main[\s\S]*?<\/main>/.exec(await res.text())?.[0] ?? '';
+  };
+  const count = (html: string, text: string) => html.split(text).length - 1;
+
+  for (const path of [
+    '/u/keremasan',
+    '/vignette/RAMUNE',
+    '/echange/ABCDEFGH2345',
+    `/boite/keremasan/${BOX_POPYS}`,
+  ]) {
+    it(`Apple d’abord, Google à côté, la mention une fois : ${path}`, async () => {
+      const html = await content(path);
+      assert.equal(count(html, APPLE), 1);
+      assert.equal(count(html, GOOGLE), 1);
+      assert.ok(html.indexOf(APPLE) < html.indexOf(GOOGLE), 'Apple d’abord');
+      for (const mention of MENTIONS) assert.equal(count(html, mention), 1, mention);
+    });
+  }
+
+  it('la page introuvable les porte aussi', async () => {
+    // Next l'envoie en données, que le navigateur compose : pas de `<main>`
+    // dans la réponse, on lit les textes.
+    const html = await (await get('/u/inconnu404')).text();
+    assert.equal(count(html, 'Télécharger dans l’App Store'), 1);
+    assert.equal(count(html, 'Disponible sur Google Play'), 1);
+    for (const mention of MENTIONS) assert.equal(count(html, mention), 1, mention);
+  });
+
+  it('un seul badge sur un téléphone, avec la mention', async () => {
+    const html = await content('/vignette/RAMUNE', IPHONE);
+    assert.equal(count(html, APPLE), 1);
+    assert.equal(count(html, GOOGLE), 0);
+    for (const mention of MENTIONS) assert.equal(count(html, mention), 1, mention);
+  });
+
+  it('les deux fichiers sont servis tels quels', async () => {
+    const sources = [...(await content('/u/keremasan')).matchAll(/src="([^"]+\.svg)"/g)].map((m) => m[1]!);
+    assert.equal(sources.length, 2, sources.join(', '));
+    for (const source of sources) {
+      const res = await get(source);
+      assert.equal(res.status, 200, source);
+      assert.match(res.headers.get('content-type') ?? '', /image\/svg\+xml/);
+      assert.ok((await res.text()).includes('<svg'));
+    }
+  });
+});
+
+/**
  * Chantier 46 (e04) : l'écran du stand d'un salon, `/stand/<clé>`. L'adresse
  * vaut le QR : jamais en cache, jamais indexée, jamais citée ailleurs.
  */

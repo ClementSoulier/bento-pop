@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { tradeTokenFromLink } from '@bento-pop/supabase-mobile/bento';
 import { BentoPageShell } from '@/components/bento/BentoPageShell';
 import { StampLink } from '@/components/StampButton';
-import { AnonymousBack, Step, StoreButtons } from '@/components/vignette/AppInvite';
+import { StoreBadges } from '@/components/StoreBadges';
+import { AnonymousBack, Step } from '@/components/vignette/AppInvite';
 import { IOS_APP_ID, tradeDeepLink } from '@/lib/bento/stores';
 import { storeChoice } from '@/lib/vignette/page';
 
@@ -74,7 +75,7 @@ export default async function TradePage({ params }: PageProps) {
 
         <ol className="mt-8 flex flex-col gap-7">
           <Step number={1} title="Installe Mon Bento Pop">
-            <StoreButtons stores={stores} />
+            <StoreBadges stores={stores} />
           </Step>
           <Step number={2} title="Garde ton compte">
             <p>Un pseudo et une adresse : ta collection te suit, même sur un autre téléphone.</p>
