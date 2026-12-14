@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import { supabase } from '@/supabase/client';
 import { keptEmail } from './account';
+import { loadExportPayload } from './data-export-payload';
 
 /**
  * Export RGPD : dump l'intégralité des données de l'utilisateur en JSON
@@ -11,81 +12,19 @@ import { keptEmail } from './account';
  * Article 20 RGPD : droit à la portabilité — l'utilisateur peut récupérer
  * ses données dans un format structuré, couramment utilisé et lisible.
  *
+ * Une lecture ratée lève, et rien n'est partagé, cf. `data-export-payload.ts`.
+ *
  * Sur web : `navigator.share` si dispo, sinon download direct via blob URL.
  */
 export async function exportUserData(userId: string): Promise<void> {
-  // 1. Profil
-  const { data: profile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', userId)
-    .maybeSingle();
-
-  // 2. Les bentos, au pluriel depuis le chantier 16.
-  //
-  // `maybeSingle()` rendait UN bento, et c'était juste tant qu'un compte n'en
-  // avait qu'un. À partir du deuxième, cette lecture aurait levé un 406 et
-  // l'export d'une personne aurait échoué, ou pire, aurait omis une partie de
-  // ses données : sur un export au titre de l'article 20 du RGPD, c'est la
-  // seule chose qu'on ne peut pas se permettre.
-  const { data: bentos } = await supabase
-    .from('bentos')
-    .select(
-      `id, slug, is_primary, is_featured, featured_order, published_at, created_at, updated_at,
-       bento_items (
-         category_id, added_at,
-         items ( id, title, subtitle, year, image_url, external_source, external_id, metadata )
-       )`,
-    )
-    .eq('user_id', userId)
-    .order('is_primary', { ascending: false })
-    .order('created_at', { ascending: true });
-
-  // 3. Ses anciens pseudos, chantier 21 (D16) : la table n'a pas d'accès
-  // client, la fonction ne rend que ceux du compte connecté.
-  const { data: pseudoHistory } = await supabase.rpc('my_pseudo_history');
-
-  // 4. L'adresse qui garde le compte, chantier 28 (D14), lue dans la session :
+  // L'adresse qui garde le compte, chantier 28 (D14), lue dans la session :
   // elle vit dans `auth.users`, que le client ne lit pas autrement.
   const { data: auth } = await supabase.auth.getSession();
-  // 5. Ses commentaires, ses likes et ses blocages, chantier 22 (D21), ses
-  // pourquoi, chantier 12 (D13), masqués compris, ses abonnements et ses
-  // abonnés, chantier 23 (D15), demandes comprises, la date de lecture de sa
-  // zone, chantier 24 (D17), ses liens Instagram et TikTok, chantier 25
-  // (D13), et ses succès, chantier 27 (D17) : la fonction ne rend que les
-  // siens.
-  const { data: social } = await supabase.rpc('my_social_export');
-  // 6. Sa collection, chantier 47 : ses vignettes, ses capsules, ses codes et
-  // ses échanges. Une base pas encore migrée n'en rend rien.
-  const { data: collection } = await supabase.rpc('my_collection_export');
+  const payload = await loadExportPayload(supabase, userId, {
+    email: keptEmail(auth.session?.user),
+  });
 
-  const payload = {
-    exported_at: new Date().toISOString(),
-    // 2 : la clé `bento`, scalaire, devient `bentos`, un tableau. Un lecteur
-    // de l'ancien format le verrait sinon comme un export sans bento. La clé
-    // `pseudo_history`, ajoutée au chantier 21, ni `account`, au chantier 28,
-    // ni `comments`, `likes` et `blocked_accounts`, au chantier 22, ni
-    // `whys`, au chantier 12, ni `follows`, au chantier 23, ni
-    // `notifications`, au chantier 24, ni `social_links`, au chantier 25, ni
-    // `achievements`, au chantier 27, ni `collection`, au chantier 47, ne
-    // changent rien pour lui.
-    schema_version: 2,
-    profile,
-    account: { email: keptEmail(auth.session?.user) },
-    bentos: bentos ?? [],
-    pseudo_history: pseudoHistory ?? [],
-    comments: social?.comments ?? [],
-    likes: social?.likes ?? [],
-    blocked_accounts: social?.blocks ?? [],
-    whys: social?.whys ?? [],
-    follows: social?.follows ?? { following: [], followers: [] },
-    notifications: social?.notifications ?? { seen_at: null },
-    social_links: social?.social_links ?? { instagram: null, tiktok: null, visible: null },
-    achievements: social?.achievements ?? [],
-    collection: collection ?? { vignettes: [], capsules: [], codes: [], trades: [] },
-  };
-
-  const fileName = `bento-pop-export-${(profile?.pseudo ?? 'user').toLowerCase()}-${
+  const fileName = `bento-pop-export-${(payload.profile?.pseudo ?? 'user').toLowerCase()}-${
     new Date().toISOString().slice(0, 10)
   }.json`;
   const json = JSON.stringify(payload, null, 2);

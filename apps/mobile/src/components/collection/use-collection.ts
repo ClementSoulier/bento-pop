@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import * as Application from 'expo-application';
 import { useIsFocused } from 'expo-router';
@@ -225,22 +225,4 @@ export function useVignetteLookup(): VignetteLookup {
       return name ? { name } : null;
     };
   }, [album]);
-}
-
-/**
- * Le rafraîchissement tiré à la main (v01, v10) : l'indicateur ne tourne que
- * pour le geste de la personne. Piloté par `isFetching`, il restait bloqué en
- * haut de l'onglet sur iOS : la boîte qui marque ses vignettes vues recharge
- * la collection pendant que l'onglet est caché (relevé à la recette du lot 5).
- */
-export function usePulledRefresh(refetch: () => Promise<unknown>): {
-  refreshing: boolean;
-  onRefresh: () => void;
-} {
-  const [refreshing, setRefreshing] = useState(false);
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    void refetch().finally(() => setRefreshing(false));
-  }, [refetch]);
-  return { refreshing, onRefresh };
 }

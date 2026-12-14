@@ -43,6 +43,7 @@ import { useBento } from '@/state/bento';
 import { useBlocked } from '@/state/blocked';
 import { useSession } from '@/state/session';
 import { useSocial } from '@/state/social';
+import { usePublicationRecheck } from '@/state/use-publication-recheck';
 import { supabase } from '@/supabase/client';
 import type { BentoCommentRow } from '@/supabase/types';
 
@@ -77,6 +78,7 @@ export default function CommentsScreen() {
 
   const kept = useSession((s) => keptEmail(s.user) !== null);
   const hasPublished = useBento((s) => s.own.some((b) => b.publishedAt !== null));
+  const recheckingPublication = usePublicationRecheck(hasPublished);
   const commentsEnabled = useAppStatus((s) => s.config?.commentsEnabled ?? true);
   const social = useSocial((s) => s.byId[bentoId]);
   const bumpComments = useSocial((s) => s.bumpComments);
@@ -264,7 +266,9 @@ export default function CommentsScreen() {
     return actions;
   };
 
-  const footer = closed ? undefined : gate ? (
+  // Demander de publier seulement une fois la base relue, cf. `usePublicationRecheck`.
+  const silent = closed || (gate === 'publish' && recheckingPublication);
+  const footer = silent ? undefined : gate ? (
     <SheetFooter>
       <PromptCard
         mood={gate === 'publish' ? 'content' : 'intello'}

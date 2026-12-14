@@ -12,7 +12,8 @@ import {
   useTheme,
 } from '@/design';
 import { shelfBoxes } from '@/components/collection/album-view';
-import { useAccountAlbum, usePulledRefresh } from '@/components/collection/use-collection';
+import { useAccountAlbum } from '@/components/collection/use-collection';
+import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { tableSideInset } from '@/components/feed';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import { TAB_HREFS } from '@/lib/tab-routes';

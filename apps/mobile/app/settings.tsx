@@ -20,6 +20,7 @@ import { useBento } from '@/state/bento';
 import { useBlocked } from '@/state/blocked';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
+import { usePublicationRecheck } from '@/state/use-publication-recheck';
 import { publicSupabase } from '@/supabase/client';
 
 const PRIVACY_URL = 'https://bento-pop.com/confidentialite';
@@ -48,6 +49,8 @@ export default function SettingsScreen() {
   // Chantier 28 : l'adresse qui garde le compte, ou `null` pour un anonyme.
   const kept = useSession((s) => keptEmail(s.user));
   const publishedAt = useBento((s) => s.publishedAt);
+  // Sorti de lui-même à la validation, il doit pouvoir se retirer d'ici.
+  usePublicationRecheck(publishedAt !== null);
   // Chantier 16 : le bento courant et la liste, pour nommer ce sur quoi les
   // actions de cet écran agissent.
   const own = useBento((s) => s.own);
