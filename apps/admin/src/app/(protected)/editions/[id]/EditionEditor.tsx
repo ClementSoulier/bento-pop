@@ -17,12 +17,12 @@ import { saveCasesAction, updateEditionAction } from '../actions';
 
 export type TypeOption = { id: number; label: string; active: boolean };
 
-/** Jeudi 18 h de Paris, la sortie retenue au chantier 13 (D4). */
-const JOUR_DE_SORTIE = 4;
+/** Lundi 18 h de Paris : le jeudi du chantier 13 (D4), changé le 9 décembre 2026. */
+const JOUR_DE_SORTIE = 1;
 const HEURE_DE_SORTIE = 18;
 
 /**
- * Le prochain jeudi 18 h, en heure locale, au format d'un `datetime-local`.
+ * Le prochain lundi 18 h, en heure locale, au format d'un `datetime-local`.
  *
  * Le champ HTML travaille en heure locale et sans fuseau : c'est la même
  * heure que celle de l'équipe, donc celle de Paris. La conversion en instant
@@ -246,7 +246,7 @@ export function EditionEditor({
             onClick={() => setReleasedAt(prochaineSortie())}
             disabled={dateBloquee}
           >
-            Jeudi 18 h
+            Lundi 18 h
           </button>
           <span className="inline-block h-[34px] rounded-full border-2 border-bento-ink px-3 py-[7px] font-mono text-[9px] uppercase tracking-[0.12em]">
             {EDITION_STATUS_LABELS[statut]}
