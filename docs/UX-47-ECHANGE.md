@@ -352,6 +352,9 @@ La page « Codes » du back-office ne dit plus que les cartes d'un salon
 
 ### En ligne (14 décembre 2026)
 
-PR #188 fusionnée à 8 h 18, site et back-office redéployés. **La migration
-n'est pas encore jouée** : l'onglet Échanges l'attend, le reste marche comme
-avant.
+PR #188 fusionnée à 8 h 18, site et back-office redéployés. La migration est
+jouée à 8 h 41 sur « My Bento Pop » : empreinte des 47 fonctions identique à
+celle de la pile locale (`8b35e97f…`), trois tables vides et fermées aux
+clients, mêmes chiffres qu'avant (160 comptes, 142 profils, 135 bentos, 12
+appareils), contrôle de la récupération (50) tout à `true`. **En service
+éteint** : `trades_enabled` et `collection_enabled` sont à `false`.
