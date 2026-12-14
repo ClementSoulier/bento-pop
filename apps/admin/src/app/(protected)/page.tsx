@@ -60,7 +60,7 @@ export default async function DashboardPage() {
 
   return (
     <PageShell crumbs="Bento Pop · accueil" title="Dashboard">
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Événements à venir" value={(eventsRes.data ?? []).filter((e) => (e as unknown as { status: string }).status === 'soon').length} hint="dans l'agenda" />
         <StatCard label="Sondages actifs" value={(pollsRes.data ?? []).filter((p) => (p as unknown as { is_current: boolean }).is_current).length} hint={`${formatNumber(totalVotes)} votes cumulés`} />
         <StatCard label="Liens" value={linksEnabled} hint={`${linksTotal - linksEnabled} désactivés`} />
@@ -74,7 +74,7 @@ export default async function DashboardPage() {
         </Suspense>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-5">
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <Card title="Émissions récentes" link={{ label: 'Voir tout', href: '/emissions' }}>
           <EpisodeList rows={showEpisodesRes.data ?? []} basePath="/emissions" />
         </Card>

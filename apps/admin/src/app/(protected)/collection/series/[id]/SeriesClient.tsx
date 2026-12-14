@@ -54,7 +54,7 @@ export function SeriesClient({
   const hasLegendary = vignettes.some((v) => v.rarity === 'legendary');
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="flex min-w-0 flex-col gap-6">
         {error ? (
           <div

@@ -189,7 +189,7 @@ export function AchievementEditor({
   const shownThreshold = Number.isInteger(threshold) && threshold >= 1 ? threshold : 5;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="flex flex-col gap-6">
         {notice && notice.at !== 'save' ? (
           <div

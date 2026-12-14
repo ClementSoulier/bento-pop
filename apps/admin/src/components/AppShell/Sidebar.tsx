@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, type ReactElement, type SVGProps } from 'react';
+import { useEffect, useId, useRef, type ReactElement, type SVGProps } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -10,6 +11,7 @@ import {
   BentoIcon,
   CalendarIcon,
   CatalogueIcon,
+  CloseIcon,
   CommentIcon,
   DashboardIcon,
   EyeIcon,
@@ -29,6 +31,7 @@ import {
 import { signOut } from '@/lib/auth-actions';
 import { clsx } from '@/lib/clsx';
 import { activeNavId, NAV_SECTIONS, type NavId, type NavItem, type NavSection } from './nav';
+import { useNavDrawer } from './NavDrawer';
 
 type SidebarProps = {
   user: { email: string; role: string };
@@ -69,12 +72,72 @@ const SECTION_DOTS: Partial<Record<NavSection['id'], string>> = {
 };
 
 const LINK_CLASS =
-  'flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors';
+  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors lg:py-1.5 lg:text-[13px]';
 const LINK_IDLE = 'text-admin-ink-2 hover:bg-admin-bg hover:text-admin-ink';
 
-export function Sidebar({ user, badges, siteUrl = 'https://bento-pop.com' }: SidebarProps) {
+/**
+ * Le menu : une colonne fixe sur ordinateur, un tiroir sous 1 024 px, où la
+ * colonne ne laissait que 150 px à la page sur un téléphone. Le tiroir se
+ * referme de lui-même à l'arrivée sur une autre page.
+ */
+export function Sidebar(props: SidebarProps) {
   const pathname = usePathname();
+  const { open, setOpen, buttonRef } = useNavDrawer();
+  useEffect(() => setOpen(false), [pathname, setOpen]);
+  // Une tablette tournée retrouve la colonne : un tiroir resté ouvert, devenu
+  // invisible, bloquerait la page.
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => wide.matches && setOpen(false);
+    wide.addEventListener('change', onChange);
+    return () => wide.removeEventListener('change', onChange);
+  }, [setOpen]);
+
+  return (
+    <>
+      <aside className="sticky top-0 hidden h-screen w-[240px] flex-col border-r border-admin-border bg-admin-surface px-4 py-5 lg:flex print:hidden">
+        <SidebarBody {...props} pathname={pathname} />
+      </aside>
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-bento-ink/45 lg:hidden" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            onCloseAutoFocus={() => buttonRef.current?.focus()}
+            // Le lien de la page déjà ouverte ne change pas d'adresse : il referme aussi.
+            onClick={(e) => (e.target as Element).closest('a') && setOpen(false)}
+            className="fixed inset-y-0 left-0 z-50 flex w-[min(300px,85vw)] flex-col bg-admin-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 lg:hidden"
+          >
+            <Dialog.Title className="sr-only">Menu</Dialog.Title>
+            <SidebarBody
+              {...props}
+              pathname={pathname}
+              close={
+                <Dialog.Close
+                  aria-label="Fermer le menu"
+                  className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-admin-ink hover:bg-admin-bg"
+                >
+                  <CloseIcon className="h-5 w-5" />
+                </Dialog.Close>
+              }
+            />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  );
+}
+
+function SidebarBody({
+  user,
+  badges,
+  siteUrl = 'https://bento-pop.com',
+  pathname,
+  close,
+}: SidebarProps & { pathname: string; close?: ReactElement }) {
   const activeId = activeNavId(pathname);
+  // La colonne reste dans la page, cachée, quand le tiroir est ouvert.
+  const ids = useId();
 
   // Sur un écran bas, l'entrée ouverte peut être sous le pli.
   const navRef = useRef<HTMLElement>(null);
@@ -82,20 +145,22 @@ export function Sidebar({ user, badges, siteUrl = 'https://bento-pop.com' }: Sid
     navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
   }, [activeId]);
 
-  const initials = user.email
-    .split('@')[0]
-    ?.split(/[.\-_]/)
-    .map((s) => s[0]?.toUpperCase() ?? '')
-    .slice(0, 2)
-    .join('') || 'BP';
+  const initials =
+    user.email
+      .split('@')[0]
+      ?.split(/[.\-_]/)
+      .map((s) => s[0]?.toUpperCase() ?? '')
+      .slice(0, 2)
+      .join('') || 'BP';
 
   return (
-    <aside className="sticky top-0 flex h-screen w-[240px] flex-col border-r border-admin-border bg-admin-surface px-4 py-5 print:hidden">
+    <>
       <div className="mb-4 flex items-center gap-2.5 border-b border-admin-border pb-4">
         <Image src={logo} alt="Bento Pop" className="h-auto w-24" />
         <span className="ml-auto rounded bg-bento-yellow px-1.5 pt-0.5 pb-px font-mono text-[9px] font-bold uppercase tracking-[0.15em] text-bento-ink">
           Admin
         </span>
+        {close}
       </div>
 
       {/* Le menu défile seul : le logo et le compte restent en vue. */}
@@ -108,12 +173,12 @@ export function Sidebar({ user, badges, siteUrl = 'https://bento-pop.com' }: Sid
           <div
             key={section.id}
             role={section.label ? 'group' : undefined}
-            aria-labelledby={section.label ? `nav-${section.id}` : undefined}
+            aria-labelledby={section.label ? `${ids}-${section.id}` : undefined}
             className="flex flex-col gap-px"
           >
             {section.label ? (
               <div
-                id={`nav-${section.id}`}
+                id={`${ids}-${section.id}`}
                 className="mt-2 flex items-center gap-2 border-t border-admin-border px-3 pb-1 pt-3 text-[12px] font-bold text-admin-ink"
               >
                 {SECTION_DOTS[section.id] ? (
@@ -164,14 +229,14 @@ export function Sidebar({ user, badges, siteUrl = 'https://bento-pop.com' }: Sid
             <button
               type="submit"
               title="Se déconnecter"
-              className="grid h-8 w-8 place-items-center rounded-md text-admin-muted transition-colors hover:bg-admin-surface hover:text-admin-ink"
+              className="grid h-11 w-11 place-items-center rounded-md text-admin-muted transition-colors hover:bg-admin-surface hover:text-admin-ink lg:h-8 lg:w-8"
             >
               <LogoutIcon />
             </button>
           </form>
         </div>
       </div>
-    </aside>
+    </>
   );
 }
 

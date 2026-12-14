@@ -132,7 +132,7 @@ export default async function ShopOrderPage({ params }: { params: Params }) {
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
           <Panel title="Articles">
-            <table className="w-full text-left text-[13px]">
+            <table className="w-full min-w-0 text-left text-[13px]">
               <thead>
                 <tr className="font-mono text-[10px] uppercase tracking-[0.15em] text-admin-muted">
                   <th className="pb-2">Article</th>

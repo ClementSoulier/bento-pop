@@ -62,7 +62,7 @@ export async function PushHealthCard() {
 
   return (
     <Frame state={state}>
-      <dl className="grid grid-cols-4 gap-4 py-3">
+      <dl className="grid grid-cols-2 gap-4 py-3 lg:grid-cols-4">
         <Fact label="Battement">
           <Value tone={state === 'late' ? 'alert' : undefined}>
             {view.lastTickAt ? formatAgo(view.lastTickAt, now) : 'jamais'}

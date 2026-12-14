@@ -209,7 +209,7 @@ export function PostEditor({ post, team, categories, episodes, polls, landingUrl
               <span className="mt-1 block text-[11px] text-bento-red">{errors.title.message}</span>
             ) : null}
           </label>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <SlugField registerProps={slugRegister} onResync={onResyncSlug} error={errors.slug?.message} />
           </div>
           <label className="block">

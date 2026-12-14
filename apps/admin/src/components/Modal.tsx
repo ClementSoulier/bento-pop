@@ -46,7 +46,7 @@ export function Modal({ open, onOpenChange, crumbs, title, children, footer, bad
 }
 
 export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={clsx('grid grid-cols-2 gap-4', className)}>{children}</div>;
+  return <div className={clsx('grid grid-cols-1 gap-4 sm:grid-cols-2', className)}>{children}</div>;
 }
 
 export function Field({
@@ -63,7 +63,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className={clsx('block', full && 'col-span-2')}>
+    <label className={clsx('block', full && 'sm:col-span-2')}>
       <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
         {label}
       </span>

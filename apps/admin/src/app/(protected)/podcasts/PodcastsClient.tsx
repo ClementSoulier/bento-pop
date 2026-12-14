@@ -92,7 +92,7 @@ export function PodcastsClient({ episodes, team }: PodcastsClientProps) {
 
   return (
     <>
-      <div className="mb-5 flex items-center justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           {STATUS_FILTERS.map((f) => (
             <button

@@ -284,8 +284,8 @@ function PendingRow({
   };
 
   return (
-    <div className="flex items-start gap-4 px-4 py-3.5">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-start gap-4 px-4 py-3.5 sm:flex-nowrap">
+      <div className="min-w-full flex-1 sm:min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-admin-muted">
             {KINDS[report.targetKind]}

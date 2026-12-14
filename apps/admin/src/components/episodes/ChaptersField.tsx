@@ -29,7 +29,7 @@ export function ChaptersField<T extends FieldValues & EpisodeFormCommon>({
   });
 
   return (
-    <div className="col-span-2">
+    <div className="sm:col-span-2">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-admin-muted">
           Chapitres / Timecodes ({fields.length})

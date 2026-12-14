@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { clsx } from '@/lib/clsx';
@@ -49,17 +50,23 @@ const TABS = [
  */
 export function CollectionTabs() {
   const pathname = usePathname();
+  // Au téléphone la rangée défile : l'onglet de la page doit y être visible.
+  const current = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    current.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname]);
   return (
-    <nav aria-label="Collection" className="mb-6 flex gap-1 border-b border-admin-border">
+    <nav aria-label="Collection" className="mb-6 flex gap-1 border-b border-admin-border [scrollbar-width:none] max-lg:overflow-x-auto max-lg:overflow-y-hidden">
       {TABS.map((tab) => {
         const active = tab.match(pathname);
         return (
           <Link
             key={tab.href}
             href={tab.href}
+            ref={active ? current : undefined}
             aria-current={active ? 'page' : undefined}
             className={clsx(
-              '-mb-px border-b-2 px-4 py-2 text-[13px] font-semibold',
+              '-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-[13px] font-semibold',
               active
                 ? 'border-admin-ink text-admin-ink'
                 : 'border-transparent text-admin-muted hover:text-admin-ink',
