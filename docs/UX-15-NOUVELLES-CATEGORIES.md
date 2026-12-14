@@ -544,7 +544,7 @@ relue par l'équipe jusqu'à 50 validés.
 >
 > **Reste à faire en production**, par l'équipe après redéploiement du
 > back-office, fait le 17 septembre : importer les quatre listes, puis relire
-> jusqu'à 50 validés par type (critère 5).
+> jusqu'à 50 validés par type (critère 5). **Fait**, relevé le 14 décembre (§10).
 
 ### Lot 3 · Recette et mesures
 
@@ -600,6 +600,10 @@ restent sont des gestes de l'équipe dans le back-office, une fois redéployé.
 Il l'est depuis le 17 septembre, et l'import n'a pas changé depuis : relevé
 le 28 octobre, plus rien ne les attend.
 
+**Neuf critères sur neuf, relevé en base le 14 décembre 2026** : au moins 99
+items validés dans chacun des neuf types, et un seul item validé pour Joueur du
+Grenier comme pour LeSadPanda, leurs doublons fusionnés.
+
 - [x] Les versions publiées passent `check-privileges.ts` sans échec (après
       chaque lot, sur une base remise à zéro)
 - [x] `check-types.ts` passe entièrement sur le Supabase local
@@ -608,8 +612,9 @@ le 28 octobre, plus rien ne les attend.
 - [x] Une case refuse un item d'un autre type
 - [x] Le back-office crée et active un type, et valide des brouillons par lot
       (recetté en local aux lots 1 et 2)
-- [ ] Les deux doublons de Personne sont fusionnés
-- [ ] Les quatre nouveaux types ont chacun au moins 50 items validés
+- [x] Les deux doublons de Personne sont fusionnés (relevé le 14 décembre)
+- [x] Les quatre nouveaux types ont chacun au moins 50 items validés (relevé le
+      14 décembre)
 - [x] Recette au pixel du bento principal sur iPhone et Android (lot 3)
 - [x] Tests, typage et lint verts sur l'app, le back-office, la landing et le
       package (CI de la PR #66 : lint, typage, tests, e2e et build)

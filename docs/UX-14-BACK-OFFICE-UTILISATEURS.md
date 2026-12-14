@@ -774,8 +774,8 @@ télémétrie de quelqu'un d'autre.
 
 ## 11. Definition of Done
 
-**Neuf critères sur dix remplis.** Le dixième, la télémétrie, ne peut pas se
-fermer avant que chacun ait mis l'app à jour.
+**Dix critères sur dix remplis.** Le dixième, la télémétrie, attendait l'app :
+la 2.0.0, sortie sur les deux stores le 6 décembre 2026, le remplit.
 
 | # | Critère | État | Preuve |
 |---|---|---|---|
@@ -787,7 +787,7 @@ fermer avant que chacun ait mis l'app à jour.
 | C6 | Bento de créateur visible dans le fil | ✅ | Créé, publié, lisible en anonyme |
 | C7 | Un profil éditorial ne crée **aucun** compte | ✅ | `auth.users` inchangé alors que `users` augmente |
 | C8 | Profils éditoriaux distinguables | ✅ | Vérifié sur les **trois** surfaces : fil, page du bento dans l'app, page publique. Le code du fil part avec la prochaine livraison |
-| C9 | Dernière visite, plateforme et version | 🟡 | Écriture vérifiée sous RLS en production. **Les colonnes resteront vides jusqu'à la mise à jour de chacun** |
+| C9 | Dernière visite, plateforme et version | ✅ | Écriture vérifiée sous RLS en production. Elles remontent depuis la 2.0.0, relevé en base le 14 décembre 2026, pour les comptes qui ont mis l'app à jour |
 | C10 | Aucune régression sur l'app mobile | ✅ | Cf. §11.1 |
 
 ### 11.1 La non-régression, vérifiée et pas supposée
@@ -829,6 +829,9 @@ du fil et de la page publique ; cette troisième surface affichait l'étoile
 en relisant la spec, et corrigée dans la foulée.
 
 ### 11.3 Ce qui attend la prochaine version mobile
+
+> **Refermé par la 2.0.0**, sortie le 6 décembre 2026 : elle embarque ce qui
+> suit, écrit le 12 septembre.
 
 C9 ne peut pas se fermer ici : les colonnes de télémétrie se rempliront au
 rythme des mises à jour, et sur les 69 profils actuels l'écran affichera
