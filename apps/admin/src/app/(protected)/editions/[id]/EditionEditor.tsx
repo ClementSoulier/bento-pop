@@ -11,12 +11,31 @@ import {
   type EditionDetail,
   caseVerdicts,
   editionStatus,
-  nextReleaseInput,
   validateCases,
 } from '@/lib/editions';
 import { saveCasesAction, updateEditionAction } from '../actions';
 
 export type TypeOption = { id: number; label: string; active: boolean };
+
+/** Jeudi 18 h de Paris, la sortie retenue au chantier 13 (D4). */
+const JOUR_DE_SORTIE = 4;
+const HEURE_DE_SORTIE = 18;
+
+/**
+ * Le prochain jeudi 18 h, en heure locale, au format d'un `datetime-local`.
+ *
+ * Le champ HTML travaille en heure locale et sans fuseau : c'est la même
+ * heure que celle de l'équipe, donc celle de Paris. La conversion en instant
+ * se fait à l'enregistrement, par `new Date(valeur).toISOString()`.
+ */
+function prochaineSortie(depuis: Date = new Date()): string {
+  const d = new Date(depuis);
+  d.setHours(HEURE_DE_SORTIE, 0, 0, 0);
+  const avance = (JOUR_DE_SORTIE - d.getDay() + 7) % 7;
+  d.setDate(d.getDate() + (avance === 0 && d <= depuis ? 7 : avance));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 
 /** Une case neuve, dans le type le plus courant. */
 function caseVierge(order: number, typeId: number): EditionCase {
@@ -224,10 +243,10 @@ export function EditionEditor({
           <button
             type="button"
             className="admin-btn admin-btn-sm h-[34px] py-0"
-            onClick={() => setReleasedAt(nextReleaseInput())}
+            onClick={() => setReleasedAt(prochaineSortie())}
             disabled={dateBloquee}
           >
-            Lundi 18 h
+            Jeudi 18 h
           </button>
           <span className="inline-block h-[34px] rounded-full border-2 border-bento-ink px-3 py-[7px] font-mono text-[9px] uppercase tracking-[0.12em]">
             {EDITION_STATUS_LABELS[statut]}
