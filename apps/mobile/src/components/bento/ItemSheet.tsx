@@ -36,6 +36,7 @@ import { whyLines, type WhyLine } from '@/lib/whys';
 import { useAppStatus } from '@/state/app-status';
 import { useBlocked } from '@/state/blocked';
 import { useOwnWhys } from '@/state/own-whys';
+import { useSearchRequest } from '@/state/search-request';
 import { useViewerAccount } from '@/state/session';
 import { publicSupabase } from '@/supabase/client';
 
@@ -105,9 +106,9 @@ export function ItemSheet({
     const q = search.current;
     search.current = null;
     if (!q) return;
-    const href = { pathname: TAB_HREFS.trouver, params: { q } } as const;
-    if (inTabs) router.navigate(href);
-    else router.dismissTo(href);
+    useSearchRequest.getState().request(q);
+    if (inTabs) router.navigate(TAB_HREFS.trouver);
+    else router.dismissTo(TAB_HREFS.trouver);
   };
 
   return (
