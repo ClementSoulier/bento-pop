@@ -5,8 +5,8 @@
 > production.
 >
 > **État** : lots 1 et 2 faits et recettés le 14 décembre 2026 (§7.1, §7.2),
-> lots 3 et 4 dans la nuit du 14 au 15 (§7.3, §7.4), lot 5 le 15 (§7.5). Lot 6
-> à faire.
+> lots 3 et 4 dans la nuit du 14 au 15 (§7.3, §7.4), lots 5 et 6 le 15 (§7.5,
+> §7.6). La PR est prête et attend l'accord de Clément ; rien n'est en ligne.
 >
 > **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
 > web (desktop et mobile) » (14 décembre 2026). La proposition de la
@@ -173,6 +173,11 @@ visiteur. Le compte naît donc à ce geste-là (`state/need-account.ts`), sans
 rien demander au visiteur, comme celui que l'app crée à son ouverture.
 L'autre voie, ouvrir ces lectures à tout le monde dans la base, laisserait
 n'importe quel robot lire les commentaires.
+
+Précisé au lot 6 **(à relire)** : dans l'app installée, le compte existe dès
+l'ouverture et ces gestes n'y changent rien. Un seul cas bouge : quand le
+compte n'a pas pu être créé à l'ouverture (réseau coupé), ces gestes retentent
+de le créer, au lieu de montrer tout de suite l'erreur.
 
 **D6. Le captcha posé dans la page (à relire).** Le même courtier
 (`lib/captcha.ts`), la même clé, les mêmes délais, sans la vue web de
@@ -456,6 +461,9 @@ compilation est mesurée.
 Le tableau du §7 en entier, la comparaison au pixel des écrans iPhone et
 Android, puis la PR.
 
+**Fait le 15 décembre 2026** (§7.6). La PR est préparée, pas ouverte : elle
+attend l'accord de Clément.
+
 ---
 
 ## 6. La base
@@ -618,6 +626,56 @@ Le fichier Docker du site, avec sa nouvelle variable, se construit toujours.
 
 Tests : 1 775 réussis pour l'app, 439 pour le site (dont 10 nouveaux). **Aucun
 changement natif, aucune build à refaire.**
+
+### 7.6 Lot 6, recette d'ensemble, 15 décembre 2026
+
+Le tableau du §7 en entier, les cinq lots faits. « Safari » reste le moteur
+WebKit de Playwright.
+
+| #   | État final                                                                                                                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | ✅ Les 3, 390 et 1440 (lots 1 à 4), puis sur l'image nginx (lot 5). La page publique du site montre le bento né dans le navigateur (`/u/l6.web`, site local sur la base d'essai)                                                                                    |
+| R2  | 🟡 La feuille du captcha s'ouvre et se ferme, aucun compte créé. **La case n'a pas été cochée : geste de Clément, à la passe finale**                                                                                                                               |
+| R3  | ✅ Lot 1                                                                                                                                                                                                                                                            |
+| R4  | ✅ Les 3, 390 (lot 1)                                                                                                                                                                                                                                               |
+| R5  | ✅ Dans les deux sens. Gardé dans l'app Android, retrouvé dans le navigateur (lot 1). Né dans le navigateur (`l6.web`), retrouvé dans l'app Android par son adresse et un code : son bento revient, le compte anonyme du téléphone est effacé, aucun compte en trop |
+| R6  | ✅ Lots 1 et 3                                                                                                                                                                                                                                                      |
+| R7  | ✅ Lot 1, rejoué sur l'image                                                                                                                                                                                                                                        |
+| R8  | ✅ J'aime, commentaire, abonnement, signalement, blocage : les 3 à 1440, à la souris et au clavier (lots 3 et 4)                                                                                                                                                    |
+| R9  | ✅ Article et podcast, les 3 (lot 2, jauge au lot 4). Sondage et newsletter, les 3, depuis l'image, le site remplacé par une réponse aux en-têtes exacts des routes ouvertes : voter, voir les résultats, s'abonner. Les vraies données : à la mise en service (§8) |
+| R10 | ✅ Lot 4, rejoué sur l'image                                                                                                                                                                                                                                        |
+| R11 | ✅ Lot 4                                                                                                                                                                                                                                                            |
+| R12 | ✅ Lots 2 et 3                                                                                                                                                                                                                                                      |
+| R13 | ✅ Chrome (lot 1)                                                                                                                                                                                                                                                   |
+| R14 | ✅ Par le code : ni les fichiers `.well-known` du site, ni `app.json`, ni les aperçus de liens ne changent, et l'en-tête des pages publiques est identique (§7.5). L'ouverture de l'app par un vrai lien se voit sur un vrai téléphone (R16)                        |
+| R15 | ✅ Ci-dessous                                                                                                                                                                                                                                                       |
+| R16 | ⬜ Passe finale avec Clément                                                                                                                                                                                                                                        |
+
+**R15, la comparaison au pixel complète.** Les builds de release du banc, avec
+le JavaScript d'avant le chantier (`5a9570c`) puis celui de la tête
+(`a23aaec`), quatre séries alternées par appareil, l'app relancée à froid avant
+chaque écran.
+
+| Appareil                                                      | État        | Écrans | Identiques | Le reste, du bruit seulement                                                   |
+| ------------------------------------------------------------- | ----------- | ------ | ---------- | ------------------------------------------------------------------------------ |
+| iPhone SE simulé, copie 2.5.0, collection et échanges allumés | avec compte | 28     | 20         | 8 : Popy qui se balance, « il y a 3 h » devenu « il y a 4 h », flou du clavier |
+| Pixel simulé                                                  | avec compte | 17     | 11         | 6 : Popy, un bento publié pendant les prises, curseur, première série          |
+| iPhone SE simulé                                              | sans compte | 13     | 9          | 4 : Popy                                                                       |
+| Pixel simulé                                                  | sans compte | 13     | 8          | 5 : Popy, première série                                                       |
+
+Chaque écart a été regardé recadré, côte à côte : aucun ne sépare les deux
+versions plus que deux prises de la même. Les écrans que touche le compte au
+premier geste (commentaires, abonnés, signaler, page d'un compte) sont dans les
+quatre séries. Sans compte, ils montrent la même erreur avant et après, et
+aucun compte n'est créé.
+
+Le sondage des séries montre son état d'erreur dans les deux versions : l'app
+du banc interroge le vrai site avec un jeton de la base d'essai, qui le refuse.
+
+Qualité complète comme la CI, sous Node 20 : lint, typage, tests et builds,
+22 tâches sur 22 ; tests 1 775 pour l'app, 613 pour le back-office, 439 pour le
+site ; e2e du site 131 sur 131. La branche se fusionne avec `main` sans
+conflit. **Aucun changement natif, aucune build à refaire.**
 
 ---
 
