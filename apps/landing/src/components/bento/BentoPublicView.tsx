@@ -32,8 +32,12 @@ import { mainBentoCases, publicCases } from './cases';
  * premier ajustement.
  */
 
+/**
+ * « Dans l’app » : la version web, dont le lien est juste en dessous, demande une
+ * adresse mail et un code pour publier (chantier 51, D3).
+ */
 export const CALL_TO_ACTION_BLURB =
-  'Six cases, six choix : ton film, ta série, ton artiste, ta chanson, ton créateur et ton lieu. Gratuit, sans compte à créer.';
+  'Six cases, six choix : ton film, ta série, ton artiste, ta chanson, ton créateur et ton lieu. Gratuit, et sans compte à créer dans l’app.';
 
 /**
  * La phrase que « Compose le tien » gagne quand la collection est allumée

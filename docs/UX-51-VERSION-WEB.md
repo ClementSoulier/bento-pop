@@ -6,7 +6,10 @@
 >
 > **État** : lots 1 et 2 faits et recettés le 14 décembre 2026 (§7.1, §7.2),
 > lots 3 et 4 dans la nuit du 14 au 15 (§7.3, §7.4), lots 5 et 6 le 15 (§7.5,
-> §7.6). La PR est prête et attend l'accord de Clément ; rien n'est en ligne.
+> §7.6). PR #197 fusionnée le 15 décembre à 8 h 16, **en ligne depuis 9 h 13 sur
+> <https://app.bento-pop.com>**, annoncée sur le site depuis 15 h 49 (§8).
+> Recette en production au §7.7. Restent un vrai Android, le Safari d'un vrai
+> Mac et les décisions à relire.
 >
 > **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
 > web (desktop et mobile) » (14 décembre 2026). La proposition de la
@@ -466,8 +469,7 @@ compilation est mesurée.
 Le tableau du §7 en entier, la comparaison au pixel des écrans iPhone et
 Android, puis la PR.
 
-**Fait le 15 décembre 2026** (§7.6). La PR est préparée, pas ouverte : elle
-attend l'accord de Clément.
+**Fait le 15 décembre 2026** (§7.6). PR #197, fusionnée le même jour.
 
 ---
 
@@ -640,7 +642,7 @@ WebKit de Playwright.
 | #   | État final                                                                                                                                                                                                                                                          |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | R1  | ✅ Les 3, 390 et 1440 (lots 1 à 4), puis sur l'image nginx (lot 5). La page publique du site montre le bento né dans le navigateur (`/u/l6.web`, site local sur la base d'essai)                                                                                    |
-| R2  | 🟡 La feuille du captcha s'ouvre et se ferme, aucun compte créé. **La case n'a pas été cochée : geste de Clément, à la passe finale**                                                                                                                               |
+| R2  | 🟡 La feuille du captcha s'ouvre et se ferme, aucun compte créé. La vraie vérification est passée en production sur un iPhone (§7.7), sans qu'on sache si elle a demandé sa case                                                                                    |
 | R3  | ✅ Lot 1                                                                                                                                                                                                                                                            |
 | R4  | ✅ Les 3, 390 (lot 1)                                                                                                                                                                                                                                               |
 | R5  | ✅ Dans les deux sens. Gardé dans l'app Android, retrouvé dans le navigateur (lot 1). Né dans le navigateur (`l6.web`), retrouvé dans l'app Android par son adresse et un code : son bento revient, le compte anonyme du téléphone est effacé, aucun compte en trop |
@@ -654,7 +656,7 @@ WebKit de Playwright.
 | R13 | ✅ Chrome (lot 1)                                                                                                                                                                                                                                                   |
 | R14 | ✅ Par le code : ni les fichiers `.well-known` du site, ni `app.json`, ni les aperçus de liens ne changent, et l'en-tête des pages publiques est identique (§7.5). L'ouverture de l'app par un vrai lien se voit sur un vrai téléphone (R16)                        |
 | R15 | ✅ Ci-dessous                                                                                                                                                                                                                                                       |
-| R16 | ⬜ Passe finale avec Clément                                                                                                                                                                                                                                        |
+| R16 | 🟡 Vrai iPhone : ✅ publié par Clément (§7.7). Restent un vrai Android et le Safari d'un vrai Mac                                                                                                                                                                   |
 
 **R15, la comparaison au pixel complète.** Les builds de release du banc, avec
 le JavaScript d'avant le chantier (`5a9570c`) puis celui de la tête
@@ -682,11 +684,38 @@ Qualité complète comme la CI, sous Node 20 : lint, typage, tests et builds,
 site ; e2e du site 131 sur 131. La branche se fusionne avec `main` sans
 conflit. **Aucun changement natif, aucune build à refaire.**
 
+### 7.7 En production, 15 décembre 2026
+
+- **Clément, avec un compte existant** (10 h 01) : connexion par adresse et code.
+- **Clément, en nouveau venu** (15 h 09), dans Safari sur son iPhone : six cases,
+  pseudo, adresse neuve, vraie vérification de Cloudflare, code reçu par mail,
+  bento publié. La page s'est rechargée pendant l'attente du code : rien de
+  perdu. La page publique du site et son image de partage montraient le bento.
+  Compte d'essai supprimé ensuite, en base, sans reste.
+- **L'agent, sans compte**, dans le navigateur interne : accueil, La table,
+  Trouver, composer, notifications, réglages, profils, article, podcast lu pour
+  de vrai, routes du site lues depuis l'app, 375, 768 et 1440 de large.
+- **Un défaut trouvé, corrigé** (PR #209) : une petite feuille partie en fenêtre,
+  à 768 ou plus, restait invisible une fois la page passée sous 768 (navigateur
+  rétréci, téléphone redressé). La case de la vérification anti-robot était alors
+  ouverte sans se voir, et « Recevoir mon code » tournait sans fin. Comparé avant
+  et après dans les trois moteurs, puis revu en ligne.
+- **À savoir** : Cloudflare refuse la vérification dans un navigateur piloté par
+  un programme (code 600010), même quand une personne coche la case. Créer un
+  compte en production s'essaie donc dans un vrai navigateur.
+
+Pas essayé en production : aimer et commenter depuis un compte web, « Supprimer
+mon compte » depuis les réglages, un vrai Android, le Safari d'un vrai Mac.
+
 ---
 
 ## 8. Mise en service
 
-Rien de ceci ne se fait sans l'accord de Clément, étape par étape.
+**Faite le 15 décembre 2026**, chaque étape sur l'accord de Clément : la PR #197
+fusionnée à 8 h 16, M1 jouée à 8 h 26, le nom posé à 9 h 10, l'application
+Coolify en ligne à 9 h 13, le contrôle du §7.7, puis le lien du site, visible à
+15 h 49 et vérifié dans le menu, sur l'accueil et sur les pages des bentos, à
+largeur d'ordinateur et de téléphone. Le détail reste ici pour la refaire.
 
 1. **Le nom** : chez OVH, `app` en adresse A vers `51.91.76.179`.
 2. **Fusion de la PR.** Le site se redéploie seul, avec le lien et les routes
