@@ -357,6 +357,17 @@ export default function ConfidentialitePage() {
             aléatoire, sa plateforme et sa version, sans lien avec le compte.
           </li>
           <li>
+            <strong>Jours de visite de l&apos;app</strong> : pour chaque compte
+            qui a un pseudo, les jours où l&apos;app a été ouverte, sur
+            téléphone ou dans un navigateur, sans l&apos;heure ni la durée, et
+            si quelque chose y a été fait ce jour-là (choisir un titre,
+            commenter, aimer…), sans dire quoi. Ces jours sont déduits des
+            connexions et de l&apos;activité du compte, y compris pour le
+            passé, depuis le 11 mai 2026. Seule l&apos;équipe les lit, au
+            back-office, sous forme de totaux et, pour un compte, du nombre de
+            jours d&apos;affilée.
+          </li>
+          <li>
             <strong>Sur l&apos;appareil</strong> : la session, le brouillon
             d&apos;un bento avant sa publication, la liste des comptes bloqués,
             les réponses aux questions de l&apos;app, la position d&apos;écoute
@@ -470,6 +481,11 @@ export default function ConfidentialitePage() {
             <strong>Données techniques de l&apos;app</strong> : suivre les
             versions en usage et répondre aux demandes d&apos;aide (intérêt
             légitime).
+          </li>
+          <li>
+            <strong>Jours de visite de l&apos;app</strong> : mesurer combien de
+            membres reviennent, pour savoir si l&apos;app leur en donne envie
+            (intérêt légitime).
           </li>
           <li>
             <strong>Registre des suppressions</strong> : pouvoir prouver
@@ -605,8 +621,11 @@ export default function ConfidentialitePage() {
             l&apos;app jusqu&apos;à leur expiration ou la désinstallation.
           </li>
           <li>
-            <strong>Données techniques de l&apos;app</strong> et{' '}
-            <strong>anciens pseudos</strong> : tant que le compte existe.
+            <strong>Données techniques de l&apos;app</strong>,{' '}
+            <strong>jours de visite</strong> et{' '}
+            <strong>anciens pseudos</strong> : tant que le compte existe. Sur
+            simple demande, les jours de visite d&apos;un compte sont effacés
+            et ne sont plus relevés.
           </li>
           <li>
             <strong>Items proposés</strong> : tant qu&apos;ils sont au

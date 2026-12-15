@@ -84,8 +84,9 @@ export default function SuppressionComptePage() {
             Tout ce que tu as écrit ou fait dans l’app : tes pourquoi, tes
             commentaires, tes j’aime, tes abonnements et tes abonnés, tes
             réseaux, tes succès, ta collection de vignettes, tes capsules et
-            tes échanges, tes blocages, tes anciens pseudos, tes appareils de notification
-            et les données techniques de tes lancements.
+            tes échanges, tes blocages, tes anciens pseudos, tes appareils de notification,
+            les données techniques de tes lancements et les jours où tu as ouvert
+            l’app.
           </li>
           <li>
             L’URL publique <code>bento-pop.com/u/&lt;pseudo&gt;</code> renvoie

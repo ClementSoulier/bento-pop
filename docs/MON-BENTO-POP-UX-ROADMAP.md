@@ -7,12 +7,13 @@
 
 ## Où on en est
 
-55 chantiers, 43 livrés. Les deux stores servent la **2.0.0** depuis le
+56 chantiers, 43 livrés. Les deux stores servent la **2.0.0** depuis le
 6 décembre ; la version web est en ligne depuis le 15 décembre sur
 <https://app.bento-pop.com>.
 
 **Tout le code de la 2.5 est écrit, recetté et fusionné.** Il ne reste que la
-sortie elle-même, puis deux chantiers à ouvrir.
+sortie elle-même, puis un chantier à mettre en service, le premier de la v3, et
+deux à ouvrir.
 
 | Où | Version | Depuis |
 | --- | --- | --- |
@@ -42,7 +43,19 @@ Ce qui reste éteint à la sortie, et s'allume au back-office, sans build :
   boîte « épisode », que les onze ne sont pas ;
 - **les événements** (46), après l'essai complet d'un faux salon.
 
-### 2. Les neuf gestes au téléphone (chantier 29, passe H)
+### 2. Mettre en service « Mesurer le retour » (chantier 56)
+
+**Après l'envoi de la 2.5**, pour ne rien bouger en base avant. Attendre ne fait
+rien perdre : les jours passés sont repris depuis le 11 mai. Le code est écrit et
+recetté ; il ne demande ni build, ni mise à jour à distance.
+
+C'est le premier chantier de la v3 : elle veut faire revenir, il fallait pouvoir
+le lire. Le back-office gagne une page « Fréquentation » (qui vient, qui revient,
+au bout de combien de jours), les jours d'affilée de chaque membre, et le récap
+Discord une ligne par jour. L'ordre à suivre, politique de confidentialité en
+tête, est dans [`UX-56-MESURER-LE-RETOUR.md`](./UX-56-MESURER-LE-RETOUR.md) (§12).
+
+### 3. Les neuf gestes au téléphone (chantier 29, passe H)
 
 Ce qui ne se voit que dans la main : notifications écran verrouillé, story
 Instagram, aperçu dans les messageries, podcast au casque, fil en 4G, sondage,
@@ -50,7 +63,7 @@ compte retrouvé sur un second téléphone, dix minutes à la voix. La liste vit
 sur la page « Mes tâches Bento Pop ». **Le plus simple : la dérouler sur la
 build 2.5**, en même temps que sa propre recette.
 
-### 3. Compiler avec Xcode 27 (chantier 41), avant avril 2027
+### 4. Compiler avec Xcode 27 (chantier 41), avant avril 2027
 
 À partir d'avril 2027, l'App Store refuse toute build qui n'est pas faite avec
 le SDK d'iOS 27. Deux voies, à trancher à la planification :
@@ -63,7 +76,7 @@ le SDK d'iOS 27. Deux voies, à trancher à la planification :
 ITMS-90725 et se vérifie sous iOS 27 et iOS 26 : lancement, liens,
 notifications, podcast en arrière-plan.
 
-### 4. La tablette (chantier 52)
+### 5. La tablette (chantier 52)
 
 Ni planifié ni arbitré. L'iPad n'est pas pris en charge, et une tablette
 Android montre l'app dans une colonne de téléphone. La mise en page de grand
@@ -109,14 +122,14 @@ Depuis, `main` n'apporte rien de visible à une 2.0.0.
 
 - **Un chantier à la fois**, planifié et arbitré avant d'être codé, avec sa
   spécification. Le numéro est un identifiant stable, pas un rang ; le
-  prochain libre est le **56**.
+  prochain libre est le **57**.
 - **La recette se fait au simulateur et à l'émulateur** avant la fusion
   ([`RECETTE-MOBILE.md`](./RECETTE-MOBILE.md)) ; ce qui demande un vrai
   téléphone se regarde à la sortie.
 - **Hors périmètre** tant que ce n'est pas demandé : connexion par mot de
   passe, messagerie, internationalisation.
 
-## Les 55 chantiers
+## Les 56 chantiers
 
 « Éteint » : le code est en production, un interrupteur le cache.
 
@@ -177,6 +190,7 @@ Depuis, `main` n'apporte rien de visible à une 2.0.0.
 | 53 | En savoir plus sur une case | livré | [#198](https://github.com/ClementSoulier/bento-pop/pull/198), [#202](https://github.com/ClementSoulier/bento-pop/pull/202) | [spec](./UX-53-SAVOIR-PLUS-CASE.md) |
 | 54 | Voir qui a aimé son bento | éteint, 2.5 | [#199](https://github.com/ClementSoulier/bento-pop/pull/199), [#200](https://github.com/ClementSoulier/bento-pop/pull/200) | [spec](./UX-54-QUI-A-AIME.md) |
 | 55 | Le thème sombre, dans l'app et sa version web | sur le web, 2.5 pour les téléphones | [#211](https://github.com/ClementSoulier/bento-pop/pull/211) | [spec](./UX-55-THEME-SOMBRE.md) |
+| 56 | Mesurer le retour : la page « Fréquentation » du back-office | **à mettre en service**, après l'envoi de la 2.5 | [#214](https://github.com/ClementSoulier/bento-pop/pull/214) | [spec](./UX-56-MESURER-LE-RETOUR.md) |
 
 Les 42 à 49 ont aussi leur feuille de route,
 [`ROADMAP-2-5-COLLECTION.md`](./ROADMAP-2-5-COLLECTION.md), avec les décisions

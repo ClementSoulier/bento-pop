@@ -1366,6 +1366,17 @@ describe('la collection dans les pages légales', () => {
     assert.equal(text.includes('la liste des personnes non'), false, 'plus la promesse d’avant');
   });
 
+  it('la confidentialité dit les jours de visite, et comment s’y opposer (chantier 56)', async () => {
+    const text = await words('/confidentialite');
+    assert.equal(text.match(/Jours de visite de l'app/g)?.length, 2, 'données et bases légales');
+    assert.ok(text.includes('depuis le 11 mai 2026'), 'le passé est repris');
+    assert.ok(text.includes("les jours de visite d'un compte sont effacés"), 'et s’efface');
+    assert.ok(
+      (await words('/suppression-compte')).includes('les jours où tu as ouvert'),
+      'la suppression les emporte',
+    );
+  });
+
   it('les mentions disent que rien ne s’achète, la suppression que tout part', async () => {
     assert.ok((await words('/mentions-legales')).includes("Rien ne s'achète"));
     const deletion = await words('/suppression-compte');
