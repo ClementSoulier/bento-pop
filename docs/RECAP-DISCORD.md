@@ -8,10 +8,13 @@ Depuis le chantier 44 (10 décembre 2026), deux de plus, capsules allumées : le
 
 Depuis le chantier 45, une ligne de plus, collection allumée : les vignettes remises par code, par épisode, et les codes en attente d'un compte gardé (D11).
 
+Depuis le chantier 56, une ligne en tête, tous les jours : les membres venus la veille, et combien sont repartis sans rien faire (D12).
+
 ## 1. Le message
 
 ```
 ☀️ **Récap App Mon Bento Pop du lundi 7 décembre**
+• 👀 Membres venus hier : **6**, dont **2** sans rien faire
 Sur les dernières 24 h :
 • 👤 Nouveaux comptes gardés : **2**
 • 💬 Commentaires postés : **5**
@@ -45,6 +48,7 @@ Rien que des nombres : aucun pseudo, aucune adresse, aucun titre. Discord ne re�
 | D9 | **Un texte écrit d'un jeu de chiffres** (`daily_recap_text`, un jsonb) : une ligne par chiffre présent. Les chantiers suivants (capsules ouvertes, codes, échanges, §12.9 de la roadmap 2.5) y ajoutent les leurs sans changer de signature ni rien supprimer. |
 | D10 | **Capsules données = celles arrivées dans les 24 h, par provenance ; capsules ouvertes = celles ouvertes dans les 24 h** (§9 du 44). Une capsule compte à son arrivée, celles du passé posées à l'allumage comprises (D1 du 44) : le premier récap après l'allumage les compte toutes. Les provenances à zéro ne s'écrivent pas. Capsules allumées seulement (`capsules_open()`, la collection et son interrupteur). |
 | D11 | **Vignettes par code = usages remis dans les 24 h, par épisode, les cartes ensemble ; en attente = codes mis de côté dans les 24 h par un compte pas encore gardé** (§6.8 du 45). Un code mis de côté puis remis le même jour compte dans les deux. Le détail et l'attente à zéro ne s'écrivent pas. Les numéros d'épisode ne sont pas des données personnelles. Collection allumée seulement, même codes éteints (D15 du 45). |
+| D12 | **Membres venus hier = ceux qui ont ouvert l'app la veille, de minuit à minuit, heure de Paris**, et non sur les 24 h du reste (D17 du 56) : le relevé ne garde que des jours. La ligne est donc au-dessus de « Sur les dernières 24 h ». Équipe et comptes d'essai exclus quand leur interrupteur « Compter dans la fréquentation » est éteint ; invités du back-office et ouvertures sans pseudo toujours. Elle part même à zéro ; « sans rien faire » ne s'écrit pas à zéro. Relevé arrêté depuis la veille, elle dit « le relevé ne tourne plus » plutôt qu'un nombre trop bas. Le même nombre se lit sur la page « Fréquentation » du back-office. |
 
 ## 3. Fonctionnement
 
@@ -72,6 +76,13 @@ Migration `apps/mobile/supabase/migrations/20261211100000_codes.sql` (chantier 4
 
 - `daily_recap_code_counts(p_at)` rend les vignettes remises par code, les codes mis de côté, le détail par épisode et l'état de la collection ;
 - `daily_recap_figures` et `daily_recap_text` gardent leurs signatures et gagnent la ligne des codes, après les capsules.
+
+Migration `apps/mobile/supabase/migrations/20261216100000_mesurer_le_retour.sql` (chantier 56, partie 6), sur « My Bento Pop » :
+
+- `daily_recap_member_counts(p_at)` rend les membres venus la veille de `p_at`, ceux venus sans rien faire, et si le relevé est passé depuis minuit ;
+- `daily_recap_figures` et `daily_recap_text` gardent leurs signatures et gagnent la ligne des membres venus, sous le titre. Un jeu de chiffres sans elle rend le même texte qu'avant.
+
+Le relevé passe à la minute 7 de chaque heure (travail `member-days`) : celui de 7 h 07 a fini la veille avant l'envoi de 8 h.
 
 Rien ne se supprime, le travail `recap-discord` et le secret restent les mêmes. Aperçu du texte du moment, sans rien poster :
 
@@ -101,6 +112,8 @@ Tout se joue sur **« My Bento Pop »**, ref `ggjgktbcqumfxrixcdyx`, sur supabas
 
 Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-office.
 
+**Chantier 56.** Rien à jouer à part : la partie 6 de la migration du relevé. L'aperçu montre la ligne dès qu'elle est jouée, car le passé est repris. Éteindre d'abord l'interrupteur des comptes de l'équipe, sans quoi ils comptent.
+
 **Chantier 45.** Rien à jouer à part : la partie 9 de la migration des codes. L'aperçu rend le même texte qu'avant tant que la collection est éteinte.
 
 **Chantier 44.** Rien à jouer à part : la partie 10 de la migration des capsules. L'aperçu `select public.daily_recap_text(now(), public.daily_recap_figures());` rend le même texte qu'avant tant que la collection est éteinte.
@@ -109,7 +122,7 @@ Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-offi
 
 ## 5. Contrôles
 
-- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 24 contrôles dans une transaction annulée, aucun appel ne part (le 10 pour le chantier 43 : succès, vignettes données, boîtes complétées, collection éteinte, texte complet ; le 11 pour le chantier 44 : capsules données et ouvertes, éteintes, texte). La ligne des codes (chantier 45) se contrôle dans `apps/mobile/scripts/check-codes.mjs`, partie 14 :
+- **En local** : `apps/mobile/scripts/check-recap-discord.sql`, 24 contrôles dans une transaction annulée, aucun appel ne part (le 10 pour le chantier 43 : succès, vignettes données, boîtes complétées, collection éteinte, texte complet ; le 11 pour le chantier 44 : capsules données et ouvertes, éteintes, texte). La ligne des codes (chantier 45) se contrôle dans `apps/mobile/scripts/check-codes.mjs`, partie 14, et celle des membres venus (chantier 56) dans `apps/mobile/scripts/check-member-days-local.sql`, partie 11 :
 
   ```bash
   docker exec -i supabase_db_bento-pop-mobile psql -U postgres -d postgres -q < apps/mobile/scripts/check-recap-discord.sql
@@ -129,6 +142,7 @@ Aucune variable d'environnement nouvelle, ni sur la landing, ni sur le back-offi
   select * from public.daily_recap_collection_counts();
   select * from public.daily_recap_capsule_counts();
   select * from public.daily_recap_code_counts();
+  select * from public.daily_recap_member_counts();
   -- Le texte qui partirait maintenant (chantier 43)
   select public.daily_recap_text(now(), public.daily_recap_figures());
   -- Les derniers passages

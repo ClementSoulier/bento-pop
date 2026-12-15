@@ -20,6 +20,7 @@ export type NavId =
   | 'links'
   | 'config-site'
   | 'users'
+  | 'attendance'
   | 'bentos'
   | 'comments'
   | 'reports'
@@ -66,6 +67,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     label: 'App Mon Bento Pop',
     items: [
       { id: 'users', href: '/utilisateurs', label: 'Utilisateurs' },
+      { id: 'attendance', href: '/frequentation', label: 'Fréquentation' },
       { id: 'bentos', href: '/bentos', label: 'Bentos' },
       { id: 'comments', href: '/commentaires', label: 'Commentaires' },
       { id: 'reports', href: '/reports', label: 'Modération' },

@@ -79,6 +79,12 @@ export const UsersIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+export const ChartIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M3 21h18M6 21v-6M12 21V9M18 21V4" />
+  </Svg>
+);
+
 export const KeyIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <circle cx="8" cy="15" r="5" />

@@ -36,6 +36,10 @@ const config: Config = {
           'blue-soft': '#dbeaf3',
           purple: '#8b5cf6',
           'purple-soft': '#ede9fe',
+          // Chantier 56 : la couleur des données, et le fond de ses jauges. Se
+          // distingue de `muted-2` en noir et blanc comme pour un daltonien.
+          data: '#c2570c',
+          'data-soft': '#f3e2d2',
         },
       },
       fontFamily: {

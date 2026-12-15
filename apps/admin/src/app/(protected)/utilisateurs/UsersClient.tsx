@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { publicBentoUrl } from '@/lib/bento-url';
 import { checkPseudoShape } from '@/lib/pseudo-rules';
 import { DELETION_REASONS, type DeletionReasonId } from '@/lib/deletion-reasons';
+import { streakText } from '@/lib/frequentation';
 import {
   deleteMobileUser,
   deleteOrphanAccounts,
@@ -460,6 +461,15 @@ function ProfilesTable({
                       Gardé
                     </span>
                   ) : null}
+                  {/* Chantier 56 (D10) : sorti des totaux, depuis sa fiche. */}
+                  {!r.counted ? (
+                    <span
+                      className="admin-badge admin-badge-muted whitespace-nowrap"
+                      title="Ses visites ne comptent pas dans la fréquentation"
+                    >
+                      Non compté
+                    </span>
+                  ) : null}
                 </span>
                 {r.keptEmail ? (
                   <span className="mt-0.5 block font-mono text-[11px] font-normal text-admin-muted">
@@ -489,6 +499,12 @@ function ProfilesTable({
               <td className="px-4 py-3 font-mono text-[11px] text-admin-muted">{shortDate(r.createdAt)}</td>
               <td className="px-4 py-3 font-mono text-[11px] text-admin-muted">
                 {r.lastSeenAt ? shortDate(r.lastSeenAt) : 'inconnue'}
+                {/* Chantier 56 (D15) : dès deux jours de suite. */}
+                {streakText(r.streakDays) ? (
+                  <span className="mt-0.5 block whitespace-nowrap font-body">
+                    {streakText(r.streakDays)}
+                  </span>
+                ) : null}
               </td>
               <td className="px-4 py-3 text-[12px] text-admin-muted">
                 {appLabel(r)}

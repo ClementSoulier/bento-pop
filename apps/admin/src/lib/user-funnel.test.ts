@@ -461,3 +461,58 @@ describe('buildUserRows, chantier 35', () => {
     assert.equal(byId.get('3')?.recoveredAt, null);
   });
 });
+
+describe('buildUserRows, chantier 56', () => {
+  const streak = (over = {}) => ({
+    user_id: '1',
+    counted: true,
+    last_day: '2026-12-15',
+    current_days: 3,
+    best_days: 4,
+    ...over,
+  });
+
+  it('porte les jours d’affilée, et le dernier jour relevé s’il est plus récent', () => {
+    const [row] = buildUserRows(
+      [profile('1', { last_seen_at: '2026-12-13T10:00:00Z' })],
+      [],
+      new Set(['1']),
+      new Map(),
+      new Map(),
+      new Map([['1', streak()]]),
+    );
+    assert.equal(row?.streakDays, 3);
+    assert.equal(row?.counted, true);
+    assert.equal(row?.lastSeenAt?.slice(0, 10), '2026-12-15');
+  });
+
+  it('range un membre à son dernier jour relevé', () => {
+    const rows = buildUserRows(
+      [profile('2', { last_seen_at: '2026-12-14T10:00:00Z' }), profile('1')],
+      [],
+      new Set(['1', '2']),
+      new Map(),
+      new Map(),
+      new Map([['1', streak()]]),
+    );
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      ['1', '2'],
+    );
+  });
+
+  it('dit un membre sorti de la fréquentation, et compte les autres sans relevé', () => {
+    const rows = buildUserRows(
+      [profile('1'), profile('2')],
+      [],
+      new Set(['1', '2']),
+      new Map(),
+      new Map(),
+      new Map([['1', streak({ counted: false, last_day: null, current_days: 0, best_days: 0 })]]),
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    assert.equal(byId.get('1')?.counted, false);
+    assert.equal(byId.get('2')?.counted, true);
+    assert.equal(byId.get('2')?.streakDays, 0);
+  });
+});

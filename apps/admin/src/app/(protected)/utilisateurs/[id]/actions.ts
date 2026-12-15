@@ -12,6 +12,7 @@ import {
   composeCapsuleMotif,
   composeMotif,
 } from '@/lib/collection-reasons';
+import { setMemberCounted } from '@/lib/frequentation';
 import { createMobileClient } from '@/lib/supabase/mobile';
 
 /**
@@ -118,4 +119,34 @@ export async function giveCapsuleAction(
     details: { capsule: res.value, motif: motif.motif },
   });
   return { ok: true, value: res.value };
+}
+
+/**
+ * Compte ou non un membre dans la fréquentation, chantier 56 (D10). Éteindre
+ * efface ses jours de visite. Rien n'entre au journal si rien n'a changé, sur
+ * un double clic ou une fiche restée ouverte.
+ */
+export async function setMemberCountedAction(
+  userId: string,
+  counted: boolean,
+): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsed = z.object({ userId: idSchema, counted: z.boolean() }).safeParse({ userId, counted });
+  if (!parsed.success) return { ok: false, error: 'Compte invalide.' };
+  const mobile = createMobileClient();
+  if (!mobile) return NOT_CONFIGURED;
+
+  const res = await setMemberCounted(mobile, parsed.data.userId, parsed.data.counted);
+  if (!res.ok) return res;
+  revalidatePath(`/utilisateurs/${parsed.data.userId}`);
+  revalidatePath('/utilisateurs');
+  revalidatePath('/frequentation');
+  if (res.changed) {
+    await logAdminAction(admin, {
+      action: 'compte.frequentation',
+      target: parsed.data.userId,
+      details: { compte: parsed.data.counted },
+    });
+  }
+  return { ok: true, value: undefined };
 }
