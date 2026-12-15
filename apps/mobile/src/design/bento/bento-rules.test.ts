@@ -607,6 +607,78 @@ describe('un titre sous sa puce', () => {
     }
   });
 
+  describe('sur l’image partagée, ses accents', () => {
+    const share = { fontScale: 1, hasCredit: true, density: 'share' as const };
+    /** Du bas de la puce au haut de la première ligne dessinée, « É » à 0,937 em, « E » à 0,69. */
+    const gap = (given: Given) => {
+      const fit = tileTextFit(given);
+      const { padding, tagInset, tagScale } = tileMeasures(given.tile, 'share');
+      const { fontSize, lineHeight, letterSpacing } = fit.title;
+      const lines = wrapWords(given.title, given.width - 2 * padding, (line) =>
+        tileTitleWidth(line, fontSize, letterSpacing),
+      );
+      const accent = /[\u0300-\u030a]/.test((lines[0] ?? '').normalize('NFD'));
+      const below =
+        padding +
+        Math.min(lines.length, fit.titleLines) * lineHeight +
+        (fit.subtitle ? fit.subtitle.lineHeight + fit.subtitle.gap : 0) +
+        (fit.credit ? fit.credit.lineHeight + fit.credit.gap : 0);
+      // La police : 0,974 em au-dessus de la ligne de base, 0,236 au-dessous. Et iOS
+      // pose ce titre 0,06 em plus haut que le web, mesuré au pixel.
+      const rise =
+        ((accent ? 0.937 : 0.69) - 0.974 + 1.21 / 2 + 0.06) * fontSize -
+        lineHeight / 2 -
+        tileTitleNudge(given.tile, 'android', fontSize);
+      return given.height - below - rise - (tagInset + given.tagHeight! * tagScale);
+    };
+    const wide = { ...low(4, 960, 'share'), ...share, tagHeight: 22 };
+    const narrow = { ...low(5, 960, 'share'), ...share, tagHeight: 36 };
+
+    it('restent sous la puce, dans toutes les cases', () => {
+      const titles = ['Norvège', 'Dubaï', 'Marché de Noël', 'Jeux de société', 'L’Accordéoniste'];
+      for (const count of [2, 3, 4, 5, 6]) {
+        for (const row of plateRows(count, 960, 'share')) {
+          for (const tagHeight of [22, 36]) {
+            for (const hasSubtitle of [false, true]) {
+              for (const title of [...titles, 'Harry Potter à l’école des sorciers', MAISON]) {
+                const width = tileWidth(960, row.cases, 'share');
+                const tile = { title, width, height: row.height, tile: row.size, tagHeight };
+                const free = gap({ ...share, ...tile, hasSubtitle });
+                assert.ok(
+                  free >= 0,
+                  `${title}, ${count} cases, ${row.size}, ${tagHeight} : ${free}`,
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    it('lui prennent peu de sa taille, et rien aux autres titres', () => {
+      const size = (given: Given) => tileTextFit(given).title.fontSize;
+      for (const tile of [wide, narrow]) {
+        const ratio = size({ ...tile, title: 'Dubaï' }) / size({ ...tile, title: 'Dubai' });
+        assert.ok(ratio < 1 && ratio > 0.8, `${ratio}`);
+      }
+      // L'accent d'une deuxième ligne est loin de la puce.
+      const second = {
+        ...wide,
+        height: wide.height + 40,
+        title: 'Les aventures extraordinaires d’Adèle',
+      };
+      assert.equal(size(second), size({ ...second, title: second.title.replace('è', 'e') }));
+    });
+
+    it('ne changent rien dans l’app, où l’interligne les laisse passer', () => {
+      for (const given of [low(4, 370), low(5, 370)]) {
+        const size = (title: string) =>
+          tileTextFit({ ...given, title, fontScale: 1 }).title.fontSize;
+        assert.equal(size('Dubaï'), size('Dubai'));
+      }
+    });
+  });
+
   it('ne recouvre jamais sa puce, sur tous les plateaux et à toutes les tailles', () => {
     const titles = [MAISON, 'Japon', 'Écouter la pluie', 'Animal Crossing: New Horizons'];
     const plates: [BentoDensity, number, number][] = [['share', 960, 1]];
