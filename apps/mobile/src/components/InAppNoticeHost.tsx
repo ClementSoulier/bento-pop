@@ -5,6 +5,7 @@ import { MODAL_ROUTES } from '@/lib/in-app-notice';
 import { pushTargetFromData } from '@/lib/push';
 import { dismissDeliveredNotification } from '@/lib/push-runtime';
 import { useInAppNotice } from '@/state/in-app-notice';
+import { usePageLevel } from '@/state/page-level';
 import { usePushTarget } from '@/state/push-target';
 
 /**
@@ -19,17 +20,18 @@ import { usePushTarget } from '@/state/push-target';
  * ferme.
  *
  * Il dit aussi au gestionnaire des notifications quand une route présentée en
- * modale est devant : elle passerait au-dessus de lui, et la notification
- * reste alors au système (D21).
+ * modale est devant, ou sur iPhone une page ouverte depuis elle : elles passent
+ * au-dessus de lui, et la notification reste alors au système (D21).
  */
 export function InAppNoticeHost() {
   const notice = useInAppNotice((s) => s.notice);
   const clear = useInAppNotice((s) => s.clear);
   const segments = useSegments();
   const routeCovered = MODAL_ROUTES.has(segments[0] ?? '');
+  const rootCovered = usePageLevel((s) => s.level) > 0 || routeCovered;
   useEffect(() => {
-    useInAppNotice.getState().setRouteCovered(routeCovered);
-  }, [routeCovered]);
+    useInAppNotice.getState().setCovered({ routeCovered, rootCovered });
+  }, [routeCovered, rootCovered]);
 
   if (!notice) return null;
   return (

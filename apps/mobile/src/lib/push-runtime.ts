@@ -290,9 +290,9 @@ let foregroundHandled = false;
  * Une notification reçue pendant qu'on se sert de l'app : l'app la montre
  * elle-même, en `InAppNotice` (chantier 34, D6), et le système ne la montre
  * plus en bannière, ni ne sonne ; elle reste dans son centre. Son toucher mène
- * où mène son tap. Sous une boîte, une feuille ou une route en modale, que
- * l'`InAppNotice` de la racine ne passerait pas, elle reste au système, comme
- * avant (D21). Sans ce gestionnaire, iOS la rangerait sans rien montrer.
+ * où mène son tap. Sous une boîte, une feuille, une route en modale ou une page
+ * ouverte depuis elle, que l'`InAppNotice` de la racine ne passerait pas, elle
+ * reste au système, comme avant (D21). Sans ce gestionnaire, iOS la rangerait sans rien montrer.
  */
 function handleForegroundNotifications(): void {
   if (foregroundHandled) return;
@@ -312,7 +312,7 @@ function handleForegroundNotifications(): void {
       }
       const inApp = showsInApp(
         { title, body },
-        { routeCovered: useInAppNotice.getState().routeCovered, layers: coveringLayers() },
+        { rootCovered: useInAppNotice.getState().rootCovered, layers: coveringLayers() },
       );
       if (inApp) {
         useInAppNotice.getState().show({

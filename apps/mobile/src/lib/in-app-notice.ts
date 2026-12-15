@@ -16,8 +16,11 @@ export type NoticeContent = { title?: string | null; body?: string | null };
 
 /** Ce qui couvre l'écran au moment où elle arrive. */
 export type NoticeVenue = {
-  /** Une route présentée en modale est devant : la recherche d'une case, les commentaires… */
-  routeCovered: boolean;
+  /**
+   * Une route présentée en modale est devant, la recherche d'une case, les
+   * commentaires… ; ou, sur iPhone, une page ouverte depuis l'une d'elles.
+   */
+  rootCovered: boolean;
   /** Les boîtes et les feuilles ouvertes, chacune dans sa `Modal`. */
   layers: number;
 };
@@ -25,7 +28,7 @@ export type NoticeVenue = {
 /** L'app la montre-t-elle elle-même ? */
 export function showsInApp(content: NoticeContent, venue: NoticeVenue): boolean {
   const readable = Boolean(content.title?.trim()) && Boolean(content.body?.trim());
-  return readable && !venue.routeCovered && venue.layers === 0;
+  return readable && !venue.rootCovered && venue.layers === 0;
 }
 
 /**
@@ -48,7 +51,9 @@ export function foregroundBehavior(inApp: boolean): {
 
 /**
  * Les routes présentées en modale (`app/_layout.tsx`), chacune dans sa propre
- * fenêtre sur iOS, au-dessus de la racine.
+ * fenêtre sur iOS, au-dessus de la racine. Un test les compare à la pile : une
+ * feuille oubliée ici laisse la notification, et les toasts d'une page ouverte
+ * depuis elle, derrière elle.
  */
 export const MODAL_ROUTES: ReadonlySet<string> = new Set([
   'search-modal',
@@ -56,4 +61,6 @@ export const MODAL_ROUTES: ReadonlySet<string> = new Set([
   'likes',
   'report',
   'whys',
+  'poll',
+  'vignette',
 ]);

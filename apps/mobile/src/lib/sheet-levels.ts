@@ -21,3 +21,22 @@ export function splitAtSheet<Route>(
   if (sheet === -1) return { level: [...routes], nested: [] };
   return { level: routes.slice(0, sheet + 1), nested: routes.slice(sheet) };
 }
+
+/**
+ * L'étage de la dernière page ouverte : combien de feuilles sont sous elle. `0`,
+ * la racine, où vivent les onglets ; `1`, un compte ouvert depuis les
+ * commentaires. Une feuille devant ne compte pas : c'est la page qu'on retrouvera
+ * en la fermant. Comme dans `splitAtSheet`, le premier écran est toujours une page.
+ */
+export function pageLevel<Route>(
+  routes: readonly Route[],
+  isSheet: (route: Route) => boolean,
+): number {
+  let sheets = 0;
+  let level = 0;
+  routes.forEach((route, index) => {
+    if (index > 0 && isSheet(route)) sheets += 1;
+    else level = sheets;
+  });
+  return level;
+}

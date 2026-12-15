@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { MODAL_ROUTES, foregroundBehavior, showsInApp } from './in-app-notice';
 
@@ -6,7 +8,7 @@ const VALIDATION = {
   title: 'Proposition validée',
   body: '« Ponyo » est au catalogue : ta case est en ligne.',
 };
-const OPEN = { routeCovered: false, layers: 0 };
+const OPEN = { rootCovered: false, layers: 0 };
 
 describe('la notification reçue app ouverte (D6 du chantier 34)', () => {
   it('se montre dans l’app quand rien ne couvre l’écran', () => {
@@ -14,8 +16,8 @@ describe('la notification reçue app ouverte (D6 du chantier 34)', () => {
   });
 
   it('reste au système sous une boîte, une feuille ou une route en modale (D21)', () => {
-    assert.equal(showsInApp(VALIDATION, { routeCovered: false, layers: 1 }), false);
-    assert.equal(showsInApp(VALIDATION, { routeCovered: true, layers: 0 }), false);
+    assert.equal(showsInApp(VALIDATION, { rootCovered: false, layers: 1 }), false);
+    assert.equal(showsInApp(VALIDATION, { rootCovered: true, layers: 0 }), false);
   });
 
   it('reste au système sans titre ou sans texte', () => {
@@ -42,13 +44,13 @@ describe('la notification reçue app ouverte (D6 du chantier 34)', () => {
     });
   });
 
-  it('connaît les cinq routes en modale', () => {
-    assert.deepEqual([...MODAL_ROUTES].sort(), [
-      'comments',
-      'likes',
-      'report',
-      'search-modal',
-      'whys',
-    ]);
+  it('connaît toutes les routes que la pile présente en modale', () => {
+    const layout = readFileSync(join(__dirname, '..', '..', 'app', '_layout.tsx'), 'utf8');
+    const sheets = layout
+      .split('<Stack.Screen')
+      .filter((screen) => screen.includes("presentation: 'transparentModal'"))
+      .map((screen) => screen.match(/name="([^"/]+)/)?.[1]);
+    assert.ok(sheets.includes('comments'));
+    assert.deepEqual([...MODAL_ROUTES].sort(), sheets.sort());
   });
 });

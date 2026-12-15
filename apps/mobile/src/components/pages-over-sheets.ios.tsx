@@ -1,10 +1,15 @@
-import type { ComponentProps } from 'react';
+import { useEffect, type ComponentProps } from 'react';
 import type { Stack } from 'expo-router';
 import { NativeStackView } from 'expo-router/native-stack';
-import { splitAtSheet } from '@/lib/sheet-levels';
+import { ToastHost } from '@/components/ToastHost';
+import { pageLevel, splitAtSheet } from '@/lib/sheet-levels';
+import { usePageLevel } from '@/state/page-level';
 
 type LevelProps = ComponentProps<typeof NativeStackView>;
 type Descriptors = LevelProps['descriptors'];
+
+const sheetsOf = (descriptors: Descriptors) => (route: { key: string }) =>
+  descriptors[route.key]?.options.presentation === 'transparentModal';
 
 /**
  * Une page ouverte depuis une feuille, sur iPhone : elle occupe l'écran, arrive
@@ -23,6 +28,9 @@ type Descriptors = LevelProps['descriptors'];
  * à son tour son étage. Les routes, elles, ne changent pas : c'est toujours une
  * seule pile pour la navigation.
  *
+ * Chaque étage a aussi son hôte de toasts, au-dessus de ses pages : celui de la
+ * racine est derrière la feuille. `usePageLevel` dit aux hôtes lequel se voit.
+ *
  * Donné au `layout` du `Stack` de la racine. Les écrans préparés d'avance
  * (`router.prefetch`), dont l'app ne se sert pas, n'y sont pas rendus.
  */
@@ -31,7 +39,7 @@ export const pagesOverSheets: ComponentProps<typeof Stack>['layout'] = ({
   descriptors,
   navigation,
 }) => (
-  <StackLevel
+  <RootLevel
     state={{ ...state, preloadedRoutes: [] }}
     descriptors={descriptors as Descriptors}
     describe={(route) => descriptors[route.key] as Descriptors[string]}
@@ -39,11 +47,16 @@ export const pagesOverSheets: ComponentProps<typeof Stack>['layout'] = ({
   />
 );
 
-function StackLevel({ state, descriptors, ...rest }: LevelProps) {
-  const { level, nested } = splitAtSheet(
-    state.routes,
-    (route) => descriptors[route.key]?.options.presentation === 'transparentModal',
-  );
+function RootLevel(props: LevelProps) {
+  const level = pageLevel(props.state.routes, sheetsOf(props.descriptors));
+  useEffect(() => {
+    usePageLevel.setState({ level });
+  }, [level]);
+  return <StackLevel {...props} depth={0} />;
+}
+
+function StackLevel({ state, descriptors, depth, ...rest }: LevelProps & { depth: number }) {
+  const { level, nested } = splitAtSheet(state.routes, sheetsOf(descriptors));
   const own: Descriptors = { ...descriptors };
   // Premier de sa pile, l'écran n'est la modale de personne : sans cela, la pile
   // reprendrait pour telles les pages poussées au-dessus.
@@ -56,11 +69,15 @@ function StackLevel({ state, descriptors, ...rest }: LevelProps) {
     own[nested[0]!.key] = {
       ...sheet,
       render: () => (
-        <StackLevel
-          {...rest}
-          state={{ ...state, routes: nested, index: nested.length - 1 }}
-          descriptors={descriptors}
-        />
+        <>
+          <StackLevel
+            {...rest}
+            state={{ ...state, routes: nested, index: nested.length - 1 }}
+            descriptors={descriptors}
+            depth={depth + 1}
+          />
+          <ToastHost level={depth + 1} />
+        </>
       ),
     };
   }

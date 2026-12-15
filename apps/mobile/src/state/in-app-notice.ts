@@ -17,18 +17,24 @@ export type InAppNoticeItem = {
  */
 type InAppNoticeState = {
   notice: InAppNoticeItem | null;
-  /** Une route présentée en modale est devant la racine, tenu à jour par l'hôte. */
+  /** Une route présentée en modale est devant, tenu à jour par l'hôte : qui navigue la ferme d'abord. */
   routeCovered: boolean;
+  /**
+   * Ce que la racine montre en haut ne se verrait pas : une route en modale est
+   * devant, ou, sur iPhone, une page ouverte depuis elle.
+   */
+  rootCovered: boolean;
   show: (notice: InAppNoticeItem) => void;
   /** Retire celle-là seulement : une plus récente reste. */
   clear: (id: string) => void;
-  setRouteCovered: (covered: boolean) => void;
+  setCovered: (covered: { routeCovered: boolean; rootCovered: boolean }) => void;
 };
 
 export const useInAppNotice = create<InAppNoticeState>((set) => ({
   notice: null,
   routeCovered: false,
+  rootCovered: false,
   show: (notice) => set({ notice }),
   clear: (id) => set((s) => (s.notice?.id === id ? { notice: null } : s)),
-  setRouteCovered: (routeCovered) => set({ routeCovered }),
+  setCovered: (covered) => set(covered),
 }));

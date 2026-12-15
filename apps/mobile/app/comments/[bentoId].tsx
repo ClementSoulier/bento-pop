@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGuestMarks } from '@/components/guest/use-guest-badges';
-import { FlatList, Keyboard, View } from 'react-native';
+import {
+  FlatList,
+  Keyboard,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollView,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
@@ -58,7 +65,8 @@ type Confirm = { kind: 'delete' | 'block'; comment: BentoCommentRow };
 
 /**
  * Les commentaires d'un bento, chantier 22 (§5.2) : la liste dans l'ordre où ils
- * ont été écrits, puis le champ, au-dessus du clavier.
+ * ont été écrits, ouverte sur les plus récents, en bas, puis le champ, au-dessus
+ * du clavier.
  *
  * Écrire demande d'avoir publié son bento et gardé son compte (D3) : sans, le
  * champ laisse place à ce qui manque, une étape à la fois (§5.3). Un
@@ -91,7 +99,24 @@ export default function CommentsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<BentoCommentRow | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  const scrolledOnce = useRef(false);
+  // À l'ouverture, la liste se tient en bas, sur les plus récents, le temps que ses
+  // lignes et le pied de la feuille prennent leur place ; elle est au lecteur dès
+  // qu'elle en bouge, au doigt, au lecteur d'écran ou pour un envoi.
+  const opening = useRef(true);
+  const holdEnd = () => {
+    if (!opening.current) return;
+    // Le bas que mesure le téléphone, pas celui de `FlatList.scrollToEnd` : elle
+    // l'estime d'après ses lignes, dont aucune n'est mesurée au premier affichage.
+    // Elle répondait zéro, et la feuille s'ouvrait sur le plus ancien.
+    // Ses types en font un élément ; c'est le `ScrollView` de la liste.
+    const scroll = listRef.current?.getScrollResponder() as unknown as ScrollView | undefined;
+    scroll?.scrollToEnd({ animated: false });
+  };
+  const releaseEnd = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    if (contentSize.height - layoutMeasurement.height - contentOffset.y > 1)
+      opening.current = false;
+  };
   // Ce que fera l'option choisie, une fois le menu sorti : iOS refuse une
   // fenêtre présentée pendant qu'une autre se ferme.
   const afterMenu = useRef<(() => void) | null>(null);
@@ -146,9 +171,10 @@ export default function CommentsScreen() {
   // Le clavier levé, la feuille raccourcit au-dessus de lui : les derniers
   // commentaires restent en vue.
   useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () =>
-      listRef.current?.scrollToEnd({ animated: true }),
-    );
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      opening.current = false;
+      listRef.current?.scrollToEnd({ animated: true });
+    });
     return () => shown.remove();
   }, []);
 
@@ -194,6 +220,7 @@ export default function CommentsScreen() {
     setError(null);
     try {
       const row = await postComment(supabase, bentoId, text);
+      opening.current = false;
       setPages((pages) => [[...(pages[0] ?? []), row], ...pages.slice(1)]);
       bumpComments(bentoId, 1);
       setText('');
@@ -349,13 +376,11 @@ export default function CommentsScreen() {
             // Les 16 entre deux enfants de la feuille (`.mbp-sheet__body`).
             ItemSeparatorComponent={Gap}
             keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => {
-              // Les plus récents en bas, au premier affichage.
-              if (!scrolledOnce.current && comments.length > 0) {
-                scrolledOnce.current = true;
-                listRef.current?.scrollToEnd({ animated: false });
-              }
-            }}
+            // Une page entière d'un coup : par dix, la liste défilait sous les yeux.
+            initialNumToRender={COMMENTS_PAGE}
+            onContentSizeChange={holdEnd}
+            onLayout={holdEnd}
+            onScroll={releaseEnd}
             ListHeaderComponent={
               query.hasNextPage ? (
                 <View style={{ alignItems: 'center', paddingBottom: 4 }}>
