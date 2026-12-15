@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BackHandler,
   Keyboard,
@@ -18,6 +18,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Duration } from '../motion';
@@ -263,17 +264,11 @@ export function SheetLayer({
   useEffect(() => {
     if (!mounted) measured.current = false;
   }, [mounted]);
-  // Dans sa route, le retour d'Android passe par la feuille : écouté après celui
-  // de la navigation, il est consulté avant lui. Pendant sa sortie, il ne fait
-  // rien : retirer la route à ce moment ferait reculer la navigation deux fois.
-  useEffect(() => {
-    if (!inScreen || !mounted) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (latest.current.visible) latest.current.onClose();
-      return true;
-    });
-    return () => back.remove();
-  }, [inScreen, mounted]);
+  // Pendant sa sortie, le retour ne fait rien : retirer la route à ce moment
+  // ferait reculer la navigation deux fois.
+  const onBack = useCallback(() => {
+    if (latest.current.visible) latest.current.onClose();
+  }, []);
 
   const onPanelLayout = (event: LayoutChangeEvent) => {
     distance.value = event.nativeEvent.layout.height;
@@ -378,6 +373,26 @@ export function SheetLayer({
         </KeyboardAvoidingView>
         {overlay}
       </View>
+      {inScreen ? <ScreenBack onBack={onBack} /> : null}
     </LayerHost>
   );
+}
+
+/**
+ * Le retour d'Android, pour une feuille seule dans sa route : écouté après celui
+ * de la navigation, il est consulté avant lui. Seulement quand la route est
+ * devant : une page ouverte par-dessus, un compte, garde son propre retour. Il
+ * fermait sinon la feuille dessous, dont la route vide bloquait l'écran.
+ */
+function ScreenBack({ onBack }: { onBack: () => void }) {
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        onBack();
+        return true;
+      });
+      return () => back.remove();
+    }, [onBack]),
+  );
+  return null;
 }
