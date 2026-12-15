@@ -524,6 +524,63 @@ export type AdminCodeStatsRow = {
   last_used_at: string | null;
 };
 
+/**
+ * Les totaux de la fréquentation, `admin_frequentation`, chantier 56 (§6).
+ * Des nombres seulement : ni pseudo ni identifiant. Les jours et les semaines
+ * où personne n'est venu n'y sont pas.
+ */
+export type FrequentationJson = {
+  /** Le jour de Paris, et le lundi d'où partent `days` et `weeks`. */
+  today: string;
+  since: string;
+  /** Le jour de la mise en service, et l'heure du dernier relevé. */
+  started_on: string;
+  swept_at: string | null;
+  days: Array<{ day: string; came: number; acted: number }>;
+  weeks: Array<{
+    /** Son lundi. */
+    week: string;
+    members: number;
+    members_acted: number;
+    newcomers: number;
+    visits: number;
+    visits_idle: number;
+  }>;
+  /** Les inscrits de chaque mois, le plus récent d'abord. `*_of` : ceux dont le délai est passé. */
+  months: Array<{
+    month: string;
+    arrived: number;
+    d1_of: number;
+    d1_back: number;
+    w1_of: number;
+    w1_back: number;
+    m2_of: number;
+    m2_back: number;
+  }>;
+  /** Le premier retour de chaque membre, depuis l'ouverture de l'app. */
+  firsts: {
+    members: number;
+    d1: number;
+    d2_6: number;
+    d7_13: number;
+    d14_29: number;
+    d30: number;
+    none: number;
+    /** Parmi `none`, les inscrits depuis moins d'une semaine. */
+    none_recent: number;
+  };
+};
+
+/** Les jours d'affilée d'un membre, `admin_member_streaks`, chantier 56 (D15). */
+export type MemberStreakRow = {
+  user_id: string;
+  counted: boolean;
+  last_day: string | null;
+  /** La suite en cours, finie aujourd'hui ou hier ; zéro sinon. */
+  current_days: number;
+  best_days: number;
+};
+
 /** Un exemplaire vivant du compte connecté, `my_collection`, chantier 43. */
 export type MyCollectionRow = {
   copy_id: string;
@@ -3096,6 +3153,24 @@ export type Database = {
         Args: { target_id: string; reason: string; admin_email: string };
         /** Type du profil supprimé, pour savoir s'il faut aussi purger `auth`. */
         Returns: UserKind;
+      };
+      /** Chantier 56 (§6) : les totaux de la page « Fréquentation ». Service-role seulement. */
+      admin_frequentation: {
+        Args: { p_from?: string | null };
+        Returns: FrequentationJson;
+      };
+      /** Chantier 56 (D15) : les jours d'affilée des comptes demandés. Service-role seulement. */
+      admin_member_streaks: {
+        Args: { p_users: string[] };
+        Returns: MemberStreakRow[];
+      };
+      /**
+       * Chantier 56 (D10) : compter ou non un membre. Éteindre efface ses
+       * jours ; `false` si rien n'a changé. Lève `member_not_found`.
+       */
+      admin_set_member_counted: {
+        Args: { p_user: string; p_counted: boolean };
+        Returns: boolean;
       };
       purge_user_deletions: {
         Args: Record<string, never>;
