@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { router, useNavigation, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Popy, Screen, Text } from '@/design';
@@ -43,7 +42,6 @@ export default function UnknownLink() {
   };
   return (
     <Screen column="form" tone="brand">
-      <StatusBar style="dark" />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

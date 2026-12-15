@@ -37,6 +37,9 @@ const PAGE_PROPS: WebViewProps = {
   bounces: false,
   overScrollMode: 'never',
   setSupportMultipleWindows: false,
+  // Sur iPhone, une WebView retient la couleur de la barre d'état à sa création et la
+  // remet dès qu'une fenêtre s'ouvre ou se ferme : l'heure restait noire sur le thème sombre.
+  autoManageStatusBarEnabled: false,
   webviewDebuggingEnabled: __DEV__,
   onShouldStartLoadWithRequest: stayOnPage,
 };
