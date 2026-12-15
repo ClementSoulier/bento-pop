@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -38,6 +38,7 @@ import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useBlocked } from '@/state/blocked';
 import { useViewerAccount } from '@/state/session';
 import type { CategoryKey } from '@/supabase/types';
+import { useSearchRequest } from '@/state/search-request';
 import { supabase } from '@/supabase/client';
 
 /**
@@ -60,6 +61,13 @@ import { supabase } from '@/supabase/client';
  */
 export default function SearchTab() {
   const [query, setQuery] = useState('');
+  // « Dans 9 autres bentos », sur la fiche d'une case (chantier 53), arrive avec
+  // son titre.
+  const asked = useSearchRequest((s) => s.pending);
+  useEffect(() => {
+    const taken = useSearchRequest.getState().take();
+    if (taken !== null) setQuery(taken);
+  }, [asked]);
   // 300 ms, inchangé : c'est la durée qui laisse finir un mot sans donner
   // l'impression d'attendre.
   const debounced = useDebouncedValue(query.trim(), 300);

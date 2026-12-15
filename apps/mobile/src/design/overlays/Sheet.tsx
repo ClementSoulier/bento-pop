@@ -110,7 +110,8 @@ export function Sheet({
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
             >
               {eyebrowLeading}
-              <Text variant="label-s" color="text-secondary">
+              {/* La question d'une édition passe à la ligne à côté de sa puce. */}
+              <Text variant="label-s" color="text-secondary" style={{ flexShrink: 1 }}>
                 {eyebrow}
               </Text>
             </View>

@@ -31,7 +31,7 @@ export default async function ItemDetailPage({ params }: { params: Params }) {
   const { data: item } = await mobile
     .from('items')
     .select(
-      'id, category_id, type_id, external_source, external_id, title, subtitle, year, image_url, image_credit, status, submitted_by, submitted_at, validated_by, validated_at, rejected_by, rejected_at, rejected_reason, merged_into_id, created_at',
+      'id, category_id, type_id, external_source, external_id, title, subtitle, year, image_url, image_credit, status, submitted_by, submitted_at, validated_by, validated_at, rejected_by, rejected_at, rejected_reason, merged_into_id, created_at, about, about_checked_at',
     )
     .eq('id', id)
     .maybeSingle();
@@ -73,6 +73,9 @@ export default async function ItemDetailPage({ params }: { params: Params }) {
     caseLabel: category?.label_fr ?? null,
     typeId: item.type_id,
     typeLabel: types.find((t) => t.id === item.type_id)?.label ?? '?',
+    typeKey: types.find((t) => t.id === item.type_id)?.key ?? '',
+    about: item.about,
+    aboutCheckedAt: item.about_checked_at,
     submittedByPseudo: submitter?.pseudo ?? null,
     submittedAt: item.submitted_at,
     validatedAt: item.validated_at,

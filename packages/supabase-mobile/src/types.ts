@@ -1107,6 +1107,10 @@ export type Database = {
           /** Chantier 24 (D15) : posée à la fusion ; vide pour celles d'avant. */
           merged_at: string | null;
           image_credit: string | null;
+          /** Chantier 53 : deux phrases qui présentent l'item, ou `null`. */
+          about: string | null;
+          /** Dernière passe qui a cherché sans rien trouver de sûr. */
+          about_checked_at: string | null;
         };
         Insert: {
           /** Posée, elle impose le type. Sinon, `type_id` est requis. */
@@ -1133,6 +1137,8 @@ export type Database = {
           merged_into_id?: string | null;
           merged_at?: string | null;
           image_credit?: string | null;
+          about?: string | null;
+          about_checked_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['items']['Insert']>;
         Relationships: [

@@ -8,6 +8,8 @@
 >
 > **Ajoutés le 14 décembre 2026 : les chantiers 51 et 52**, demandés par Clément : Mon Bento Pop en version web, sur ordinateur et sur téléphone, cf. [le chantier 51](#51-mon-bento-pop-en-version-web), et sur tablette, iPad et Android, cf. [le chantier 52](#52-mon-bento-pop-sur-tablette). À faire, ni planifiés ni arbitrés.
 >
+> **Ajoutés le 14 décembre 2026 au soir : les chantiers 53 et 54**, tirés d'un retour reçu sur le Discord : toucher une case pour en savoir plus, cf. [le chantier 53](#53-en-savoir-plus-sur-une-case), et voir qui a aimé son bento, cf. [le chantier 54](#54-voir-qui-a-aimé-son-bento). Demandés pour la 2.5 par Clément, préparés dès le soir même, pas encore arbitrés. Le même retour propose une édition « Le Bento des enfants », qui ne demande aucun code : elle est notée au [chantier 13](#13-bento-hebdomadaire).
+>
 > **Relu le 14 décembre 2026 : les 14, 15 et 35 sont livrés**, le statut ci-dessus, du 1er décembre, les disant encore en cours. Le 14 attendait l'app, sortie en 2.0.0 le 6 décembre ; le 15 attendait le catalogue de l'équipe, relu depuis ; le 35 attendait la 2.0.0, puis son drapeau du back-office, en service depuis le 7 décembre. Le 50 est en service depuis le 13 décembre ; il lui reste ses textes dans l'app, qui partent avec la 2.5.
 >
 > Chaque chantier se traite **un par un**, avec une étape de planification dédiée avant implémentation. Cocher au fur et à mesure et noter la PR en face.
@@ -266,6 +268,8 @@ doit être présente en **runtime**, jamais préfixée `NEXT_PUBLIC_`.
 | 50 | Récupérer un compte perdu avec un code de l'équipe | Rétention | M | 28, 35 | 🟡 **demandé, arbitré, développé et recetté le 13/12, en service le même jour** (PR #180) : « Code » au back-office pour un membre sans adresse (89 sur 101), même écran que les invités dans l'app, l'ancien profil l'emporte sur un profil refait · migration `20261213200000` jouée et contrôlée, back-office en ligne ; la 2.0.0 des stores accepte ces codes · **restent les textes de l'app**, qui partent avec la 2.5 · numéros 42 à 49 : [la collection de la 2.5](./ROADMAP-2-5-COLLECTION.md) · [spec](./UX-50-RECUPERER-UN-COMPTE.md) |
 | 51 | Mon Bento Pop en version web, ordinateur et téléphone | Acquisition | L | 28 | 🟡 **en cours**, planifié et arbitré le 14/12 · adresse `app.bento-pop.com`, toute l'app, adresse mail demandée pour publier · lots 1 (entrer et publier), 2 (mise en page d'ordinateur), 3 (les écrans d'ordinateur), 4 (clavier et lecteur d'écran), 5 (le site et l'hébergement) et 6 (recette d'ensemble, iPhone et Android identiques au pixel) faits les 14 et 15/12 · PR prête, pas ouverte, rien en ligne · restent la case du captcha et les vrais appareils à la passe finale · [spec](./UX-51-VERSION-WEB.md) |
 | 52 | Mon Bento Pop sur tablette, iPad et Android | Acquisition | L | 51, build native | ⬜ **ajouté le 14/12**, demandé par Clément · iPad non pris en charge (`supportsTablet: false`), tablette Android en colonne de téléphone · reprend la mise en page grand écran du 51 · passe par une sortie store ; l'iPad, une fois publié, ne se retire plus |
+| 53 | En savoir plus sur une case | Découverte | M | 6, 7 | ⬜ **ajouté le 14/12**, pour la 2.5, retour reçu sur le Discord · les cases d'un bento publié ne se touchent pas · le catalogue dit peu de choses : sur 1 467 items validés, 1 204 ont un sous-titre et 73 une description, jamais montrée (relevé du 14/12) · ce que montre la fiche et où elle mène, à trancher à la planification |
+| 54 | Voir qui a aimé son bento | Engagement | M | 22, 24, 40 | ⬜ **ajouté le 14/12**, pour la 2.5, retour reçu sur le Discord · revient sur deux décisions, D5 du 22 et D7 du 24 : un j'aime ne nomme personne · la politique de confidentialité le promet aux membres : elle change avant l'app, et les j'aime déjà donnés restent sans nom |
 
 **Arbitré le 15 septembre 2026 : la roadmap produit passe devant les
 chantiers 8 à 12.** Elle suit l'ordre donné par l'équipe, le 13 y prenant la
@@ -301,6 +305,13 @@ pour que les builds de développement du banc portent `expo-audio`.
 d'un avertissement d'Apple et se range en dernier, après la sortie : il ne
 retient pas la 2.0.0 tant qu'elle part avant avril 2027. Si elle glisse
 jusque-là, il passe avant la build de production, étape 5 du 29.
+
+**Ajoutés le 14 décembre 2026 au soir : deux retours du Discord.** Les
+chantiers 53 et 54 passent **dans la 2.5**, avant ses builds : Clément voit
+dans le 53 « un vrai point de la 2.5 », et dans le 54 une amélioration plus
+mineure mais essentielle. Ils se préparent en parallèle du 51. Rien de natif
+a priori : si l'un d'eux prend du retard, il peut suivre par une mise à jour
+à distance, sans retenir la sortie.
 
 **Ajoutés le 14 décembre 2026 : le web et la tablette.** Les chantiers 51 et
 52 se rangent en dernier, après la 2.5, rang à confirmer par Clément. Le 51
@@ -959,6 +970,13 @@ Détail au passage : la pagination affiche 3 points (`splash.tsx:169` actif 0, `
 - Une édition peut-elle être liée à une émission (19) ? **Prévu, pas fait** : `editions.show_id` est réservé, sans lecture ni contrainte.
 
 **Fait quand** : l'équipe programme une édition dans le back-office, elle sort à sa date sans nouvelle version de l'app, et quelqu'un qui a déjà publié son bento a une raison de revenir composer.
+
+**Idée d'édition reçue le 14 décembre 2026, « Le Bento des enfants »** : un parent compose le bento de son enfant, avec lui. Aucun code : une édition s'écrit et se programme au back-office.
+
+- **La date.** Les lundis sont pris jusqu'au 25 janvier 2027 ; le premier libre est le **1er février 2027**.
+- **À ne pas confondre** avec « Retour en enfance », déjà programmée le 11 janvier, où chacun répond avec sa propre enfance.
+- **À soigner** : l'app est réservée aux 15 ans et plus, c'est donc l'adulte qui compose et publie. Les questions lui parlent de son enfant, et ne demandent ni son prénom, ni son âge, ni sa photo.
+- **Reste à faire** : écrire les cases, de 2 à 6, les valider avec Clément, puis les programmer.
 
 ---
 
@@ -1838,6 +1856,58 @@ vide.
 **À savoir avant de partir.** Allumer l'iPad est une décision sans retour : des développeurs rapportent qu'Apple refuse ensuite une mise à jour qui le retire. Elle demande aussi des captures d'iPad sur la fiche de l'App Store, et une nouvelle build : rien de tout cela ne part à distance.
 
 **Fait quand** : sur un iPad et une tablette Android, en portrait, en paysage et en écran partagé, aucun écran n'est étiré, coupé ni en fenêtre de téléphone, à 100 et 200 % de taille de texte ; les écrans de téléphone restent identiques au pixel ; les fiches des deux stores portent leurs captures de tablette.
+
+---
+
+## 53. En savoir plus sur une case
+
+> **Ajouté le 14 décembre 2026**, sur un retour reçu sur le Discord, et demandé par Clément pour la 2.5. Pas encore arbitré.
+
+**Demandé.** Pouvoir toucher une case pour en savoir plus : devant un nom d'artiste inconnu dans un bento, on voudrait savoir qui c'est.
+
+**Constat**, relevé le 14 décembre dans le code et en base.
+
+- **Une case ne se touche que dans Compose.** Dans La table et sur la page d'un compte, les cases ne réagissent pas.
+- **Le catalogue sait peu de choses** d'un item : titre, sous-titre, année, image, type. Sur 1 467 items validés, 263 n'ont même pas de sous-titre, et aucun écran ne montre de description.
+- **146 items sur 1 467 sont reliés à une source publique** (MusicBrainz, TMDb, Wikidata, OpenStreetMap) ; les autres viennent de l'équipe et des membres, sans lien. Parmi eux, 73 gardent en base une courte description de TMDb ou de Wikidata, jamais montrée : 5 % du catalogue, trop peu pour s'appuyer dessus.
+- **Trouver sait déjà chercher les bentos qui contiennent un item** (chantier 6).
+
+**Proposition.** Toucher une case ouvre une petite feuille : l'image en grand, le titre, le sous-titre, l'année, le pourquoi de l'auteur s'il en a écrit un, « Dans 12 bentos » qui mène à Trouver, et « Chercher sur le web » qui ouvre le navigateur. La recherche web marche pour tous les items sans rien écrire ni payer, et respecte la règle du catalogue interne : un lien n'est pas une API. À trancher à la planification :
+
+- le lien : une recherche web pour tous, ou la page de la source quand elle existe ;
+- un mot de l'équipe sur certains items, écrit au back-office, ou rien de plus ;
+- où la case se touche : la page d'un bento seulement, ou aussi dans La table, où toucher un post ouvre déjà ce bento ;
+- « Ajouter à mon bento » depuis la feuille, ou plus tard ;
+- la page publique du site et la version web (51), en même temps ou après.
+
+**Fait quand** : sur la page d'un bento, toucher n'importe quelle case dit ce que c'est et donne un moyen d'en savoir plus en un geste, y compris pour un item sans sous-titre ni source ; au lecteur d'écran, chaque case se lit et s'ouvre ; Compose garde son geste.
+
+---
+
+## 54. Voir qui a aimé son bento
+
+> **Ajouté le 14 décembre 2026**, sur un retour reçu sur le Discord, et demandé par Clément pour la 2.5. Pas encore arbitré.
+
+**Demandé.** Pouvoir voir qui a aimé son bento. Aujourd'hui, le cœur de son propre bento ne se touche pas.
+
+**Constat.**
+
+- **C'est voulu, pas un oubli.** Le chantier 22 a décidé que le nombre est public et la liste non (D5), le 24 qu'un j'aime ne nomme personne dans Notifs (D7). Sur son propre bento, le cœur montre le nombre sans se toucher.
+- **C'est promis aux membres.** La politique de confidentialité dit : « Le nombre est visible des autres, la liste des personnes non », et « Un j'aime n'y dit jamais qui l'a donné ».
+- **La base sait déjà tout** : chaque j'aime garde son compte et sa date (48 au 14 décembre). Rien à collecter de plus.
+- **Aimer est ouvert aux comptes sans pseudo** : certains j'aime n'auront pas de nom à montrer.
+
+**Proposition.** Toucher le cœur de **son** bento ouvre une feuille en bas de l'écran (demande de Clément) avec ceux qui l'ont aimé, leur Popy et leur pseudo, chacun menant à son compte. Cette liste reste fermée aux autres, qui ne voient que le nombre. À trancher à la planification :
+
+- les j'aime déjà donnés l'ont été sous la promesse d'anonymat. Recommandé : ils restent dans le nombre, sans nom, et seuls ceux donnés après le changement se nomment ;
+- prévenir les membres du changement : une ligne dans « Quoi de neuf ? », ou un mot au premier cœur donné ;
+- les comptes sans pseudo : « et 3 personnes sans pseudo » en bas de liste ;
+- Notifs et les push (40) : nommer aussi (« @pseudo a aimé ton bento »), ou garder le nombre ;
+- un réglage pour aimer sans être nommé, ou non.
+
+**À savoir avant de partir.** L'ordre compte : la politique de confidentialité change d'abord, l'app ensuite. Un compte bloqué, dans un sens ou dans l'autre, ne paraît pas dans la liste.
+
+**Fait quand** : le propriétaire d'un bento ouvre la liste depuis son cœur et va sur le compte de quelqu'un ; personne d'autre ne peut la lire, contrôlé en base ; aucun j'aime d'avant le changement n'est nommé sans que ce soit décidé ; la politique de confidentialité dit ce que fait l'app.
 
 ---
 

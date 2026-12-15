@@ -1127,3 +1127,82 @@ refusé, retour arrière), puis contrôlé à la clé publique : 22 textes sur 2
 Laissé tel quel : « zelda ocarina of time (Switch 2) », à côté de « The Legend
 of Zelda: Ocarina of Time » déjà au catalogue. Titre à corriger ou doublon à
 fusionner, c'est à trancher dans le centre de tri (§14).
+
+## 17. Les textes des fiches (à partir de décembre 2026)
+
+Chantier 53 ([UX-53-SAVOIR-PLUS-CASE.md](./UX-53-SAVOIR-PLUS-CASE.md)) : toucher
+une case d'un bento ouvre une feuille, et `items.about` y dit en deux phrases qui
+c'est, ou ce que c'est. Une passe par semaine s'occupe des nouvelles fiches.
+
+> La migration `20261215300000_item_about.sql` doit être jouée d'abord. Elle ne
+> l'est pas encore au 15 décembre 2026.
+
+### 17.1 Les règles d'un texte
+
+Une ou deux phrases, **40 à 240 signes** : ce que c'est, puis pourquoi on le
+connaît.
+
+| Règle                          | En clair                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Deux sources concordantes      | Sinon, pas de texte. On n'invente rien, on ne devine pas entre deux homonymes                  |
+| Nos mots                       | Jamais une phrase copiée : Wikipédia est en CC BY-SA, TMDb demande une mention                 |
+| Des faits, pas des compliments | Ni « culte », ni « incontournable », ni « légendaire », ni « iconique »                        |
+| Rien qui vieillisse            | Pas de nombre d'abonnés ni de vues, pas de « dernier album », pas d'« actuellement »           |
+| Rien de privé                  | Pour une personne, son travail public : ni âge, ni vrai nom, ni famille, ni santé, ni opinions |
+| Ne pas répéter la feuille      | Le titre et le sous-titre se lisent juste au-dessus : commencer par autre chose                |
+| Ne pas gâcher                  | La situation de départ, jamais la fin                                                          |
+| La langue de tous les jours    | Pas de tiret long, pas d'adresse web, un titre d'œuvre entre guillemets français               |
+
+Deux exemples de l'essai du 15 décembre :
+
+- **Matild** (chanteuse) : « Autrice, compositrice et pianiste, elle chante en
+  français une pop entre piano et électronique. On la connaît pour « Paradis
+  Bleu », avec Revers Gagnant. »
+- **Eiichirō Oda** (mangaka japonais) : « Auteur de « One Piece », l'un des mangas
+  les plus vendus au monde, publié au Japon depuis 1997. »
+
+Jamais de texte pour un lieu à soi (« Chez moi », « Ma chambre »), que le script
+écarte tout seul, ni pour un mot commun (« Train », « Cinéma », « Internat ») :
+mettre `null`.
+
+### 17.2 La passe, pas à pas
+
+```bash
+pnpm --filter @bento-pop/admin catalog:about
+```
+
+Elle écrit `.context/passes/<date>.json`, les fiches les plus posées d'abord.
+`--posees` s'en tient à celles d'un bento publié, `--limit 40` fait un lot,
+`--revoir` reprend aussi celles qu'une passe n'avait pas trouvées.
+
+Pour chaque fiche du fichier :
+
+- chercher selon son type, aux sources du §13.2, et **ouvrir les pages**, pas
+  seulement les résultats de recherche ;
+- `texte` : les deux phrases, ou `null` si rien n'est sûr ;
+- `sources` : deux adresses au moins. Elles restent dans le fichier ;
+- `sousTitreTrouve` : s'il n'y en avait pas, selon le §11 ;
+- une image qui manque se pose au centre de tri (§14), selon le §12.1.
+
+Puis le contrôle, qui n'écrit rien, et le rangement :
+
+```bash
+pnpm --filter @bento-pop/admin catalog:about -- --ranger .context/passes/<date>.json
+```
+
+```bash
+pnpm --filter @bento-pop/admin catalog:about -- --ranger .context/passes/<date>.json --apply
+```
+
+Le script refuse un texte hors des règles qu'il sait vérifier, une fiche sans ses
+deux sources, ou dont le titre a changé entre-temps. Il ne remplace jamais un
+texte déjà là : une correction se fait sur la fiche, au back-office.
+
+Une fiche à `null` porte la date de la passe (`about_checked_at`) : la passe
+suivante la laisse, et c'est à l'équipe d'écrire.
+
+### 17.3 Le rythme
+
+Une fois par semaine : les membres proposent 17 fiches en moyenne, 36 au plus
+(sept semaines mesurées au 14 décembre 2026). Pour commencer, les 347 fiches déjà
+posées dans un bento, puis le reste du catalogue par lots.
