@@ -6,7 +6,7 @@ import { Popy } from '../brand/Popy';
 import type { Mood } from '../brand/popy-images';
 import { PopShadow } from '../PopShadow';
 import { Text } from '../Text';
-import { useTheme } from '../theme';
+import { SheetTheme, useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
 import { LayerHost, Scrim, useLayer } from './Layer';
 import { DIALOG_START } from './layer-keys';
@@ -98,45 +98,52 @@ export function Dialog({
                   overflow: 'hidden',
                 }}
               >
-                <ScrollView
-                  bounces={false}
-                  contentContainerStyle={{
-                    alignItems: 'center',
-                    gap: 10,
-                    paddingTop: 24,
-                    paddingHorizontal: 20,
-                    paddingBottom: 16,
-                  }}
-                >
-                  {mood ? <Popy mood={mood} size={76} /> : null}
-                  <Text
-                    variant="title-2"
-                    accessibilityRole="header"
-                    {...DIALOG_START}
-                    style={{ textAlign: 'center' }}
+                <SheetTheme>
+                  <ScrollView
+                    bounces={false}
+                    contentContainerStyle={{
+                      alignItems: 'center',
+                      gap: 10,
+                      paddingTop: 24,
+                      paddingHorizontal: 20,
+                      paddingBottom: 16,
+                    }}
                   >
-                    {title}
-                  </Text>
-                  {message ? (
-                    <Text variant="subhead" color="text-secondary" style={{ textAlign: 'center' }}>
-                      {message}
+                    {mood ? <Popy mood={mood} size={76} /> : null}
+                    <Text
+                      variant="title-2"
+                      accessibilityRole="header"
+                      {...DIALOG_START}
+                      style={{ textAlign: 'center' }}
+                    >
+                      {title}
                     </Text>
-                  ) : null}
-                  <View style={{ alignSelf: 'stretch', marginTop: 10, gap: 8 }}>
-                    {actions.map((action, index) => (
-                      <Button
-                        key={action.label}
-                        size="md"
-                        block
-                        variant={
-                          action.variant ?? (index === actions.length - 1 ? 'secondary' : 'primary')
-                        }
-                        label={action.label}
-                        onPress={action.onPress}
-                      />
-                    ))}
-                  </View>
-                </ScrollView>
+                    {message ? (
+                      <Text
+                        variant="subhead"
+                        color="text-secondary"
+                        style={{ textAlign: 'center' }}
+                      >
+                        {message}
+                      </Text>
+                    ) : null}
+                    <View style={{ alignSelf: 'stretch', marginTop: 10, gap: 8 }}>
+                      {actions.map((action, index) => (
+                        <Button
+                          key={action.label}
+                          size="md"
+                          block
+                          variant={
+                            action.variant ??
+                            (index === actions.length - 1 ? 'secondary' : 'primary')
+                          }
+                          label={action.label}
+                          onPress={action.onPress}
+                        />
+                      ))}
+                    </View>
+                  </ScrollView>
+                </SheetTheme>
               </View>
             </PopShadow>
           </Animated.View>

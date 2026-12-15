@@ -8,6 +8,7 @@ import {
   StatusPill,
   Text,
   Vignette,
+  onSheet,
   useTheme,
 } from '@/design';
 import { EMPTY_CASE_IN_CAPSULES, ODDS_LINK, type CapsuleOdd } from '@/lib/capsules';
@@ -68,7 +69,7 @@ export function EmptyCaseSheet({
   /** Chantier 45 (v07) : son code d'épisode marche, « J'ai un code ». */
   onCode?: (() => void) | null;
 }) {
-  const { colors } = useTheme();
+  const { colors } = onSheet(useTheme());
   const vignette = shown?.case.vignette;
   const now = Date.now();
   const episode = vignette?.episodeCode ?? null;
