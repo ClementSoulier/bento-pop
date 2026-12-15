@@ -591,6 +591,47 @@ function wholeTitle({
   return { type: whole, lines: best.lines };
 }
 
+/**
+ * Le haut d'une capitale accentuée au-dessus du milieu de sa ligne, en part de la
+ * taille : 0,57 sur Android et le web, où « É » monte à 0,94 em et « E » à 0,69 ;
+ * 0,64 sur iOS, qui pose le titre plus haut dans l'interligne serré de l'image
+ * partagée. Mesuré au pixel ; le plus grand vaut pour tous, l'image est la même.
+ */
+const ACCENT_RISE = 0.64;
+
+/**
+ * Le titre de l'image partagée, l'accent de sa première ligne sous la puce. Cet
+ * accent dépasse de l'interligne, 0,93 em : « Norvège » et « Dubaï » mordaient de 6
+ * points sur la puce, le 15 décembre 2026. Dans l'app, l'interligne est plus haut
+ * et l'accent tient dans l'écart.
+ */
+function belowTag({
+  title,
+  type,
+  tile,
+  usable,
+  maxLines,
+  room,
+}: {
+  title: string;
+  type: TitleType;
+  tile: TileSize;
+  usable: number;
+  maxLines: number;
+  /** De la puce au bas du titre. */
+  room: number;
+}): TitleType {
+  // Un titre réduit à la largeur de sa ligne y tient encore, à l'arrondi près.
+  const lines = wrapWords(title, usable + ROUNDING_SLACK, (line) =>
+    tileTitleWidth(line, type.fontSize, type.letterSpacing),
+  );
+  if (displayAccentRoom(lines[0] ?? '', 1) === 0) return type;
+  // Le retrait d'Android est aussi celui du web, la référence de `ACCENT_RISE`.
+  const rise = (ACCENT_RISE - TITLE_NUDGE.android[tile]) * type.fontSize - type.lineHeight / 2;
+  const height = Math.min(lines.length, maxLines) * type.lineHeight + rise;
+  return height > room ? titleAt(type, (type.fontSize * room) / height) : type;
+}
+
 export type TileFit = {
   /** La taille du titre, sa hauteur de ligne et son approche. */
   title: TitleType;
@@ -673,6 +714,31 @@ export function tileTextFit({
   const room = Math.max(height, minHeight) - around;
   const subtitleRoom = subtitleType ? subtitleType.lineHeight + subtitleType.gap : 0;
 
+  // Android dessine au pixel entier au-dessus, donc un peu plus large. L'image
+  // partagée, la même sur tous les écrans, garde une marge à la place.
+  const usable =
+    (width - 2 * measures.padding) * (density === 'share' ? SHARE_TITLE_MARGIN : 1) -
+    ROUNDING_SLACK;
+  const glued = title.replace(BEFORE_PUNCTUATION, '\u00a0');
+
+  const placed = (fitted: TitleType, titleLines: number, subtitle = false): TileFit => ({
+    title:
+      density === 'share'
+        ? belowTag({
+            title: glued,
+            type: fitted,
+            tile,
+            usable,
+            maxLines: titleLines,
+            room: room + TAG_CLEARANCE - (subtitle ? subtitleRoom : 0),
+          })
+        : fitted,
+    titleLines,
+    subtitle: subtitle ? subtitleType : null,
+    credit: creditType,
+    minHeight,
+  });
+
   const linesIn = (space: number, atLeast: number) => {
     let lines = base.maxLines;
     while (lines > atLeast && lines * type.lineHeight > space) lines -= 1;
@@ -680,26 +746,13 @@ export function tileTextFit({
   };
   const withSubtitle = linesIn(room - subtitleRoom, 2);
   if (withSubtitle * type.lineHeight <= room - subtitleRoom) {
-    return {
-      title: type,
-      titleLines: withSubtitle,
-      subtitle: subtitleType,
-      credit: creditType,
-      minHeight,
-    };
+    return placed(type, withSubtitle, true);
   }
-  const bare = { subtitle: null, credit: creditType, minHeight };
   const alone = linesIn(room, 1);
-  if (alone > 1) return { title: type, titleLines: alone, ...bare };
+  if (alone > 1) return placed(type, alone);
 
-  // Android dessine au pixel entier au-dessus, donc un peu plus large. L'image
-  // partagée, la même sur tous les écrans, garde une marge à la place.
-  const usable =
-    (width - 2 * measures.padding) * (density === 'share' ? SHARE_TITLE_MARGIN : 1) -
-    ROUNDING_SLACK;
   const drawnSize =
     pixelRatio === undefined ? fontSize : Math.ceil(fontSize * pixelRatio) / pixelRatio;
-  const glued = title.replace(BEFORE_PUNCTUATION, '\u00a0');
   const widthOf = (line: string) => tileTitleWidth(line, drawnSize, type.letterSpacing);
   const lines = wrapWords(glued, usable, widthOf);
   // Un titre entier qui ne prend que l'écart sous la puce ne recouvre rien, à un
@@ -711,7 +764,7 @@ export function tileTextFit({
     lines.length * type.lineHeight <= room + spare &&
     lines.every((line) => widthOf(line) <= usable)
   ) {
-    return { title: type, titleLines: Math.max(1, lines.length), ...bare };
+    return placed(type, Math.max(1, lines.length));
   }
   const whole = wholeTitle({
     title: glued,
@@ -722,9 +775,9 @@ export function tileTextFit({
     floor,
     pixelRatio,
   });
-  if (whole) return { title: whole.type, titleLines: whole.lines, ...bare };
+  if (whole) return placed(whole.type, whole.lines);
   const tallest = (room * fontSize) / type.lineHeight;
-  return { title: tallest < fontSize ? titleAt(type, tallest) : type, titleLines: 1, ...bare };
+  return placed(tallest < fontSize ? titleAt(type, tallest) : type, 1);
 }
 
 /** Ce que lit le lecteur d'écran d'une case remplie, « Film : Inception, 2010 ». */
