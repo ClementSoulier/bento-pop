@@ -8,7 +8,8 @@
 > **Quatre choix sont tranchés, les autres décisions du §9 sont « à relire ».**
 > Dessins validés par Clément le 15 décembre (« Oui, code-la »), puis tout est codé
 > et recetté en local le même jour : la feuille, le champ et le filtre du
-> back-office. Rien n'est en production (§8).
+> back-office. La migration est jouée en production depuis le 15 décembre ; le
+> reste attend la fusion (§8).
 >
 > En résumé : toucher une case ouvre une feuille avec le nom et le sous-titre en
 > entier, l'image en grand, **deux phrases écrites par nous**, le pourquoi s'il y
@@ -247,18 +248,31 @@ l'écran au reste.
 **Pas essayé** : VoiceOver et TalkBack allumés, sur un vrai téléphone (le retour
 du focus sur la case en fermant, en particulier) ; la tablette.
 
-**Avec les chantiers voisins**, essayé par une fusion à blanc le 15 décembre.
-Aucun conflit avec `main` ni avec le 54. Deux avec le 51, tous deux petits : la
-ligne d'import de `search.tsx`, et dans `app/u/[pseudo].tsx` l'endroit où la boîte
-est posée (`onSlotPress={item.open}` va dans son `box`). Le second des deux
-fusionnés les règle ; il faudra alors revoir la feuille sur grand écran.
+**Avec la version web (chantier 51)**, fusionnée dans `main` entre-temps et
+intégrée à la branche le 15 décembre. Deux petits conflits réglés : l'import de
+`search.tsx`, et la boîte de `app/u/[pseudo].tsx`, qui reçoit `onSlotPress`.
+L'app compilée pour le navigateur est essayée dans Chrome, Safari (WebKit) et
+Firefox, en largeur de téléphone et d'ordinateur :
+
+- une fenêtre au centre sur un ordinateur, la feuille du bas sur un téléphone ;
+- Entrée ouvre la case, Échap ou la croix ferment, le focus revient à la case ;
+- « Dans N autres bentos » trois fois de suite sur la même case, sans recharger.
+
+Un défaut trouvé là et corrigé : la recherche passait par l'adresse, qui la
+gardait dans un navigateur, et la même ligne touchée une deuxième fois ne
+remplissait plus Trouver. Elle passe maintenant par `src/state/search-request.ts`,
+dans l'app comme dans le navigateur. Les iPhone et les Android n'avaient pas ce
+défaut.
+
+Aucun conflit avec le 54 à la fusion à blanc du 15 décembre.
 
 ---
 
 ## 8. Mise en service, dans cet ordre
 
-1. **La migration**, sur le projet mobile « My Bento Pop », **avant la fusion**.
-   Sans effet sur les versions déjà installées : aucune ne lit ces colonnes.
+1. ✅ **La migration**, sur le projet mobile « My Bento Pop », jouée et contrôlée
+   le 15 décembre, **avant la fusion**. Sans effet sur les versions déjà
+   installées : aucune ne lit ces colonnes.
 2. **La fusion dans `main`**, qui redéploie le back-office toute seule. Sa page
    Catalogue lit les deux colonnes : sans la migration, elle ne s'ouvrirait plus.
 3. **La première passe**, sur les 347 fiches déjà posées.
@@ -326,5 +340,5 @@ décrit un métier pour adultes, signalé à Clément hors du dépôt.
 - **À trancher** : remplacer la liste par D1 à D4, avec un lien vers ce fichier.
 - **Ce que ça demande** : une migration, un champ et un filtre au back-office, une
   passe par semaine.
-- **Statut** : codé et recetté en local le 15 décembre ; migration à jouer, puis le
-  back-office, la première passe et l'app avec la 2.5.
+- **Statut** : codé et recetté en local le 15 décembre, migration jouée le même
+  jour ; restent la fusion, la première passe et l'app avec la 2.5.
