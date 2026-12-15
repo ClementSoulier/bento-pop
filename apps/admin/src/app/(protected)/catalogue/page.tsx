@@ -7,6 +7,7 @@ import {
   sourceOf,
 } from '@/lib/catalogue-insights';
 import { readAll, STATUS_LABELS, type ItemStatus } from '@/lib/catalogue-types';
+import { aboutState } from '@/lib/item-about';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { requireAdmin } from '@/lib/auth';
 import { CatalogueHub, type HubData, type HubView } from './CatalogueHub';
@@ -63,7 +64,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
       mobile
         .from('items')
         .select(
-          'id, title, subtitle, year, image_url, type_id, status, created_at, external_source, external_id, submitted_by, submitted_at',
+          'id, title, subtitle, year, image_url, type_id, status, created_at, external_source, external_id, submitted_by, submitted_at, about, about_checked_at',
         )
         .order('created_at', { ascending: false })
         .order('id')
@@ -123,6 +124,13 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
     source: sourceOf(i.external_source ?? null, i.external_id ?? null),
     author: i.submitted_by ? { pseudo: pseudoById.get(i.submitted_by) ?? null } : null,
     suggestionCount: suggestionCount.get(i.id) ?? 0,
+    aboutState: aboutState({
+      title: i.title,
+      subtitle: i.subtitle,
+      typeKey: typeById.get(i.type_id)?.key ?? '',
+      about: i.about,
+      aboutCheckedAt: i.about_checked_at,
+    }),
   }));
 
   // Les files.

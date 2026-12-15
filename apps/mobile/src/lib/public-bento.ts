@@ -5,7 +5,7 @@ import {
   paletteKeyForItem,
 } from '@bento-pop/supabase-mobile/bento';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BentoItems } from './tile-data';
+import type { TileData } from './tile-data';
 import type { Database } from '@/supabase/types';
 import { PSEUDO_REGEX, escapeLikePattern, pickExactPseudo } from './pseudo-match';
 import type { BentoWhys, PublicWhy } from './whys';
@@ -60,6 +60,9 @@ export type PublicBentoClient = SupabaseClient<Database>;
  *
  * `id`, `slug` et `is_primary` sont arrivés au chantier 16 : ils nomment le
  * bento, ce que rien ne savait faire avant.
+ *
+ * `about` et le type de l'item sont arrivés au chantier 53, pour la feuille d'une
+ * case touchée : lus avec la page, elle s'ouvre entière, même hors connexion.
  */
 const PUBLIC_BENTO_SELECT = `
   id,
@@ -82,7 +85,7 @@ const PUBLIC_BENTO_SELECT = `
     bento_items (
       category_id,
       bento_categories ( key ),
-      items ( id, title, subtitle, image_url, image_credit ),
+      items ( id, title, subtitle, image_url, image_credit, about, item_types ( key ) ),
       bento_whys ( id, body )
     )
   )
@@ -132,6 +135,9 @@ type RawPublicBento = {
           subtitle: string | null;
           image_url: string | null;
           image_credit: string | null;
+          /** Les deux phrases de la fiche, chantier 53. */
+          about?: string | null;
+          item_types?: { key: string } | null;
         } | null;
         /**
          * Le pourquoi de la case, chantier 12, si la règle de lecture le
@@ -156,6 +162,16 @@ export type PublicBentoRow = {
   bentos: RawPublicBento | RawPublicBento[] | null;
 };
 
+/**
+ * Une case de la page d'un compte : ce qu'elle montre, et ce que sa feuille
+ * ajoute une fois touchée (chantier 53).
+ */
+export type PublicTile = TileData & {
+  itemId: string;
+  typeKey: string | null;
+  about: string | null;
+};
+
 export type PublicBento = {
   id: string;
   slug: string;
@@ -171,7 +187,7 @@ export type PublicBento = {
   isFeatured: boolean;
   /** Chaîne PostgREST, reprise telle quelle. */
   publishedAt: string;
-  slots: BentoItems;
+  slots: Partial<Record<string, PublicTile>>;
   /** Les cases du bento, vides comprises. Leur nombre fait la disposition. */
   cases: readonly CaseMeta[];
   /** Le titre de l'édition composée, ou `null` pour un bento libre. */
@@ -232,8 +248,8 @@ export function bentoRows(raw: PublicBentoRow['bentos']): RawPublicBento[] {
  * inconnue, ou dont l'item est masqué par la RLS, n'y est pas : la boîte la
  * rend vide.
  */
-function readSlots(bento: RawPublicBento): { slots: BentoItems; whys: BentoWhys } {
-  const slots: BentoItems = {};
+function readSlots(bento: RawPublicBento): Pick<PublicBento, 'slots' | 'whys'> {
+  const slots: PublicBento['slots'] = {};
   const whys: Partial<Record<string, PublicWhy>> = {};
   for (const link of bento.bento_items ?? []) {
     // La clé jointe d'abord : une case d'édition n'est pas dans la table des
@@ -247,6 +263,9 @@ function readSlots(bento: RawPublicBento): { slots: BentoItems; whys: BentoWhys 
       imageUrl: item.image_url ?? undefined,
       imageCredit: item.image_credit ?? undefined,
       paletteKey: paletteKeyForItem(item.id),
+      itemId: item.id,
+      typeKey: item.item_types?.key ?? null,
+      about: item.about ?? null,
     };
     const why = publicWhy(link.bento_whys);
     if (why) whys[cat] = why;

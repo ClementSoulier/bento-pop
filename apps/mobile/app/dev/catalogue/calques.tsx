@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { CATEGORY_META } from '@bento-pop/supabase-mobile/bento';
+import { ItemSheetView } from '@/components/bento/ItemSheet';
 import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
 import { useToast } from '@/state/toast';
 import {
@@ -23,6 +25,7 @@ import {
   TextField,
   ThemeProvider,
   Toast,
+  popyImage,
   useTheme,
 } from '@/design';
 
@@ -36,6 +39,13 @@ const OPTIONS = [
     onPress: () => {},
   },
 ];
+
+/** Les trois comptes de « Dans 9 autres bentos », sur la fiche d'une case. */
+const OTHERS = ['lea.cine', 'theo.pixel', 'nori'].map((pseudo) => ({
+  bentoId: pseudo,
+  pseudo,
+  avatar: null,
+}));
 
 /** Les textes de la confirmation de l'aperçu, insécables comme le veut le français. */
 const DELETE_TITLE = 'Supprimer mon compte ?';
@@ -114,6 +124,53 @@ export default function Calques() {
                   <Button block disabled label="Enregistrer" />
                 </SheetFooter>
               }
+            />
+          </Frame>
+        </Specimen>
+        {/* Chantier 53 : la fiche d'une case touchée, avec tout, puis sans rien. */}
+        <Specimen name="ItemSheet" bleed style={{ gap: 12 }}>
+          <Frame height={700}>
+            <ItemSheetView
+              inline
+              visible
+              onClose={noop}
+              meta={{
+                key: 'artist',
+                prompt: 'Artiste',
+                stamp: CATEGORY_META.artist.stamp,
+                gender: 'm',
+              }}
+              item={{
+                title: 'Hans Zimmer',
+                subtitle: 'compositeur de films',
+                typeKey: 'person',
+                imageUrl: Image.resolveAssetSource(popyImage('content')).uri,
+                imageCredit: 'Photo : ColliderVideo · Uploader',
+                about:
+                  'Compositeur allemand, il mêle orchestre et synthétiseurs. On lui doit les musiques du « Roi Lion », de « Gladiator » et d’« Interstellar ».',
+              }}
+              pseudo="lea.cine"
+              isOwn={false}
+              why={{
+                body: 'Je révise avec lui dans les oreilles.',
+                hidden: false,
+                hiddenReason: null,
+              }}
+              others={{ bentos: OTHERS, capped: false }}
+              onOthers={noop}
+            />
+          </Frame>
+          <Frame height={440}>
+            <ItemSheetView
+              inline
+              visible
+              onClose={noop}
+              meta={{ key: 'place', prompt: 'Lieu', stamp: CATEGORY_META.place.stamp, gender: 'm' }}
+              item={{ title: 'Chez moi', typeKey: 'place', about: null }}
+              pseudo="lea.cine"
+              isOwn
+              others={{ bentos: [], capped: false }}
+              onOthers={noop}
             />
           </Frame>
         </Specimen>
