@@ -14,9 +14,9 @@
 > (D10), le cœur garde son dessin et les planches sont validées (D14). Les
 > autres décisions du §3 sont prises à l'option recommandée, « à relire ».
 >
-> **Déjà prêt sur la branche** : la migration et ses contrôles, éprouvés sur une
-> base locale (§6, §9), et les fonctions pures avec leurs tests (§8.1). Aucun
-> écran n'est codé.
+> **Codé et recetté le 15 décembre 2026** sur « Oui, code-les » : la base, les
+> écrans et leurs branchements (§8), éprouvés sur une base locale, deux iPhone
+> simulés et un Android émulé (§9). Rien n'est en production.
 >
 > Cf. [le chantier 22](./UX-22-LIKES-COMMENTAIRES.md) pour les
 > j'aime, [le 24](./UX-24-ZONE-DE-NOTIFICATIONS.md) pour Notifs, [le 40](./UX-40-PUSH-SOCIAUX.md)
@@ -130,7 +130,8 @@ dossier du design (`docs/design-v2/design-system`), pas redessinées.
 
 - **Titre** : « 12 j'aime », le nombre du cœur. « J'aime » ne prend pas de s.
 - **Dessous** : « Visible par toi uniquement. Les autres voient seulement le
-  nombre. » Absent des deux états sans nom et du chargement.
+  nombre. » Absent des états sans liste. Présent dès le chargement, contrairement
+  à la planche 13 : sans lui, la feuille sautait de deux lignes à l'arrivée des noms.
 - **Une ligne par personne** : `AccountRow`, avatar de 48, pseudo, « Noé · il y
   a 2 h », chevron. Le tampon d'invité vient de `useGuestMarks`, comme ailleurs.
 - **Les cœurs sans nom**, à la fin, une fois la dernière page lue : « Et 2 autres
@@ -140,14 +141,14 @@ dossier du design (`docs/design-v2/design-system`), pas redessinées.
 
 ### 4.2 Ses états
 
-| État                      | Ce qu'on voit                                                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Chargement                | Autant de lignes grises que de cœurs, cinq au plus, hautes de 64 comme les vraies : le nombre est déjà connu, la feuille ne saute pas. |
-| Des noms                  | La liste, puis la ligne des sans-nom s'il y en a.                                                                                      |
-| Aucun nom                 | « 1 personne a aimé ton bento. Son cœur compte sans donner de nom, comme celui d'un compte sans pseudo. »                              |
-| Aucun cœur                | « Personne n'a encore aimé ce bento. Partage-le : les cœurs arriveront ici. », « Partager mon bento ».                                 |
-| Pas de réseau             | Le message de `socialErrorMessage`, « Réessayer ».                                                                                     |
-| Refus de la base (`null`) | « Cette liste n'est pas disponible pour le moment. » Arrive si la fonction est éteinte ou « Afficher les j'aime » coupé entre-temps.   |
+| État                      | Ce qu'on voit                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chargement                | Autant de lignes grises que de cœurs, jusqu'à la hauteur de la feuille (trois quand le nombre n'est pas connu) : elle ne grandit pas d'un coup. |
+| Des noms                  | La liste, puis la ligne des sans-nom s'il y en a.                                                                                               |
+| Aucun nom                 | « 1 personne a aimé ton bento. Son cœur compte sans donner de nom, comme celui d'un compte sans pseudo. »                                       |
+| Aucun cœur                | « Personne n'a encore aimé ce bento. Partage-le : les cœurs arriveront ici. », « Partager mon bento ».                                          |
+| Pas de réseau             | Le message de `socialErrorMessage`, « Réessayer ».                                                                                              |
+| Refus de la base (`null`) | « Cette liste n'est pas disponible pour le moment. » Arrive si la fonction est éteinte ou « Afficher les j'aime » coupé entre-temps.            |
 
 ### 4.3 Le lecteur d'écran
 
@@ -155,14 +156,15 @@ dossier du design (`docs/design-v2/design-system`), pas redessinées.
   Jamais « sélectionné » : ce n'est pas un cœur qu'on donne. `ActionBar` pose
   `selected` sur tout cœur qui se touche, à changer pour celui-ci.
 - Une ligne : « @noe, Noé, il y a 2 h », bouton, « Ouvre son profil ».
-- À l'ouverture, le titre ; au changement d'état, l'annonce que font déjà les
-  listes d'abonnés.
+- À l'ouverture, le titre. Rien de plus n'est annoncé quand les noms arrivent,
+  comme pour les commentaires et les abonnés.
 
 ### 4.4 Texte agrandi et petit écran
 
-Le pseudo tient sur une ligne. À partir de 150 %, la seconde ligne, « Camille ·
-il y a 3 semaines », passe à deux lignes au lieu d'être coupée : `AccountRow` la
-limite à une aujourd'hui. À 200 %, la ligne des sans-nom se lit en défilant.
+Le pseudo tient sur une ligne. La seconde, « Camille · il y a 3 semaines », passe
+à la ligne au lieu d'être coupée, à toutes les tailles : un nom affiché long
+cachait la date même à 100 %, vu à la recette. « 1 h » ne se sépare pas entre deux
+lignes. À 200 %, la ligne des sans-nom se lit en défilant.
 
 ## 5. Prévenir
 
@@ -221,19 +223,17 @@ donnée nouvelle n'est collectée, c'est son affichage qui change.
 
 ## 8. Le code
 
-### 8.1 Déjà écrit, sans effet sur l'app
-
-Rien de ce qui suit n'est branché à un écran.
+### 8.1 Les fonctions, sans écran
 
 | Fichier                                      | Contenu                                                                                                                                        |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/likers.ts`                          | La page et sa suite, les états de la feuille, les textes et leurs accords, la ligne et ce qu'elle dit au lecteur d'écran, le cœur qui s'ouvre. |
-| `src/lib/likers.test.ts`                     | 21 tests.                                                                                                                                      |
+| `src/lib/likers.test.ts`                     | 22 tests.                                                                                                                                      |
 | `src/lib/likers-actions.ts`                  | `fetchLikers`.                                                                                                                                 |
 | `src/lib/likers-actions.integration.test.ts` | 3 tests, contre le bouchon PostgREST.                                                                                                          |
 | `packages/supabase-mobile/src/types.ts`      | L'interrupteur et la fonction.                                                                                                                 |
 
-### 8.2 À écrire, les dessins étant validés
+### 8.2 Les écrans
 
 | Fichier                                      | Changement                                                                                                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -242,10 +242,13 @@ Rien de ce qui suit n'est branché à un écran.
 | `src/lib/app-config.ts`                      | `likers_enabled` à la fin de `LATER_COLUMNS`, `likersEnabled`.                                                                                                     |
 | `src/components/social/use-bento-actions.ts` | Sur son bento, `ownHeart` et l'ouverture de la route.                                                                                                              |
 | `src/design/social/ActionBar.tsx`            | L'indice du lecteur d'écran, et pas de `selected` sur son propre cœur.                                                                                             |
-| `src/design/social/AccountRow.tsx`           | Deux lignes pour le nom au-delà de 150 %.                                                                                                                          |
+| `src/design/social/AccountRow.tsx`           | `nameLines`, une ligne par défaut : la liste en demande trois, les autres écrans ne changent pas.                                                                  |
 | `src/lib/notifications.ts`                   | `like` mène à la liste, fonction allumée ; au bento sinon.                                                                                                         |
 | `src/components/PrivacySettings.tsx`         | Sous « Afficher les j'aime », éteint : « Masqués : personne ne peut aimer tes bentos, et tu ne vois pas qui l'a fait. »                                            |
-| `app/dev/catalogue/social.tsx`               | Le cœur qui s'ouvre, les états de la feuille.                                                                                                                      |
+| `app/dev/catalogue/social.tsx`               | Le cœur de son propre bento, fonction allumée puis éteinte.                                                                                                        |
+| `src/state/social.ts`                        | `syncLikes` : le cœur prend le nombre que la liste vient de lire.                                                                                                  |
+| `src/components/notifications/WhatsNew.tsx`  | L'ouverture de la liste depuis Notifs, et ce que le lecteur d'écran en dit.                                                                                        |
+| `src/design/overlays/Layer.tsx`              | Le retour d'Android ne ferme plus la feuille quand une page est ouverte par-dessus (§13). Commit à part.                                                           |
 
 ### 8.3 Fichiers que d'autres chantiers tiennent
 
@@ -255,6 +258,11 @@ Rien de ce qui suit n'est branché à un écran.
 - **Le 51** (version web) lit les mêmes fichiers. La feuille y marche sans code
   de plus si elle reste sur `Sheet`. Sur ordinateur, le 51 ouvre les
   commentaires dans un panneau : la liste devra y suivre le même chemin.
+  **Il est entré dans `main` le 15 décembre (PR #197), après la base de cette
+  branche.** Avant d'ouvrir la PR du 54 : reprendre `main`, régler les
+  conflits de `app/_layout.tsx` et des imports de `Layer.tsx`, ajouter `likes` à `PARENTS` dans `src/lib/panel-parent.ts`,
+  garder les deux changements de `onLike` dans `use-bento-actions.ts`, puis
+  regarder la liste dans un navigateur, ce qui n'a pas été fait.
 - **Le push du 40** porte le pseudo et l'adresse du bento, pas son identifiant :
   toucher la notification du téléphone continue d'ouvrir le bento. Ouvrir la
   liste de là demanderait un champ de plus côté back-office, hors de ce chantier.
@@ -271,7 +279,7 @@ Sur une base locale à part, remontée à neuf, jamais en production.
 | Défauts introduits exprès dans la migration, un à la fois                                                                   | 17 vus sur 17, puis base remise en état et contrôle au vert |
 | Migration jouée deux fois                                                                                                   | Sans erreur                                                 |
 | `check-social`, `check-follows`, `check-notifications`, `check-push-social`, `check-guest-claims`, `check-account-recovery` | Aucun échec                                                 |
-| Tests, typage et lint de l'app                                                                                              | 1 757 tests au vert, 0 erreur                               |
+| Tests, typage et lint de l'app                                                                                              | 1 759 tests au vert, 0 erreur                               |
 
 Les défauts couvrent ce que la demande interdit : liste lue par un autre compte,
 par un visiteur, sur un bento hors ligne ; compte bloqué montré, dans un sens ou
@@ -281,17 +289,39 @@ d'avant écarté de la liste.
 `check-account` n'a pas été joué : il demande une boîte mail locale, absente de
 cette pile.
 
+Les écrans, sur la même base locale, avec l'app en version de release :
+
+| Contrôle                                       | iPhone 17 Pro et SE simulés                                          | Android émulé                                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 130 j'aime, 6, 1, 3 sans nom, 0                | Conformes aux planches                                               | Conformes aux planches                                                                  |
+| Ouvrir quelqu'un, puis revenir                 | Retour au même endroit de la liste                                   | Pareil, après correction de `Layer.tsx` (§13)                                           |
+| Retour du téléphone sur les autres feuilles    | Sans objet                                                           | Commentaires, recherche, pourquoi, signaler, sondage, code : se ferment, l'écran répond |
+| Bloquer depuis la page ouverte                 | Sort de la liste, le total reste                                     | Non joué                                                                                |
+| Ligne de Notifs                                | Ouvre la liste                                                       | Ouvre la liste                                                                          |
+| Partager depuis l'état vide                    | Non joué                                                             | Ouvre le partage du téléphone, bonne adresse                                            |
+| Réseau coupé                                   | Erreur et « Réessayer » à l'écran                                    | « Réessayer » ramène la liste                                                           |
+| J'aime masqués, liste ouverte par lien         | « Cette liste n'est pas disponible »                                 | Non joué                                                                                |
+| Texte au plus grand                            | Tout se lit, rien ne déborde                                         | Tout se lit à 200 %, les dates entières                                                 |
+| Libellés du lecteur d'écran                    | Relus dans l'arbre d'accessibilité                                   | Relus dans l'arbre d'accessibilité                                                      |
+| Interrupteur éteint, comparé à `main` au pixel | 0 pixel d'écart sur 8 écrans (SE) ; sur Notifs, seule l'heure change | Non joué                                                                                |
+| Base pas encore migrée                         | Non joué                                                             | L'app démarre, le cœur reste un simple nombre                                           |
+
+Ce que cette recette ne prouve pas : aucun vrai téléphone, ni VoiceOver ni
+TalkBack écoutés à la voix, et la 2.0.0 des stores n'a pas été lancée contre la
+base migrée (l'app de `main` l'a été).
+
 ### 9.2 Fait quand
 
-- [ ] Le propriétaire ouvre la liste depuis son cœur, à zéro, à un et à
+- [x] Le propriétaire ouvre la liste depuis son cœur, à zéro, à un et à
       plusieurs, et va sur le compte de quelqu'un.
 - [ ] Personne d'autre ne la lit (`check-likers.mjs`, puis `check-likers.sql` en
       production).
-- [ ] Un cœur d'avant, et un cœur donné depuis la 2.0.0, paraissent dans la
-      liste.
-- [ ] Toucher la ligne de Notifs ouvre la liste.
-- [ ] Interrupteur éteint, aucun écran ne bouge d'un pixel.
-- [ ] VoiceOver et TalkBack, texte à 200 %, iPhone SE.
+- [x] Un cœur d'avant paraît dans la liste.
+- [ ] Un cœur donné depuis la 2.0.0 des stores paraît dans la liste.
+- [x] Toucher la ligne de Notifs ouvre la liste.
+- [x] Interrupteur éteint, aucun écran ne bouge d'un pixel (iPhone SE).
+- [x] Texte à 200 %, iPhone SE, libellés lus dans l'arbre d'accessibilité.
+- [ ] VoiceOver et TalkBack écoutés sur de vrais téléphones.
 - [ ] La politique est en ligne avant que l'interrupteur s'allume.
 
 ## 10. Lots
@@ -303,7 +333,8 @@ Effort **S**, deux lots, chacun validé avant le suivant.
 2. **Recette d'ensemble** : iPhone et Android, 200 %, lecteurs d'écran, la 2.0.0
    contre la base migrée, la politique de confidentialité prête à fusionner.
 
-La base est faite : il reste à la jouer (§11).
+Les deux lots sont faits, sauf les cases vides du §9.2. La base est écrite : il
+reste à la jouer (§11).
 
 ## 11. Mise en service
 
@@ -330,8 +361,8 @@ perd.
 
 Non modifiée par cette session. Dans `docs/MON-BENTO-POP-UX-ROADMAP.md` :
 
-- **Ligne 54 du tableau** : ⬜ devient 🟡, « spécifié, arbitré et dessins validés
-  le 15/12, écrans à coder », avec le lien vers ce document.
+- **Ligne 54 du tableau** : ⬜ devient 🟡, « arbitré, codé et recetté en local
+  le 15/12, rien en production », avec le lien vers ce document.
 - **Fiche 54** : remplacer « Pas encore arbitré » par le lien, l'état et les
   quatre choix de Clément (D3, D4, D10, D14).
 - **Fiche 54, « seuls ceux donnés après le changement se nomment »** : faux
@@ -354,3 +385,12 @@ Non modifiée par cette session. Dans `docs/MON-BENTO-POP-UX-ROADMAP.md` :
   la liste.
 - **Le back-office** ne montre rien de neuf, et n'a pas d'interrupteur à l'écran :
   on l'allume en SQL, une fois.
+- **Une page de compte ouverte depuis une feuille**, sur iPhone, s'affiche en
+  carte avec un grand vide en haut. C'est déjà le cas depuis les commentaires :
+  écart d'avant ce chantier, non corrigé ici.
+- **Un défaut d'avant ce chantier, corrigé ici parce que la liste l'aurait rendu
+  courant.** Sur Android, ouvrir un compte depuis les commentaires puis revenir
+  fermait la feuille dessous et laissait sa route vide sur l'écran : plus rien ne
+  répondait, jusqu'à un second retour. `Layer.tsx` écoutait le retour même
+  couverte par une page. Le code en cause date du 26 novembre : la version en
+  service l'a sans doute aussi, et peut le recevoir par mise à jour à distance.

@@ -263,7 +263,7 @@ function LikerLine({ liker, onPress }: { liker: Liker; onPress: () => void }) {
       handle={row.handle}
       name={row.meta}
       // Un long nom, ou le texte agrandi, passe à la ligne : la date ne se coupe pas.
-      nameLines={2}
+      nameLines={3}
       mood={popy}
       color={popyTint(popy)}
       guest={guest}
