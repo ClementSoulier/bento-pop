@@ -42,7 +42,13 @@ describe('la notification reçue app ouverte (D6 du chantier 34)', () => {
     });
   });
 
-  it('connaît les quatre routes en modale', () => {
-    assert.deepEqual([...MODAL_ROUTES].sort(), ['comments', 'report', 'search-modal', 'whys']);
+  it('connaît les cinq routes en modale', () => {
+    assert.deepEqual([...MODAL_ROUTES].sort(), [
+      'comments',
+      'likes',
+      'report',
+      'search-modal',
+      'whys',
+    ]);
   });
 });

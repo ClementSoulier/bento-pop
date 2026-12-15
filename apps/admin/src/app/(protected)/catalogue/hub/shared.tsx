@@ -6,6 +6,7 @@
  */
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useState, useTransition } from 'react';
+import type { AboutState } from '@/lib/item-about';
 import type { InsightItem, ItemSource } from '@/lib/catalogue-insights';
 import type { ItemStatus } from '@/lib/catalogue-types';
 import { acceptImageSuggestion, suggestImageForItem, type WikiImageCandidate } from '../actions';
@@ -19,6 +20,8 @@ export type HubItem = InsightItem & {
   author: { pseudo: string | null } | null;
   /** Suggestions d'image du script encore à trancher. */
   suggestionCount: number;
+  /** Où en est sa présentation (chantier 53). */
+  aboutState: AboutState;
 };
 
 /** Un type proposé aux filtres et à la création, actif ou non. */

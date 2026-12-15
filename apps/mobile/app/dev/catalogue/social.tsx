@@ -25,6 +25,7 @@ import {
 import { EpisodePost } from '@/components/feed';
 import type { EpisodeListening } from '@/lib/episode-listening';
 import type { FeedEpisode } from '@/lib/episodes';
+import { ownHeart } from '@/lib/likers';
 import { matchReasonLabel, type BentoMatch } from '@/lib/matches';
 import { actionBarModel, type BentoSocial } from '@/lib/social';
 
@@ -267,6 +268,23 @@ export default function SocialCatalogue() {
           <ActionBar
             heart={bar({ likes: 0, comments: 0 }).heart}
             bubble={bar({ likes: 0, comments: 0 }).bubble}
+            onLike={noop}
+            onComment={noop}
+          />
+        </View>
+      </Specimen>
+      <Specimen name="ActionBar, le sien">
+        <View style={{ gap: 6 }}>
+          {/* Chantier 54 : le même cœur, qui ouvre la liste ; éteint, il ne se touche pas. */}
+          <ActionBar
+            heart={ownHeart(bar({ likes: 12 }, true).heart, true)}
+            bubble={bar().bubble}
+            onLike={noop}
+            onComment={noop}
+          />
+          <ActionBar
+            heart={ownHeart(bar({ likes: 12 }, true).heart, false)}
+            bubble={bar().bubble}
             onLike={noop}
             onComment={noop}
           />

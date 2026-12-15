@@ -23,6 +23,8 @@ type SocialState = {
   load: (bentoIds: readonly string[], options?: { force?: boolean }) => Promise<void>;
   /** Le cœur touché. Rend l'erreur, que l'écran dit, après avoir défait. */
   toggleLike: (bentoId: string) => Promise<{ error?: unknown }>;
+  /** Le nombre que la liste de ses j'aime vient de lire (chantier 54). */
+  syncLikes: (bentoId: string, likes: number) => void;
   /** Un commentaire écrit ou supprimé. */
   bumpComments: (bentoId: string, delta: number) => void;
   /**
@@ -97,6 +99,12 @@ export const useSocial = create<SocialState>((set, get) => ({
       }
       return { error };
     }
+  },
+
+  syncLikes: (bentoId, likes) => {
+    const current = get().byId[bentoId];
+    if (!current || current.likes === null || current.likes === likes) return;
+    set((s) => ({ byId: { ...s.byId, [bentoId]: { ...current, likes } } }));
   },
 
   bumpComments: (bentoId, delta) => {

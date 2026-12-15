@@ -183,6 +183,16 @@ function RootScreens() {
                     contentStyle: { backgroundColor: 'transparent' },
                   }}
                 />
+                {/* Chantier 54 : qui a aimé son bento, une feuille sur la page. */}
+                <Stack.Screen
+                  name="likes/[bentoId]"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    gestureEnabled: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
                 {/* Chantier 33 (D12, D13) : « Signaler », une feuille sur la page,
                   comme la recherche d'une case. */}
                 <Stack.Screen

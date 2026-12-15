@@ -90,7 +90,9 @@ describe('loadPublicBento, forme de la requête', () => {
         'bentos(id,slug,is_primary,edition_id,published_at,is_featured,' +
         'editions(slug,title,bento_categories(key,prompt,stamp,gender,display_order)),' +
         'bento_items(category_id,bento_categories(key),' +
-        'items(id,title,subtitle,image_url,image_credit),' +
+        // Les deux phrases de la fiche et le type de l'item, chantier 53 : sa
+        // feuille s'ouvre sans rien attendre.
+        'items(id,title,subtitle,image_url,image_credit,about,item_types(key)),' +
         // Le pourquoi de chaque case, chantier 12 : dans la même requête,
         // pour que rien n'arrive après le premier écran.
         'bento_whys(id,body)))',

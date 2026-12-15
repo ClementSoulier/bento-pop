@@ -114,6 +114,18 @@ export type FollowSummaryRow = {
 /** Ce que `follow_list` liste, chantier 23 (D8). */
 export type FollowListKind = 'followers' | 'following' | 'requests';
 
+/** Une page de `bento_likers` (chantier 54) : le nombre du cœur, et ceux qui ont un nom. */
+export type BentoLikersJson = {
+  total: number;
+  people: Array<{
+    user_id: string;
+    pseudo: string;
+    display_name: string | null;
+    avatar: string | null;
+    liked_at: string;
+  }>;
+};
+
 /** Une ligne de `follow_list` : le compte, l'état et la date du lien (D8). */
 export type FollowListRow = {
   user_id: string;
@@ -1107,6 +1119,10 @@ export type Database = {
           /** Chantier 24 (D15) : posée à la fusion ; vide pour celles d'avant. */
           merged_at: string | null;
           image_credit: string | null;
+          /** Chantier 53 : deux phrases qui présentent l'item, ou `null`. */
+          about: string | null;
+          /** Dernière passe qui a cherché sans rien trouver de sûr. */
+          about_checked_at: string | null;
         };
         Insert: {
           /** Posée, elle impose le type. Sinon, `type_id` est requis. */
@@ -1133,6 +1149,8 @@ export type Database = {
           merged_into_id?: string | null;
           merged_at?: string | null;
           image_credit?: string | null;
+          about?: string | null;
+          about_checked_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['items']['Insert']>;
         Relationships: [
@@ -1435,6 +1453,11 @@ export type Database = {
           codes_enabled: boolean;
           /** Les échanges de vignettes, éteints par défaut (T4). Chantier 47. */
           trades_enabled: boolean;
+          /**
+           * Voir qui a aimé son bento. Éteinte par défaut : personne ne lit la
+           * liste. Chantier 54, D13.
+           */
+          likers_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -1457,6 +1480,7 @@ export type Database = {
           capsules_enabled?: boolean;
           codes_enabled?: boolean;
           trades_enabled?: boolean;
+          likers_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -2475,6 +2499,19 @@ export type Database = {
       set_like: {
         Args: { p_bento: string; p_liked: boolean };
         Returns: Array<{ likes: number; liked: boolean }>;
+      };
+      /**
+       * Chantier 54 (D1, D2, D9) : qui a aimé son bento, par pages de 50 ;
+       * `null` pour qui n'en est pas le propriétaire, entre autres refus muets.
+       */
+      bento_likers: {
+        Args: {
+          p_bento: string;
+          p_before?: string | null;
+          p_before_id?: string | null;
+          p_limit?: number;
+        };
+        Returns: BentoLikersJson | null;
       };
       /** Chantier 22 (D3, D6, D7) : un commentaire, nettoyé et filtré. */
       post_comment: {
