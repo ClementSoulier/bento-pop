@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  closestAccounts,
   matchAccessibilityLabel,
   matchReasonLabel,
   matchesPillAccessibilityLabel,
@@ -86,6 +87,18 @@ describe('parseMatchRow', () => {
       'La semaine du film qui pique',
     );
     assert.equal(match({ is_primary: 'oui' }).isPrimary, false);
+  });
+});
+
+describe('closestAccounts', () => {
+  it('garde un compte une fois, par son bento le plus proche, et s’arrête à la limite', () => {
+    const of = (bentoId: string, userId: string) => match({ bento_id: bentoId, user_id: userId });
+    const all = [of('b1', 'u1'), of('b2', 'u2'), of('b3', 'u1'), of('b4', 'u3'), of('b5', 'u4')];
+    assert.deepEqual(
+      closestAccounts(all, 3).map((m) => m.bentoId),
+      ['b1', 'b2', 'b4'],
+    );
+    assert.deepEqual(closestAccounts([], 3), []);
   });
 });
 

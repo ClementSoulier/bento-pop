@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
+import { appCors, appPreflight } from '@/lib/app-cors';
 import { clientAddress } from '@/lib/bento/visits';
 import { authFailure, bearerToken, verifiedAppEmail } from '@/lib/newsletter/app';
 import { createRateLimiter } from '@/lib/newsletter/rate-limit';
@@ -46,8 +47,13 @@ const voteLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60_000 });
 function reply(status: number, body: Record<string, unknown>) {
   return NextResponse.json(body, {
     status,
-    headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+    headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...appCors('GET, POST') },
   });
+}
+
+/** L'app web l'appelle avec son jeton : le navigateur demande d'abord (chantier 51, D7). */
+export function OPTIONS() {
+  return appPreflight('GET, POST');
 }
 
 const unavailable = () => reply(503, { error: 'unavailable' });

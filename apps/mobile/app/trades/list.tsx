@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshControl, SectionList, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { EmptyState, Screen, Skeleton, Text, TopBar, TradeRow, useTheme } from '@/design';
+import { SectionList } from '@/design/structure/scroll';
 import { useRefreshOnFocus } from '@/components/collection/use-collection';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { useMyTrades } from '@/components/collection/use-trades';

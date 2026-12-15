@@ -18,6 +18,7 @@ import type { CategoryKey } from '@/supabase/types';
 import { Icon } from '../Icon';
 import { PopShadow } from '../PopShadow';
 import { Text, useFontScale } from '../Text';
+import { useCutEdge } from '../text-layout';
 import { useTheme } from '../theme';
 import {
   TILE_RATIO,
@@ -68,6 +69,8 @@ export type BentoTileProps = {
   stamp?: string;
   /** La case à remplir maintenant : contour plein et fond jaune pâle. */
   next?: boolean;
+  /** Celle que cherche le panneau à côté : remplie, elle prend un cerne. */
+  active?: boolean;
   onPress?: () => void;
   /** Dans un plateau, la hauteur de sa rangée. Seule, la case prend ses proportions. */
   minHeight?: number;
@@ -203,6 +206,7 @@ function FilledTile({
   label,
   question,
   stamp,
+  active,
   onPress,
   minHeight,
   width: givenWidth,
@@ -263,6 +267,7 @@ function FilledTile({
     tagHeight,
     pixelRatio,
   });
+  const cut = useCutEdge(fit.titleLines);
 
   const ink = hasImage ? colors['text-on-media'] : palette['nori-900'];
   const accentRoom = displayAccentRoom(
@@ -342,6 +347,7 @@ function FilledTile({
         <Text
           variant={size === 'xl' ? 'tile-xl' : size === 'l' ? 'tile-l' : 'tile-m'}
           numberOfLines={fit.titleLines}
+          onTextLayout={cut?.onTextLayout}
           // Android, avec ses réglages par défaut, coupe au milieu d'un mot et refuse
           // de couper après un trait d'union (chantier 7). Sa césure ne sert plus :
           // `tileTextFit` fait tenir le plus long mot sur une ligne.
@@ -368,6 +374,7 @@ function FilledTile({
                 },
               ],
             },
+            cut?.style,
           ]}
         >
           {item.title}
@@ -414,6 +421,7 @@ function FilledTile({
       borderRadius: measures.radius,
       backgroundColor: style ? colors[style.color] : colors['bg-sunken'],
     } as const,
+    active ? { boxShadow: `0 0 0 2px ${colors.accent}, 0 0 0 5px ${colors.ink}` } : null,
   ];
   const onLayout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => {
     const { width: w, height: h } = event.nativeEvent.layout;

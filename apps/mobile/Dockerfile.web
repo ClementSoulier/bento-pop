@@ -1,0 +1,71 @@
+# syntax=docker/dockerfile:1.7
+# L'app web, app.bento-pop.com (chantier 51, docs/UX-51-VERSION-WEB.md, §8).
+# Build context = racine du monorepo. Dans Coolify :
+#   Base Directory      = /
+#   Dockerfile Location = /apps/mobile/Dockerfile.web
+#   Port                = 80
+# Variables **de build** (inlinées dans le code) : EXPO_PUBLIC_SUPABASE_URL,
+# EXPO_PUBLIC_SUPABASE_ANON_KEY, EXPO_PUBLIC_LANDING_URL, EXPO_PUBLIC_TURNSTILE_SITE_KEY.
+# Toutes publiques : ce sont celles des apps des stores.
+
+ARG NODE_VERSION=24-alpine
+
+# ---------- 1. deps : node_modules de l'app et de ses paquets ----------
+FROM node:${NODE_VERSION} AS deps
+RUN apk add --no-cache libc6-compat
+RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
+WORKDIR /repo
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY tsconfig.base.json ./
+COPY .npmrc* ./
+# Correctifs pnpm : react-native-web (clavier et lecteur d'écran) et expo-audio.
+COPY patches ./patches
+
+COPY apps/mobile/package.json              ./apps/mobile/
+COPY packages/brand/package.json           ./packages/brand/
+COPY packages/ui/package.json              ./packages/ui/
+COPY packages/supabase-mobile/package.json ./packages/supabase-mobile/
+COPY packages/tsconfig/package.json        ./packages/tsconfig/
+COPY packages/eslint-config/package.json   ./packages/eslint-config/
+
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter @bento-pop/mobile...
+
+# ---------- 2. builder : expo export ----------
+FROM node:${NODE_VERSION} AS builder
+RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
+WORKDIR /repo
+COPY --from=deps /repo ./
+COPY . .
+
+ARG EXPO_PUBLIC_SUPABASE_URL
+ARG EXPO_PUBLIC_SUPABASE_ANON_KEY
+ARG EXPO_PUBLIC_LANDING_URL
+ARG EXPO_PUBLIC_TURNSTILE_SITE_KEY
+ENV EXPO_PUBLIC_SUPABASE_URL=$EXPO_PUBLIC_SUPABASE_URL \
+    EXPO_PUBLIC_SUPABASE_ANON_KEY=$EXPO_PUBLIC_SUPABASE_ANON_KEY \
+    EXPO_PUBLIC_LANDING_URL=$EXPO_PUBLIC_LANDING_URL \
+    EXPO_PUBLIC_TURNSTILE_SITE_KEY=$EXPO_PUBLIC_TURNSTILE_SITE_KEY \
+    NODE_ENV=production \
+    EXPO_NO_TELEMETRY=1 \
+    CI=1
+
+# Sans adresse de base, l'app ne saurait où lire : la compilation s'arrête.
+RUN test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+ || (echo "EXPO_PUBLIC_SUPABASE_URL et EXPO_PUBLIC_SUPABASE_ANON_KEY manquent (variables de build)" && exit 1)
+
+WORKDIR /repo/apps/mobile
+# Deux processus : 700 Mo au plus et 22 s, mesuré le 15 décembre 2026. Par défaut, un
+# par processeur, et 3 Go : le VPS (8 Go) porte aussi le site et sa base.
+RUN npx expo export --max-workers 2 --platform web --output-dir /repo/web-dist
+
+# ---------- 3. runner : nginx, les fichiers seuls ----------
+FROM nginx:1.31-alpine AS runner
+# Vide en production ; une base locale à l'essai (`http://127.0.0.1:54911 ws://…`).
+ENV APP_CSP_CONNECT=""
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY apps/mobile/docker/app-web.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=builder /repo/web-dist /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1/sante || exit 1

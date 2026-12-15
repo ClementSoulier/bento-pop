@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORY_ORDER } from '@bento-pop/supabase-mobile/bento';
 import { MAIN_CASES } from '@bento-pop/supabase-mobile/bento';
-import { composeCta, firstEmptyCase } from './compose-cta';
+import { composeCta, firstEmptyCase, nextEmptyCase } from './compose-cta';
 
 const ALL = [...CATEGORY_ORDER];
 const CASES = MAIN_CASES;
@@ -161,4 +161,15 @@ test('aucun état ne rend un bouton actif sans action', () => {
 
 test('firstEmptyCategory rend null sur un bento complet', () => {
   assert.equal(firstEmptyCase(CASES, ALL), null);
+});
+
+test('la recherche passe à la case vide suivante, et reprend au début', () => {
+  const [a, b, c] = ALL as [string, string, string];
+  assert.equal(nextEmptyCase(CASES, [a], a), b);
+  assert.equal(nextEmptyCase(CASES, [b], b), c);
+  // Les suivantes pleines, elle revient à la première vide.
+  assert.equal(nextEmptyCase(CASES, ALL.slice(2), ALL[5] as string), a);
+  // Une case inconnue : la première vide de la boîte.
+  assert.equal(nextEmptyCase(CASES, [a], 'ailleurs'), b);
+  assert.equal(nextEmptyCase(CASES, ALL, a), null);
 });

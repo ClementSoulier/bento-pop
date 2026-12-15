@@ -57,7 +57,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     );
   }
 
-  const [profileRes, authRes, telemetryRes, bentosRes] = await Promise.all([
+  const [profileRes, authRes, telemetryRes, webRes, bentosRes] = await Promise.all([
     mobile
       .from('users')
       .select('id, pseudo, display_name, kind, created_at')
@@ -69,6 +69,8 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       .select('last_seen_at, platform, app_version')
       .eq('user_id', id)
       .maybeSingle(),
+    // Chantier 51 : lue à part, sa colonne peut manquer avant la migration.
+    mobile.from('user_telemetry').select('web_seen_at').eq('user_id', id).maybeSingle(),
     mobile
       .from('bentos')
       .select('id, slug, is_primary, published_at, is_featured, bento_items(count)')
@@ -85,6 +87,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const email = auth && !auth.is_anonymous && auth.email ? auth.email : null;
   const kept = profile?.kind === 'member' && !!email;
   const telemetry = telemetryRes.error ? null : telemetryRes.data;
+  const webSeenAt = webRes.error ? null : (webRes.data?.web_seen_at ?? null);
 
   let collection: { boxes: AlbumBox[]; giftable: GiftableSeries[] } | null = null;
   try {
@@ -168,6 +171,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             {telemetry?.platform ? (
               <span className="mt-1 block text-[11px] text-admin-muted">
                 {telemetry.platform === 'ios' ? 'iOS' : 'Android'} · {telemetry.app_version ?? '?'}
+              </span>
+            ) : null}
+            {webSeenAt ? (
+              <span className="mt-1 block text-[11px] text-admin-muted">
+                Dans un navigateur : {date(webSeenAt)}
               </span>
             ) : null}
           </Fact>

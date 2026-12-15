@@ -39,7 +39,7 @@ export default function PodcastScreen() {
 
   if (episode && playable) {
     return (
-      <Screen tone="brand">
+      <Screen column="feed" tone="brand">
         <CloseBar onClose={close} />
         <PodcastPlayer
           episode={episode}
@@ -52,7 +52,7 @@ export default function PodcastScreen() {
     );
   }
   return (
-    <Screen>
+    <Screen column="feed">
       <CloseBar onClose={close} />
       <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}>
         {episode ? (

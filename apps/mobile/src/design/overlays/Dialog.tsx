@@ -9,6 +9,7 @@ import { Text } from '../Text';
 import { useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
 import { LayerHost, Scrim, useLayer } from './Layer';
+import { DIALOG_START } from './layer-keys';
 
 export type DialogAction = {
   label: string;
@@ -111,6 +112,7 @@ export function Dialog({
                   <Text
                     variant="title-2"
                     accessibilityRole="header"
+                    {...DIALOG_START}
                     style={{ textAlign: 'center' }}
                   >
                     {title}

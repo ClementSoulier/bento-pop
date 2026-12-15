@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useGuestMarks } from '@/components/guest/use-guest-badges';
-import { ScrollView, SectionList, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { CATEGORY_META, popyKeyFor } from '@bento-pop/supabase-mobile/bento';
@@ -15,9 +15,13 @@ import {
   TopBar,
   popyTint,
 } from '@/design';
+import { BentoGrid } from '@/components/search/BentoGrid';
+import { COLUMN_INSET, useNavShape } from '@/design/structure/column';
+import { ScrollView, SectionList } from '@/design/structure/scroll';
 import { bentoRoute } from '@/lib/bento-address';
 import { selectionFeedback } from '@/lib/haptics';
 import {
+  byBox,
   isEmpty,
   isSearchable,
   loadSharedItems,
@@ -132,6 +136,9 @@ export default function SearchTab() {
   );
   const firstSection = sections[0]?.title;
   const nothing = isEmpty({ accounts, viaItems });
+  // Chantier 51 (planche 6) : un ordinateur a la place de montrer les boîtes.
+  const boxes = useNavShape() !== 'bar';
+  const found = useMemo(() => byBox(rows, accounts, viaItems), [rows, accounts, viaItems]);
 
   return (
     <Screen>
@@ -141,7 +148,7 @@ export default function SearchTab() {
         actions={[{ kind: 'label', label: 'Recherche' }]}
       />
       {/* 18 sous le champ au repos, 12 avec des résultats, comme `t04` et `t05`. */}
-      <View style={{ flex: 1, paddingHorizontal: 16, gap: enabled ? 12 : 18 }}>
+      <View {...COLUMN_INSET} style={{ flex: 1, paddingHorizontal: 16, gap: enabled ? 12 : 18 }}>
         {/* Le « @ » peint en dur a disparu : la barre prend aussi des titres,
             et l'annoncer comme un pseudo serait faux. Il reste dans les
             résultats, où il désigne bien un compte. */}
@@ -178,6 +185,28 @@ export default function SearchTab() {
           ) : nothing ? (
             <Scroll>
               <NoResult query={debounced} items={suggestions} onPick={onPickSuggestion} />
+            </Scroll>
+          ) : boxes ? (
+            <Scroll>
+              {found.accounts.length > 0 ? (
+                <Eyebrow header style={{ marginTop: 6, marginBottom: 12 }}>
+                  Comptes
+                </Eyebrow>
+              ) : null}
+              {found.accounts.map((match) => (
+                <Row key={match.bentoId} match={match} />
+              ))}
+              {found.boxes.length > 0 ? (
+                <>
+                  <Eyebrow
+                    header
+                    style={{ marginTop: found.accounts.length > 0 ? 18 : 6, marginBottom: 12 }}
+                  >
+                    Dans les bentos
+                  </Eyebrow>
+                  <BentoGrid matches={found.boxes} />
+                </>
+              ) : null}
             </Scroll>
           ) : (
             <SectionList

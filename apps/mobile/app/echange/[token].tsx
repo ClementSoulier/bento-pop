@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import {
@@ -13,6 +13,8 @@ import {
   popyTint,
   useAnnouncement,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { collectionNeedsUpdate, useTradesOpen } from '@/components/collection/use-collection';
 import { useLiveTrade, useTradeGestures } from '@/components/collection/use-trades';
 import { LiveConfirm } from '@/components/trades/LiveConfirm';
@@ -67,7 +69,7 @@ export default function LiveTradeLink() {
 }
 
 function LiveLink({ token }: { token: string | null }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const side = useTradeSide(width);
   const tradesOpen = useTradesOpen();
   const { choose } = useTradeGestures();
@@ -147,7 +149,7 @@ function LiveLink({ token }: { token: string | null }) {
   const picked =
     stage.kind === 'choose' ? stage.choices.find((c) => c.vignette.id === giveId) : undefined;
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar title="Échange en vrai" onClose={leave} closeLabel="Fermer" />
       <ScrollView
         style={{ flex: 1 }}

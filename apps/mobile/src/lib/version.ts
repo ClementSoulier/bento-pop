@@ -56,3 +56,28 @@ export function shouldOfferUpdate(
   if (!isUpdateAvailable(current, latest)) return false;
   return latest !== dismissed;
 }
+
+/** Les bornes d'une plateforme, telles que le back-office les règle. */
+export type VersionBounds = {
+  iosMinVersion: string;
+  iosLatestVersion: string;
+  androidMinVersion: string | null;
+  androidLatestVersion: string | null;
+};
+
+/**
+ * La version minimale et la plus récente qui valent pour cette plateforme.
+ *
+ * Sur le web (chantier 51, D8), aucune des deux : une page recharge toujours
+ * la dernière version. Lues comme celles d'Android, elles auraient fermé le
+ * site derrière « Mise à jour requise », sans rien à mettre à jour.
+ */
+export function versionBoundsFor(
+  os: string,
+  bounds: VersionBounds,
+): { min: string | null; latest: string | null } {
+  if (os === 'web') return { min: null, latest: null };
+  return os === 'ios'
+    ? { min: bounds.iosMinVersion, latest: bounds.iosLatestVersion }
+    : { min: bounds.androidMinVersion, latest: bounds.androidLatestVersion };
+}

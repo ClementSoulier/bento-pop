@@ -1,7 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Popy, Screen, Text, ThemeProvider, type Mood } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import { openStore } from '@/lib/open-store';
 
 /**
@@ -61,7 +62,7 @@ const MESSAGE_MAX_WIDTH = 322;
 function Blocker({ mood, title, message, cta }: BlockerLayoutProps) {
   const insets = useSafeAreaInsets();
   return (
-    <Screen tone="brand">
+    <Screen column="form" tone="brand">
       <StatusBar style="dark" />
       {/* Défile quand la police système ou un long message du back-office ne
           laisse plus tout tenir : le bouton de mise à jour est la seule issue

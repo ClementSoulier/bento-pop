@@ -1,5 +1,6 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
+import { webOr } from '@/lib/on-web';
 import { useTheme } from '../theme';
 
 export type BrandGroundProps = ViewProps & {
@@ -18,6 +19,8 @@ export function BrandGround({ radius = 0, style, children, ...props }: BrandGrou
   return (
     <View {...props} style={[{ backgroundColor: colors['bg-brand'], borderRadius: radius }, style]}>
       <Svg
+        // Un navigateur donne 300 sur 150 à un dessin qui ne dit pas sa taille.
+        {...webOr({ width: '100%', height: '100%' }, {})}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
         accessibilityElementsHidden

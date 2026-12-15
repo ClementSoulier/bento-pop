@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import {
   Button,
   QrTile,
@@ -10,6 +10,8 @@ import {
   useAnnouncement,
   useTheme,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import {
   useLiveTrade,
   useMyDoubles,
@@ -39,7 +41,7 @@ const LIFE = 120;
  */
 export default function LiveTradeScreen() {
   const open = useTradesGuard();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const side = useTradeSide(width);
   const { doubles, isLoading, isError, refetch } = useMyDoubles();
   const { start } = useTradeGestures();
@@ -81,7 +83,7 @@ export default function LiveTradeScreen() {
   };
 
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar title="Échange en vrai" onClose={leaveTrades} closeLabel="Fermer" />
       {trade && started ? (
         <ShownCode
@@ -146,7 +148,7 @@ function ShownCode({
   onAgain: () => void;
 }) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const side = useTradeSide(width);
   const left = useSecondsLeft(trade.expiresAt);
   const over = trade.status !== 'open' || left === 0;

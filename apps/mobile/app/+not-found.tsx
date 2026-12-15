@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router, useNavigation, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Popy, Screen, Text } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import { getCurrentAppVersion } from '@/lib/app-config';
+import { ON_WEB } from '@/lib/on-web';
 import { openStore } from '@/lib/open-store';
 import { unknownLinkView } from '@/lib/unknown-link';
 import { isUpdateAvailable } from '@/lib/version';
@@ -27,6 +29,7 @@ export default function UnknownLink() {
   const view = unknownLinkView({
     pathname,
     updateAvailable: isUpdateAvailable(getCurrentAppVersion(), latest),
+    alwaysLatest: ON_WEB,
   });
   // Par-dessus un écran, on y revient : remplacé, il gardait l'app entière dans
   // la feuille d'un lien ouvert juste avant. Seul dans la pile (l'app ouverte à
@@ -39,7 +42,7 @@ export default function UnknownLink() {
     else router.back();
   };
   return (
-    <Screen tone="brand">
+    <Screen column="form" tone="brand">
       <StatusBar style="dark" />
       <ScrollView
         style={{ flex: 1 }}

@@ -128,6 +128,16 @@ export function accountError(error: unknown): AccountError {
   return 'unknown';
 }
 
+/**
+ * Le code ne peut pas partir, et réessayer n'y changerait rien tout de suite :
+ * le serveur de mails refuse, ou le plafond d'envoi est atteint. Sur le web, un
+ * premier bento se publie alors sans adresse (chantier 51, D3).
+ */
+export function isMailOut(error: unknown): boolean {
+  const kind = accountError(error);
+  return kind === 'send-failed' || kind === 'too-many';
+}
+
 /** Les secondes à attendre avant un nouveau code, si le refus les donne. */
 export function waitSeconds(error: unknown): number | null {
   const match = WAIT_SECONDS.exec((error as ErrorLike | null)?.message ?? '');

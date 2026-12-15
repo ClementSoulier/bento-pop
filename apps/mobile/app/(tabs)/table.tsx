@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
   Platform,
   RefreshControl,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -16,11 +14,14 @@ import {
   TablePost,
   tablePlateWidth,
   tableSideInset,
+  useTableAside,
 } from '@/components/feed';
 import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
 import { BellCoachmark, useTableBell } from '@/components/notifications/TableBell';
 import { PollBanner } from '@/components/poll/PollBanner';
 import { EmptyState, Screen, Skeleton, Spinner, Tabs, Text, TopBar, useTheme } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { FlatList } from '@/design/structure/scroll';
 import { articlesQueryOptions, type FeedArticle } from '@/lib/articles';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
 import { EPISODES_GRACE_MS, episodesQueryOptions, type FeedEpisode } from '@/lib/episodes';
@@ -35,6 +36,7 @@ import {
 import { interleaveFeed, type FeedItem, type SiteContent } from '@/lib/feed-merge';
 import { selectionFeedback } from '@/lib/haptics';
 import { LANDING_URL } from '@/lib/landing-url';
+import { ON_WEB } from '@/lib/on-web';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { useBlocked } from '@/state/blocked';
 import { useTableFilter } from '@/state/table-filter';
@@ -44,6 +46,9 @@ import { supabase } from '@/supabase/client';
 const NO_EPISODES: FeedEpisode[] = [];
 const NO_ARTICLES: FeedArticle[] = [];
 const NO_SITE_CONTENT: SiteContent[] = [];
+
+/** Lu par un lecteur d'écran, jamais vu : le titre de la page dans un navigateur. */
+const FOR_EARS = { position: 'absolute', width: 1, height: 1, overflow: 'hidden' } as const;
 
 /** Rien entre deux posts qu'un espace de 22, comme le dossier (`t02`). */
 const POST_GAP = 22;
@@ -66,7 +71,7 @@ const LIST_TOP = 12;
  * publiés d'un coup représenterait près de deux mille vues natives.
  */
 export default function TableTab() {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const { colors } = useTheme();
   const plateWidth = tablePlateWidth(width);
   const sideInset = tableSideInset(width);
@@ -184,8 +189,18 @@ export default function TableTab() {
   // sa bulle, une fois.
   const bell = useTableBell();
 
+  // Chantier 51 (planche 1) : sur un ordinateur, le sondage passe dans la seconde
+  // colonne, à côté du fil.
+  const aside = useTableAside();
+
   return (
-    <Screen>
+    <Screen column="feed">
+      {/* La page n'a pas de grand titre : un navigateur en veut un, pour les oreilles. */}
+      {ON_WEB ? (
+        <Text variant="title-1" accessibilityRole="header" style={FOR_EARS}>
+          La table
+        </Text>
+      ) : null}
       {/* Un conteneur qui commence avec la barre : la bulle de la cloche s'y
           pose par-dessus le fil, et y reçoit ses touchers. */}
       <View style={{ flex: 1 }}>
@@ -207,12 +222,14 @@ export default function TableTab() {
         </TopBar>
         {/* Chantier 38 (D4) : le sondage de la semaine, sous les onglets, aux deux
           onglets, hors de la liste comme eux. */}
-        <PollBanner sideInset={sideInset} />
+        {aside ? null : <PollBanner sideInset={sideInset} />}
         <FlatList
           data={items}
           keyExtractor={(item) => item.key}
           renderItem={renderItem}
           ItemSeparatorComponent={PostGap}
+          ListHeaderComponent={aside}
+          ListHeaderComponentStyle={aside ? { position: 'static' } : undefined}
           // La barre d'onglets est un frère de l'écran, pas un calque par-dessus :
           // la liste s'arrête déjà au-dessus d'elle. Il ne reste à réserver que de
           // quoi ne pas coller le pied de liste au bord. Des marges et non une

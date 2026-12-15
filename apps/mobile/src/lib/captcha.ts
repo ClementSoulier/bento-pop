@@ -23,6 +23,11 @@
  * sur le brouillon, et le compte se crée quand on valide son pseudo, où la
  * case est permise (`ensureAccount`).
  *
+ * Sur le web (chantier 51, D6), l'app est déjà dans une page : le widget s'y
+ * pose directement, sans WebView, aux mêmes options et par la même file
+ * (`components/captcha/Captcha.web.tsx`). Et le lancement n'y demande aucun
+ * jeton : un compte ne naît qu'au premier geste qui en a besoin (D5).
+ *
  * Un jeton ne sert qu'une fois : un neuf à chaque appel.
  *
  * Sans clé de site (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`), aucun jeton : la pile
@@ -64,6 +69,25 @@ export class CaptchaError extends Error {
   }
 }
 
+/** Le script de Cloudflare, qui pose les widgets à la demande. */
+export const TURNSTILE_SCRIPT =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+/** Les réglages du widget, les mêmes dans la WebView de l'app et dans la page du web. */
+export function turnstileOptions(siteKey: string, mode: CaptchaPageMode) {
+  const silent = mode === 'silent';
+  return {
+    sitekey: siteKey,
+    language: 'fr',
+    theme: 'light',
+    appearance: silent ? 'interaction-only' : 'always',
+    size: silent ? 'normal' : 'flexible',
+    // Silencieuse, un échec se dit tout de suite : l'app décide de la suite.
+    retry: silent ? 'never' : 'auto',
+    'refresh-expired': 'manual',
+  };
+}
+
 /**
  * La page de Turnstile. `silent` attend `bentoRun()` pour poser le widget,
  * qui reste invisible sauf s'il faut toucher la case, ce qu'il dit avant de
@@ -74,16 +98,7 @@ export class CaptchaError extends Error {
  */
 export function turnstilePage(siteKey: string, mode: CaptchaPageMode): string {
   const silent = mode === 'silent';
-  const options = {
-    sitekey: siteKey,
-    language: 'fr',
-    theme: 'light',
-    appearance: silent ? 'interaction-only' : 'always',
-    size: silent ? 'normal' : 'flexible',
-    // Silencieuse, un échec se dit tout de suite : l'app décide de la suite.
-    retry: silent ? 'never' : 'auto',
-    'refresh-expired': 'manual',
-  };
+  const options = turnstileOptions(siteKey, mode);
   // Échappé pour un `<script>` : la clé vient de la configuration, pas d'un tiers.
   const json = JSON.stringify(options).replace(/</g, '\\u003c');
   return `<!doctype html>
@@ -120,9 +135,74 @@ export function turnstilePage(siteKey: string, mode: CaptchaPageMode): string {
   window.onTurnstileFail = function () { post({ type: 'error', code: 'load' }); };
 })();
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer onerror="onTurnstileFail()"></script>
+<script src="${TURNSTILE_SCRIPT}&onload=onTurnstileLoad" async defer onerror="onTurnstileFail()"></script>
 </body>
 </html>`;
+}
+
+/** Ce que le script de Cloudflare pose sur la page. */
+export type TurnstileApi = {
+  render: (container: unknown, options: Record<string, unknown>) => string | null | undefined;
+  remove: (widget: string) => void;
+};
+
+/**
+ * Le widget posé dans la page du web, sans WebView (chantier 51, D6) : `run` en
+ * pose un neuf, `stop` l'enlève, et ce qu'il dit arrive à `post`, dans les mots
+ * de la page de l'app. `turnstile` et `container` se lisent à chaque pose : le
+ * script et la vue arrivent après lui.
+ */
+export function createTurnstileWidget({
+  siteKey,
+  mode,
+  turnstile,
+  container,
+  post,
+}: {
+  siteKey: string;
+  mode: CaptchaPageMode;
+  turnstile: () => TurnstileApi | null;
+  container: () => unknown;
+  post: (message: CaptchaMessage) => void;
+}): CaptchaFrame {
+  let widget: string | null = null;
+  const stop = () => {
+    if (widget === null) return;
+    const id = widget;
+    widget = null;
+    try {
+      turnstile()?.remove(id);
+    } catch {
+      // Le widget était déjà parti avec sa vue.
+    }
+  };
+  const run = () => {
+    stop();
+    const api = turnstile();
+    const target = container();
+    if (!api || !target) {
+      post({ type: 'error', code: 'render' });
+      return;
+    }
+    try {
+      widget =
+        api.render(target, {
+          ...turnstileOptions(siteKey, mode),
+          callback: (token: string) => post({ type: 'token', token }),
+          'error-callback': (code: unknown) => {
+            post({ type: 'error', code: String(code) });
+            return true;
+          },
+          'expired-callback': () => post({ type: 'expired' }),
+          'timeout-callback': () => post({ type: 'error', code: 'timeout' }),
+          'unsupported-callback': () => post({ type: 'error', code: 'unsupported' }),
+          'before-interactive-callback': () => post({ type: 'interactive' }),
+        }) ?? null;
+    } catch {
+      post({ type: 'error', code: 'render' });
+    }
+  };
+  return { run, stop };
 }
 
 /** Ce qu'envoie la page, lu sans rien supposer. */

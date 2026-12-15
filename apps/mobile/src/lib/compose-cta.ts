@@ -95,6 +95,20 @@ export function firstEmptyCase(
   return cases.find((c) => !taken.has(c.key))?.key ?? null;
 }
 
+/**
+ * La case vide suivante après `from`, dans l'ordre de la boîte, en reprenant au
+ * début : sur un ordinateur, la recherche y passe une fois la sienne remplie
+ * (chantier 51, D13). `null` quand le bento est complet.
+ */
+export function nextEmptyCase(
+  cases: readonly { readonly key: string }[],
+  filled: readonly string[],
+  from: string,
+): string | null {
+  const at = cases.findIndex((c) => c.key === from);
+  return firstEmptyCase([...cases.slice(at + 1), ...cases.slice(0, at + 1)], filled);
+}
+
 export function composeCta({
   cases,
   nomsCommuns = true,

@@ -35,14 +35,22 @@ export type ProfileRow = {
    */
   guest_badge_at?: string | null;
   claimed_at?: string | null;
+  /** Chantier 51 : la dernière visite depuis un navigateur, cf. `TelemetryRow`. */
+  web_seen_at?: string | null;
 };
 
 /** Une ligne de `user_telemetry`, telle que lue par le service-role. */
 export type TelemetryRow = {
   user_id: string;
+  /** Le dernier lancement de l'app, sur un téléphone. */
   last_seen_at: string | null;
   platform: 'ios' | 'android' | null;
   app_version: string | null;
+  /**
+   * Chantier 51 : la dernière visite depuis un navigateur. Absente tant que la
+   * migration `20261214200000_version_web.sql` n'est pas appliquée.
+   */
+  web_seen_at?: string | null;
 };
 
 /**
@@ -68,7 +76,10 @@ export type UserListRow = {
   displayName: string | null;
   kind: UserKind;
   createdAt: string;
+  /** La plus récente des deux visites, téléphone ou navigateur. */
   lastSeenAt: string | null;
+  /** La dernière visite depuis un navigateur, ou `null` : jamais venu par le web. */
+  webSeenAt: string | null;
   platform: 'ios' | 'android' | null;
   appVersion: string | null;
   /** `true` si un compte d'authentification existe pour cet identifiant. */
@@ -182,8 +193,33 @@ export function attachTelemetry(profiles: ProfileRow[], telemetry: TelemetryRow[
   return profiles.map((p) => {
     const t = byUser.get(p.id);
     if (!t) return p;
-    return { ...p, last_seen_at: t.last_seen_at, platform: t.platform, app_version: t.app_version };
+    return {
+      ...p,
+      last_seen_at: t.last_seen_at,
+      platform: t.platform,
+      app_version: t.app_version,
+      web_seen_at: t.web_seen_at ?? null,
+    };
   });
+}
+
+/** La plus récente de deux dates, ou celle qui existe. */
+export function latestVisit(
+  phone: string | null | undefined,
+  web: string | null | undefined,
+): string | null {
+  if (!phone || !web) return phone ?? web ?? null;
+  return Date.parse(web) > Date.parse(phone) ? web : phone;
+}
+
+/** Combien de profils sont passés par un navigateur ces derniers jours. */
+export const WEB_VISITS_DAYS = 30;
+export function countRecentWebVisits(
+  rows: readonly Pick<UserListRow, 'webSeenAt'>[],
+  now: Date = new Date(),
+): number {
+  const since = now.getTime() - WEB_VISITS_DAYS * 86_400_000;
+  return rows.filter((r) => r.webSeenAt !== null && Date.parse(r.webSeenAt) >= since).length;
 }
 
 /**
@@ -226,7 +262,8 @@ export function buildUserRows(
         displayName: p.display_name,
         kind: p.kind,
         createdAt: p.created_at,
-        lastSeenAt: p.last_seen_at,
+        lastSeenAt: latestVisit(p.last_seen_at, p.web_seen_at),
+        webSeenAt: p.web_seen_at ?? null,
         platform: p.platform,
         appVersion: p.app_version,
         hasAuthAccount: authIds.has(p.id),

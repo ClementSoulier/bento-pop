@@ -1,9 +1,10 @@
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { CATEGORY_BY_ID, popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { AccountRow, EmptyState, Screen, Skeleton, TopBar, popyTint } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import {
   bentoMatchesQueryOptions,
   matchAccessibilityLabel,

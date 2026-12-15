@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Screen, TopBar, useTheme, type ButtonProps } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 
 /**
  * L'écran d'un parcours du compte (chantier 34, `a01` à `a10`) : la barre au
@@ -29,7 +30,7 @@ export function AccountScreen({
 }) {
   const { size } = useTheme();
   return (
-    <Screen>
+    <Screen column="form">
       {back ? (
         <TopBar
           onBack={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))}

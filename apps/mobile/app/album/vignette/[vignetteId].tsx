@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, {
   interpolate,
@@ -22,6 +22,8 @@ import {
   useTheme,
   vignetteHeight,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { OffscreenShare, useCollectionShare } from '@/components/collection/CollectionShare';
 import { useAccountAlbum, useMyAlbum, useTradesOpen } from '@/components/collection/use-collection';
 import { tableSideInset } from '@/components/feed';
@@ -70,7 +72,7 @@ export default function VignetteScreen() {
   const found = findCase(source.album?.boxes ?? [], vignetteId);
 
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar
         title={found?.c.vignette.name ?? ''}
         onBack={() => (router.canGoBack() ? router.back() : router.replace(TAB_HREFS.collection))}
@@ -116,7 +118,7 @@ function findCase(boxes: readonly AlbumBox[], id: string | undefined) {
 
 function VignetteDetail({ box, c, own }: { box: AlbumBox; c: AlbumCase; own: boolean }) {
   const { size } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const motion = useMotion();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
   const bigWidth = Math.min(BIG_WIDTH, Math.round((width - 2 * side) * 0.6));

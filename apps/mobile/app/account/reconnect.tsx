@@ -9,8 +9,10 @@ import {
 } from '@/components/account/AccountScreen';
 import { CODE_LENGTH, accountErrorMessage, isCompleteCode, maskEmail } from '@/lib/account';
 import { captchaCancelled } from '@/lib/captcha';
+import { webOr } from '@/lib/on-web';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
 import { sendSignInCode, signInWithCode } from '@/state/account-flow';
+import { formMemory } from '@/state/form-memory';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 
@@ -32,7 +34,12 @@ export default function ReconnectScreen() {
   const continueWithoutAccount = useSession((s) => s.continueWithoutAccount);
   const email = lost?.email ?? null;
 
-  const [sentAt, setSentAt] = useState<number | null>(null);
+  // Sur le web, la page rechargée pendant qu'on lisait son mail attend toujours
+  // le code (chantier 51, D3) ; dans l'app, cette mémoire est vide.
+  const [sentAt, setSentAt] = useState<number | null>(() => {
+    const waited = formMemory.wait('reconnect');
+    return waited && waited.email === email ? waited.sentAt : null;
+  });
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,14 +54,16 @@ export default function ReconnectScreen() {
     if (!email && !busy) router.replace('/');
   }, [email, busy]);
 
-  if (!email) return <Screen>{null}</Screen>;
+  if (!email) return <Screen column="form">{null}</Screen>;
 
   const send = async () => {
     setBusy(true);
     setError(null);
     try {
       await sendSignInCode(email);
-      setSentAt(Date.now());
+      const at = Date.now();
+      formMemory.saveWait('reconnect', { email, sentAt: at });
+      setSentAt(at);
       setCode('');
     } catch (e) {
       console.warn('[compte] reconnecte-toi, envoi du code', e);
@@ -130,7 +139,7 @@ export default function ReconnectScreen() {
           Reconnecte-toi
         </Text>
         <Text variant="body-l">
-          {`Ta session a expiré sur ce téléphone. Reçois un code à ${maskEmail(email)} pour retrouver ton compte.`}
+          {`Ta session a expiré ${webOr('dans ce navigateur', 'sur ce téléphone')}. Reçois un code à ${maskEmail(email)} pour retrouver ton compte.`}
         </Text>
         <AccountPrimary
           label={busy ? 'Envoi…' : 'Recevoir un code'}

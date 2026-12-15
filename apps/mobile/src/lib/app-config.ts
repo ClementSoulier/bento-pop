@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { supabase } from '@/supabase/client';
 import type { Database } from '@/supabase/types';
 import { withTimeout } from '@/lib/with-timeout';
-import { compareVersions } from '@/lib/version';
+import { compareVersions, versionBoundsFor } from '@/lib/version';
 
 export { compareVersions };
 
@@ -180,9 +180,7 @@ export function deriveAppStatus(config: AppConfig | null): AppStatus {
   if (!config) return 'ok';
   if (config.maintenanceMode) return 'maintenance';
 
-  const minVersion = Platform.OS === 'ios'
-    ? config.iosMinVersion
-    : config.androidMinVersion;
+  const minVersion = versionBoundsFor(Platform.OS, config).min;
   if (!minVersion) return 'ok';
 
   const current = getCurrentAppVersion();
@@ -192,9 +190,9 @@ export function deriveAppStatus(config: AppConfig | null): AppStatus {
 /**
  * Version la plus récente publiée sur le store de la plateforme courante.
  * `null` quand le back-office ne l'a pas renseignée, ce qui est le cas
- * d'Android en production aujourd'hui.
+ * d'Android en production aujourd'hui, et toujours sur le web.
  */
 export function deriveLatestVersion(config: AppConfig | null): string | null {
   if (!config) return null;
-  return Platform.OS === 'ios' ? config.iosLatestVersion : config.androidLatestVersion;
+  return versionBoundsFor(Platform.OS, config).latest;
 }

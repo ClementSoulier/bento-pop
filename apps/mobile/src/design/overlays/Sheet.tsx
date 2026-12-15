@@ -47,6 +47,8 @@ export type SheetProps = {
   inline?: boolean;
   /** Seule dans sa route, en `transparentModal` : la recherche d'une case (D9 du 32). */
   inScreen?: boolean;
+  /** En panneau d'ordinateur, l'écran à côté reste vivant, cf. `SheetLayer`. */
+  beside?: boolean;
 };
 
 /**
@@ -77,6 +79,7 @@ export function Sheet({
   children,
   inline,
   inScreen,
+  beside,
 }: SheetProps) {
   const silentEyebrow = eyebrowAccessibilityLabel === null;
   const head =
@@ -154,6 +157,7 @@ export function Sheet({
       grabber={grabber}
       inline={inline}
       inScreen={inScreen}
+      beside={beside}
       head={head}
     >
       {/* Le contenu cède la place quand elle manque ; le pied, jamais. */}

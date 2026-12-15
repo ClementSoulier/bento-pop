@@ -3,9 +3,8 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { List, ListRow, Screen, Text } from '@/design';
 import { LargeTitlePage } from '@/components/LargeTitlePage';
+import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-urls';
 
-const PRIVACY_URL = 'https://bento-pop.com/confidentialite';
-const TERMS_URL = 'https://bento-pop.com/mentions-legales';
 const SITE_URL = 'https://bento-pop.com';
 
 /** Les sources des données du catalogue, et ce que chacune demande d'écrire. */

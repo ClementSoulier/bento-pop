@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getApiBlogPostRow } from '@/content/blog';
+import { appCors, appPreflight } from '@/lib/app-cors';
 import { isBlogSlug, toApiArticle } from '@/lib/blog-api';
 
 /**
@@ -14,10 +15,19 @@ import { isBlogSlug, toApiArticle } from '@/lib/blog-api';
  */
 export const dynamic = 'force-dynamic';
 
-const NOT_CACHED = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+const notCached = () => ({
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex',
+  ...appCors('GET'),
+});
 
 function notFound() {
-  return NextResponse.json({ error: 'Article introuvable' }, { status: 404, headers: NOT_CACHED });
+  return NextResponse.json({ error: 'Article introuvable' }, { status: 404, headers: notCached() });
+}
+
+/** L'app web la lit aussi (chantier 51, D7). */
+export function OPTIONS() {
+  return appPreflight('GET');
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -26,7 +36,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
 
   const result = await getApiBlogPostRow(slug);
   if (!result) {
-    return NextResponse.json({ error: 'Article indisponible' }, { status: 503, headers: NOT_CACHED });
+    return NextResponse.json(
+      { error: 'Article indisponible' },
+      { status: 503, headers: notCached() },
+    );
   }
 
   // Le site lui-même, pour un épisode lié que sa plateforme n'a pas encore
@@ -41,6 +54,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
       headers: {
         'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
         'X-Robots-Tag': 'noindex',
+        ...appCors('GET'),
       },
     },
   );

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
 import { tableSideInset } from '@/components/feed';
 
 /**
@@ -10,7 +11,7 @@ import { tableSideInset } from '@/components/feed';
  */
 export function TradeFooter({ children }: { children: ReactNode }) {
   const { colors, border } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const insets = useSafeAreaInsets();
   return (
     <View

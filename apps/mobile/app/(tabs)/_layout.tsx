@@ -12,6 +12,7 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { TabBar, popyTint, tabBarHeight, visibleTabs, type TabKey } from '@/design';
+import { useNavShape } from '@/design/structure/column';
 import {
   useBadgeRefresh,
   useNotificationBadge,
@@ -21,6 +22,7 @@ import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { UpdateNotice } from '@/components/UpdateNotice';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
+import { webOr } from '@/lib/on-web';
 import { selectionFeedback } from '@/lib/haptics';
 import { TAB_ROUTES, tabOfRoute } from '@/lib/tab-routes';
 import { useSession } from '@/state/session';
@@ -56,7 +58,8 @@ export default function TabsLayout() {
       <SafeAreaProvider style={{ flex: 1 }}>
         <Tabs
           initialRouteName="compose"
-          backBehavior="initialRoute"
+          // Dans un navigateur, « Précédent » revient à l'onglet d'avant (chantier 51).
+          backBehavior={webOr('fullHistory', 'initialRoute')}
           screenOptions={{
             headerShown: false,
             // La hauteur que `useBottomTabBarHeight` rend avant que la barre se
@@ -98,29 +101,33 @@ function AppTabBar({ state, navigation, tabs }: BottomTabBarProps & { tabs: read
   const avatar = useSession((s) => s.profile?.avatar);
   const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
   const focused = state.routes[state.index];
+  // Sur un ordinateur, la navigation est à gauche (chantier 51, `SideNav`).
+  const barBelow = useNavShape() === 'bar';
   return (
     <View onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}>
       <MiniPlayer />
-      <TabBar
-        active={tabOfRoute(focused?.name)}
-        tabs={tabs}
-        notifs={notifications}
-        capsules={capsules}
-        mood={popy}
-        color={popyTint(popy)}
-        onSelect={(tab) => {
-          const route = state.routes.find((r) => r.name === TAB_ROUTES[tab]);
-          if (!route) return;
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-          if (route.key === focused?.key || event.defaultPrevented) return;
-          selectionFeedback();
-          navigation.navigate(route.name, route.params);
-        }}
-      />
+      {barBelow ? (
+        <TabBar
+          active={tabOfRoute(focused?.name)}
+          tabs={tabs}
+          notifs={notifications}
+          capsules={capsules}
+          mood={popy}
+          color={popyTint(popy)}
+          onSelect={(tab) => {
+            const route = state.routes.find((r) => r.name === TAB_ROUTES[tab]);
+            if (!route) return;
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (route.key === focused?.key || event.defaultPrevented) return;
+            selectionFeedback();
+            navigation.navigate(route.name, route.params);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

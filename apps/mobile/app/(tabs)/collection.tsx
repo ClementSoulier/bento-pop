@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import {
   BoxShelf,
@@ -13,6 +13,8 @@ import {
   TopBar,
   useTheme,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { shelfBoxes } from '@/components/collection/album-view';
 import { CapsuleSection } from '@/components/collection/CapsuleSection';
 import { EventCard } from '@/components/collection/EventCard';
@@ -31,6 +33,7 @@ import { TradesCard } from '@/components/trades/TradesCard';
 import { keptEmail } from '@/lib/account';
 import { HAVE_A_CODE } from '@/lib/codes';
 import { liveEvent } from '@/lib/events';
+import { webOr } from '@/lib/on-web';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { tradesEntry } from '@/lib/trades';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
@@ -60,7 +63,7 @@ import { useSession } from '@/state/session';
  */
 export default function CollectionTab() {
   const { colors, size } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const enabled = useCollectionEnabled();
   const codesOpen = useCodesOpen();
   const focused = useIsFocused();
@@ -99,7 +102,7 @@ export default function CollectionTab() {
     router.push({ pathname: '/album/[seriesId]', params: { seriesId } });
 
   return (
-    <Screen>
+    <Screen column="feed">
       <ScrollView
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
@@ -197,7 +200,7 @@ function KeepAccountCard() {
         </Text>
         <Text variant="body" color="text-secondary">
           Les vignettes sont réservées aux comptes gardés. Ta collection reste à toi, même si tu
-          changes de téléphone.
+          changes {webOr('d’appareil', 'de téléphone')}.
         </Text>
       </View>
       <Button

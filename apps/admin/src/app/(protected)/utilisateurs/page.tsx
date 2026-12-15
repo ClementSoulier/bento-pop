@@ -168,9 +168,14 @@ async function loadGuestCodes(mobile: Mobile): Promise<GuestCodeRow[]> {
  * Une table encore absente rend une liste vide plutôt qu'une erreur : le
  * back-office peut ainsi être déployé avant la migration, et continue
  * d'afficher les colonnes de `users` en attendant. PostgREST signale une table
- * inconnue par `PGRST205`.
+ * inconnue par `PGRST205`. Même règle pour la visite web du chantier 51, une
+ * colonne encore absente (`42703`) : on relit sans elle.
  */
 async function loadTelemetry(mobile: Mobile): Promise<TelemetryRow[]> {
+  const withWeb = await mobile
+    .from('user_telemetry')
+    .select('user_id, last_seen_at, platform, app_version, web_seen_at');
+  if (!withWeb.error) return withWeb.data ?? [];
   const { data, error } = await mobile
     .from('user_telemetry')
     .select('user_id, last_seen_at, platform, app_version');

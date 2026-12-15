@@ -1,5 +1,6 @@
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Polyline } from 'react-native-svg';
+import { POINTER_ONLY } from '../structure/pointer-only';
 import { type as TYPE } from '../tokens';
 import { useTheme } from '../theme';
 import type { TextVariant } from '../type';
@@ -46,7 +47,12 @@ export type GuestStampProps = {
  * Il ne porte pas d'ombre : les ombres franches sont réservées au bouton
  * principal, au plateau, aux dialogues et aux médailles (design system v2).
  */
-export function GuestStamp({ variant = 'body-strong', size, onPress, accessibleButton = false }: GuestStampProps) {
+export function GuestStamp({
+  variant = 'body-strong',
+  size,
+  onPress,
+  accessibleButton = false,
+}: GuestStampProps) {
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
   const side = size ?? stampSize(TYPE[variant].fontSize, fontScale);
@@ -99,6 +105,7 @@ export function GuestStamp({ variant = 'body-strong', size, onPress, accessibleB
       accessibilityHint="Ouvre l'explication"
       accessibilityElementsHidden={!accessibleButton}
       importantForAccessibility={accessibleButton ? 'yes' : 'no-hide-descendants'}
+      {...(accessibleButton ? null : POINTER_ONLY)}
     >
       {mark}
     </Pressable>

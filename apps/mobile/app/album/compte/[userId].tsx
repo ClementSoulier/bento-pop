@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   BoxShelf,
@@ -11,6 +11,8 @@ import {
   TopBar,
   useTheme,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { shelfBoxes } from '@/components/collection/album-view';
 import { useAccountAlbum } from '@/components/collection/use-collection';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
@@ -30,7 +32,7 @@ const accountCollectionTitle = (pseudo: string | undefined) =>
 export default function AccountCollectionScreen() {
   const { userId, pseudo } = useLocalSearchParams<{ userId: string; pseudo?: string }>();
   const { colors, size } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const { album, isLoading, isError, refetch } = useAccountAlbum(userId ?? null);
   const boxes = useMemo(() => (album ? shelfBoxes(album) : []), [album]);
   const pull = usePulledRefresh(refetch);
@@ -40,7 +42,7 @@ export default function AccountCollectionScreen() {
     router.push({ pathname: '/album/[seriesId]', params: { seriesId, owner: userId } });
 
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar
         title={accountCollectionTitle(pseudo)}
         border

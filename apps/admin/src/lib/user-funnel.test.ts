@@ -4,6 +4,7 @@ import {
   attachTelemetry,
   buildOrphanRows,
   buildUserRows,
+  countRecentWebVisits,
   computeFunnel,
   filterUsers,
   funnelShare,
@@ -216,6 +217,46 @@ describe('attachTelemetry', () => {
     const rows = attachTelemetry([profile('a'), profile('b')], [{ user_id: 'b', ...seen }]);
     assert.equal(rows.find((r) => r.id === 'a')?.platform, null);
     assert.equal(rows.find((r) => r.id === 'b')?.platform, 'ios');
+  });
+});
+
+describe('la visite web (chantier 51, D9)', () => {
+  const phone = {
+    last_seen_at: '2026-12-01T10:00:00Z',
+    platform: 'ios',
+    app_version: '2.0.0',
+  } as const;
+  const rowOf = (web: string | null | undefined) =>
+    buildUserRows(
+      attachTelemetry([profile('a')], [{ user_id: 'a', ...phone, web_seen_at: web }]),
+      [],
+      new Set(['a']),
+    )[0];
+
+  it('garde la version du téléphone et date la visite la plus récente', () => {
+    const row = rowOf('2026-12-14T10:00:00Z');
+    assert.equal(row?.appVersion, '2.0.0');
+    assert.equal(row?.lastSeenAt, '2026-12-14T10:00:00Z');
+    assert.equal(row?.webSeenAt, '2026-12-14T10:00:00Z');
+    assert.equal(rowOf('2026-11-01T10:00:00Z')?.lastSeenAt, phone.last_seen_at);
+  });
+
+  it('avant la migration, la colonne absente ne change rien', () => {
+    const row = rowOf(undefined);
+    assert.equal(row?.webSeenAt, null);
+    assert.equal(row?.lastSeenAt, phone.last_seen_at);
+  });
+
+  it('compte les visites des trente derniers jours', () => {
+    const now = new Date('2026-12-14T12:00:00Z');
+    const rows = ['2026-12-14T10:00:00Z', '2026-11-15T12:00:00Z', '2026-11-01T10:00:00Z', null];
+    assert.equal(
+      countRecentWebVisits(
+        rows.map((webSeenAt) => ({ webSeenAt })),
+        now,
+      ),
+      2,
+    );
   });
 });
 

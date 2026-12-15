@@ -38,6 +38,8 @@ import { MAIN_CASE_SET } from '@/lib/case-set';
 import { useBento } from '@/state/bento';
 import { useOwnWhys } from '@/state/own-whys';
 import { useSession } from '@/state/session';
+import { useCaseSearch } from '@/lib/case-search';
+import { nextEmptyCase } from '@/lib/compose-cta';
 import { fillsBento } from '@/lib/compose-slots';
 import { ItemQuotaError, searchItems, submitItem, type ItemSearchResult } from '@/lib/items';
 import { offerPushAfterProposal } from '@/lib/push-runtime';
@@ -68,6 +70,10 @@ import { announceNewCapsules } from '@/components/collection/use-capsules';
  * Ce n'est pas un palmarès, et le libellé ne prétend pas l'être : le signal
  * de popularité est encore trop mince pour ça. Cf.
  * `docs/UX-03-RECHERCHE-ITEM.md` §4.1 et la décision D2.
+ *
+ * **Sur un ordinateur, un panneau à côté du bento** (chantier 51, D13) : les cases
+ * se touchent encore et changent ce qu'il cherche ; une case remplie, il passe à
+ * la case vide suivante, et ne se ferme qu'une fois le bento complet.
  */
 
 const ITEM_SEARCH_STALE_MS = 60 * 1000;
@@ -143,6 +149,7 @@ export default function SearchModal() {
   const [query, setQuery] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<TextInput>(null);
+  const listRef = useRef<ScrollView>(null);
   /**
    * La feuille : montée à l'ouverture, elle redescend avant que la route parte,
    * et le clavier avec elle, plutôt que de rester levé jusqu'au départ de la route.
@@ -185,6 +192,37 @@ export default function SearchModal() {
    */
   const choosingRef = useRef(false);
 
+  /**
+   * La case remplie, la suite : sur un ordinateur, la case vide suivante ; ailleurs,
+   * ou le bento complet, la feuille se ferme.
+   */
+  const { beside, openCase } = useCaseSearch();
+  const carryOn = () => {
+    const next = beside
+      ? nextEmptyCase(cases, Object.keys(useBento.getState().slots), category)
+      : null;
+    if (!next) return close();
+    choosingRef.current = false;
+    openCase(next);
+  };
+  // Une autre case dans le même panneau : tout repart à neuf, le curseur dans le champ.
+  // Dans l'app, la case ne change jamais sous la feuille.
+  const searched = useRef(category);
+  useEffect(() => {
+    if (searched.current === category) return;
+    searched.current = category;
+    choosingRef.current = false;
+    setQuery('');
+    setOpen(true);
+    listRef.current?.scrollTo({ y: 0, animated: false });
+    inputRef.current?.focus();
+  }, [category]);
+  // L'autre bento choisi à côté n'a pas cette case : il n'y a plus rien à chercher ici.
+  const orphan = beside && !cases.some((c) => c.key === category);
+  useEffect(() => {
+    if (orphan) setOpen(false);
+  }, [orphan]);
+
   // Sur iOS, la route est une présentation native posée au-dessus de la vue
   // racine : le bandeau hors ligne n'y est pas visible, donc il n'y a rien à
   // réserver. Sur Android, il passe au-dessus de la route : la feuille descend
@@ -209,7 +247,12 @@ export default function SearchModal() {
   const shownSlot = shownSlotRef.current;
   const showToast = useToast((s) => s.show);
 
-  const debouncedQuery = useDebouncedValue(query.trim(), 300);
+  // Ce qu'on cherche porte sa case : le panneau passé à une autre, la recherche d'avant
+  // ne vaut plus, sans attendre les 300 ms.
+  const settled = useDebouncedValue(`${category} ${query.trim()}`, 300);
+  const debouncedQuery = settled.startsWith(`${category} `)
+    ? settled.slice(category.length + 1)
+    : '';
   /** En dessous de 2 caractères la recherche ne part pas : on propose. */
   const showSuggestions = debouncedQuery.length < 2;
 
@@ -224,8 +267,9 @@ export default function SearchModal() {
     staleTime: ITEM_SEARCH_STALE_MS,
     // Garde la grille précédente pendant qu'on charge la suivante. Sans ça,
     // chaque caractère tapé vidait l'écran le temps d'un aller-retour, ce
-    // qui donnait la sensation d'instabilité.
-    placeholderData: keepPreviousData,
+    // qui donnait la sensation d'instabilité. Jamais celle d'une autre case.
+    placeholderData: (shown, from) =>
+      from?.queryKey[1] === category ? keepPreviousData(shown) : undefined,
   });
 
   const currentItemId = shownSlot?.itemId ?? null;
@@ -380,7 +424,7 @@ export default function SearchModal() {
       itemId: item.id,
       pending: false,
     });
-    close();
+    carryOn();
 
     try {
       // `null` : pas encore de profil, donc rien où écrire côté serveur. La
@@ -467,7 +511,7 @@ export default function SearchModal() {
         itemId,
         pending: true,
       });
-      close();
+      carryOn();
       showToast('Proposition envoyée à la modération', {
         variant: 'neutral',
         durationMs: 4000,
@@ -504,7 +548,8 @@ export default function SearchModal() {
       if (bentoId && caseId !== null) await clearBentoSlot(bentoId, caseId);
       forgetWhy(bentoId);
       clearSlot(category);
-      close();
+      // À côté du bento, la case qu'on vient de vider est celle qu'on cherche.
+      if (!beside) close();
       showToast('Case vidée', {
         variant: 'neutral',
         durationMs: 5000,
@@ -618,6 +663,7 @@ export default function SearchModal() {
         onClose={close}
         onHidden={leave}
         inScreen
+        beside
         height="full"
         eyebrow={eyebrow}
         eyebrowLeading={<Tag category={tint} variant="surface" label={meta.stamp} />}
@@ -656,6 +702,7 @@ export default function SearchModal() {
           onSubmitEditing={() => inputRef.current?.blur()}
         />
         <ScrollView
+          ref={listRef}
           // Jusqu'au bord de la zone sûre, comme la maquette : la marge du bas de
           // la feuille ne coupe pas la grille, elle termine le défilement.
           style={{ flex: 1, marginBottom: -16 }}

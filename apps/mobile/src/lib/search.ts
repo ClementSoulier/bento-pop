@@ -187,6 +187,25 @@ export function splitResults(
   return { accounts, viaItems };
 }
 
+/**
+ * Les mêmes résultats, pour un écran qui montre les boîtes (chantier 51) : un bento
+ * trouvé par son contenu s'y montre en boîte, sa raison sous les yeux, même quand son
+ * item n'a pas de catégorie, cas où `splitResults` le range parmi les comptes.
+ */
+export function byBox(
+  rows: readonly SearchRow[],
+  accounts: readonly SearchMatch[],
+  viaItems: readonly SearchMatch[],
+): { accounts: SearchMatch[]; boxes: SearchMatch[] } {
+  const inside = new Set(
+    rows.filter((row) => row.match_kind === 'item').map((row) => row.bento_id),
+  );
+  return {
+    accounts: accounts.filter((match) => !inside.has(match.bentoId)),
+    boxes: [...accounts.filter((match) => inside.has(match.bentoId)), ...viaItems],
+  };
+}
+
 /** `true` quand aucune des deux sections n'a de quoi se rendre. */
 export function isEmpty(results: SearchResults): boolean {
   return results.accounts.length === 0 && results.viaItems.length === 0;

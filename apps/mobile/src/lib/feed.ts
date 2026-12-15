@@ -336,6 +336,42 @@ export async function loadFollowingPage(
 }
 
 /**
+ * Des bentos en ligne par leur identifiant, pour les résultats de Trouver montrés en
+ * boîtes (chantier 51). L'ordre reste à l'appelant.
+ */
+export async function loadBentosById(
+  client: FeedClient,
+  ids: readonly string[],
+): Promise<FeedBento[]> {
+  const { data, error } = await client
+    .from('bentos')
+    .select(FEED_SELECT)
+    .not('published_at', 'is', null)
+    .in('id', [...ids]);
+  return toFeedPage(data, error).bentos;
+}
+
+/** Parmi combien de coups de cœur chercher un bento aux six cases lisibles. */
+const SHOWCASE_AMONG = 6;
+
+/**
+ * Le bento que montre l'accueil d'un ordinateur (chantier 51, planche 5) : le dernier
+ * coup de cœur de l'équipe, ses six cases remplies ; `null` quand il n'y en a pas.
+ */
+export async function loadShowcase(client: FeedClient): Promise<FeedBento | null> {
+  const { data, error } = await client
+    .from('bentos')
+    .select(FEED_SELECT)
+    .not('published_at', 'is', null)
+    .eq('is_featured', true)
+    .is('edition_id', null)
+    .order('published_at', { ascending: false })
+    .limit(SHOWCASE_AMONG);
+  const { bentos } = toFeedPage(data, error);
+  return bentos.find((bento) => bento.cases.every((entry) => bento.slots[entry.key])) ?? null;
+}
+
+/**
  * Ce qui vient après le curseur, dans l'ordre du fil.
  *
  * `.or()` du client et jamais une URL construite à la main : le `+` du

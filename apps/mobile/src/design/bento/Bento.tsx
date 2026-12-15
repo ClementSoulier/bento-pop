@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { busyA11y } from '@/lib/a11y-states';
 import type { CategoryKey } from '@/supabase/types';
 import { SkeletonBar, useSkeletonPulse } from '../overlays/Skeleton';
 import { PopShadow } from '../PopShadow';
+import { useScreenWidth } from '../structure/column';
 import { useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
 import {
@@ -45,6 +46,8 @@ export type BentoProps = {
   onSlotPress?: (key: string) => void;
   /** La case qui vient d'arriver, et un jeton qui rejoue sa chute. */
   dropped?: { caseKey: string; seq: number } | null;
+  /** La case que cherche le panneau ouvert à côté, sur un ordinateur (chantier 51). */
+  active?: string | null;
   /** La hauteur que le composer rend à ce qui l'entoure sur un écran court (D8). */
   heightScale?: number;
   /** La largeur du plateau quand l'écran la connaît : sur l'image partagée. */
@@ -65,12 +68,13 @@ export function Bento({
   mode = 'edit',
   onSlotPress,
   dropped = null,
+  active = null,
   heightScale = 1,
   width: givenWidth,
   label = emptyBentoLabel(),
 }: BentoProps) {
   const { colors, palette, radius, size } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useScreenWidth();
   const [laidWidth, setLaidWidth] = useState<number>();
   const width = givenWidth ?? laidWidth ?? windowWidth - 2 * size['screen-margin'];
   const plate = PLATE[density];
@@ -147,7 +151,8 @@ export function Bento({
                     label={slot.label}
                     question={slot.question}
                     stamp={slot.stamp}
-                    next={slot.next}
+                    next={active ? slot.key === active : slot.next}
+                    active={slot.key === active}
                     minHeight={row.height}
                     width={caseWidth}
                     onPress={onSlotPress ? () => onSlotPress(slot.key) : undefined}
@@ -168,7 +173,7 @@ export function Bento({
  */
 export function BentoSkeleton({ count = 6 }: { count?: number }) {
   const { colors, radius, size } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useScreenWidth();
   const [laidWidth, setLaidWidth] = useState<number>();
   const pulse = useSkeletonPulse();
   const width = laidWidth ?? windowWidth - 2 * size['screen-margin'];

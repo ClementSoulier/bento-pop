@@ -53,11 +53,16 @@ ARG NEXT_PUBLIC_SITE_URL
 #     fournie au runtime par Coolify, pour la génération à la demande.
 ARG NEXT_PUBLIC_MOBILE_SUPABASE_URL
 ARG MOBILE_SUPABASE_ANON_KEY
+# L'adresse de l'app web (chantier 51, D4) : les pages des bentos rendues ici
+# montrent le lien « Compose dans ton navigateur ». Vide, pas de lien. À donner
+# AUSSI au runtime, pour les pages rendues ensuite.
+ARG APP_WEB_URL
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_MOBILE_SUPABASE_URL=$NEXT_PUBLIC_MOBILE_SUPABASE_URL \
     MOBILE_SUPABASE_ANON_KEY=$MOBILE_SUPABASE_ANON_KEY \
+    APP_WEB_URL=$APP_WEB_URL \
     NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production
 

@@ -5,6 +5,7 @@ import { useTheme } from '@/design';
 import { PopyImage } from '@/design/brand/PopyImage';
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from '@/lib/player-rules';
 import { positionAt, scrubberValueText } from '@/lib/podcast-screen';
+import { scrubberKeys } from './scrubber-keys';
 
 export type ScrubberProps = {
   /** La position montrée : celle du lecteur, ou celle du doigt. */
@@ -82,6 +83,7 @@ export function Scrubber({ position, duration, ticks, onScrub, onSeek, onSkip }:
           if (event.nativeEvent.actionName === 'decrement') onSkip(-SKIP_BACK_SECONDS);
         }}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        {...scrubberKeys(position, duration, onSeek)}
         style={{ height: HEIGHT }}
       >
         <View

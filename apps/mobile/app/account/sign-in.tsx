@@ -27,9 +27,11 @@ import {
 } from '@/lib/account';
 import { captchaCancelled } from '@/lib/captcha';
 import { warningFeedback } from '@/lib/haptics';
+import { webOr } from '@/lib/on-web';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
 import { sendSignInCode, signInWithCode } from '@/state/account-flow';
 import { useDraft } from '@/state/draft';
+import { formMemory } from '@/state/form-memory';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 
@@ -59,10 +61,15 @@ export default function SignInScreen() {
 
   // Un compte gardé ne se perd pas en en retrouvant un autre : il se
   // retrouvera de son code. L'avertissement de D9 ne vaut que pour un anonyme.
-  const [step, setStep] = useState<Step>(profile && keptEmail(user) === null ? 'warning' : 'email');
-  const [email, setEmail] = useState('');
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const [sentAt, setSentAt] = useState<number | null>(null);
+  const warn = Boolean(profile) && keptEmail(user) === null;
+  // Sur le web, la page rechargée pendant qu'on lisait son mail attend toujours
+  // le code (chantier 51, D3) ; dans l'app, cette mémoire est vide.
+  const [waited] = useState(() => (warn ? null : formMemory.wait('sign-in')));
+  const [step, setStep] = useState<Step>(warn ? 'warning' : waited ? 'code' : 'email');
+  // L'adresse déjà tapée sur l'écran d'à côté, « Choisis ton pseudo » du web.
+  const [email, setEmail] = useState(() => formMemory.form()?.email ?? '');
+  const [sentTo, setSentTo] = useState<string | null>(waited?.email ?? null);
+  const [sentAt, setSentAt] = useState<number | null>(waited?.sentAt ?? null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,8 +89,10 @@ export default function SignInScreen() {
     setError(null);
     try {
       await sendSignInCode(normalized);
+      const at = Date.now();
+      formMemory.saveWait('sign-in', { email: normalized, sentAt: at });
       setSentTo(normalized);
-      setSentAt(Date.now());
+      setSentAt(at);
       setCode('');
       setStep('code');
     } catch (e) {
@@ -126,7 +135,7 @@ export default function SignInScreen() {
           J’ai déjà un compte
         </Text>
         <Text variant="body-l">
-          Le compte de ce téléphone,{' '}
+          {webOr('Le compte de ce navigateur,', 'Le compte de ce téléphone,')}{' '}
           <Text variant="body-l" weight={600}>
             {`@${profile?.pseudo ?? ''}`}
           </Text>
@@ -208,7 +217,10 @@ export default function SignInScreen() {
           error={error ?? undefined}
           helper={
             hasDraft && !profile && keptEmail(user) === null
-              ? 'Le brouillon de ce téléphone sera remplacé par ton compte.'
+              ? webOr(
+                  'Le brouillon de ce navigateur sera remplacé par ton compte.',
+                  'Le brouillon de ce téléphone sera remplacé par ton compte.',
+                )
               : undefined
           }
         />
@@ -260,6 +272,7 @@ export default function SignInScreen() {
           label="Changer d’adresse"
           disabled={busy}
           onPress={() => {
+            formMemory.clearWait('sign-in');
             setStep('email');
             setSentTo(null);
             setSentAt(null);

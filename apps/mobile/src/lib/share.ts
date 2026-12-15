@@ -15,6 +15,9 @@ import { sharedBoxPath } from '@bento-pop/supabase-mobile/bento';
 
 const SITE = 'https://bento-pop.com';
 
+/** Ce que dit un navigateur sans feuille de partage, le lien une fois copié. */
+export const LINK_COPIED = 'Lien copié. Tu peux le coller où tu veux.';
+
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'unsupported';
 
 /**
@@ -79,6 +82,26 @@ export async function shareBox(
     `J’ai complété la boîte «\u00a0${series.name}\u00a0» 🍱\n${url}`,
     url,
   );
+}
+
+/**
+ * Un article ou un podcast : la feuille de partage du système. Un navigateur qui n'en
+ * a pas, Firefox sur ordinateur, copie le lien et rend `copied` (chantier 51).
+ */
+export async function shareContent(
+  content: { title?: string; message: string; url?: string },
+  url: string,
+): Promise<ShareOutcome> {
+  if (Platform.OS === 'web') {
+    const title = content.title ?? content.message;
+    return shareLink(title, title, url);
+  }
+  try {
+    await Share.share(content);
+    return 'shared';
+  } catch {
+    return 'unsupported';
+  }
 }
 
 async function shareLink(title: string, message: string, url: string): Promise<ShareOutcome> {
