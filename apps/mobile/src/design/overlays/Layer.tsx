@@ -18,7 +18,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Duration } from '../motion';
@@ -274,7 +274,6 @@ export function SheetLayer({
   const place: LayerPlace = inline ? 'sheet' : wanted;
   const live = beside && place === 'panel';
   const panel = panelWidth(window.width);
-  useEscape(onClose, visible && Boolean(inScreen), () => covering > 0);
   const [layerHeight, setLayerHeight] = useState(window.height);
   const distance = useSharedValue(window.height);
   const drag = useSharedValue(0);
@@ -441,18 +440,29 @@ export function SheetLayer({
         </KeyboardAvoidingView>
         {overlay}
       </View>
-      {inScreen ? <ScreenBack onBack={onBack} /> : null}
+      {inScreen ? <ScreenExits visible={visible} onClose={onClose} onBack={onBack} /> : null}
     </LayerHost>
   );
 }
 
 /**
- * Le retour d'Android, pour une feuille seule dans sa route : écouté après celui
- * de la navigation, il est consulté avant lui. Seulement quand la route est
- * devant : une page ouverte par-dessus, un compte, garde son propre retour. Il
- * fermait sinon la feuille dessous, dont la route vide bloquait l'écran.
+ * Les sorties d'une feuille seule dans sa route : le retour d'Android, écouté
+ * après celui de la navigation, donc consulté avant lui, et Échap dans un
+ * navigateur. Seulement quand la route est devant : une page ouverte par-dessus,
+ * un compte, garde les siennes. Elles fermaient sinon la feuille dessous, dont la
+ * route vide bloquait l'écran.
  */
-function ScreenBack({ onBack }: { onBack: () => void }) {
+function ScreenExits({
+  visible,
+  onClose,
+  onBack,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onBack: () => void;
+}) {
+  const front = useIsFocused();
+  useEscape(onClose, visible && front, () => covering > 0);
   useFocusEffect(
     useCallback(() => {
       const back = BackHandler.addEventListener('hardwareBackPress', () => {
