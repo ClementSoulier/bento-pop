@@ -1,6 +1,7 @@
 import { useEffect, type ComponentProps } from 'react';
 import type { Stack } from 'expo-router';
 import { NativeStackView } from 'expo-router/native-stack';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { ToastHost } from '@/components/ToastHost';
 import { pageLevel, splitAtSheet } from '@/lib/sheet-levels';
 import { usePageLevel } from '@/state/page-level';
@@ -28,8 +29,9 @@ const sheetsOf = (descriptors: Descriptors) => (route: { key: string }) =>
  * à son tour son étage. Les routes, elles, ne changent pas : c'est toujours une
  * seule pile pour la navigation.
  *
- * Chaque étage a aussi son hôte de toasts, au-dessus de ses pages : celui de la
- * racine est derrière la feuille. `usePageLevel` dit aux hôtes lequel se voit.
+ * Chaque étage a aussi son hôte de toasts et son bandeau « Pas de connexion »,
+ * au-dessus de ses pages : ceux de la racine sont derrière la feuille.
+ * `usePageLevel` leur dit lesquels se voient.
  *
  * Donné au `layout` du `Stack` de la racine. Les écrans préparés d'avance
  * (`router.prefetch`), dont l'app ne se sert pas, n'y sont pas rendus.
@@ -77,6 +79,7 @@ function StackLevel({ state, descriptors, depth, ...rest }: LevelProps & { depth
             depth={depth + 1}
           />
           <ToastHost level={depth + 1} />
+          <OfflineBanner level={depth + 1} />
         </>
       ),
     };
