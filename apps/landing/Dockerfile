@@ -54,7 +54,8 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_MOBILE_SUPABASE_URL
 ARG MOBILE_SUPABASE_ANON_KEY
 # L'adresse de l'app web (chantier 51, D4) : les pages des bentos rendues ici
-# montrent le lien « Compose dans ton navigateur ». Vide, pas de lien. À donner
+# montrent le lien « Compose dans ton navigateur », et le menu du site « Mon
+# Bento ». Vide, ni l'un ni l'autre. À donner
 # AUSSI au runtime, pour les pages rendues ensuite.
 ARG APP_WEB_URL
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \

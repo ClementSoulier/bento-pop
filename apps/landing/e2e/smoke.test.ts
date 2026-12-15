@@ -38,6 +38,8 @@ const APP_PORT = Number(process.env.E2E_APP_PORT ?? 4598);
 const STUB_URL = `http://127.0.0.1:${STUB_PORT}`;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
 const SITE_URL = 'https://bento-pop.test';
+/** L'app web, annoncée : le menu, l'accueil et les pages des bentos y mènent. */
+const APP_WEB = 'https://app.bento-pop.test';
 const DIST_DIR = '.next-e2e';
 const ANON_KEY = 'cle-anon-de-test-ne-doit-jamais-fuiter';
 const VISIT_SECRET = 'secret-de-visite-ne-doit-jamais-fuiter';
@@ -58,6 +60,7 @@ const ENV = {
   BENTO_VISIT_SECRET: VISIT_SECRET,
   REVALIDATE_TOKEN,
   NEXT_PUBLIC_SITE_URL: SITE_URL,
+  APP_WEB_URL: APP_WEB,
   NEXT_TELEMETRY_DISABLED: '1',
 };
 
@@ -1115,6 +1118,23 @@ describe('les badges des stores', () => {
       assert.match(res.headers.get('content-type') ?? '', /image\/svg\+xml/);
       assert.ok((await res.text()).includes('<svg'));
     }
+  });
+});
+
+/** Le bouton vers l'app web (chantier 51), dans le menu de toutes les pages. */
+describe('le lien vers l’app web', () => {
+  for (const path of ['/', '/mentions-legales']) {
+    it(`« Mon Bento » dans le menu et dans le panneau du téléphone : ${path}`, async () => {
+      const html = await (await get(path)).text();
+      const links = [...html.matchAll(/<a [^>]*href="https:\/\/app\.bento-pop\.test\/"[^>]*>([\s\S]*?)<\/a>/g)];
+      const labels = links.map((m) => m[1]!.replace(/<[^>]+>/g, '').trim());
+      assert.equal(labels.filter((l) => l === 'Mon Bento').length, 2, labels.join(', '));
+    });
+  }
+
+  it('et sous les badges, sur la page d’un bento', async () => {
+    const html = await (await get('/u/keremasan')).text();
+    assert.ok(html.includes('Compose dans ton navigateur'));
   });
 });
 

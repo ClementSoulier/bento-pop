@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { NavCta, NavLink as NavLinkType } from '@/lib/content/schemas';
-import { iconRegistry } from '@/components/icons';
+import { BentoIcon, iconRegistry } from '@/components/icons';
 import { clsx } from '@/lib/clsx';
 
 type MobileNavProps = {
   links: NavLinkType[];
   cta: NavCta;
+  /** L'app web, ou `null` tant qu'elle n'est pas annoncée (`appWebUrl`). */
+  appUrl: string | null;
 };
 
 /**
@@ -23,7 +25,10 @@ type MobileNavProps = {
  *   - `body { overflow: hidden }` pendant l'ouverture pour bloquer le scroll
  *     du document derrière le panneau
  */
-export function MobileNav({ links, cta }: MobileNavProps) {
+const PANEL_PILL =
+  'inline-flex w-full items-center justify-center gap-2 rounded-full border-[3px] border-bento-ink px-5 pt-3 pb-2.5 font-bold uppercase tracking-[0.08em] text-[14px] shadow-stamp transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-stamp-lg active:translate-y-0.5 active:shadow-[0_2px_0_var(--bento-ink)]';
+
+export function MobileNav({ links, cta, appUrl }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -133,9 +138,10 @@ export function MobileNav({ links, cta }: MobileNavProps) {
             </button>
           </div>
 
+          {/* Les liens défilent sur un petit téléphone : les boutons du bas restent visibles. */}
           <nav
             aria-label="Menu mobile"
-            className="flex flex-1 flex-col gap-2 px-6 py-7"
+            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-6 py-7"
           >
             {links.map((l) => (
               <Link
@@ -149,13 +155,23 @@ export function MobileNav({ links, cta }: MobileNavProps) {
             ))}
           </nav>
 
-          <div className="border-t-[4px] border-bento-ink p-6">
+          <div className="flex flex-col gap-3.5 border-t-[4px] border-bento-ink p-6">
+            {appUrl ? (
+              <a
+                href={`${appUrl}/`}
+                onClick={close}
+                className={clsx(PANEL_PILL, 'bg-bento-cream text-bento-ink')}
+              >
+                <BentoIcon width={18} height={18} />
+                Mon Bento
+              </a>
+            ) : null}
             <a
               href={cta.href}
               target="_blank"
               rel="noopener noreferrer"
               onClick={close}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border-[3px] border-bento-ink bg-bento-red px-5 pt-3 pb-2.5 font-bold uppercase tracking-[0.08em] text-[14px] text-bento-cream shadow-stamp transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-stamp-lg active:translate-y-0.5 active:shadow-[0_2px_0_var(--bento-ink)]"
+              className={clsx(PANEL_PILL, 'bg-bento-red text-bento-cream')}
             >
               <Icon width={18} height={18} aria-hidden />
               {cta.label}
