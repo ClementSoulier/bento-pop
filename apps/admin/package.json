@@ -13,7 +13,8 @@
     "backfill:storage-cache": "node scripts/backfill-storage-cache.mjs",
     "catalog:audit": "node scripts/catalog-audit.mjs",
     "catalog:merge": "node scripts/catalog-merge.mjs",
-    "catalog:images": "node scripts/catalog-images.mjs"
+    "catalog:images": "node scripts/catalog-images.mjs",
+    "catalog:about": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalog-about.mjs"
   },
   "dependencies": {
     "@bento-pop/brand": "workspace:*",
