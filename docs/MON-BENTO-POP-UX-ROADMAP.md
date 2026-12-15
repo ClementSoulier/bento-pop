@@ -10,7 +10,7 @@
 >
 > **Ajoutés le 14 décembre 2026 au soir : les chantiers 53 et 54**, tirés d'un retour reçu sur le Discord : toucher une case pour en savoir plus, cf. [le chantier 53](#53-en-savoir-plus-sur-une-case), et voir qui a aimé son bento, cf. [le chantier 54](#54-voir-qui-a-aimé-son-bento). Arbitrés, codés et fusionnés le 15 décembre ; le 53 est chez les membres, le 54 attend éteint la 2.5. Le même retour propose une édition « Le Bento des enfants », qui ne demande aucun code : elle est programmée au 1er février 2027, cf. le [chantier 13](#13-bento-hebdomadaire).
 >
-> **Ajouté le 15 décembre 2026 : le chantier 55**, le thème sombre, dans l'app et sa version web, sur un retour reçu sur le Discord que Clément juge « très pertinent », cf. [le chantier 55](#55-le-thème-sombre). Il sort de la liste « Hors périmètre », où la refonte visuelle l'avait rangé le 28 octobre. Décidé le même jour par Clément : il part **avec la 2.5**.
+> **Ajouté le 15 décembre 2026 : le chantier 55**, le thème sombre, dans l'app et sa version web, sur un retour reçu sur le Discord que Clément juge « très pertinent », cf. [le chantier 55](#55-le-thème-sombre). Il sort de la liste « Hors périmètre », où la refonte visuelle l'avait rangé le 28 octobre. Arbitré, codé et recetté le même jour : il part **avec la 2.5**, il reste à le fusionner.
 >
 > **Relu le 14 décembre 2026 : les 14, 15 et 35 sont livrés**, le statut ci-dessus, du 1er décembre, les disant encore en cours. Le 14 attendait l'app, sortie en 2.0.0 le 6 décembre ; le 15 attendait le catalogue de l'équipe, relu depuis ; le 35 attendait la 2.0.0, puis son drapeau du back-office, en service depuis le 7 décembre. Le 50 est en service depuis le 13 décembre ; il lui reste ses textes dans l'app, qui partent avec la 2.5.
 >
@@ -272,7 +272,7 @@ doit être présente en **runtime**, jamais préfixée `NEXT_PUBLIC_`.
 | 52 | Mon Bento Pop sur tablette, iPad et Android | Acquisition | L | 51, build native | ⬜ **ajouté le 14/12**, demandé par Clément · iPad non pris en charge (`supportsTablet: false`), tablette Android en colonne de téléphone · reprend la mise en page grand écran du 51 · passe par une sortie store ; l'iPad, une fois publié, ne se retire plus |
 | 53 | En savoir plus sur une case | Découverte | M | 6, 7 | ✅ **livré le 15/12** · arbitré, codé et recetté le 15/12, PR #198 fusionnée le 15/12, migration jouée · toucher une case ouvre une feuille : l'image en grand, deux phrases écrites par l'équipe, le pourquoi, qui d'autre l'a choisie · 381 textes en production le 15/12, les nouvelles fiches par une passe à la main · crédit photo lu dans la fiche, plus sur les cases (PR #202) · sur la version web et, par mise à jour à distance, dans la 2.0.0 · [spec](./UX-53-SAVOIR-PLUS-CASE.md) |
 | 54 | Voir qui a aimé son bento | Engagement | M | 22 | 🟡 **arbitré, codé, recetté et fusionné le 15/12** (PR #199), éteint · revient sur D5 du 22 et D7 du 24 · politique de confidentialité en ligne le 15/12 (PR #200), avant l'app · **restent, dans l'ordre** : la migration `20261215200000`, l'app 2.5, puis l'interrupteur, jamais avant la 2.5 · [spec](./UX-54-QUI-A-AIME.md) |
-| 55 | Le thème sombre, app et version web | Confort | M | 30, 51, build native | ⬜ **ajouté le 15/12**, retour reçu sur le Discord, jugé « très pertinent » par Clément pour l'app et le web · les couleurs sombres sont prêtes depuis le 30 ; essai du 15/12 : 20 écrans de la version web tiennent, les écrans jaunes non · suivre le réglage du téléphone demande une build · **décidé le 15/12 : dans la build de la 2.5**, qui l'attend · écrans à montrer à Clément avant le code |
+| 55 | Le thème sombre, app et version web | Confort | M | 30, 51, build native | 🟡 **ajouté, arbitré, codé et recetté le 15/12**, sur `feat/ux-55-theme-sombre`, pas fusionné · part avec la 2.5 (D1) ; l'app suit le téléphone au départ (D2) ; les écrans jaunes et les cartes colorées gardent leurs couleurs (D3) ; réglage « Apparence » en trois lignes (D4) · le clair ne bouge pas d'un pixel hors des Réglages · la version web le montrera dès sa mise en ligne, les stores avec la build de la 2.5 · **restent** : la fusion, puis deux vrais téléphones · [spec](./UX-55-THEME-SOMBRE.md) |
 
 **Arbitré le 15 septembre 2026 : la roadmap produit passe devant les
 chantiers 8 à 12.** Elle suit l'ordre donné par l'équipe, le 13 y prenant la
@@ -1917,7 +1917,9 @@ vide.
 
 ## 55. Le thème sombre
 
-> **Ajouté le 15 décembre 2026**, sur un retour reçu sur le Discord, jugé « très pertinent aussi bien pour l'app mobile que web » par Clément, qui décide le même jour qu'il part **avec la 2.5** : la build de production l'attend. Le reste est à trancher, écrans à l'appui.
+> **Ajouté le 15 décembre 2026**, sur un retour reçu sur le Discord, jugé « très pertinent aussi bien pour l'app mobile que web » par Clément, qui décide le même jour qu'il part **avec la 2.5** : la build de production l'attend.
+>
+> **Arbitré sur quatre planches, codé et recetté le même jour**, pas encore fusionné. Décisions, fonctionnement et vérifications : [UX-55-THEME-SOMBRE.md](./UX-55-THEME-SOMBRE.md). Ce qui suit est l'état des lieux d'avant le code.
 
 **Demandé.** Un thème sombre, s'il n'existe pas déjà dans les réglages.
 
@@ -1928,12 +1930,12 @@ vide.
 - **Les écrans jaunes ne tiennent pas.** Leur fond reste jaune et leurs textes passent en crème : 1,8:1 pour un titre, 1,1:1 pour un texte, quand il en faut 3 et 4,5. Neuf fichiers d'écrans sont concernés : l'accueil et la mécanique du premier lancement, la page introuvable, un podcast, l'app bloquée, l'ouverture d'une capsule, un code, un échange conclu. Ces écrans ont tous le même fond, `Screen tone="brand"` : leur garder le thème clair devrait suffire.
 - **La barre d'état est figée** en icônes noires pour toute l'app (`app/_layout.tsx`) : sur un fond noir, l'heure et la batterie ne se verraient plus.
 - **L'app est verrouillée en clair** (`userInterfaceStyle`), un réglage inscrit dans la build : la version des stores ne peut pas suivre le téléphone par simple mise à jour à distance.
-- **Pas encore regardés en sombre** : la collection, l'échange, les articles, le lecteur de podcasts, l'app sur un vrai iPhone et un vrai Android.
+- **Pas regardés dans cet essai**, vus depuis à la recette : la collection, l'échange, les articles, le lecteur de podcasts. Reste l'app sur un vrai iPhone et un vrai Android.
 
-**Proposition.** Un réglage « Apparence » dans Réglages, à trois choix : comme le téléphone, clair, sombre. La version web suit le même code et le même réglage, qui s'y lit dans le navigateur. À trancher à la planification :
+**Proposition.** Un réglage « Apparence » dans Réglages, à trois choix : comme le téléphone, clair, sombre. La version web suit le même code et le même réglage, qui s'y lit dans le navigateur. Tranché le 15 décembre :
 
-- le choix de départ : « comme le téléphone », ou le clair pour tous, le sombre se choisissant ;
-- les écrans jaunes : jaunes dans les deux thèmes, comme la marque, ou une version sombre à dessiner ;
+- le choix de départ : « comme le téléphone » ;
+- les écrans jaunes : jaunes dans les deux thèmes, comme la marque ;
 - le site `bento-pop.com` : hors de ce chantier, sauf demande. Il a ses propres couleurs, et les pages publiques des bentos sont les siennes.
 
 **À savoir avant de partir.**

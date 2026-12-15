@@ -53,8 +53,19 @@ automatic` dans `app.json`, un réglage **inscrit dans la build** : c'est la
 - **Les écrans jaunes** repassent en clair à un seul endroit, dans `Screen` pour
   `tone="brand"`. Ils redemandent aussi des icônes noires à la barre d'état, que
   le thème sombre passe en blanc.
+- **Les feuilles et les boîtes de dialogue** ont, en sombre, un fond plus clair
+  que la page, de la couleur des boutons et des champs en creux. `Layer` et
+  `Dialog` passent leur contenu dans `<SheetTheme>`, qui creuse ces pièces d'un
+  cran. Une feuille qui lit ses couleurs avant eux prend `onSheet(useTheme())`.
+- **L'heure et la batterie** se lisent en blanc sur les écrans sombres, en noir
+  sur les jaunes : c'est `Screen` qui le demande. La page du captcha, une
+  WebView, remettait la couleur de son ouverture sur iPhone : toute WebView de
+  l'app porte `autoManageStatusBarEnabled={false}`.
+- **La barre du bas d'Android** ne prend ses couleurs qu'à l'ouverture de l'app.
+  Le greffon `plugins/with-navigation-bar-theme.js` ajoute à l'activité de quoi
+  suivre le thème ensuite, visible surtout sur les téléphones à trois boutons.
 - **Les cartes colorées** s'enveloppent dans `<ThemeProvider scheme="light">`,
-  leur ombre restant celle de la page.
+  leur ombre restant celle de la page. Le mini-lecteur aussi, jaune lui-même.
 - **La page du navigateur** (`public/index.html`) prend le fond, la barre de
   défilement, la couleur de la barre d'adresse et le contour du clavier du thème
   par `data-theme` sur `<html>`, posé par l'app. Avant l'app, elle suit
@@ -65,3 +76,26 @@ dans `palette`, sauf pour une surface dont la couleur ne change pas de thème.
 Une telle surface s'enveloppe dans `<ThemeProvider scheme="light">`, sinon ses
 textes passent en crème. Ne pas lire `useTheme()` au-dessus d'un
 `<Screen tone="brand">` pour peindre ce qu'il contient.
+
+## 4. Vérifié le 15 décembre 2026
+
+Sur une base locale, jamais la production.
+
+| Quoi                                | Résultat                                                                                                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le clair ne bouge pas               | 48 captures au pixel, à 390 et 1440 px, avant et après : seuls les Réglages changent, de leur nouvelle section. Le reste tient dans l'écart de deux captures de la même version.        |
+| Le sombre se lit                    | 923 textes et icônes mesurés à 390 px. Sous le seuil : les titres blancs sur photo et ce qui se trouve derrière un voile, comme en clair.                                               |
+| Image partagée                      | Les deux fichiers sortis de l'iPhone, en clair et en sombre, sont identiques au pixel.                                                                                                  |
+| Navigateurs                         | Chrome, Safari et Firefox (leurs moteurs) : suivi de l'appareil page ouverte, choix gardé au rechargement.                                                                              |
+| iPhone 17 Pro simulé, app de sortie | Suivi du téléphone app ouverte, choix gardé après relance, barre d'état, clavier, feuille de partage ; ouverture filmée, du jaune au sombre sans passer par le clair.                   |
+| Android 17 émulé, app de sortie     | Mêmes gestes, plus la barre du bas, en gestes et à trois boutons. Le clavier et la feuille de partage y suivent le téléphone, pas le choix de l'app : Android ne laisse pas en décider. |
+| Les 2.0.0 déjà installées           | Le code de la branche posé dans de vraies 2.0.0, iPhone et Android, téléphone en sombre : l'app reste claire et le réglage ne se montre pas (D1).                                       |
+| Tests                               | 1 856 réussis, typage et lint sans erreur.                                                                                                                                              |
+
+**Corrigé en chemin**, vu seulement à l'écran : les boutons et les champs
+fondus dans les feuilles, l'heure noire sur fond noir au premier lancement sur
+iPhone, la barre du bas d'Android restée claire, le contour du champ de
+commentaire et l'avancement du mini-lecteur, noirs sur noir.
+
+**Reste à voir sur de vrais téléphones**, avec la build de la 2.5 : un iPhone et
+un Android, réglés en sombre, puis passés au clair app ouverte.
