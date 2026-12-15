@@ -259,7 +259,9 @@ function FilledTile({
   const fit = tileTextFit({
     title: item.title,
     width,
-    height,
+    // La rangée posée tombe sur un pixel entier, parfois juste sous sa hauteur : le
+    // titre ne doit pas changer de taille pour ça, d'un téléphone à l'autre.
+    height: Math.max(height, minHeight ?? 0),
     tile: size,
     density,
     fontScale,
@@ -416,7 +418,9 @@ function FilledTile({
   );
 
   const frame = [
-    minHeight === undefined ? { aspectRatio: TILE_RATIO[size] } : { flex: 1, minHeight },
+    minHeight === undefined
+      ? { aspectRatio: TILE_RATIO[size] }
+      : { flex: 1, minHeight: Math.max(minHeight, fit.minHeight) },
     {
       overflow: 'hidden',
       borderRadius: measures.radius,

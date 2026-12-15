@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CATEGORY_ORDER, promptFit } from '@bento-pop/supabase-mobile/bento';
+import { CATEGORY_ORDER, promptFit, wrapWords } from '@bento-pop/supabase-mobile/bento';
 import {
   BENTO_ROWS,
   PLATE,
@@ -460,6 +460,233 @@ describe('ce qu’une case garde (D7)', () => {
       22 * measures.tagScale;
     assert.ok(used <= tileMinHeights(960, 'share').s, `${used}`);
     assert.ok(fit.titleLines >= 1);
+  });
+});
+
+/** Un titre qui n'a pas la place de ses lignes sous la puce (15 décembre 2026). */
+describe('un titre sous sa puce', () => {
+  const MAISON = 'Dans la maison du Père Noël';
+  type Given = Parameters<typeof tileTextFit>[0];
+
+  /** La hauteur que prennent la puce, l'écart et le texte, le titre sur toutes ses lignes. */
+  const used = (given: Given) => {
+    const fit = tileTextFit(given);
+    const { padding, tagInset, tagScale } = tileMeasures(given.tile, given.density);
+    const tag = (given.tagHeight ?? tagType(given.fontScale).height) * tagScale;
+    return (
+      tagInset +
+      tag +
+      fit.titleLines * fit.title.lineHeight +
+      (fit.subtitle ? fit.subtitle.lineHeight + fit.subtitle.gap : 0) +
+      (fit.credit ? fit.credit.lineHeight + fit.credit.gap : 0) +
+      padding
+    );
+  };
+  /** Le titre, coupé entre les mots à sa taille, ne demande pas plus que ses lignes. */
+  const isWhole = (given: Given) => {
+    const { title, titleLines } = tileTextFit(given);
+    const room = given.width - 2 * tileMeasures(given.tile, given.density).padding;
+    const widthOf = (line: string) => tileTitleWidth(line, title.fontSize, title.letterSpacing);
+    const lines = wrapWords(given.title, room, widthOf);
+    return lines.length <= titleLines && lines.every((line) => widthOf(line) <= room);
+  };
+  const low = (count: number, plate: number, density: BentoDensity = 'feed') => {
+    const row = plateRows(count, plate, density)[2]!;
+    return {
+      width: tileWidth(plate, row.cases, density),
+      height: row.height,
+      tile: row.size,
+      density,
+    };
+  };
+
+  it('reste entier sans la recouvrir, plus petit, dans la rangée basse de quatre cases', () => {
+    for (const plate of [343, 358, 370]) {
+      const given = { ...low(4, plate), title: MAISON, fontScale: 1 };
+      const { fontSize } = tileTextFit(given).title;
+      assert.ok(used(given) <= given.height, `${used(given)} sur ${given.height}`);
+      assert.ok(fontSize > 20 && fontSize < 28, `${fontSize}`);
+      assert.ok(isWhole(given));
+    }
+  });
+
+  it('ne prend une ligne de plus que si elle l’agrandit nettement', () => {
+    // En 24 sur deux lignes contre 22 sur une, « Noël » passerait seul dessous.
+    const wide = tileTextFit({ ...low(4, 370), title: MAISON, fontScale: 1 });
+    assert.equal(wide.titleLines, 1);
+    const narrow = { ...low(5, 370), fontScale: 1, tagHeight: 36 };
+    const game = tileTextFit({ ...narrow, title: 'Two Point Hospital' });
+    assert.equal(game.titleLines, 2);
+    assert.ok(game.title.fontSize > 18, `${game.title.fontSize}`);
+  });
+
+  it('reste entier aussi quand un sous-titre effacé lui laissait une ligne', () => {
+    const given = {
+      ...low(5, 370),
+      title: 'Two Point Hospital',
+      fontScale: 1,
+      hasSubtitle: true,
+      tagHeight: 36,
+    };
+    assert.equal(tileTextFit(given).subtitle, null);
+    assert.ok(isWhole(given));
+  });
+
+  it('garde sa taille quand sa ligne tient, et quand il se coupe de toute façon', () => {
+    const given = { ...low(5, 370), fontScale: 1, tagHeight: 36 };
+    const endless = 'Le jour où la Terre s’arrêta, la version de 1951 vue au ciné avec mon père';
+    for (const title of ['Liminalcore', endless]) {
+      const fit = tileTextFit({ ...given, title });
+      assert.equal(fit.title.fontSize, 20, title);
+      assert.equal(fit.titleLines, 1, title);
+    }
+  });
+
+  it('ne bouge pas quand ses lignes ne prennent que l’écart de deux points', () => {
+    // L'édition « cocooning » : il manque un quart de point à ces deux lignes.
+    const given = { ...low(5, 370), title: 'Jeux sur le téléphone', fontScale: 1, tagHeight: 36 };
+    assert.equal(tileTextFit(given).title.fontSize, 20);
+    assert.equal(tileTextFit(given).titleLines, 2);
+    const lower = tileTextFit({ ...given, height: given.height - 0.5 });
+    assert.ok(lower.title.fontSize < 20, `${lower.title.fontSize}`);
+    // Un « É » monterait dans l'écart, jusqu'à la puce.
+    const accent = tileTextFit({ ...given, title: 'Écouter la pluie dehors' });
+    assert.ok(accent.title.fontSize < 20, `${accent.title.fontSize}`);
+  });
+
+  it('ramène à sa ligne un titre sans espace, qui ne se coupe pas', () => {
+    const given = { ...low(5, 370), title: '天元突破グレンラガン', fontScale: 1, tagHeight: 36 };
+    assert.ok(isWhole(given), `${tileTextFit(given).title.fontSize}`);
+  });
+
+  it('garde « : » avec le mot qui précède : iOS n’y coupe pas', () => {
+    const given = { ...low(5, 343), fontScale: 1, tagHeight: 36 };
+    const fit = tileTextFit({ ...given, title: 'Fullmetal Alchemist : Brotherhood' });
+    const room = given.width - 2 * tileMeasures('l', 'feed').padding;
+    const widthOf = (line: string) =>
+      tileTitleWidth(line, fit.title.fontSize, fit.title.letterSpacing);
+    assert.equal(fit.titleLines, 2);
+    assert.ok(widthOf('Alchemist : Brotherhood') > room, 'la deuxième ligne ne prend pas tout');
+    assert.ok(widthOf('Fullmetal Alchemist :') <= room, `${fit.title.fontSize}`);
+  });
+
+  it('tombe sur le pixel entier en dessous sur Android', () => {
+    const pixelRatio = 2.625;
+    const fit = tileTextFit({
+      ...low(4, 370),
+      title: MAISON,
+      fontScale: 1,
+      pixelRatio,
+    });
+    const pixels = fit.title.fontSize * pixelRatio;
+    assert.ok(Math.abs(Math.ceil(pixels) - pixels) < 0.02, `${pixels}`);
+  });
+
+  it('se juge à la taille qu’Android dessine, le pixel entier au-dessus', () => {
+    // « Resident Evil 4 » tient en 20 sur 150 points, pas en 20,2 (53 pixels).
+    const tile = low(5, 370);
+    const given = {
+      ...tile,
+      height: tile.height - 2,
+      title: 'Resident Evil 4',
+      fontScale: 1,
+      tagHeight: 36,
+    };
+    assert.equal(tileTextFit(given).title.fontSize, 20);
+    const drawn = tileTextFit({ ...given, pixelRatio: 2.625 }).title.fontSize * 2.625;
+    assert.equal(Math.ceil(drawn), 52);
+  });
+
+  it('garde de quoi l’arrondir sur l’image partagée, qui ignore l’écran', () => {
+    for (const title of [MAISON, 'Les Piliers de la Terre', 'Smells Like Teen Spirit']) {
+      const given = { ...low(4, 960, 'share'), title, fontScale: 1, hasCredit: true };
+      const { title: type } = tileTextFit(given);
+      const room = given.width - 2 * tileMeasures(given.tile, 'share').padding;
+      assert.equal(tileTextFit(given).titleLines, 1);
+      assert.ok(tileTitleWidth(title, type.fontSize + 0.5, type.letterSpacing) <= room, title);
+    }
+  });
+
+  it('ne recouvre jamais sa puce, sur tous les plateaux et à toutes les tailles', () => {
+    const titles = [MAISON, 'Japon', 'Écouter la pluie', 'Animal Crossing: New Horizons'];
+    const plates: [BentoDensity, number, number][] = [['share', 960, 1]];
+    for (const plate of [288, 328, 343, 358, 370, 398, 480]) {
+      plates.push(['feed', plate, 1], ['compose', plate, 1], ['compose', plate, 0.85]);
+    }
+    for (const [density, plate, scale] of plates) {
+      for (const count of [2, 3, 4, 5, 6]) {
+        for (const row of plateRows(count, plate, density, scale)) {
+          for (const fontScale of density === 'share' ? [1] : [1, 1.3, 2]) {
+            const { lineHeight } = tagType(fontScale);
+            for (const tagLines of [1, 2]) {
+              for (const hasSubtitle of [true, false]) {
+                for (const hasCredit of [true, false]) {
+                  for (const title of titles) {
+                    const given = {
+                      title,
+                      width: tileWidth(plate, row.cases, density),
+                      height: row.height,
+                      tile: row.size,
+                      density,
+                      fontScale,
+                      hasSubtitle,
+                      hasCredit,
+                      tagHeight: tagLines * lineHeight + 8,
+                    };
+                    const fit = tileTextFit(given);
+                    const height = Math.max(row.height, fit.minHeight);
+                    // Sans accent, le haut de la ligne est vide : un demi-point y passe.
+                    const spare = title.startsWith('É') ? 0 : 0.5;
+                    const where = `${density} ${plate} × ${scale}, ${count} cases, ${row.size}, texte ${fontScale}, puce ${tagLines}, ${title}`;
+                    assert.ok(
+                      used(given) <= height + spare + 0.01,
+                      `${where} : ${used(given)} / ${height}`,
+                    );
+                    assert.equal(fit.credit !== null, hasCredit && density === 'share', where);
+                    // L'image partagée a une hauteur fixe : sa rangée ne grandit pas.
+                    if (density === 'share') assert.ok(fit.minHeight <= row.height, where);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('fait grandir la rangée quand la puce agrandie prend sa place', () => {
+    const tile = low(5, 328);
+    const given = { ...tile, title: 'Japon' };
+    const normal = tileTextFit({ ...given, fontScale: 1, tagHeight: 36 });
+    assert.ok(normal.minHeight <= tile.height, `${normal.minHeight}`);
+    const large = tileTextFit({ ...given, fontScale: 1.3, tagHeight: 44.4 });
+    assert.ok(large.minHeight > tile.height, `${large.minHeight}`);
+    assert.ok(Math.abs(large.title.fontSize - 19.5) < 0.01, `${large.title.fontSize}`);
+  });
+
+  it('ne touche à rien dans le bento classique, à la taille par défaut', () => {
+    for (const plate of [343, 358, 370, 398]) {
+      for (const [density, scale] of [
+        ['feed', 1],
+        ['compose', 1],
+        ['compose', 0.85],
+      ] as const) {
+        for (const row of plateRows(6, plate, density, scale)) {
+          const fit = tileTextFit({
+            title: MAISON,
+            width: tileWidth(plate, row.cases, density),
+            height: row.height,
+            tile: row.size,
+            density,
+            fontScale: 1,
+          });
+          assert.equal(fit.title.fontSize, tileMeasures(row.size).title.fontSize);
+          assert.ok(fit.titleLines >= 2);
+          assert.ok(fit.minHeight <= row.height);
+        }
+      }
+    }
   });
 });
 

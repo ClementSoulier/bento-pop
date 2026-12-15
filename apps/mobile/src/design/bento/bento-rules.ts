@@ -8,9 +8,15 @@ import {
   boxPlacements,
   boxRowHeights,
   fitLabel,
+  wrapWords,
   type LabelFit,
 } from '@bento-pop/supabase-mobile/bento';
-import { FIXED_MAX_FONT_MULTIPLIER, scaledType } from '@/components/bento/font-scaling';
+import {
+  FIXED_MAX_FONT_MULTIPLIER,
+  fontScaleFor,
+  scaledType,
+} from '@/components/bento/font-scaling';
+import { displayAccentRoom } from '@/lib/display-title';
 import type { CategoryKey } from '@/supabase/types';
 import { border, radius, size } from '../tokens';
 import { tagLabelWidth, tileTitleWidth } from './tile-metrics';
@@ -502,21 +508,112 @@ export function tileTitleNudge(
 /** L'écart entre la puce et le texte du bas. */
 const TAG_CLEARANCE = 2;
 
+/** Un pixel d'Android à deux pixels par point, sur le plus petit titre partagé : 1,7 %. */
+const SHARE_TITLE_MARGIN = 0.98;
+
+type TitleType = { fontSize: number; lineHeight: number; letterSpacing: number };
+
+/** Un titre à une autre taille, sa hauteur de ligne et son approche en proportion. */
+function titleAt(type: TitleType, fontSize: number): TitleType {
+  const ratio = fontSize / type.fontSize;
+  return {
+    fontSize,
+    lineHeight: type.lineHeight * ratio,
+    letterSpacing: Math.round(type.letterSpacing * ratio * 100) / 100,
+  };
+}
+
+/** Le plus petit titre d'une case, celui du bento miniature. */
+function titleFloor(density: BentoDensity): number {
+  return density === 'share'
+    ? tileMeasures('s', density).title.fontSize * SHARE_TITLE_FLOOR_RATIO
+    : TITLE_FLOOR;
+}
+
+/** L'espace devant « : » ou « ! » : iOS n'y coupe pas, aucune ligne ne commence par eux. */
+const BEFORE_PUNCTUATION = /\s+(?=[:;!?»])/g;
+
+/** Ce qu'une ligne de plus doit agrandir pour valoir la peine. */
+const LINE_GAIN = 1.15;
+
+/**
+ * Le titre entier dans la hauteur qui lui reste, aussi grand que possible : « Two
+ * Point Hospital » en 19 sur deux lignes plutôt qu'en 15 sur une. Mais « Dans la
+ * maison du Père Noël » reste sur une ligne, en 22 : en 24, « Noël » passait seul
+ * dessous. `null` s'il fallait descendre sous le bento miniature.
+ */
+function wholeTitle({
+  title,
+  type,
+  usable,
+  room,
+  maxLines,
+  floor,
+  pixelRatio,
+}: {
+  title: string;
+  type: TitleType;
+  /** La largeur d'une ligne. */
+  usable: number;
+  room: number;
+  maxLines: number;
+  floor: number;
+  pixelRatio?: number;
+}): { type: TitleType; lines: number } | null {
+  if (usable <= 0) return null;
+  const smallest = Math.min(floor, type.fontSize);
+  // Sur Android, la taille tombe sur le pixel entier en dessous, cf. `tileTitleSize`.
+  const snapped = (size: number) => {
+    if (size >= type.fontSize) return type.fontSize;
+    if (pixelRatio === undefined) return size;
+    return (Math.floor(size * pixelRatio) - 0.01) / pixelRatio;
+  };
+  let best: { fontSize: number; lines: number } | null = null;
+  for (let lines = 1; lines <= maxLines; lines += 1) {
+    const tallest = snapped((room * type.fontSize) / (lines * type.lineHeight));
+    if (tallest < smallest) break;
+    const fit = fitLabel(title, usable, tallest, {
+      measure: (line, size) =>
+        tileTitleWidth(line, size, (type.letterSpacing * size) / type.fontSize),
+      minFontSize: smallest,
+      maxLines: lines,
+      pixelRatio,
+    });
+    if (fit.truncated) continue;
+    // Un titre sans espace, en japonais, ne se coupe pas : il rapetisse à sa ligne.
+    const size = fit.widest > usable ? snapped((fit.fontSize * usable) / fit.widest) : fit.fontSize;
+    if (size >= smallest && (!best || size > best.fontSize * LINE_GAIN)) {
+      best = { fontSize: size, lines };
+    }
+  }
+  if (!best) return null;
+  const whole = best.fontSize === type.fontSize ? type : titleAt(type, best.fontSize);
+  return { type: whole, lines: best.lines };
+}
+
 export type TileFit = {
   /** La taille du titre, sa hauteur de ligne et son approche. */
-  title: { fontSize: number; lineHeight: number; letterSpacing: number };
+  title: TitleType;
   /** Lignes au plus. */
   titleLines: number;
   subtitle: { fontSize: number; lineHeight: number; gap: number } | null;
   credit: { fontSize: number; lineHeight: number; gap: number } | null;
+  /** La hauteur qu'il faut à la case pour que son titre ait une ligne sous la puce. */
+  minHeight: number;
 };
 
 /**
  * Ce qu'une case remplie garde, pour que rien ne se chevauche (D7) : sur `c07` et
  * `u07`, un titre de trois lignes passe sous la puce. Le titre perd d'abord ses
  * lignes de trop, jusqu'à deux ; puis le sous-titre s'efface ; puis le titre
- * descend à une ligne. Sur l'image partagée, le crédit reste toujours : la licence
+ * rapetisse, pour rester entier, jusqu'au bento miniature ; au-delà il se coupe à
+ * la fin d'une ligne. Sur l'image partagée, le crédit reste toujours : la licence
  * de l'image le demande, et aucune fiche ne l'accompagne.
+ *
+ * Les rangées basses des éditions de 4 et 5 cases n'ont pas la place de deux
+ * lignes à leur taille : « Dans la maison du Père Noël » y passait sur sa puce, le
+ * 15 décembre 2026. Quand la puce agrandie la prend presque toute, la rangée
+ * grandit (`minHeight`), comme une case vide le fait pour son libellé.
  */
 export function tileTextFit({
   title,
@@ -562,12 +659,18 @@ export function tileTextFit({
   const subtitleType = hasSubtitle ? scaled(measures.subtitle, fontScale) : null;
   const creditType = hasCredit && measures.credit ? scaled(measures.credit, fontScale) : null;
   const tagBox = (tagHeight ?? tagType(fontScale).height) * measures.tagScale;
-  const room =
-    height -
-    measures.padding -
-    (measures.tagInset + tagBox) -
-    TAG_CLEARANCE -
+  const around =
+    measures.padding +
+    (measures.tagInset + tagBox) +
+    TAG_CLEARANCE +
     (creditType ? creditType.lineHeight + creditType.gap : 0);
+  const floor = titleFloor(density);
+  // La ligne que la case garde toujours : 15 dans une grande ou une moyenne, la
+  // taille d'une petite, et 11 dans une petite, agrandies avec le texte du système.
+  const kept = tile === 's' ? floor : tileMeasures('s', density).title.fontSize;
+  const keptSize = Math.min(fontSize, kept * fontScaleFor(fontScale, FIXED_MAX_FONT_MULTIPLIER));
+  const minHeight = around + titleAt(type, keptSize).lineHeight;
+  const room = Math.max(height, minHeight) - around;
   const subtitleRoom = subtitleType ? subtitleType.lineHeight + subtitleType.gap : 0;
 
   const linesIn = (space: number, atLeast: number) => {
@@ -576,10 +679,52 @@ export function tileTextFit({
     return lines;
   };
   const withSubtitle = linesIn(room - subtitleRoom, 2);
-  if (!subtitleType || withSubtitle * type.lineHeight <= room - subtitleRoom) {
-    return { title: type, titleLines: withSubtitle, subtitle: subtitleType, credit: creditType };
+  if (withSubtitle * type.lineHeight <= room - subtitleRoom) {
+    return {
+      title: type,
+      titleLines: withSubtitle,
+      subtitle: subtitleType,
+      credit: creditType,
+      minHeight,
+    };
   }
-  return { title: type, titleLines: linesIn(room, 1), subtitle: null, credit: creditType };
+  const bare = { subtitle: null, credit: creditType, minHeight };
+  const alone = linesIn(room, 1);
+  if (alone > 1) return { title: type, titleLines: alone, ...bare };
+
+  // Android dessine au pixel entier au-dessus, donc un peu plus large. L'image
+  // partagée, la même sur tous les écrans, garde une marge à la place.
+  const usable =
+    (width - 2 * measures.padding) * (density === 'share' ? SHARE_TITLE_MARGIN : 1) -
+    ROUNDING_SLACK;
+  const drawnSize =
+    pixelRatio === undefined ? fontSize : Math.ceil(fontSize * pixelRatio) / pixelRatio;
+  const glued = title.replace(BEFORE_PUNCTUATION, '\u00a0');
+  const widthOf = (line: string) => tileTitleWidth(line, drawnSize, type.letterSpacing);
+  const lines = wrapWords(glued, usable, widthOf);
+  // Un titre entier qui ne prend que l'écart sous la puce ne recouvre rien, à un
+  // demi-point d'arrondi près : ses capitales laissent du vide en haut de la ligne.
+  // Un accent le remplit.
+  const spare = displayAccentRoom(lines[0] ?? '', 1) > 0 ? 0 : TAG_CLEARANCE + ROUNDING_SLACK;
+  if (
+    lines.length <= base.maxLines &&
+    lines.length * type.lineHeight <= room + spare &&
+    lines.every((line) => widthOf(line) <= usable)
+  ) {
+    return { title: type, titleLines: Math.max(1, lines.length), ...bare };
+  }
+  const whole = wholeTitle({
+    title: glued,
+    type,
+    usable,
+    room,
+    maxLines: base.maxLines,
+    floor,
+    pixelRatio,
+  });
+  if (whole) return { title: whole.type, titleLines: whole.lines, ...bare };
+  const tallest = (room * fontSize) / type.lineHeight;
+  return { title: tallest < fontSize ? titleAt(type, tallest) : type, titleLines: 1, ...bare };
 }
 
 /** Ce que lit le lecteur d'écran d'une case remplie, « Film : Inception, 2010 ». */
