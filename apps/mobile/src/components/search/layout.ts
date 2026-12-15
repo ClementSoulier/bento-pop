@@ -1,4 +1,3 @@
-
 /**
  * Ce qui reste des mesures de la recherche d'item depuis le chantier 32 : la
  * grille est passée au design (`ItemGrid`, `design/bento/item-grid-rules.ts`),

@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import logo from '@bento-pop/brand/assets/logo/bento-pop.png';
 import { Footer } from '@/sections/Footer/Footer';
-import { StoreBadges, StoreTrademarks } from '@/components/StoreBadges';
+import { AppWebLink, StoreBadges, StoreTrademarks } from '@/components/StoreBadges';
 import { appDeepLink } from '@/lib/bento/stores';
 
 /**
@@ -95,6 +95,7 @@ export function BentoCallToAction({
       <div className="mt-3">
         <StoreBadges />
       </div>
+      <AppWebLink />
     </section>
   );
 }

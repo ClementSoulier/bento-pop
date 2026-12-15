@@ -30,6 +30,14 @@ import { withTimeout } from './with-timeout';
  *   - ni l'une ni l'autre : premier lancement, ou après une déconnexion
  *     voulue, qui efface la marque. Un compte anonyme neuf.
  *
+ * ─── Sur le web (chantier 51, D5) ─────────────────────────────────────────
+ *
+ * Une page s'ouvre aussi pour un moteur de recherche, un aperçu de lien ou un
+ * curieux : un compte par visite remplirait la base de comptes vides. Le
+ * lancement n'y crée donc rien (`createIfMissing`), et l'app s'ouvre sans
+ * compte, sur le brouillon ; `ensureAccount` le crée au premier geste qui en a
+ * besoin. Un compte gardé dont la session est refusée se reconnecte pareil.
+ *
  * Aucun import de `react-native` : testé sous `node:test`, contre un bouchon
  * de GoTrue et le vrai `supabase-js`.
  */
@@ -46,6 +54,8 @@ export type BootOutcome =
   | { kind: 'pending'; userId: string | null }
   /** La session d'un compte gardé, refusée pour de bon : « Reconnecte-toi ». */
   | { kind: 'lost'; device: DeviceAccount & { email: string } }
+  /** Aucun compte, et le lancement n'en crée pas (le web) : il naîtra au premier besoin. */
+  | { kind: 'none' }
   /**
    * Aucun compte, et aucun moyen d'en créer un maintenant. `error`, ce qui
    * l'a empêché quand on le sait : le captcha, ou le refus de GoTrue ; absent
@@ -65,6 +75,8 @@ export type BootDeps = {
    * délai, cf. `state/captcha.ts`, et lève son échec.
    */
   captchaToken: () => Promise<string | undefined>;
+  /** `false` au lancement du web : sans compte, on s'ouvre sans en créer un. */
+  createIfMissing: boolean;
   /** 8 secondes dans l'app : le rejet App Store 2bf822e0, `session.ts`. */
   timeoutMs: number;
 };
@@ -86,6 +98,7 @@ export async function bootSession(deps: BootDeps): Promise<BootOutcome> {
   if (stored) return { kind: 'pending', userId: stored.userId ?? device?.userId ?? null };
 
   if (device?.email) return { kind: 'lost', device: { ...device, email: device.email } };
+  if (!deps.createIfMissing) return { kind: 'none' };
   return createAnonymous(deps, device?.userId ?? null);
 }
 

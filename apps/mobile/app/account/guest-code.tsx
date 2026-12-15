@@ -20,6 +20,7 @@ import {
   previewGuestClaim,
   type GuestPreview,
 } from '@/lib/guest-claim';
+import { webOr } from '@/lib/on-web';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { useDraft } from '@/state/draft';
 import { useSession } from '@/state/session';
@@ -63,6 +64,7 @@ export default function GuestCodeScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const hasDraft = Object.values(draftSlots ?? {}).some(Boolean);
+  const device = webOr('d’appareil', 'de téléphone');
 
   const fail = (e: unknown) => {
     console.warn('[invité] réclamation', e);
@@ -202,8 +204,8 @@ export default function GuestCodeScreen() {
         </Text>
         <Text variant="body-l">
           {recovery
-            ? 'Cette fois, garde ton compte avec ton adresse. Tu le retrouveras même en changeant de téléphone, sans passer par nous.'
-            : 'Pour récupérer ce profil, garde ton compte avec ton adresse. Tu le retrouveras même en changeant de téléphone.'}
+            ? `Cette fois, garde ton compte avec ton adresse. Tu le retrouveras même en changeant ${device}, sans passer par nous.`
+            : `Pour récupérer ce profil, garde ton compte avec ton adresse. Tu le retrouveras même en changeant ${device}.`}
         </Text>
         <AccountPrimary label="Continuer" onPress={() => router.push('/account/keep')} />
       </AccountScreen>

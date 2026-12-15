@@ -13,6 +13,7 @@ import { itemImageUrl } from '@/lib/item-image';
 import type { CategoryKey } from '@/supabase/types';
 import { SkeletonBar, useSkeletonPulse } from '../overlays/Skeleton';
 import { Text } from '../Text';
+import { useScreenWidth } from '../structure/column';
 import { useTheme } from '../theme';
 import { displayFit, textStyle } from '../type';
 import { tileInitial } from './bento-rules';
@@ -218,7 +219,7 @@ export function ItemGrid<T extends ItemGridEntry>({
   onItemPress,
 }: ItemGridProps<T>) {
   const { size } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useScreenWidth();
   const [laid, setLaid] = useState<number>();
   // Avant sa mise en page, la largeur d'une feuille ; ensuite, la sienne.
   const column = itemColumnWidth(laid ?? windowWidth - 2 * size['screen-margin']);

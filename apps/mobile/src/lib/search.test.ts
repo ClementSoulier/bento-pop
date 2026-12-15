@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   MIN_QUERY_LENGTH,
+  byBox,
   isEmpty,
   isSearchable,
   mapSearchRow,
@@ -79,6 +80,29 @@ describe('isSearchable', () => {
   it('ne compte pas les espaces', () => {
     assert.equal(isSearchable('  a  '), false);
     assert.equal(isSearchable('  an  '), true);
+  });
+});
+
+describe('byBox', () => {
+  const split = (rows: SearchRow[]) => {
+    const { accounts, viaItems } = splitResults(rows, NO_BLOCKED_ACCOUNTS, NO_VIEWER);
+    return byBox(rows, accounts, viaItems);
+  };
+
+  it('montre en boîte un item sans catégorie, que splitResults range aux comptes', () => {
+    const { accounts, boxes } = split([
+      pseudoRow('dark_hifus'),
+      itemRow('ralgan', 'Inception', 1),
+      itemRow('oncle_shu', 'The Office', 1, { category_id: null }),
+    ]);
+    assert.deepEqual(accounts.map((m) => m.pseudo), ['dark_hifus']);
+    assert.deepEqual(boxes.map((m) => m.pseudo), ['oncle_shu', 'ralgan']);
+  });
+
+  it('laisse tout aux comptes quand rien ne vient du contenu', () => {
+    const { accounts, boxes } = split([pseudoRow('dark_hifus')]);
+    assert.equal(accounts.length, 1);
+    assert.equal(boxes.length, 0);
   });
 });
 

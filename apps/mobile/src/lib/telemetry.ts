@@ -36,10 +36,10 @@ export type AppSnapshot = {
 /**
  * Normalise ce que l'app sait d'elle-même.
  *
- * `platform` est contraint à `ios | android` côté SQL. Le web sert au
- * développement et n'a rien à faire dans les statistiques du parc : il rend
- * `null` plutôt qu'une valeur que la contrainte refuserait, ce qui ferait
- * échouer l'écriture au lieu de simplement ne rien dire.
+ * `platform` est contraint à `ios | android` côté SQL. Le web n'a rien à
+ * faire dans les statistiques du parc : il rend `null` plutôt qu'une valeur
+ * que la contrainte refuserait. Depuis le chantier 51, il ne passe d'ailleurs
+ * plus par ici, cf. `recordWebVisit`.
  *
  * Une version vide est ramenée à `null` : une chaîne vide en base se
  * distingue mal d'une version réelle dans une liste.
@@ -91,6 +91,27 @@ export async function recordVisit(
   } catch {
     // Silencieux par conception, cf. le bloc ci-dessus. `supabase-js` rend
     // ses erreurs dans `error`, mais une panne réseau peut aussi rejeter.
+    return false;
+  }
+}
+
+/**
+ * Enregistre une visite depuis un navigateur, chantier 51 (D9 et M1 de
+ * `docs/UX-51-VERSION-WEB.md`).
+ *
+ * À part de `recordVisit`, qui écrit la plateforme et la version ensemble :
+ * appelé depuis le web, il remplaçait par du vide la version du téléphone, et
+ * un membre passé sur le site ne recevait plus les notifications réservées à
+ * une version. La base ne retient ici que la date, dans sa propre colonne.
+ *
+ * Ne lève jamais et ne bloque rien, comme l'autre : sur une base d'avant la
+ * migration, la fonction manque, et la visite n'est pas comptée.
+ */
+export async function recordWebVisit(client: TelemetryClient): Promise<boolean> {
+  try {
+    const { error } = await client.rpc('record_web_visit');
+    return !error;
+  } catch {
     return false;
   }
 }

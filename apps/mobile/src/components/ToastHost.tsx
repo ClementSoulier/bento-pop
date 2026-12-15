@@ -3,6 +3,7 @@ import { Keyboard, Platform } from 'react-native';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Confetti, Toast } from '@/design';
+import { useClearBottom, useFloatingFrame, useNavShape } from '@/design/structure/column';
 import { toastBottom, toastIcon } from '@/design/overlays/toast-rules';
 import { useFontScale } from '@/design/Text';
 import { miniPlayerHeight, miniPlayerShown } from '@/lib/mini-player';
@@ -18,9 +19,9 @@ import { useToast } from '@/state/toast';
  * (recette du lot 2 du 31). La recherche d'une case lève un toast quand une
  * écriture échoue ; les commentaires, le merci d'un signalement, que la feuille
  * « Signaler » lève en partant (chantier 33, lot 5) ; le vote du sondage de la
- * semaine (chantier 38).
+ * semaine (chantier 38) ; le lien copié depuis la liste des j'aime (chantier 54).
  */
-const OWN_HOST = new Set(['search-modal', 'comments', 'poll']);
+const OWN_HOST = new Set(['search-modal', 'comments', 'poll', 'likes']);
 
 /**
  * L'hôte des toasts de l'app (chantier 31, D7) : le `Toast` du design, en bas,
@@ -65,6 +66,10 @@ export function ToastHost({
   const fontScale = useFontScale();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  const frame = useFloatingFrame(
+    scope === 'modal' ? 'panel' : scope === 'ask' ? 'window' : 'screen',
+  );
+  const barBelow = useNavShape() === 'bar';
   const ownHostInFront = OWN_HOST.has(segments[0] ?? '');
   // Une feuille de demande à l'écran : son hôte montre les toasts, cf. `AskHost`.
   const askInFront = useAsk((s) => s.shown);
@@ -77,6 +82,22 @@ export function ToastHost({
           ? !ownHostInFront
           : ownHostInFront && seq > since;
   const shown = Boolean(message) && mine;
+  const offset = useClearBottom(
+    bottom ??
+      toastBottom({
+        // Un onglet, ou la page d'un compte, qui porte la barre (D22 du 33).
+        tabBar: barBelow && showsTabBar(segments[0]),
+        insetBottom: insets.bottom,
+        // Le mini-lecteur, sur la barre ou au bas de l'écran d'un autre épisode.
+        raised: miniPlayerShown({ firstSegment: segments[0], routeSlug: slug, loadedSlug })
+          ? miniPlayerHeight(fontScale)
+          : 0,
+        // Android annonce un clavier sans la barre de navigation qu'il
+        // recouvre (24 dp mesurés au Pixel 8, au lot 2) : on la lui rend.
+        keyboard: keyboard > 0 && Platform.OS === 'android' ? keyboard + insets.bottom : keyboard,
+      }),
+    scope === 'root' && shown ? seq : null,
+  );
   // Le toast d'un succès (chantier 42, b05) : le retour de succès quand il
   // paraît, une fois, même si l'hôte qui le montre change en route.
   useEffect(() => {
@@ -98,21 +119,8 @@ export function ToastHost({
       onAction={action?.onPress}
       duration={durationMs ?? undefined}
       onDismiss={() => dismiss(seq)}
-      offset={
-        bottom ??
-        toastBottom({
-          // Un onglet, ou la page d'un compte, qui porte la barre (D22 du 33).
-          tabBar: showsTabBar(segments[0]),
-          insetBottom: insets.bottom,
-          // Le mini-lecteur, sur la barre ou au bas de l'écran d'un autre épisode.
-          raised: miniPlayerShown({ firstSegment: segments[0], routeSlug: slug, loadedSlug })
-            ? miniPlayerHeight(fontScale)
-            : 0,
-          // Android annonce un clavier sans la barre de navigation qu'il
-          // recouvre (24 dp mesurés au Pixel 8, au lot 2) : on la lui rend.
-          keyboard: keyboard > 0 && Platform.OS === 'android' ? keyboard + insets.bottom : keyboard,
-        })
-      }
+      frame={frame}
+      offset={offset}
     />
   );
   if (!medal) return toast;

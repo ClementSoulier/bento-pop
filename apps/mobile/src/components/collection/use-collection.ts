@@ -20,6 +20,7 @@ import {
   type Album,
 } from '@/lib/collection';
 import type { VignetteLookup } from '@/lib/notifications';
+import { ON_WEB } from '@/lib/on-web';
 import { onTradePushReceived } from '@/lib/push-runtime';
 import { useAppStatus } from '@/state/app-status';
 import { useSession } from '@/state/session';
@@ -39,6 +40,12 @@ import { readMyAlbum } from './code-claims';
 const COLLECTION_DEV = __DEV__ && process.env.EXPO_PUBLIC_COLLECTION_DEV === '1';
 
 /**
+ * La garde de version ne vaut pas : l'option du banc, ou le web (chantier 51,
+ * D10), qui n'a pas de version native. L'interrupteur décide seul.
+ */
+const ANY_VERSION = COLLECTION_DEV || ON_WEB;
+
+/**
  * La collection est allumée (D12, D13) : son interrupteur, à sa dernière
  * valeur connue hors connexion, éteint sans valeur ; et une version native
  * 2.5.0 ou plus, que la mise à jour à distance ne change pas.
@@ -48,7 +55,7 @@ export function useCollectionEnabled(): boolean {
   return isCollectionOn({
     switchOn,
     nativeVersion: Application.nativeApplicationVersion,
-    devOverride: COLLECTION_DEV,
+    devOverride: ANY_VERSION,
   });
 }
 
@@ -58,7 +65,7 @@ export function useCollectionEnabled(): boolean {
  * dire que les codes ne marchent pas.
  */
 export function collectionNeedsUpdate(): boolean {
-  return !COLLECTION_DEV && !isCollectionNativeVersion(Application.nativeApplicationVersion);
+  return !ANY_VERSION && !isCollectionNativeVersion(Application.nativeApplicationVersion);
 }
 
 /** La même chose hors d'un composant : après un geste, pour le toast d'une capsule. */
@@ -66,7 +73,7 @@ export function collectionEnabledNow(): boolean {
   return isCollectionOn({
     switchOn: useAppStatus.getState().config?.collectionEnabled ?? false,
     nativeVersion: Application.nativeApplicationVersion,
-    devOverride: COLLECTION_DEV,
+    devOverride: ANY_VERSION,
   });
 }
 

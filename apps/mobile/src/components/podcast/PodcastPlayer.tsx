@@ -1,15 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Platform,
-  Share,
-  View,
-  findNodeHandle,
-  useWindowDimensions,
-} from 'react-native';
+import { AccessibilityInfo, Platform, View, findNodeHandle } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useToast } from '@/components/primitives';
 import { Text, useTheme } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
 import { episodeBadgeLabel, episodeImageUrl, type FeedEpisode } from '@/lib/episodes';
 import { selectionFeedback } from '@/lib/haptics';
 import { formatClock, type PlayableEpisode } from '@/lib/player-rules';
@@ -21,6 +16,7 @@ import {
   chapterTicks,
   currentChapterIndex,
   plateImageHeight,
+  podcastPublicUrl,
   podcastShareContent,
   podcastSubline,
   podcastSublineSpoken,
@@ -28,6 +24,7 @@ import {
   sortedChapters,
   splitEpisodeTitle,
 } from '@/lib/podcast-screen';
+import { LINK_COPIED, shareContent } from '@/lib/share';
 import { usePlayer } from '@/state/player';
 import { ChapterList, CurrentChapter } from './ChapterList';
 import { EpisodeAbout } from './EpisodeAbout';
@@ -80,7 +77,8 @@ export function PodcastPlayer({
 }: PodcastPlayerProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
+  const showToast = useToast((s) => s.show);
   const playback = usePodcastPlayback(playable);
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? playback.position;
@@ -246,7 +244,10 @@ export function PodcastPlayer({
                   usePlayer.getState().cycleSpeed();
                 }}
                 onShare={() => {
-                  Share.share(podcastShareContent(episode, Platform.OS)).catch(() => {});
+                  const content = podcastShareContent(episode, Platform.OS);
+                  void shareContent(content, podcastPublicUrl(episode.slug)).then((outcome) => {
+                    if (outcome === 'copied') showToast(LINK_COPIED, { variant: 'neutral' });
+                  });
                 }}
               />
             </View>

@@ -24,6 +24,7 @@ import { ToastHost } from '@/components/ToastHost';
 import { warningFeedback } from '@/lib/haptics';
 import { keptEmail } from '@/lib/account';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
+import { webOr } from '@/lib/on-web';
 import { relativeDate } from '@/lib/relative-date';
 import {
   COMMENT_WARN_REMAINING,
@@ -41,6 +42,7 @@ import { useOpenAccount } from '@/lib/use-open-account';
 import { useAppStatus } from '@/state/app-status';
 import { useBento } from '@/state/bento';
 import { useBlocked } from '@/state/blocked';
+import { needAccount } from '@/state/need-account';
 import { useSession } from '@/state/session';
 import { useSocial } from '@/state/social';
 import { usePublicationRecheck } from '@/state/use-publication-recheck';
@@ -153,7 +155,10 @@ export default function CommentsScreen() {
   const query = useInfiniteQuery({
     queryKey: commentsQueryKey(bentoId),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => fetchComments(supabase, bentoId, pageParam),
+    queryFn: async ({ pageParam }) => {
+      await needAccount();
+      return fetchComments(supabase, bentoId, pageParam);
+    },
     // Une page pleine en laisse peut-être d'autres, plus anciennes que son
     // premier commentaire.
     getNextPageParam: (last) =>
@@ -275,7 +280,7 @@ export default function CommentsScreen() {
         text={
           gate === 'publish'
             ? 'Publie ton bento pour commenter. Ton pseudo vient avec.'
-            : 'Garde ton compte pour commenter. Un code par mail, et tes commentaires te suivent d’un téléphone à l’autre.'
+            : `Garde ton compte pour commenter. Un code par mail, et tes commentaires te suivent d’un ${webOr('appareil', 'téléphone')} à l’autre.`
         }
         action={gate === 'publish' ? 'Composer mon bento' : 'Garder mon compte'}
         onAction={() => {

@@ -4,6 +4,8 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { Icon, Text, useTheme } from '@/design';
+import { FULL_BLEED } from '@/design/structure/column';
+import { COLUMNS } from '@/design/structure/wide-rules';
 import { PopyImage } from '@/design/brand/PopyImage';
 import { useFontScale } from '@/design/Text';
 import {
@@ -15,6 +17,7 @@ import {
   miniPlayerShowsThumb,
   miniPlayerSpoken,
 } from '@/lib/mini-player';
+import { webOr } from '@/lib/on-web';
 import { splitEpisodeTitle } from '@/lib/podcast-screen';
 import { usePlayer } from '@/state/player';
 import { PlayButton } from './PlayerControls';
@@ -66,6 +69,7 @@ export function MiniPlayerView({
   const ratio = duration > 0 ? Math.min(Math.max(position / duration, 0), 1) : 0;
   return (
     <View
+      {...FULL_BLEED}
       style={{
         backgroundColor: colors['bg-brand'],
         paddingBottom: safeBottom ? insets.bottom : 0,
@@ -95,6 +99,8 @@ export function MiniPlayerView({
           paddingLeft: 14,
           paddingRight: 8,
           minHeight: miniPlayerRowHeight(fontScale) + MINI_PADDING_V * 2,
+          // Dans un navigateur large, le bouton et la croix restent près du titre.
+          ...webOr({ width: '100%', maxWidth: COLUMNS.list, alignSelf: 'center' } as const, {}),
         }}
       >
         <Pressable

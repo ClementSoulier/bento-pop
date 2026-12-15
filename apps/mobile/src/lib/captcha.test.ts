@@ -6,8 +6,12 @@ import {
   captchaFailure,
   createCaptchaBroker,
   parseCaptchaMessage,
+  createTurnstileWidget,
+  turnstileOptions,
   turnstilePage,
   type CaptchaFailure,
+  type CaptchaMessage,
+  type TurnstileApi,
 } from './captcha';
 
 /**
@@ -54,6 +58,93 @@ describe('la page de Turnstile', () => {
   it('ne laisse pas une clé fermer le script', () => {
     const html = turnstilePage('</script><script>alert(1)</script>', 'silent');
     assert.doesNotMatch(html, /<\/script><script>alert/);
+  });
+});
+
+/** Le widget posé dans la page du web, devant un faux script de Cloudflare. */
+describe('le widget du web (chantier 51, D6)', () => {
+  function page() {
+    const messages: CaptchaMessage[] = [];
+    const rendered: Record<string, unknown>[] = [];
+    const removed: string[] = [];
+    const api: TurnstileApi = {
+      render: (_, options) => `w${rendered.push(options)}`,
+      remove: (id) => void removed.push(id),
+    };
+    return { messages, rendered, removed, api, post: (m: CaptchaMessage) => void messages.push(m) };
+  }
+  const call = (options: Record<string, unknown> | undefined, name: string, value?: unknown) =>
+    (options?.[name] as (value?: unknown) => unknown)(value);
+
+  it('a les réglages de la page de l’app, et parle dans ses mots', () => {
+    const { messages, rendered, api, post } = page();
+    const widget = createTurnstileWidget({
+      siteKey: KEY,
+      mode: 'silent',
+      turnstile: () => api,
+      container: () => ({}),
+      post,
+    });
+    widget.run();
+    const [options] = rendered;
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(options)),
+      turnstileOptions(KEY, 'silent'),
+      'les mêmes réglages que la WebView',
+    );
+    call(options, 'callback', 'XXXX.DUMMY.TOKEN.XXXX');
+    assert.equal(call(options, 'error-callback', 110200), true);
+    call(options, 'before-interactive-callback');
+    call(options, 'expired-callback');
+    call(options, 'timeout-callback');
+    call(options, 'unsupported-callback');
+    assert.deepEqual(messages, [
+      { type: 'token', token: 'XXXX.DUMMY.TOKEN.XXXX' },
+      { type: 'error', code: '110200' },
+      { type: 'interactive' },
+      { type: 'expired' },
+      { type: 'error', code: 'timeout' },
+      { type: 'error', code: 'unsupported' },
+    ]);
+  });
+
+  it('pose un widget neuf à chaque demande, et enlève l’ancien', () => {
+    const { rendered, removed, api, post } = page();
+    const widget = createTurnstileWidget({
+      siteKey: KEY,
+      mode: 'visible',
+      turnstile: () => api,
+      container: () => ({}),
+      post,
+    });
+    widget.run();
+    widget.run();
+    widget.stop();
+    widget.stop();
+    assert.equal(rendered.length, 2);
+    assert.deepEqual(removed, ['w1', 'w2']);
+  });
+
+  it('script absent, vue partie ou refus de Cloudflare : un échec dit, jamais levé', () => {
+    const { messages, api, post } = page();
+    const broken: TurnstileApi = {
+      ...api,
+      render: () => {
+        throw new Error('clé refusée');
+      },
+    };
+    const cases = [
+      { turnstile: () => null, container: () => ({}) },
+      { turnstile: () => api, container: () => null },
+      { turnstile: () => broken, container: () => ({}) },
+    ];
+    for (const parts of cases) {
+      createTurnstileWidget({ siteKey: KEY, mode: 'silent', post, ...parts }).run();
+    }
+    assert.deepEqual(
+      messages,
+      cases.map(() => ({ type: 'error', code: 'render' })),
+    );
   });
 });
 

@@ -53,6 +53,7 @@ export function foregroundBehavior(inApp: boolean): {
 export const MODAL_ROUTES: ReadonlySet<string> = new Set([
   'search-modal',
   'comments',
+  'likes',
   'report',
   'whys',
 ]);

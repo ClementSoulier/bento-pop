@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Button, type ButtonVariant } from '../actions/Button';
 import { IconButton } from '../actions/IconButton';
@@ -64,6 +64,13 @@ export type ProfileHeaderProps = {
   stats?: readonly ProfileHeaderStat[];
   /** Deux boutons `md`, côte à côte, ou l'un sous l'autre quand un libellé ne tient plus. */
   actions?: readonly ProfileAction[];
+  /**
+   * `row`, dans la seconde colonne d'un ordinateur (chantier 51, planche 4) :
+   * l'avatar à gauche du pseudo et de la date, `trailing` au bout de la ligne.
+   */
+  layout?: 'centered' | 'row';
+  /** Les boutons que la barre du haut porte ailleurs : « … », « Modifier le profil ». */
+  trailing?: ReactNode;
 };
 
 /**
@@ -84,6 +91,8 @@ export function ProfileHeader({
   socials = [],
   stats = [],
   actions = [],
+  layout = 'centered',
+  trailing,
 }: ProfileHeaderProps) {
   const fontScale = useFontScale();
   const line = metaLine(name, meta);
@@ -102,27 +111,27 @@ export function ProfileHeader({
     row,
     actions.map(() => need),
   );
-  return (
-    <View style={{ alignItems: 'center', gap: 10 }}>
-      <Avatar mood={mood} color={color} size="xl" />
+  const inRow = layout === 'row';
+  const align = inRow ? 'flex-start' : 'center';
+  const textAlign = inRow ? 'left' : 'center';
+  const title = inRow ? 'title-1' : 'title-2';
+  const avatar = <Avatar mood={mood} color={color} size="xl" />;
+  const who = (
+    <>
       <View
         style={{
-          marginTop: 4,
+          marginTop: inRow ? 0 : 4,
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
+          justifyContent: align,
           gap: STAMP_GAP,
           maxWidth: '100%',
         }}
       >
-        <Text
-          variant="title-2"
-          accessibilityRole="header"
-          style={{ textAlign: 'center', flexShrink: 1 }}
-        >
+        <Text variant={title} accessibilityRole="header" style={{ textAlign, flexShrink: 1 }}>
           {handle}
         </Text>
-        {guest ? <GuestStamp variant="title-2" onPress={guest.onPress} accessibleButton /> : null}
+        {guest ? <GuestStamp variant={title} onPress={guest.onPress} accessibleButton /> : null}
       </View>
       {line || socials.length ? (
         <View
@@ -131,7 +140,7 @@ export function ProfileHeader({
             flexDirection: 'row',
             flexWrap: 'wrap',
             alignItems: 'center',
-            justifyContent: 'center',
+            justifyContent: align,
             columnGap: 6,
             rowGap: 2,
           }}
@@ -145,7 +154,7 @@ export function ProfileHeader({
                 resizedTextStyle('subhead', fontScale, 14, 20),
                 // Aussi haute que le bouton d'un réseau, sans rien déplacer : iOS
                 // range les éléments par position, et la ligne se lit avant lui.
-                { textAlign: 'center', paddingVertical: 8, marginVertical: -8 },
+                { textAlign, paddingVertical: 8, marginVertical: -8 },
               ]}
             >
               {line}
@@ -166,6 +175,22 @@ export function ProfileHeader({
           ) : null}
         </View>
       ) : null}
+    </>
+  );
+  return (
+    <View style={{ alignItems: 'center', gap: 10 }}>
+      {inRow ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, width: '100%' }}>
+          {avatar}
+          <View style={{ flex: 1, minWidth: 0, gap: 10 }}>{who}</View>
+          {trailing}
+        </View>
+      ) : (
+        <>
+          {avatar}
+          {who}
+        </>
+      )}
       {stats.length ? (
         <View
           style={{ marginTop: 4, width: '100%', flexDirection: 'row', justifyContent: 'center' }}

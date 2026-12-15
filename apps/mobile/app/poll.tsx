@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   EmptyState,
-  Icon,
   List,
   PromptCard,
   RadioRow,
@@ -14,35 +12,16 @@ import {
   Spinner,
   Text,
   useFontScale,
-  useTheme,
 } from '@/design';
-import { reachesWrapScale, textStyle } from '@/design/type';
+import { reachesWrapScale } from '@/design/type';
 import { useWordFit } from '@/design/useWidest';
 import { ToastHost } from '@/components/ToastHost';
-import { pollToken, usePoll } from '@/components/poll/PollBanner';
+import { PollChoices, PollResults } from '@/components/poll/PollAnswers';
+import { usePoll, usePollVote } from '@/components/poll/use-poll';
 import { keptEmail } from '@/lib/account';
-import { percentLabel } from '@/lib/article-doc';
-import { selectionFeedback, successFeedback, warningFeedback } from '@/lib/haptics';
-import { LANDING_URL } from '@/lib/landing-url';
-import {
-  POLL_SHEET,
-  POLL_TIMEOUT_MS,
-  PollError,
-  castPollVote,
-  isPollLive,
-  pollDeadlineLabel,
-  pollQueryKey,
-  pollRowAccessibilityLabel,
-  pollRows,
-  voteFailureMessage,
-  votesLabel,
-  type Poll,
-  type PollRow,
-} from '@/lib/poll';
-import { withAbortTimeout } from '@/lib/abort-timeout';
+import { POLL_SHEET, isPollLive, pollDeadlineLabel, pollRows, votesLabel } from '@/lib/poll';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useSession } from '@/state/session';
-import { useToast } from '@/state/toast';
 
 /**
  * La feuille du sondage de la semaine (chantier 38, §5.2, D13) : une `Sheet`
@@ -64,16 +43,12 @@ import { useToast } from '@/state/toast';
 export default function PollScreen() {
   const offlineInset = useOfflineInset();
   const fontScale = useFontScale();
-  const viewerId = useSession((s) => s.user?.id ?? null);
   const kept = useSession((s) => keptEmail(s.user) !== null);
-  const queryClient = useQueryClient();
-  const showToast = useToast((s) => s.show);
   const poll = usePoll();
   const { refetch } = poll;
   const data = poll.data;
 
-  const [changing, setChanging] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { vote, busy, changing, change } = usePollVote(data, refetch);
 
   // La feuille : montée à l'ouverture, elle redescend avant que la route parte
   // (cf. `report.tsx`, le même filet d'une seconde).
@@ -109,36 +84,6 @@ export default function PollScreen() {
   const now = Date.now();
   const live = isPollLive(data, now);
 
-  const vote = async (optionId: string) => {
-    if (!data || busy) return;
-    if (data.myVote === optionId) {
-      setChanging(false);
-      return;
-    }
-    selectionFeedback();
-    setBusy(optionId);
-    const changed = data.myVote !== null;
-    try {
-      const token = await pollToken();
-      if (!token) throw new PollError(0);
-      const next = await withAbortTimeout(
-        (signal) => castPollVote(fetch, LANDING_URL, token, { pollId: data.id, optionId }, signal),
-        POLL_TIMEOUT_MS,
-      );
-      queryClient.setQueryData<Poll | null>(pollQueryKey(viewerId), next);
-      setChanging(false);
-      successFeedback();
-      showToast(changed ? POLL_SHEET.changed : POLL_SHEET.saved, { variant: 'success' });
-    } catch (e) {
-      warningFeedback();
-      if (!(e instanceof PollError) || e.code !== 'closed') console.warn('[sondage] vote', e);
-      showToast(voteFailureMessage(e), { variant: 'danger' });
-      if (e instanceof PollError && e.code === 'closed') void refetch();
-    } finally {
-      if (alive.current) setBusy(null);
-    }
-  };
-
   const deadline = data ? pollDeadlineLabel(data.endsAt, now) : '';
   const eyebrow = data
     ? [data.weekTag, live ? deadline : POLL_SHEET.closed].filter(Boolean).join(' · ')
@@ -165,15 +110,7 @@ export default function PollScreen() {
       <SheetFooter>{keepPrompt}</SheetFooter>
     ) : data && live && kept && data.myVote && !changing ? (
       <SheetFooter>
-        <Button
-          block
-          variant="secondary"
-          label={POLL_SHEET.change}
-          onPress={() => {
-            selectionFeedback();
-            setChanging(true);
-          }}
-        />
+        <Button block variant="secondary" label={POLL_SHEET.change} onPress={change} />
       </SheetFooter>
     ) : undefined;
 
@@ -207,9 +144,9 @@ export default function PollScreen() {
                   </List>
                 </View>
               ) : rows ? (
-                <Results rows={rows} />
+                <PollResults rows={rows} />
               ) : (
-                <Choices labels={data.options.map((option) => option.label)} />
+                <PollChoices labels={data.options.map((option) => option.label)} />
               )}
               <Text variant="footnote" color="text-secondary">
                 {votesLabel(data.total)}
@@ -250,104 +187,6 @@ function Question({ text }: { text: string }) {
       <Text variant="title-3" accessibilityRole="header" style={fit.style}>
         {text}
       </Text>
-    </View>
-  );
-}
-
-/** Les réponses sans bouton : un compte pas gardé, ou un sondage clos sans vote. */
-function Choices({ labels }: { labels: string[] }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ gap: 8 }}>
-      {labels.map((label, i) => (
-        <View
-          key={i}
-          style={{
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            borderRadius: 12,
-            borderWidth: 2,
-            borderColor: colors['border-subtle'],
-            backgroundColor: colors['bg-surface'],
-          }}
-        >
-          <Text variant="subhead-strong">{label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/**
- * Les résultats après le vote, au vocabulaire du sondage d'un article (36) :
- * une barre jaune par réponse, la réponse en tête en rouge, la sienne cochée.
- */
-function Results({ rows }: { rows: PollRow[] }) {
-  const { colors } = useTheme();
-  const fontScale = useFontScale();
-  const mark = Math.max(22, Math.ceil(textStyle('label-s', fontScale).lineHeight + 6));
-  return (
-    <View style={{ gap: 8 }}>
-      {rows.map((row) => (
-        <View
-          key={row.id}
-          accessible
-          accessibilityLabel={pollRowAccessibilityLabel(row)}
-          style={{
-            borderRadius: 12,
-            borderWidth: 2,
-            borderColor: colors.ink,
-            overflow: 'hidden',
-            backgroundColor: colors['bg-surface'],
-          }}
-        >
-          <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: 0,
-              width: `${row.percent}%`,
-              backgroundColor: row.leading ? colors.like : colors.accent,
-            }}
-          />
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              paddingHorizontal: 12,
-              paddingVertical: 10,
-            }}
-          >
-            {row.mine ? (
-              <View
-                style={{
-                  width: mark,
-                  height: mark,
-                  borderRadius: mark / 2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: colors.ink,
-                }}
-              >
-                <Icon name="check" size={14} tint={colors['text-on-inverse']} />
-              </View>
-            ) : null}
-            <Text variant="subhead-strong" style={{ flex: 1 }}>
-              {row.label}
-            </Text>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text variant="label-m" style={{ fontVariant: ['tabular-nums'] }}>
-                {percentLabel(row.percent)}
-              </Text>
-              <Text variant="caption" color="text-secondary">
-                {votesLabel(row.votes)}
-              </Text>
-            </View>
-          </View>
-        </View>
-      ))}
     </View>
   );
 }

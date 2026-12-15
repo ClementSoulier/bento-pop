@@ -3,9 +3,7 @@ import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import {
   AccessibilityInfo,
   Linking,
-  ScrollView,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -17,6 +15,7 @@ import { SkeletonBar, useSkeletonPulse } from '@/design/overlays/Skeleton';
 import {
   GuestStamp,
   ActionBar,
+  IconButton,
   ActionSheet,
   Avatar,
   BentoSkeleton,
@@ -39,6 +38,9 @@ import {
   type ProfileHeaderStat,
   type TopBarAction,
 } from '@/design';
+import { STAYS, sideProps, useScreenWidth, useSideWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
+import { SIDE_GAP } from '@/design/structure/wide-rules';
 import type { ProfileAction } from '@/design/social/ProfileHeader';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import { selectionFeedback, warningFeedback } from '@/lib/haptics';
@@ -51,6 +53,7 @@ import {
   matchesPillAccessibilityLabel,
   visibleMatches,
 } from '@/lib/matches';
+import { ON_WEB } from '@/lib/on-web';
 import type { PublicBento, PublicBentoRef } from '@/lib/public-bento';
 import { PUBLIC_BENTO_QUERY_ROOT, publicBentoQueryOptions } from '@/lib/public-bento-query';
 import { publicPageState } from '@/lib/public-page-state';
@@ -203,9 +206,15 @@ export function AccountScreen({
   // Chantier 8 : chaque affichage d'un bento trouvé compte une visite, par le
   // client avec session, le seul qui laisse la base reconnaître le
   // propriétaire, pour qui elle ne compte rien. Une requête à part : le
-  // compteur n'attend jamais la page, et la page ne l'attend pas.
+  // compteur n'attend jamais la page, et la page ne l'attend pas. Dans un
+  // navigateur, on peut regarder sans compte (chantier 51) : on lit, sans compter.
+  const unknownVisitor = useSession((s) => ON_WEB && s.user === null);
   const { data: visits } = useQuery({
-    ...bentoVisitsQueryOptions(supabase, state.kind === 'found' ? state.bento.id : '', 'visit'),
+    ...bentoVisitsQueryOptions(
+      supabase,
+      state.kind === 'found' ? state.bento.id : '',
+      unknownVisitor ? 'own' : 'visit',
+    ),
     enabled: state.kind === 'found',
   });
 
@@ -302,8 +311,15 @@ export function AccountScreen({
         : [];
   const shownPseudo = state.kind === 'found' ? state.bento.pseudo : pseudo;
 
+  // Chantier 51 (planche 4) : sur un ordinateur, le bento à gauche et tout le reste
+  // à droite. Sans barre du haut : ses boutons passent à côté du pseudo, les
+  // réglages sont dans la navigation, et le retour est celui du navigateur.
+  const loading = state.kind === 'loading' || resolving;
+  const pair = useSideWidth('page');
+  const paired = pair !== null && (state.kind === 'found' || loading);
+
   return (
-    <Screen>
+    <Screen column="feed">
       <View style={{ flex: 1 }}>
         {state.kind === 'found' ? (
           <FoundPage
@@ -313,13 +329,24 @@ export function AccountScreen({
             visits={visits}
             isOwn={state.isOwn}
             matchCount={matchCount}
-            top={size.topbar - AVATAR_RISE}
+            top={paired ? 0 : size.topbar - AVATAR_RISE}
             onScrollY={onScrollY}
+            pair={pair}
+            trailing={actions.map((action) =>
+              !('kind' in action) && 'icon' in action && action.icon !== 'gear-six' ? (
+                <IconButton
+                  key={action.label}
+                  icon={action.icon}
+                  label={action.label}
+                  onPress={action.onPress}
+                />
+              ) : null,
+            )}
           />
         ) : (
-          <View style={{ flex: 1, marginTop: size.topbar }}>
-            {state.kind === 'loading' || resolving ? (
-              <LoadingPage pseudo={pseudo} />
+          <View style={{ flex: 1, marginTop: paired ? 0 : size.topbar }}>
+            {loading ? (
+              <LoadingPage pseudo={pseudo} pair={pair} />
             ) : state.kind === 'not-found' ? (
               <Centered>
                 <EmptyState
@@ -377,27 +404,29 @@ export function AccountScreen({
           </View>
         )}
         {/* Posée sur la page, qui défile dessous. */}
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-          <TopBar
-            title={titled ? `@${shownPseudo}` : undefined}
-            titleGuest={
-              titled
-                ? guestMarks({
-                    id: state.kind === 'found' ? state.bento.userId : null,
-                    pseudo: shownPseudo,
-                  })
-                : null
-            }
-            border={titled}
-            transparent={!under}
-            onBack={
-              mode === 'route'
-                ? () => (router.canGoBack() ? router.back() : router.replace(fallback))
-                : undefined
-            }
-            actions={actions}
-          />
-        </View>
+        {paired ? null : (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+            <TopBar
+              title={titled ? `@${shownPseudo}` : undefined}
+              titleGuest={
+                titled
+                  ? guestMarks({
+                      id: state.kind === 'found' ? state.bento.userId : null,
+                      pseudo: shownPseudo,
+                    })
+                  : null
+              }
+              border={titled}
+              transparent={!under}
+              onBack={
+                mode === 'route'
+                  ? () => (router.canGoBack() ? router.back() : router.replace(fallback))
+                  : undefined
+              }
+              actions={actions}
+            />
+          </View>
+        )}
       </View>
       {/* Poussée sur les onglets, la page garde leur barre (D7 ; D4 du 31). */}
       {mode === 'route' ? <RouteTabBar /> : null}
@@ -440,7 +469,7 @@ export function NotPublished({
   const guest = useGuestMarks()({ pseudo });
   // Chantier 42 (b09) : ses succès sous le bouton, tous à débloquer.
   const userId = useSession((s) => s.user?.id ?? null);
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
       <View style={{ alignItems: 'center', gap: 14, paddingTop: 40, paddingHorizontal: 24 }}>
@@ -486,20 +515,75 @@ export function NotPublished({
  * puis le plateau, au gabarit du guide (D10). Un seul élément pour le lecteur
  * d'écran, qui dit ce qui charge.
  */
-function LoadingPage({ pseudo }: { pseudo: string }) {
+function LoadingPage({ pseudo, pair }: { pseudo: string; pair: number | null }) {
   const pulse = useSkeletonPulse();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
+  const sideInset = tableSideInset(width);
+  if (pair !== null) {
+    return (
+      <View
+        accessible
+        accessibilityLabel={`Chargement du bento de @${pseudo}`}
+        style={{ paddingHorizontal: sideInset }}
+      >
+        <TwoColumns
+          width={pair}
+          inset={sideInset}
+          first={<BentoSkeleton count={6} />}
+          second={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+              <SkeletonBar pulse={pulse} style={{ width: 96, height: 96, borderRadius: 48 }} />
+              <View style={{ gap: 10 }}>
+                <SkeletonBar pulse={pulse} style={{ width: 180, height: 28, borderRadius: 6 }} />
+                <SkeletonBar pulse={pulse} style={{ width: 140, height: 16, borderRadius: 6 }} />
+              </View>
+            </View>
+          }
+        />
+      </View>
+    );
+  }
   return (
     <View
       accessible
       accessibilityLabel={`Chargement du bento de @${pseudo}`}
-      style={{ alignItems: 'center', gap: 10, paddingHorizontal: tableSideInset(width) }}
+      style={{ alignItems: 'center', gap: 10, paddingHorizontal: sideInset }}
     >
       <SkeletonBar pulse={pulse} style={{ width: 96, height: 96, borderRadius: 48 }} />
       <SkeletonBar pulse={pulse} style={{ width: 160, height: 24, borderRadius: 6 }} />
       <SkeletonBar pulse={pulse} style={{ width: 200, height: 16, borderRadius: 6 }} />
       <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
         <BentoSkeleton count={6} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Les deux colonnes d'un ordinateur (chantier 51, planche 4) : le bento, qui reste
+ * en vue, et à sa droite tout ce que dit le compte, d'une longueur quelconque. La
+ * seconde déborde de la colonne du fil, dans la place que `data-side` lui garde.
+ */
+function TwoColumns({
+  width,
+  inset,
+  first,
+  second,
+}: {
+  width: number;
+  /** La marge du fil, de plus entre les deux. */
+  inset: number;
+  first: React.ReactNode;
+  second: React.ReactNode;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingTop: 24 }}>
+      <View style={[{ width: '100%', flexShrink: 0 }, STAYS]}>{first}</View>
+      <View
+        {...sideProps('page')}
+        style={{ width, flexShrink: 0, marginLeft: SIDE_GAP + inset, paddingRight: 4 }}
+      >
+        {second}
       </View>
     </View>
   );
@@ -521,6 +605,8 @@ function FoundPage({
   matchCount,
   top,
   onScrollY,
+  pair,
+  trailing,
 }: {
   bento: PublicBento;
   /** Tous les bentos publiés du compte, `bento` compris. Un seul tant qu'il n'en a qu'un. */
@@ -538,8 +624,12 @@ function FoundPage({
   /** Le haut de la page, sous la barre, l'avatar montant dessous (D8). */
   top: number;
   onScrollY: (y: number) => void;
+  /** La largeur de la seconde colonne sur un ordinateur, ou `null` (chantier 51). */
+  pair: number | null;
+  /** Les boutons de la barre du haut, à côté du pseudo quand il y a deux colonnes. */
+  trailing: React.ReactNode;
 }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const plateWidth = tablePlateWidth(width);
   const sideInset = tableSideInset(width);
   const showToast = useToast((s) => s.show);
@@ -698,6 +788,72 @@ function FoundPage({
   // Une édition dit déjà son titre devant la date : l'étiquette le tait.
   const sticker = stickerFor(bento, { edition: false });
 
+  const head = (
+    <>
+      <ProfileHeader
+        handle={`@${bento.pseudo}`}
+        guest={guest}
+        name={bento.displayName}
+        meta={meta}
+        metaAccessibilityLabel={spokenMeta}
+        mood={popy}
+        color={popyTint(popy)}
+        socials={socials}
+        stats={stats}
+        actions={[main, share]}
+        layout={pair === null ? 'centered' : 'row'}
+        trailing={trailing}
+      />
+      <BentoStrip
+        bentos={bentos}
+        shownId={bento.id}
+        onSelect={select}
+        sideInset={sideInset}
+        wraps={pair !== null}
+      />
+    </>
+  );
+  const box = (
+    <>
+      <PostPlate slots={shareSlots} width={plateWidth} sticker={sticker} />
+      <View style={{ marginTop: 10 }}>
+        <ActionBar heart={heart} bubble={bubble} onLike={onLike} onComment={onComment} />
+      </View>
+    </>
+  );
+  const more = (
+    <>
+      {/* Chantier 43 (r02-25, r05-25) : sa collection, entre la boîte et les
+          pourquoi, collection allumée. */}
+      {bento.userId ? (
+        <CollectionSection
+          userId={bento.userId}
+          pseudo={bento.pseudo}
+          isOwn={isOwn}
+          width={pair ?? plateWidth}
+        />
+      ) : null}
+      {/* Chantier 12 (D1) : sous la boîte. */}
+      <WhySection
+        bentoId={bento.id}
+        pseudo={bento.pseudo}
+        slug={bento.isPrimary ? null : bento.slug}
+        cases={bento.cases}
+        slots={bento.slots}
+        whys={bento.whys}
+        isOwn={isOwn}
+      />
+      {/* Chantier 27 (D2) : ses succès, après les pourquoi. Depuis le 42, sur
+          son profil, tous, ceux à débloquer en retrait ; chez un autre, ses
+          obtenus. Chacun se touche et ouvre sa feuille. */}
+      <AchievementSection
+        userId={bento.userId}
+        isOwn={isOwn}
+        onShare={isOwn ? () => void onShare() : undefined}
+      />
+    </>
+  );
+
   return (
     // La page commence sous la barre, l'avatar remontant de 18 dessous : elle y
     // passe en défilant, cachée par la barre devenue opaque. Posée plus bas que
@@ -709,57 +865,29 @@ function FoundPage({
         contentContainerStyle={{ paddingBottom: 32, paddingHorizontal: sideInset }}
         showsVerticalScrollIndicator={false}
       >
-        <ProfileHeader
-          handle={`@${bento.pseudo}`}
-          guest={guest}
-          name={bento.displayName}
-          meta={meta}
-          metaAccessibilityLabel={spokenMeta}
-          mood={popy}
-          color={popyTint(popy)}
-          socials={socials}
-          stats={stats}
-          actions={[main, share]}
-        />
-        <BentoStrip bentos={bentos} shownId={bento.id} onSelect={select} sideInset={sideInset} />
-        {/* L'étiquette dépasse du plateau de `STICKER_RISE` : il descend d'autant,
-            et elle garde sous les boutons l'écart de 14 de la page, au lieu de
-            se coller à « Partager » et de couvrir son ombre (retour de recette
-            de la 2.0.0, 1er décembre 2026). */}
-        <View style={{ marginTop: PLATE_GAP + (sticker ? STICKER_RISE : 0) }}>
-          <PostPlate slots={shareSlots} width={plateWidth} sticker={sticker} />
-        </View>
-        <View style={{ marginTop: 10 }}>
-          <ActionBar heart={heart} bubble={bubble} onLike={onLike} onComment={onComment} />
-        </View>
-        {/* Chantier 43 (r02-25, r05-25) : sa collection, entre la boîte et les
-            pourquoi, collection allumée. */}
-        {bento.userId ? (
-          <CollectionSection
-            userId={bento.userId}
-            pseudo={bento.pseudo}
-            isOwn={isOwn}
-            width={plateWidth}
+        {pair === null ? (
+          <>
+            {head}
+            {/* L'étiquette dépasse du plateau de `STICKER_RISE` : il descend d'autant,
+                et elle garde sous les boutons l'écart de 14 de la page, au lieu de
+                se coller à « Partager » et de couvrir son ombre (retour de recette
+                de la 2.0.0, 1er décembre 2026). */}
+            <View style={{ marginTop: PLATE_GAP + (sticker ? STICKER_RISE : 0) }}>{box}</View>
+            {more}
+          </>
+        ) : (
+          <TwoColumns
+            width={pair}
+            inset={sideInset}
+            first={box}
+            second={
+              <>
+                {head}
+                {more}
+              </>
+            }
           />
-        ) : null}
-        {/* Chantier 12 (D1) : sous la boîte. */}
-        <WhySection
-          bentoId={bento.id}
-          pseudo={bento.pseudo}
-          slug={bento.isPrimary ? null : bento.slug}
-          cases={bento.cases}
-          slots={bento.slots}
-          whys={bento.whys}
-          isOwn={isOwn}
-        />
-        {/* Chantier 27 (D2) : ses succès, après les pourquoi. Depuis le 42, sur
-            son profil, tous, ceux à débloquer en retrait ; chez un autre, ses
-            obtenus. Chacun se touche et ouvre sa feuille. */}
-        <AchievementSection
-          userId={bento.userId}
-          isOwn={isOwn}
-          onShare={isOwn ? () => void onShare() : undefined}
-        />
+        )}
       </ScrollView>
       <ActionSheet {...follow.sheet} />
 
@@ -813,11 +941,14 @@ function BentoStrip({
   shownId,
   onSelect,
   sideInset,
+  wraps,
 }: {
   bentos: PublicBentoRef[];
   shownId: string;
   onSelect: (ref: PublicBentoRef) => void;
   sideInset: number;
+  /** À la ligne plutôt qu'en bande : une souris ne tire pas une bande de côté. */
+  wraps: boolean;
 }) {
   const scroller = useRef<ScrollView>(null);
   const width = useRef(0);
@@ -839,6 +970,23 @@ function BentoStrip({
   useEffect(() => reveal(true), [reveal]);
 
   if (bentos.length < 2) return null;
+  const chip = (ref: PublicBentoRef) => (
+    <Chip
+      label={accountBentoTitle(ref)}
+      selected={ref.id === shownId}
+      accessibilityHint={ref.id === shownId ? undefined : 'Affiche ce bento sur la page'}
+      onPress={ref.id === shownId ? undefined : () => onSelect(ref)}
+    />
+  );
+  if (wraps) {
+    return (
+      <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {bentos.map((ref) => (
+          <View key={ref.id}>{chip(ref)}</View>
+        ))}
+      </View>
+    );
+  }
   return (
     <ScrollView
       ref={scroller}
@@ -866,12 +1014,7 @@ function BentoStrip({
               if (shown) reveal(false);
             }}
           >
-            <Chip
-              label={accountBentoTitle(ref)}
-              selected={shown}
-              accessibilityHint={shown ? undefined : 'Affiche ce bento sur la page'}
-              onPress={shown ? undefined : () => onSelect(ref)}
-            />
+            {chip(ref)}
           </View>
         );
       })}

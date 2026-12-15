@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Platform, Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import { webOr } from '@/lib/on-web';
 import { Button } from '../actions/Button';
 import { IconButton } from '../actions/IconButton';
 import { Avatar, type PantryColor } from '../brand/Avatar';
@@ -68,11 +69,20 @@ export function Comment({
       )}
       <View
         accessible
-        accessibilityLabel={[commentLabel(handle, time, text, Boolean(guest)), notice].filter(Boolean).join('. ')}
+        accessibilityLabel={[commentLabel(handle, time, text, Boolean(guest)), notice]
+          .filter(Boolean)
+          .join('. ')}
         style={{ flex: 1, minWidth: 0, marginTop: -10, paddingTop: 10 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: STAMP_GAP, alignSelf: 'center' }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: STAMP_GAP,
+              alignSelf: 'center',
+            }}
+          >
             <Text variant="subhead-strong">{handle}</Text>
             {guest ? <GuestStamp variant="subhead-strong" onPress={guest.onPress} /> : null}
           </View>
@@ -159,6 +169,8 @@ export function CommentComposer({
       <TextInput
         {...input}
         multiline
+        // Un navigateur ouvre deux lignes si on ne lui dit rien.
+        numberOfLines={webOr(1, undefined)}
         allowFontScaling={false}
         accessibilityLabel="Ton commentaire"
         placeholder={placeholder}
@@ -177,8 +189,9 @@ export function CommentComposer({
           minHeight,
           maxHeight: minHeight + 3 * lineHeight,
           paddingHorizontal: 16,
-          paddingTop: Platform.OS === 'ios' ? (minHeight - lineHeight) / 2 - 1 : 0,
-          paddingBottom: Platform.OS === 'ios' ? (minHeight - lineHeight) / 2 - 1 : 0,
+          // Android centre lui-même une ligne seule (`textAlignVertical`).
+          paddingTop: Platform.OS === 'android' ? 0 : (minHeight - lineHeight) / 2 - 1,
+          paddingBottom: Platform.OS === 'android' ? 0 : (minHeight - lineHeight) / 2 - 1,
           borderRadius: minHeight / 2,
           borderWidth: focused ? border.ink : border.control,
           borderColor: focused ? colors.ink : colors['border-strong'],

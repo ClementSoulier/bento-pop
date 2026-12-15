@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import {
@@ -13,6 +13,8 @@ import {
   TradeSummary,
   popyTint,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { useTrade, useTradeGestures } from '@/components/collection/use-trades';
 import { useRefreshOnFocus } from '@/components/collection/use-collection';
 import { TradeDone } from '@/components/trades/TradeDone';
@@ -76,7 +78,7 @@ export default function TradeScreen() {
   };
 
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar
         title={trade && trade.status !== 'open' ? 'Un échange' : 'Une proposition'}
         onBack={leaveTrades}
@@ -153,7 +155,7 @@ export default function TradeScreen() {
 }
 
 function TradeBody({ trade, now }: { trade: Trade; now: number }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const side = useTradeSide(width);
   const waiting = trade.status === 'open';
   const done = trade.status === 'done';

@@ -2,6 +2,7 @@ import { router, useRootNavigationState } from 'expo-router';
 import { View } from 'react-native';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { TabBar, popyTint, visibleTabs } from '@/design';
+import { useNavShape } from '@/design/structure/column';
 import {
   useNotificationBadge,
   useNotificationsEnabled,
@@ -31,6 +32,8 @@ export function RouteTabBar() {
   const avatar = useSession((s) => s.profile?.avatar);
   const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
   const active = originTab(useRootNavigationState());
+  // Sur un ordinateur, la navigation est à gauche (chantier 51, `SideNav`).
+  if (useNavShape() !== 'bar') return <MiniPlayer />;
   return (
     <View>
       <MiniPlayer />

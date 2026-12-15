@@ -116,7 +116,9 @@ export default function LikesScreen() {
   const query = useInfiniteQuery({
     queryKey: likersKey(bentoId, viewerId),
     initialPageParam: null as LikersCursor | null,
-    queryFn: ({ pageParam }) => fetchLikers(supabase, bentoId, pageParam),
+    // Un visiteur du web n'a pas de compte (chantier 51, D5) : rien n'est à lui.
+    queryFn: async ({ pageParam }) =>
+      viewerId === null ? null : fetchLikers(supabase, bentoId, pageParam),
     getNextPageParam: (last) => (last ? likersCursor(last) : null),
     // Un cœur de plus se voit à l'ouverture suivante, pas une minute après.
     staleTime: 0,

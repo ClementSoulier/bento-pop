@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getApiBlogRows } from '@/content/blog';
+import { appCors, appPreflight } from '@/lib/app-cors';
 import { toApiArticleSummaries } from '@/lib/blog-api';
 
 /**
@@ -17,12 +18,20 @@ import { toApiArticleSummaries } from '@/lib/blog-api';
  */
 export const dynamic = 'force-dynamic';
 
+/** L'app web la lit aussi (chantier 51, D7). */
+export function OPTIONS() {
+  return appPreflight('GET');
+}
+
 export async function GET() {
   const rows = await getApiBlogRows();
   if (!rows) {
     return NextResponse.json(
       { error: 'Articles indisponibles' },
-      { status: 503, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
+      {
+        status: 503,
+        headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...appCors('GET') },
+      },
     );
   }
 
@@ -32,6 +41,7 @@ export async function GET() {
       headers: {
         'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
         'X-Robots-Tag': 'noindex',
+        ...appCors('GET'),
       },
     },
   );

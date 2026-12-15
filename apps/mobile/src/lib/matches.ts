@@ -158,6 +158,23 @@ export function visibleMatches(
   );
 }
 
+/**
+ * Les comptes les plus proches, pour la carte « Mêmes goûts que toi » de La table
+ * (chantier 51) : un compte une fois, par son bento le plus proche, dans l'ordre de
+ * la base.
+ */
+export function closestAccounts(matches: readonly BentoMatch[], limit: number): BentoMatch[] {
+  const seen = new Set<string>();
+  return matches
+    .filter((match) => {
+      const account = match.userId ?? match.pseudo;
+      if (seen.has(account)) return false;
+      seen.add(account);
+      return true;
+    })
+    .slice(0, limit);
+}
+
 /** « Dune », « Dune et Arcane », « Dune, Arcane et Severance ». */
 function joinTitles(titles: readonly string[]): string {
   if (titles.length <= 1) return titles[0] ?? '';
@@ -176,6 +193,11 @@ export function matchReasonLabel(match: Pick<BentoMatch, 'items' | 'shared'>): s
   const others = Math.max(match.shared, match.items.length) - 1;
   if (others <= 0) return `${named} en commun`;
   return `${named} et ${others}\u00a0${others > 1 ? 'autres' : 'autre'} en commun`;
+}
+
+/** « 2 en commun », sous un pseudo de la carte « Mêmes goûts que toi » (chantier 51). */
+export function inCommonLabel(match: Pick<BentoMatch, 'items' | 'shared'>): string {
+  return `${Math.max(match.shared, match.items.length)} en commun`;
 }
 
 /**
