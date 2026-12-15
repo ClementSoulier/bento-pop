@@ -4,16 +4,37 @@
 > recommandée pour chaque décision (§9), toutes **à relire**. La branche
 > `feat/ux-49-sortie` part du 48 (`feat/ux-48-web`), donc du 45. Rien ici ne
 > part en production sans un accord de Clément, étape par étape (§7).
+>
+> **Remis à jour le 15 décembre 2026** : tout ce qui devait être en ligne avant
+> la build l'est. Clément vise l'envoi aux stores **avant le vendredi
+> 18 décembre au soir**, sinon le 4 janvier. L'ordre qui reste est au §7.
 
 ## 1. Ce que la 2.5 apporte
 
-Les chantiers 43 (l'album), 44 (les capsules), 45 (les codes) et 48 (le
-web), éteints en production jusqu'à la sortie. La 2.5 est une build des
-stores pour deux raisons natives : le filtre Android de `/vignette/`, et la
-garde de version qui n'allume la collection qu'à partir de la 2.5.0
-(`COLLECTION_MIN_NATIVE_VERSION`).
+| Chantier                     | À la sortie                                                   |
+| ---------------------------- | ------------------------------------------------------------- |
+| 43, l'album                  | allumé                                                        |
+| 44, les capsules             | allumé                                                        |
+| 48, la collection sur le web | allumé avec l'album, sur bento-pop.com et app.bento-pop.com   |
+| 55, le thème sombre          | dans la build, rien à allumer                                 |
+| 54, voir qui a aimé          | éteint à l'envoi, allumé quand les deux stores servent la 2.5 |
+| 45, les codes                | **éteint**, jusqu'au premier épisode qui a son code (D7)      |
+| 46, les événements           | éteint, jusqu'au premier salon                                |
+| 47, l'échange                | éteint, après un essai à deux téléphones                      |
 
-## 2. Ce qui manque avant de pouvoir la sortir
+La fiche d'une case (53) et la récupération d'un compte (50) sont déjà sur
+les téléphones : parties à distance vers la 2.0.0.
+
+La 2.5 est une build des stores pour trois raisons natives : le réglage
+« Apparence » qui suit le téléphone, le filtre Android de `/vignette/` et de
+`/echange/`, et la garde de version qui n'allume la collection qu'à partir de
+la 2.5.0 (`COLLECTION_MIN_NATIVE_VERSION`). Aucune autorisation nouvelle
+n'est demandée, sur aucun des deux systèmes.
+
+## 2. Ce qui manquait avant de pouvoir la sortir
+
+> État au 15 décembre 2026 : les points 2 à 4 sont en service. Le 1 attend
+> dans `feat/ux-49-jour-j`, le 5 est écrit (§6), le 6 est le §7.
 
 1. **Les liens d'iOS** : `/vignette/*` n'est pas dans le fichier
    d'association du site. Un iPhone ouvre le lien d'une carte dans Safari.
@@ -70,8 +91,13 @@ monde à la fois. Trois conséquences :
   Accepté aussi : les capsules qu'elle promet sont bien données dès ce
   moment, et attendent la mise à jour.
 
+**La version web s'allume en même temps** : elle n'a pas de garde de version.
+Les membres ont donc la collection sur `app.bento-pop.com` dès l'envoi, avant
+leur téléphone. C'est aussi là qu'on la contrôle en premier.
+
 **Avant d'allumer**, il faut au moins une série publiée, et cochée pour les
-capsules. Juste après, `award_achievement_to_all('first_complete_box')` si
+capsules. Publier une série n'envoie aucune notification : l'annonce est un
+bouton à part. Juste après, `award_achievement_to_all('first_complete_box')` si
 l'équipe a donné des vignettes pendant que la collection était éteinte.
 
 ## 5. Les textes
@@ -108,68 +134,98 @@ l'équipe a donné des vignettes pendant que la collection était éteinte.
 ### 6.2 Les notes pour la revue d'Apple
 
 À coller **à la suite** de celles de la 2.0 (§6.3 du 29), avant « Terms ».
+Les codes étant éteints (D7), aucun code de revue n'est à créer. Ce qui est
+éteint est dit : une fonction cachée à la revue est un motif de refus
+(règle 2.3.1).
 
 ```text
-New in 2.5, the sticker collection ("Collection" tab): stickers ("vignettes") are collected in boxes. Nothing is sold: no purchase, no currency, no paid draw.
+New in 2.5:
 
-• Capsules: free, one per active week at most, plus one per achievement. The odds are shown in the app before opening ("Ce que contient une capsule").
-• Codes: said during our show or printed on cards given at events. To try one: "Collection" tab, "J'ai un code", then enter: [CODE DE REVUE]
-• A collection requires a kept account: Profile tab, "Réglages", "Garder mon compte", then an email address you can read and the 6-digit code sent to it.
+Sticker collection ("Collection" tab): stickers ("vignettes") are collected in boxes. Nothing is sold: no purchase, no currency, no paid draw.
+• Capsules are free: at most one per week of activity, plus one per achievement. The odds are shown in the app before opening ("Ce que contient une capsule").
+• To get two capsules right away: publish a bento from the "Compose" tab, then keep your account (Profile tab, "Réglages", "Garder mon compte", an email address you can read and the 6-digit code sent to it). The "Collection" tab then offers one capsule for the week and one for the "Premier bento" achievement.
 
-Links such as https://bento-pop.com/vignette/[CODE DE REVUE] open the app on the sticker.
+Dark theme: the app follows the device setting, or the choice made in Profile tab, "Réglages", "Apparence".
+
+Switched off for now, and opened later for everyone, also free: codes given in our show or at events to receive a sticker, sticker trades between two members, and the list of the people who liked your bento.
 ```
 
-Le **code de revue** est un code d'épisode créé au back-office, ouvert
-jusqu'à la fin de la revue. Un code d'épisode dure 7 jours : il se recrée si
-la revue dure.
+Les deux capsules d'un compte neuf sont vérifiées en local le 15 décembre
+2026 : une de la semaine, une du succès.
 
-### 6.3 Les notes de version
+### 6.3 Les textes des deux stores
 
-**App Store** :
+**App Store, « Nouveautés de cette version »** :
 
 ```text
 Ta collection arrive dans Mon Bento Pop.
 
-• Les vignettes : Popy, l'équipe, les répliques de l'émission. Range-les dans leurs boîtes, et complète-les.
+• 90 vignettes à ranger dans onze boîtes : les humeurs de Popy, la bande, le plateau, la saison 1 et les polaroïds des invités.
 • Une capsule à ouvrir chaque semaine où tu passes composer, commenter ou proposer un item, et une de plus à chaque succès. Les chances sont affichées.
-• Un code dit dans l'émission ? « J'ai un code », et sa vignette est à toi.
 • Ton album se voit sur ton profil, dans l'app et sur bento-pop.com. Une boîte complète se partage en image.
+• Le thème sombre : l'app suit ton téléphone, ou le choix que tu fais dans les réglages.
 • Notifs passe en haut de La table, sous la cloche.
 
 Tout est gratuit, rien ne s'achète. Il suffit de garder ton compte.
 ```
 
-**Google Play**, 500 caractères au plus :
+**Google Play, « Notes de version »**, 500 caractères au plus :
 
 ```text
-Ta collection arrive dans Mon Bento Pop : des vignettes à ranger dans leurs boîtes, une capsule à ouvrir chaque semaine où tu es actif et une de plus à chaque succès, un code dit dans l'émission pour gagner la sienne. Ton album se voit sur ton profil et sur bento-pop.com, et une boîte complète se partage en image. Notifs passe en haut de La table, sous la cloche. Tout est gratuit, rien ne s'achète : il suffit de garder ton compte.
+Ta collection arrive dans Mon Bento Pop : 90 vignettes à ranger dans onze boîtes, des humeurs de Popy aux polaroïds des invités. Une capsule à ouvrir chaque semaine où tu es actif, une de plus à chaque succès, et les chances sont affichées. Une boîte complète se partage en image. L'app passe aussi en sombre, comme ton téléphone. Notifs passe en haut de La table, sous la cloche. Tout est gratuit, rien ne s'achète : il suffit de garder ton compte.
+```
+
+**La description, sur les deux fiches** : celle de la 2.0, avec quatre
+changements.
+
+1. « Chaque jeudi, le bento de la semaine » devient « Chaque lundi, le bento
+   de la semaine ».
+2. « retrouve tout dans l'onglet Notifs » devient « retrouve tout dans tes
+   notifs ».
+3. « huit succès à débloquer » devient « douze succès à débloquer ».
+4. Un paragraphe de plus, entre « Podcasts et articles » et « La
+   communauté ». L'App Store refuse les emojis : y retirer celui du titre.
+
+```text
+🎁 TA COLLECTION
+
+Des vignettes à ranger dans leurs boîtes : les humeurs de Popy, la bande, le plateau, les invités. Gagne une capsule chaque semaine où tu passes, et une de plus à chaque succès. Les chances sont affichées, et rien ne s'achète. Ton album se montre sur ton profil, et une boîte complète se partage en image.
 ```
 
 ### 6.4 Les captures
 
-Trois de plus sur chaque store, prises sur le banc des captures de la 2.0 :
-l'album, une capsule ouverte, une boîte complète. Il faut de **vraies
-séries** : à faire quand l'équipe les aura publiées.
+Trois de plus sur chaque store : l'onglet Collection, une capsule ouverte et
+une boîte complète. **Prises le 15 décembre 2026** avec l'app de la 2.5.0 et
+les vraies boîtes, dans une base locale, aux formats demandés (1320 × 2868
+pour l'App Store, 1080 × 1920 pour Google Play). Elles ne montrent que Popy
+et la bande, aucun invité.
 
 ## 7. Le jour J, dans l'ordre
 
-Chaque ligne attend l'accord de Clément.
+**Déjà fait** au 15 décembre 2026 : les chantiers 42 à 50 et 53 à 55 sont
+fusionnés, leurs migrations jouées (sauf celle du 54), la 2.0.0 a reçu à
+distance l'écran des liens inconnus, et les onze boîtes sont prêtes en
+brouillon.
 
-| #     | Quoi                                                                        | Qui                 | Pourquoi à ce moment                                                                                                                                                                |
-| ----- | --------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Fusionner le 45, jouer sa migration en production, vérifier le back-office  | agent, sur accord   | §10 du 45                                                                                                                                                                           |
-| 2     | Fusionner le 48, puis cette branche, et jouer sa migration `20261212100000` | agent, sur accord   | les textes doivent être en ligne avant la revue ; la migration rend vraie la promesse de la page de suppression                                                                     |
-| 3     | Publier une mise à jour à distance de la **2.0.0**                          | agent, sur accord   | elle porte l'écran des adresses inconnues et celui de `/vignette/…` aux iPhone restés en 2.0.0. **Avant** de changer la version : après, les mises à jour ne visent plus que la 2.5 |
-| 4     | Préparer les séries, leurs images, les vignettes des éditions               | l'équipe            | rien à montrer sinon                                                                                                                                                                |
-| 4 bis | Fusionner le thème sombre (chantier 55), décidé le 15/12 avec la 2.5        | agent, sur accord   | suivre le réglage du téléphone est inscrit dans la build : après elle, il faudrait repasser par les stores                                                                          |
-| 5     | Passer `version` à `2.5.0` dans `app.json`                                  | agent               | la dernière modification avant la build                                                                                                                                             |
-| 6     | Les builds de production, puis la recette sur de vrais téléphones           | agent, puis Clément | §8                                                                                                                                                                                  |
-| 7     | Créer le code de revue, remplir les fiches, les captures                    | agent et Clément    | §6                                                                                                                                                                                  |
-| 8     | Allumer la collection au back-office                                        | Clément             | le jour de l'envoi (D5)                                                                                                                                                             |
-| 9     | Envoyer en revue                                                            | Clément             |                                                                                                                                                                                     |
-| 10    | Les deux stores servent la 2.5 : fusionner `feat/ux-49-jour-j`              | agent, sur accord   | §3.2                                                                                                                                                                                |
-| 11    | `ios_latest_version` et `android_latest_version` à `2.5.0` au back-office   | Clément             | l'invitation à mettre à jour, jamais un blocage (D2)                                                                                                                                |
-| 12    | Relire un lien `/vignette/…` sur un iPhone et un Android                    | Clément             | Apple garde l'ancien fichier jusqu'à un jour                                                                                                                                        |
+**Ce qui reste.** Chaque ligne attend l'accord de Clément.
+
+| #   | Quoi                                                                                                     | Qui                 | Pourquoi à ce moment                                                                                             |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1   | Fusionner `chore/version-2-5-0`                                                                          | agent, sur accord   | la dernière modification avant la build. Après elle, une mise à jour à distance ordinaire ne vise plus les 2.0.0 |
+| 2   | Les deux builds de production, vers TestFlight et le test interne de Google                              | agent, sur accord   | environ une heure                                                                                                |
+| 3   | La recette sur un iPhone et un Android (§8)                                                              | Clément             | un défaut trouvé ici se corrige avant l'envoi                                                                    |
+| 4   | Au back-office : **fermer les codes**, publier les onze boîtes et les cocher « dans les capsules »       | agent, sur accord   | rien ne se voit tant que la collection est éteinte                                                               |
+| 5   | Remplir les fiches : notes, textes, captures, confidentialité (§6)                                       | agent et Clément    |                                                                                                                  |
+| 6   | Allumer la collection au back-office, la regarder sur `app.bento-pop.com`                                | Clément             | le jour de l'envoi (D5)                                                                                          |
+| 7   | Envoyer en revue, sur les deux stores                                                                    | Clément             | vendredi 18 décembre au plus tard, sinon le 4 janvier (D9)                                                       |
+| 8   | Les deux stores servent la 2.5 : fusionner `feat/ux-49-jour-j`                                           | agent, sur accord   | §3.2                                                                                                             |
+| 9   | `ios_latest_version` et `android_latest_version` à `2.5.0` au back-office                                | Clément             | l'invitation à mettre à jour, jamais un blocage (D2)                                                             |
+| 10  | Jouer la migration du 54 (`20261215200000_bento_likers.sql`), puis allumer « Qui a aimé » au back-office | agent, puis Clément | l'app n'a pas de garde de version pour lui : allumé plus tôt, une 2.0.0 le montrerait                            |
+| 11  | Relire un lien `/vignette/…` sur un iPhone et un Android                                                 | Clément             | Apple garde l'ancien fichier jusqu'à un jour                                                                     |
+| 12  | Annoncer la sortie                                                                                       | Clément             |                                                                                                                  |
+
+**Si un défaut apparaît en ligne** : l'interrupteur de la collection éteint
+tout, téléphones et web, sans build. Les vignettes gagnées restent.
 
 ## 8. La recette sur la build des stores
 
@@ -178,9 +234,12 @@ Ce que les bancs n'ont pas pu montrer :
 - le vrai lien `https://bento-pop.com/vignette/…`, sur iPhone et Android,
   l'app fermée puis ouverte ;
 - le même lien sur un iPhone resté en 2.0.0 ;
+- le thème sombre, sur un iPhone et un Android réglés en sombre, puis passés
+  au clair app ouverte ;
+- les neuf gestes de la passe H, listés sur la page « Mes tâches Bento Pop » ;
 - le Pixel 8 à 200 % de texte (reporté du 45) ;
 - VoiceOver et TalkBack écoutés, pas seulement relevés ;
-- une capsule ouverte, une boîte partagée et un code, contre la production ;
+- une capsule ouverte et une boîte partagée, contre la production ;
 - la mise à jour par-dessus une 2.0.0 : la session, le brouillon et les
   réglages restent.
 
@@ -196,6 +255,14 @@ Toutes prises à l'option recommandée, **à relire**.
 | **D4** | Les liens d'iOS s'ouvrent le jour où les deux stores servent la 2.5, par une branche à part   |
 | **D5** | La collection s'allume le jour de l'envoi en revue, pour que la revue voie ce qu'elle valide  |
 | **D6** | Les capsules se déclarent « ni loot box ni jeu d'argent » : gratuites, chances affichées      |
+
+Choisies par Clément le 15 décembre 2026 :
+
+| #      | Décision                                                                                                                                                                                                                                                    |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **D7** | **Les codes restent fermés au lancement.** Un code d'épisode ne donne qu'une vignette d'une série « épisode », et aucune des onze boîtes n'en est une. « J'ai un code » ne se montre pas, et s'allume au back-office le jour où un épisode a le sien        |
+| **D8** | **Les onze boîtes d'un coup**, en connaissance du chiffre : 144 capsules en médiane pour finir une première boîte, contre 66 avec quatre boîtes. Les boîtes suivantes seront des sorties événementielles ; la façon de les annoncer se réfléchit pour la v3 |
+| **D9** | **L'envoi avant le vendredi 18 décembre au soir**, sinon le 4 janvier : rien ne part pendant les fêtes                                                                                                                                                      |
 
 ## 10. Les lots
 

@@ -17,7 +17,7 @@
  *   supabase start && supabase db reset --local
  *   npx tsx scripts/check-privileges.ts
  *
- * Cf. `docs/MON-BENTO-POP-UX-ROADMAP.md`, ménage en attente.
+ * Cf. `docs/MON-BENTO-POP-UX-HISTORIQUE.md`, ménage en attente.
  */
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';

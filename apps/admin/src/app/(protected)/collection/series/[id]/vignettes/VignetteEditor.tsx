@@ -46,7 +46,7 @@ const CONTENT_HINTS: Record<VignetteContent, string> = {
   cutout: 'Une personne détourée, en PNG transparent.',
   full: 'Une photo qui remplit toute la fenêtre.',
   wide: 'Une image d’épisode, posée comme un écran.',
-  quote: 'Une phrase culte, sans image.',
+  quote: 'Une réplique de l’émission, sans image.',
 };
 
 type Face = 'recto' | 'verso' | 'small' | 'empty';
