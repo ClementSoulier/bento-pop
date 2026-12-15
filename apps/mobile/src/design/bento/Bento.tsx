@@ -41,7 +41,7 @@ export type BentoProps = {
   density?: BentoDensity;
   /** `edit` montre le « + » des cases vides ; `view`, des cases vides sans rien. */
   mode?: 'edit' | 'view';
-  /** Une case touchée, par sa clé. Sans lui, rien ne se touche. */
+  /** Une case touchée, par sa clé. Sans lui, rien ne se touche ; en `view`, une case vide non plus. */
   onSlotPress?: (key: string) => void;
   /** La case qui vient d'arriver, et un jeton qui rejoue sa chute. */
   dropped?: { caseKey: string; seq: number } | null;

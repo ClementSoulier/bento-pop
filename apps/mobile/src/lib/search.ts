@@ -230,7 +230,7 @@ export function matchAccessibilityLabel(match: SearchMatch, guestBadge = false):
  * nettoyage la ramène sous le plancher de recherche, ce qu'un titre
  * entièrement parenthésé produirait.
  */
-export function sharedItemQuery(item: SharedItem): string {
+export function sharedItemQuery(item: Pick<SharedItem, 'title'>): string {
   const cleaned = cleanTitle(item.title);
   return cleaned.length >= MIN_QUERY_LENGTH ? cleaned : item.title;
 }

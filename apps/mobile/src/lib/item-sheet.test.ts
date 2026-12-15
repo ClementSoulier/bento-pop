@@ -1,31 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  containedSize,
+  heroHeight,
+  isLargeText,
   otherBentosAccessibilityLabel,
   otherBentosLabel,
   sheetAbout,
   sheetEyebrow,
-  sheetItemType,
+  sheetEyebrowAccessibilityLabel,
   sheetSubtitle,
   sheetTitle,
   sheetWhyTitle,
 } from './item-sheet';
-
-const edition = (typeKey: string | null) => ({ key: 'ed7_1', typeKey });
-
-describe('sheetItemType', () => {
-  it('donne le type des six cases du bento principal', () => {
-    const types = ['film', 'series', 'artist', 'track', 'creator', 'place'].map((key) =>
-      sheetItemType({ key }),
-    );
-    assert.deepEqual(types, ['film', 'series', 'person', 'song', 'person', 'place']);
-  });
-
-  it('lit celui d’une case d’édition, et rien quand la base ne le dit pas', () => {
-    assert.equal(sheetItemType(edition('video_game')), 'video_game');
-    assert.equal(sheetItemType(edition(null)), null);
-  });
-});
 
 describe('les textes de la feuille', () => {
   it('reprend le titre de la case, ou le titre brut quand il n’en reste rien', () => {
@@ -34,20 +21,14 @@ describe('les textes de la feuille', () => {
   });
 
   it('met la majuscule au sous-titre d’une personne, pas à un nom propre', () => {
-    assert.equal(
-      sheetSubtitle({ title: 'Ado', subtitle: 'chanteuse japonaise' }, 'person'),
-      'Chanteuse japonaise',
-    );
-    assert.equal(
-      sheetSubtitle({ title: 'X', subtitle: 'écrivain  belge' }, 'person'),
-      'Écrivain belge',
-    );
-    assert.equal(
-      sheetSubtitle({ title: 'Journey', subtitle: 'thatgamecompany' }, 'video_game'),
-      'thatgamecompany',
-    );
-    assert.equal(sheetSubtitle({ title: 'Ado', subtitle: '  ' }, 'person'), null);
-    assert.equal(sheetSubtitle({ title: 'Ado' }, 'person'), null);
+    const subtitle = (text: string | undefined, typeKey: string | null = 'person') =>
+      sheetSubtitle({ title: 'X', subtitle: text, typeKey });
+    assert.equal(subtitle('chanteuse japonaise'), 'Chanteuse japonaise');
+    assert.equal(subtitle('écrivain  belge'), 'Écrivain belge');
+    assert.equal(subtitle('thatgamecompany', 'video_game'), 'thatgamecompany');
+    assert.equal(subtitle('thatgamecompany', null), 'thatgamecompany');
+    assert.equal(subtitle('  '), null);
+    assert.equal(subtitle(undefined), null);
   });
 
   it('montre le texte de la fiche, ou rien tant qu’il n’est pas écrit', () => {
@@ -81,8 +62,44 @@ describe('les textes de la feuille', () => {
     assert.equal(sheetEyebrow(question, 'alice', false), 'Le film que tu reverrais ce soir');
   });
 
+  it('lit la case avec son sur-titre, la puce n’étant qu’un tampon', () => {
+    const main = { key: 'film', prompt: 'Film' };
+    assert.equal(sheetEyebrowAccessibilityLabel(main, 'alice', false), 'Film. Le choix de @alice');
+    assert.equal(sheetEyebrowAccessibilityLabel(main, 'alice', true), 'Film. Ton choix');
+    const question = { key: 'ed7_1', prompt: 'Le film que tu reverrais ce soir' };
+    assert.equal(
+      sheetEyebrowAccessibilityLabel(question, 'alice', true),
+      'Le film que tu reverrais ce soir',
+    );
+  });
+
   it('nomme l’auteur du pourquoi', () => {
     assert.equal(sheetWhyTitle('alice', false), 'Le pourquoi de @alice');
     assert.equal(sheetWhyTitle('alice', true), 'Ton pourquoi');
+  });
+});
+
+describe('l’image de la feuille', () => {
+  it('cède la place au texte agrandi et sur un petit écran', () => {
+    assert.equal(heroHeight(874, 1, true), 224);
+    assert.equal(heroHeight(874, 1.3, true), 224);
+    assert.equal(heroHeight(874, 2, true), 150);
+    assert.equal(heroHeight(667, 1, true), 168);
+    assert.equal(heroHeight(667, 2, true), 120);
+    assert.equal(heroHeight(874, 1, false), 120);
+    assert.equal(heroHeight(667, 2, false), 120);
+  });
+
+  it('se réorganise dès 160 %, pas avant', () => {
+    assert.equal(isLargeText(1.35), false);
+    assert.equal(isLargeText(1.6), true);
+    assert.equal(isLargeText(2), true);
+  });
+
+  it('se montre entière, au plus grand dans sa boîte', () => {
+    const box = { width: 334, height: 196 };
+    assert.deepEqual(containedSize(box, 0.5), { width: 98, height: 196 });
+    assert.deepEqual(containedSize(box, 1), { width: 196, height: 196 });
+    assert.deepEqual(containedSize(box, 2), { width: 334, height: 167 });
   });
 });

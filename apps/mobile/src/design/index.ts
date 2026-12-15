@@ -32,6 +32,7 @@ export {
 export { Progress, type ProgressProps } from './bento/Progress';
 export { ProposeRow, type ProposeRowProps } from './bento/ProposeRow';
 export { ShareCard, type ShareCardProps } from './bento/ShareCard';
+export { ItemHero, type ItemHeroProps } from './bento/ItemHero';
 export { Tag, type TagProps } from './bento/Tag';
 export { Chip, type ChipProps } from './actions/Chip';
 export { IconButton, type IconButtonProps } from './actions/IconButton';

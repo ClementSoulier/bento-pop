@@ -13,6 +13,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { displayAccentRoom } from '@/lib/display-title';
+import { TILE_VIEW_HINT } from '@/lib/item-sheet';
 import type { CategoryKey } from '@/supabase/types';
 import { Icon } from '../Icon';
 import { PopShadow } from '../PopShadow';
@@ -197,6 +198,7 @@ function FilledTile({
   category,
   size = 'l',
   density = 'compose',
+  mode = 'edit',
   item,
   label,
   question,
@@ -434,7 +436,9 @@ function FilledTile({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      accessibilityHint="Modifie cette case du bento"
+      // Dans Compose, la toucher la change ; sur un bento publié, elle ouvre sa
+      // fiche (chantier 53).
+      accessibilityHint={mode === 'view' ? TILE_VIEW_HINT : 'Modifie cette case du bento'}
       onPress={onPress}
       onLayout={onLayout}
       style={frame}
@@ -472,7 +476,15 @@ function PendingBadge() {
  * Les pois d'une case sans image, un tous les 12 points, estompés depuis le haut
  * à droite : le `radial-gradient` et le `mask-image` du dossier.
  */
-function TileDots({ width, height, color }: { width: number; height: number; color: string }) {
+export function TileDots({
+  width,
+  height,
+  color,
+}: {
+  width: number;
+  height: number;
+  color: string;
+}) {
   const line = dotsFadeLine(width, height);
   return (
     <Svg

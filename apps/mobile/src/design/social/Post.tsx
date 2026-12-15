@@ -86,16 +86,19 @@ export const STICKER_RISE = 14;
 
 /**
  * Le plateau d'un post, en `feed`, et son étiquette au coin (D21 du chantier 33) :
- * celui de La table, et celui de la page d'un compte, sous son en-tête.
+ * celui de La table, et celui de la page d'un compte, sous son en-tête, où
+ * toucher une case ouvre sa fiche (chantier 53). Dans La table, le post entier se
+ * touche, pas ses cases.
  */
 export function PostPlate({
   slots,
   width,
   sticker,
-}: Pick<PostProps, 'slots' | 'width' | 'sticker'>) {
+  onSlotPress,
+}: Pick<PostProps, 'slots' | 'width' | 'sticker'> & { onSlotPress?: (key: string) => void }) {
   return (
     <View>
-      <Bento slots={slots} density="feed" mode="view" width={width} />
+      <Bento slots={slots} density="feed" mode="view" width={width} onSlotPress={onSlotPress} />
       {/* Après le plateau : il passe dessus aux deux plateformes, sans `zIndex`.
           Droite et 14 au-dessus : penchée, une longue édition (« La semaine du
           film qui pique ») descendait de son bout gauche sur la question de la

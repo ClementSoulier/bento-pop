@@ -81,6 +81,7 @@ import { publicSupabase, supabase } from '@/supabase/client';
 import { redirectPath, resolvePseudoQueryOptions } from '@/lib/pseudo-redirect';
 import { accountBentoTitle } from '@/lib/feed';
 import { WhySection } from '@/components/whys/WhySection';
+import { ItemSheet, useItemSheet } from '@/components/bento/ItemSheet';
 import { AchievementSection } from '@/components/achievements/AchievementSection';
 import { CollectionSection } from '@/components/collection/CollectionSection';
 import { useAccountChoice } from '@/state/account-choice';
@@ -549,6 +550,8 @@ function FoundPage({
     () => sharedSlots(bento.cases, bento.slots),
     [bento.cases, bento.slots],
   );
+  // Chantier 53 : toucher une case ouvre sa fiche.
+  const item = useItemSheet();
   const { heart, bubble, onLike, onComment } = useBentoActions(bento.id, bento.userId);
   const guest = useGuestMarks()({ id: bento.userId, pseudo: bento.pseudo });
   const onScroll = useCallback(
@@ -727,7 +730,12 @@ function FoundPage({
             se coller à « Partager » et de couvrir son ombre (retour de recette
             de la 2.0.0, 1er décembre 2026). */}
         <View style={{ marginTop: PLATE_GAP + (sticker ? STICKER_RISE : 0) }}>
-          <PostPlate slots={shareSlots} width={plateWidth} sticker={sticker} />
+          <PostPlate
+            slots={shareSlots}
+            width={plateWidth}
+            sticker={sticker}
+            onSlotPress={item.open}
+          />
         </View>
         <View style={{ marginTop: 10 }}>
           <ActionBar heart={heart} bubble={bubble} onLike={onLike} onComment={onComment} />
@@ -762,6 +770,7 @@ function FoundPage({
         />
       </ScrollView>
       <ActionSheet {...follow.sheet} />
+      <ItemSheet bento={bento} isOwn={isOwn} {...item.sheet} />
 
       {/*
         L'image partagée (D14 du 32), rendue HORS de la zone visible par

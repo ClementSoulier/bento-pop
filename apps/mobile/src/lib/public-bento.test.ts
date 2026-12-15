@@ -104,6 +104,34 @@ describe('mapPublicBento', () => {
     assert.equal(place?.imageCredit, 'Jan Hager, CC BY-SA 4.0');
   });
 
+  it('porte de quoi ouvrir la feuille d’une case, chantier 53', () => {
+    const about = 'Premier volet de la trilogie de Peter Jackson.';
+    const slots = mapPublicBento(
+      row(
+        {},
+        {
+          bento_items: [
+            {
+              category_id: 1,
+              items: {
+                ...item('it-film', 'Le Seigneur des anneaux'),
+                about,
+                item_types: { key: 'film' },
+              },
+            },
+            // Une réponse gardée d'avant le chantier ne dit ni l'un ni l'autre.
+            { category_id: 6, items: item('it-lieu', 'Ardèche') },
+          ],
+        },
+      ),
+    ).bento?.slots;
+    assert.equal(slots?.film?.itemId, 'it-film');
+    assert.equal(slots?.film?.typeKey, 'film');
+    assert.equal(slots?.film?.about, about);
+    assert.equal(slots?.place?.typeKey, null);
+    assert.equal(slots?.place?.about, null);
+  });
+
   it('attribue les palettes déterministes du domaine partagé', () => {
     const slots = mapPublicBento(row()).bento?.slots;
     assert.equal(slots?.film?.paletteKey, paletteKeyForItem('it-film'));

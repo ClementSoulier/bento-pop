@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import { ScrollView, SectionList, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { CATEGORY_META, popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import {
@@ -56,6 +56,15 @@ import { supabase } from '@/supabase/client';
  */
 export default function SearchTab() {
   const [query, setQuery] = useState('');
+  // « Dans 9 autres bentos », sur la fiche d'une case (chantier 53), arrive avec
+  // son titre. Le paramètre est rendu aussitôt lu : toucher la même ligne plus
+  // tard relance la recherche, même si la barre a changé entre-temps.
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  useEffect(() => {
+    if (!q) return;
+    setQuery(q);
+    router.setParams({ q: undefined });
+  }, [q]);
   // 300 ms, inchangé : c'est la durée qui laisse finir un mot sans donner
   // l'impression d'attendre.
   const debounced = useDebouncedValue(query.trim(), 300);
