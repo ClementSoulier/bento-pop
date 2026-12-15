@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGuestBadges } from '@/components/guest/use-guest-badges';
+import { useLikersEnabled } from '@/components/social/use-bento-actions';
 import type { NotificationRowPart } from '@/design';
 import { GUEST_BADGE_LABEL, hasGuestBadge } from '@/lib/guest-claim';
 import { RefreshControl, View } from 'react-native';
@@ -136,16 +137,25 @@ export function WhatsNew({ pushed = false }: { pushed?: boolean }) {
   const capsulesOpen = useCapsulesOpen();
   const kept = useSession((s) => keptEmail(s.user) !== null);
   const capsules = capsulesOpen && kept;
+  // Chantier 54 (D10) : la liste des j'aime ouverte, un j'aime y mène.
+  const likers = useLikersEnabled();
   const items = useMemo(
     () =>
       viewerId && pseudo
         ? rows
             .filter(isKnownNotification)
             .map((r) =>
-              toNotification(r, { id: viewerId, pseudo }, achievements, vignettes, capsules),
+              toNotification(
+                r,
+                { id: viewerId, pseudo },
+                achievements,
+                vignettes,
+                capsules,
+                likers,
+              ),
             )
         : [],
-    [rows, viewerId, pseudo, achievements, vignettes, capsules],
+    [rows, viewerId, pseudo, achievements, vignettes, capsules, likers],
   );
   const sections = useMemo(() => notificationSections(items), [items]);
   const firstSection = sections[0]?.title;
@@ -309,6 +319,9 @@ function openTarget(
     case 'comments':
       router.push({ pathname: '/comments/[bentoId]', params: { bentoId: target.bentoId } });
       return;
+    case 'likers':
+      router.push({ pathname: '/likes/[bentoId]', params: { bentoId: target.bentoId } });
+      return;
     case 'followers':
       router.push({
         pathname: '/follows/[userId]',
@@ -347,6 +360,8 @@ function hintOf(target: NotificationTarget | null): string | undefined {
       return 'Ouvre le bento';
     case 'comments':
       return 'Ouvre les commentaires';
+    case 'likers':
+      return 'Montre qui a aimé ton bento';
     case 'followers':
       return 'Ouvre tes abonnés';
     case 'push':

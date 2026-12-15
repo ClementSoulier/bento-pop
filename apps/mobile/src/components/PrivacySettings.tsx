@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { List, ListRow } from '@/design';
 import { useFollowsEnabled, useFollowsRefresh } from '@/components/follows/use-follows';
+import { useLikersEnabled } from '@/components/social/use-bento-actions';
 import { useSocialLinksEnabled } from '@/components/social-links/use-social-links';
 import { writeFollowApproval } from '@/lib/follow-actions';
 import { BENTO_MATCHES_QUERY_ROOT } from '@/lib/matches';
@@ -48,6 +49,7 @@ export function PrivacySettings() {
   const followsOn = useFollowsEnabled();
   const refreshFollows = useFollowsRefresh();
   const socialOn = useSocialLinksEnabled();
+  const likersOn = useLikersEnabled();
 
   if (!profile) return null;
 
@@ -132,7 +134,13 @@ export function PrivacySettings() {
         icon="heart"
         title="Afficher les j’aime"
         subtitle="Le cœur et son nombre sur tes bentos."
-        note={profile.accept_likes ? undefined : 'Masqués : personne ne peut aimer tes bentos.'}
+        note={
+          profile.accept_likes
+            ? undefined
+            : likersOn
+              ? 'Masqués : personne ne peut aimer tes bentos, et tu ne vois pas qui l’a fait.'
+              : 'Masqués : personne ne peut aimer tes bentos.'
+        }
         trailing="switch"
         checked={profile.accept_likes}
         onValueChange={(on) => void toggle('accept_likes', on)}

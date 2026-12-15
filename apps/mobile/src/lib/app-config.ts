@@ -89,6 +89,12 @@ export type AppConfig = {
    * une base d'avant la migration.
    */
   tradesEnabled: boolean;
+  /**
+   * Chantier 54 (D13) : allumé, le cœur de son propre bento ouvre la liste de
+   * ceux qui l'ont aimé ; éteint, il n'affiche que son nombre. Faux sur une base
+   * d'avant la migration.
+   */
+  likersEnabled: boolean;
 };
 
 /**
@@ -113,7 +119,7 @@ const CONFIG_COLUMNS =
 
 /**
  * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
- * du chantier 35, du 43, du 44, du 45, puis du 47.
+ * du chantier 35, du 43, du 44, du 45, du 47, puis du 54.
  */
 const LATER_COLUMNS = [
   'guest_claims_enabled',
@@ -121,6 +127,7 @@ const LATER_COLUMNS = [
   'capsules_enabled',
   'codes_enabled',
   'trades_enabled',
+  'likers_enabled',
 ] as const;
 
 export async function fetchAppConfig(): Promise<AppConfig | null> {
@@ -159,6 +166,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     capsulesEnabled: r.capsules_enabled ?? false,
     codesEnabled: r.codes_enabled ?? false,
     tradesEnabled: r.trades_enabled ?? false,
+    likersEnabled: r.likers_enabled ?? false,
   };
 }
 

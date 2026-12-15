@@ -19,9 +19,9 @@ import { useToast } from '@/state/toast';
  * (recette du lot 2 du 31). La recherche d'une case lève un toast quand une
  * écriture échoue ; les commentaires, le merci d'un signalement, que la feuille
  * « Signaler » lève en partant (chantier 33, lot 5) ; le vote du sondage de la
- * semaine (chantier 38).
+ * semaine (chantier 38) ; le lien copié depuis la liste des j'aime (chantier 54).
  */
-const OWN_HOST = new Set(['search-modal', 'comments', 'poll']);
+const OWN_HOST = new Set(['search-modal', 'comments', 'poll', 'likes']);
 
 /**
  * L'hôte des toasts de l'app (chantier 31, D7) : le `Toast` du design, en bas,

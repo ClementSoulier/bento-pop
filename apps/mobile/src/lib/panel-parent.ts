@@ -9,6 +9,7 @@
 const PARENTS = {
   'search-modal': '/(tabs)/compose',
   comments: '/(tabs)/table',
+  likes: '/(tabs)/profile',
   report: '/(tabs)/table',
   poll: '/(tabs)/table',
   whys: '/(tabs)/profile',

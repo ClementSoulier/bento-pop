@@ -7,6 +7,7 @@ describe('panelParent', () => {
     assert.equal(panelParent(['search-modal'], 1), '/(tabs)/compose');
     assert.equal(panelParent(['comments', '[bentoId]'], 1), '/(tabs)/table');
     assert.equal(panelParent(['whys', '[bentoId]'], 1), '/(tabs)/profile');
+    assert.equal(panelParent(['likes', '[bentoId]'], 1), '/(tabs)/profile');
   });
 
   it('ne touche à rien quand un écran est déjà derrière', () => {

@@ -31,6 +31,8 @@ export type AccountRowAction = {
 export type AccountRowProps = {
   handle: string;
   name?: string | null;
+  /** Une par défaut ; deux quand la fin de la ligne ne doit pas se couper. */
+  nameLines?: number;
   /** L'item en commun, « Hans Zimmer ». */
   detail?: string | null;
   detailCategory?: CategoryKey | null;
@@ -59,6 +61,7 @@ export type AccountRowProps = {
 export function AccountRow({
   handle,
   name,
+  nameLines = 1,
   detail,
   detailCategory = null,
   mood,
@@ -93,7 +96,7 @@ export function AccountRow({
           {guest ? <GuestStamp variant="body-strong" onPress={guest.onPress} /> : null}
         </View>
         {name?.trim() ? (
-          <Text variant="subhead" color="text-secondary" numberOfLines={1} style={small}>
+          <Text variant="subhead" color="text-secondary" numberOfLines={nameLines} style={small}>
             {name}
           </Text>
         ) : null}

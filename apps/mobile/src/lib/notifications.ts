@@ -32,6 +32,9 @@ import { parseTradeDetail } from './trades';
  *
  * Chantier 47 (x09) : les échanges, sous la double flèche, qui ouvrent
  * l'échange.
+ *
+ * Chantier 54 (D10) : la liste des j'aime ouverte (`likers`), un j'aime y mène ;
+ * éteinte, il mène au bento, comme avant.
  */
 
 /** Les sortes que cette version sait dire, celles de la 2.0.0 et de la 2.5. */
@@ -109,6 +112,8 @@ export type NotificationLookups = {
 export type NotificationTarget =
   | { kind: 'page'; href: `/u/${string}` }
   | { kind: 'comments'; bentoId: string }
+  /** Qui a aimé son bento (chantier 54, D10). */
+  | { kind: 'likers'; bentoId: string }
   | { kind: 'followers'; userId: string; pseudo: string }
   /** Le tap du push du 17, suivi par le composer (D10). */
   | { kind: 'push'; target: PushTarget }
@@ -372,9 +377,12 @@ export function notificationTarget(
   row: NotificationRowV2,
   viewer: NotificationViewer,
   achievements: AchievementLookup = codeAchievementLookup,
+  likers = false,
 ): NotificationTarget | null {
   switch (row.kind) {
+    // Chantier 54 (D10) : la phrase ne nomme toujours personne, la liste si.
     case 'like':
+      return likers && row.bento_id ? { kind: 'likers', bentoId: row.bento_id } : pageOf(row);
     case 'followed_bento':
     case 'bento_published':
       return pageOf(row);
@@ -426,6 +434,7 @@ export function toNotification(
   achievements: AchievementLookup = codeAchievementLookup,
   vignettes: VignetteLookup = noVignette,
   capsules = false,
+  likers = false,
 ): Notification {
   const parts = notificationParts(row, viewer, achievements, vignettes, capsules);
   return {
@@ -436,7 +445,7 @@ export function toNotification(
     parts,
     text: parts.map((p) => p.text).join(''),
     avatar: avatarOf(row, achievements, capsules),
-    target: notificationTarget(row, viewer, achievements),
+    target: notificationTarget(row, viewer, achievements, likers),
   };
 }
 
