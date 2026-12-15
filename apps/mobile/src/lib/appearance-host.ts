@@ -1,4 +1,4 @@
-import { Appearance } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 import type { Scheme } from '@/design';
 import type { AppearanceChoice } from '@/lib/appearance';
 
@@ -15,3 +15,8 @@ export function tellPhone(choice: AppearanceChoice): void {
 
 /** Rien dans l'app : ses écrans couvrent tout. */
 export function paintPage(_scheme: Scheme): void {}
+
+/** Le thème du téléphone, qui redessine l'app quand il change. */
+export function useSystemScheme(): string | null | undefined {
+  return useColorScheme();
+}

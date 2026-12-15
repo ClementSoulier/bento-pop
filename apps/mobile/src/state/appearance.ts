@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Application from 'expo-application';
-import { useColorScheme } from 'react-native';
 import { create } from 'zustand';
 import type { Scheme } from '@/design';
 import {
@@ -9,7 +8,7 @@ import {
   parseAppearance,
   type AppearanceChoice,
 } from '@/lib/appearance';
-import { tellPhone } from '@/lib/appearance-host';
+import { tellPhone, useSystemScheme } from '@/lib/appearance-host';
 import { ON_WEB } from '@/lib/on-web';
 
 /**
@@ -64,6 +63,6 @@ export const useAppearance = create<AppearanceState>((set, get) => ({
 /** Le thème de l'app, qui suit le téléphone sans la relancer. */
 export function useAppScheme(): Scheme {
   const choice = useAppearance((s) => s.choice);
-  const system = useColorScheme();
+  const system = useSystemScheme();
   return appScheme({ choice, system, available: DARK_AVAILABLE });
 }
