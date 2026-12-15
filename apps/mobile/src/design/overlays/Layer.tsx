@@ -331,9 +331,13 @@ export function SheetLayer({
   ).current;
 
   const moves = !motion.reduced;
+  // L'opacité se dit partout, même pleine : Reanimated ne calcule le style de départ
+  // qu'une fois, au premier rendu. Partie en fenêtre, donc à 0, puis passée en feuille
+  // (téléphone redressé, navigateur rétréci), une feuille qui la taisait restait
+  // invisible sous son voile, la case du captcha avec elle.
   const slide = useAnimatedStyle(() => {
     if (place === 'panel' && moves) {
-      return { transform: [{ translateX: (1 - progress.value) * panel }] };
+      return { opacity: 1, transform: [{ translateX: (1 - progress.value) * panel }] };
     }
     if (place !== 'sheet') {
       return {
@@ -342,7 +346,10 @@ export function SheetLayer({
       };
     }
     return moves
-      ? { transform: [{ translateY: (1 - progress.value) * distance.value + drag.value }] }
+      ? {
+          opacity: 1,
+          transform: [{ translateY: (1 - progress.value) * distance.value + drag.value }],
+        }
       : { opacity: progress.value, transform: [{ translateY: drag.value }] };
   });
 
