@@ -286,12 +286,13 @@ Aucun conflit avec le 54 à la fusion à blanc du 15 décembre.
 
 ### Tranchées par Clément, le 15 décembre 2026
 
-| #      | Décision                                                                            | Ce qu'il a dit                                                                                          |
-| ------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **D1** | La mise en page « l'affiche » : le nom d'abord, l'image entière et en grand dessous | Choisie parmi trois. « La fiche » laissait un vide sans pourquoi, « la case agrandie » coupait le titre |
-| **D2** | Aucune invitation à toucher                                                         | « Rien »                                                                                                |
-| **D3** | Pas de bouton de recherche                                                          | « Pas de bouton pour rechercher »                                                                       |
-| **D4** | Un texte à nous sur chaque fiche, écrit par une passe une ou deux fois par semaine  | « C'est même la base en fait »                                                                          |
+| #       | Décision                                                                            | Ce qu'il a dit                                                                                          |
+| ------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **D1**  | La mise en page « l'affiche » : le nom d'abord, l'image entière et en grand dessous | Choisie parmi trois. « La fiche » laissait un vide sans pourquoi, « la case agrandie » coupait le titre |
+| **D2**  | Aucune invitation à toucher                                                         | « Rien »                                                                                                |
+| **D3**  | Pas de bouton de recherche                                                          | « Pas de bouton pour rechercher »                                                                       |
+| **D4**  | Un texte à nous sur chaque fiche, écrit par une passe une ou deux fois par semaine  | « C'est même la base en fait »                                                                          |
+| **D20** | Le crédit photo quitte les cases et se lit dans la fiche                            | « Pour gagner de la place sur les cases, maintenant qu'on a la fiche détails »                          |
 
 ### À relire
 
@@ -312,6 +313,19 @@ Aucun conflit avec le 54 à la fusion à blanc du 15 décembre.
 | **D17** | « Ajouter à mon bento » plus tard                                                                      | Il faut dire dans quelle case et ce qu'il remplace : un chantier à lui seul                                                          |
 | **D18** | La version web (51) reçoit la même feuille avec le reste de l'app ; la page publique du site plus tard | La première partage le code. La seconde est un autre programme                                                                       |
 | **D19** | Sur son propre bento, la feuille s'ouvre aussi, avec « Ton choix »                                     | Voir qui d'autre a choisi la même chose vaut surtout pour les siens                                                                  |
+
+### Le crédit photo (D20)
+
+Les cases ne l'écrivent plus, ni dans un bento publié, ni dans La table, ni dans
+Compose. La place revient au titre et au sous-titre : sur une petite case, « How To
+Train Your Dragon » tient sur trois lignes au lieu de deux, et une question sur deux
+lignes n'efface plus le sous-titre. Cela remplace la fin de D7 du chantier 32, « le
+crédit reste ».
+
+**À relire : l'image partagée garde le sien.** Elle part sur Instagram ou ailleurs
+sans la fiche, et les photos de Wikimedia demandent que leur auteur soit nommé. La
+page publique du site n'a jamais eu de crédit sur ses cases : il est sous la boîte,
+et n'a pas bougé.
 
 ---
 
@@ -340,5 +354,6 @@ décrit un métier pour adultes, signalé à Clément hors du dépôt.
 - **À trancher** : remplacer la liste par D1 à D4, avec un lien vers ce fichier.
 - **Ce que ça demande** : une migration, un champ et un filtre au back-office, une
   passe par semaine.
+- **Le crédit photo** : dans la fiche, plus sur les cases, sauf l'image partagée (D20).
 - **Statut** : codé et recetté en local le 15 décembre, migration jouée le même
   jour ; restent la fusion, la première passe et l'app avec la 2.5.

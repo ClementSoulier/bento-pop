@@ -11,7 +11,7 @@ const SITE_URL = 'https://bento-pop.com';
 const SOURCES: readonly { title: string; text: string; url: string }[] = [
   {
     title: 'Wikimedia',
-    text: 'Les illustrations du catalogue proviennent majoritairement de Wikipedia / Wikimedia Commons (CC-BY-SA pour la plupart). Le crédit photo précis est affiché en mini sous chaque visuel.',
+    text: 'Les illustrations du catalogue proviennent majoritairement de Wikipedia / Wikimedia Commons (CC-BY-SA pour la plupart). Le crédit de chaque photo se lit dans sa fiche : touche une case d’un bento publié pour l’ouvrir.',
     url: 'https://commons.wikimedia.org/',
   },
   {

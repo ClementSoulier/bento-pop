@@ -64,7 +64,7 @@ const FEED_SELECT = `
   bento_items (
     category_id,
     bento_categories ( key ),
-    items ( id, title, subtitle, image_url, image_credit )
+    items ( id, title, subtitle, image_url )
   )
 ` as const;
 
@@ -98,7 +98,6 @@ export type FeedRow = {
           title: string;
           subtitle: string | null;
           image_url: string | null;
-          image_credit: string | null;
         } | null;
       }[]
     | null;
@@ -179,7 +178,6 @@ export function mapFeedRow(row: FeedRow): FeedBento | null {
       title: item.title,
       subtitle: item.subtitle ?? undefined,
       imageUrl: item.image_url ?? undefined,
-      imageCredit: item.image_credit ?? undefined,
       paletteKey: paletteKeyForItem(item.id),
     };
   }

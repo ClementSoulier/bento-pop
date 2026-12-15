@@ -13,9 +13,8 @@ export type TileData = {
   /** URL d'une vraie image (poster TMDb, cover MusicBrainz…). */
   imageUrl?: string;
   /**
-   * Texte d'attribution (auteur + licence) à afficher en mini sous le
-   * visuel. Obligatoire pour les images Wikimedia CC-BY-SA. Si null/undef,
-   * pas de crédit affiché.
+   * Texte d'attribution (auteur + licence), obligatoire pour les images Wikimedia
+   * CC-BY-SA. Il se lit dans la fiche de la case, et sur l'image partagée.
    */
   imageCredit?: string;
   /**
