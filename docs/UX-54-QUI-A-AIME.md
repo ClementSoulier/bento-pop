@@ -368,18 +368,9 @@ perd.
 
 ## 12. Ce qui doit changer dans la roadmap
 
-Non modifiée par cette session. Dans `docs/MON-BENTO-POP-UX-ROADMAP.md` :
-
-- **Ligne 54 du tableau** : ⬜ devient 🟡, « arbitré, codé et recetté en local
-  le 15/12, rien en production », avec le lien vers ce document.
-- **Fiche 54** : remplacer « Pas encore arbitré » par le lien, l'état et les
-  quatre choix de Clément (D3, D4, D10, D14).
-- **Fiche 54, « seuls ceux donnés après le changement se nomment »** : faux
-  désormais, tous se nomment (D3).
-- **Fiche 54, à trancher** : « “et 3 personnes sans pseudo” en bas de liste »
-  devient une ligne unique qui ne dit pas la raison, à cause des comptes
-  bloqués (D7, D16).
-- **Fiche 22, D5, et fiche 24, D7** : une note « revu par le 54 ».
+Plus rien : la roadmap a été refaite le 15 décembre 2026. Le code est déjà dans
+les téléphones en 2.0.0, éteint ; l'ordre du §11 tient toujours, la politique
+annonçant la liste « à partir de la version 2.5 ».
 
 ## 13. À savoir
 

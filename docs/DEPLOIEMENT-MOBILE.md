@@ -244,10 +244,11 @@ Le mode d'emploi de la recette et ses pièges sont dans
 
 Tout est en place et vérifié sur la configuration résolue : `expo-updates` en
 dépendance, `updates.url` renseignée, canal `production` mappé sur la branche
-`production`, et `runtimeVersion` en politique `appVersion`. **Une seule mise
-à jour publiée**, le 13 septembre 2026, pour la runtime `0.2.0`, orpheline
-depuis le passage en 1.2.0 (cf. la roadmap). Aucune ne doit viser la runtime
-`2.0.0` avant la sortie store (chantier 29, D22).
+`production`, et `runtimeVersion` en politique `appVersion`. Six mises à jour de
+la 2.0.0 sont parties entre le 7 et le 15 décembre 2026 : la liste est dans
+[la roadmap](./MON-BENTO-POP-UX-ROADMAP.md). Une mise à jour vise la version
+écrite dans `app.json` au moment où on la publie : **une fois `main` en 2.5.0,
+les envois ordinaires n'atteignent plus les 2.0.0.**
 
 ```bash
 npx eas-cli update --branch production --environment production --message "…"
@@ -268,34 +269,21 @@ perdrait.
 | Icône, écran de démarrage, permissions, plugins | **non**, ce sont des réglages natifs |
 | Changement de `version` | **non**, cela crée une nouvelle `runtimeVersion` |
 
-### 6.2 Le délai : la mise à jour s'applique au lancement courant
+### 6.2 Le délai : la mise à jour s'applique à l'ouverture suivante
 
-Par défaut, `expo-updates` démarre sur le bundle en cache, télécharge en
-arrière-plan, et n'applique qu'au **prochain** démarrage à froid. Depuis la
-0.2.0, l'app ne s'en contente plus : elle vérifie au lancement, télécharge, et
-recharge.
+`expo-updates` démarre sur le paquet déjà là, télécharge le nouveau en arrière-
+plan, et ne l'applique qu'au **prochain** démarrage à froid. Entre la 0.2.0 et
+le 1er décembre 2026, l'app rechargeait aussitôt : retiré (PR #130), un défaut
+de React Native pouvant la fermer à ce moment-là
+([`MISES-A-JOUR-APP.md`](./MISES-A-JOUR-APP.md), §3.5).
 
-Le mécanisme, ses deux plafonds et ses chemins d'échec sont décrits dans
-[`MISES-A-JOUR-APP.md`](./MISES-A-JOUR-APP.md). Ce qu'il faut en retenir ici :
-
-- la vérification est plafonnée à **1500 ms** et se cache derrière un boot qui
-  dure déjà 500 ms à 2 s, donc elle ne coûte rien la plupart du temps ;
-- quand elle dépasse, l'app démarre quand même et l'on retombe **exactement**
-  sur le comportement par défaut décrit ci-dessus. Le chemin d'échec est
-  l'ancien comportement, pas une panne ;
-- l'écran « Mise à jour » n'apparaît qu'au téléchargement, jamais à la
-  vérification.
-
-Conséquence pratique pour qui publie : une mise à jour à distance atteint les
-gens **à leur prochaine ouverture de l'app**, pas à la suivante. C'est le
-délai qui compte quand on corrige quelque chose en urgence.
+Conséquence pour qui publie : compter **deux ouvertures** de l'app, la première
+qui télécharge, la seconde qui montre.
 
 ### 6.3 La discipline à tenir, et le piège
 
 **Bump `version` dans `app.json` dès que le natif change.** C'est la seule
-règle à ne jamais oublier, et elle n'est protégée par rien. Elle est d'autant
-plus tranchante depuis que la mise à jour s'applique au lancement courant : la
-casse serait immédiate, pas différée d'une ouverture.
+règle à ne jamais oublier, et elle n'est protégée par rien.
 
 `runtimeVersion` suit la version. Si on ajoute une dépendance native sans
 changer la version, une mise à jour à distance partirait vers des binaires

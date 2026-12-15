@@ -345,15 +345,7 @@ décrit un métier pour adultes, signalé à Clément hors du dépôt.
 
 ## 11. Ce qui change à la roadmap
 
-À reporter dans le chantier 53 de `MON-BENTO-POP-UX-ROADMAP.md` :
+Plus rien : la roadmap a été refaite le 15 décembre 2026, et le chantier y est
+livré. L'app a reçu la fiche le même jour, par une mise à jour à distance de la
+2.0.0, sans attendre la 2.5.
 
-- **Proposition** : le texte de la fiche est la base de la feuille ; retirer la
-  recherche web et l'année ; « Dans 12 bentos » devient « Dans 11 autres bentos ».
-- **Constat** : 148 cases Artiste et Créateur sur 156 ont un sous-titre, mais la
-  case le coupe.
-- **À trancher** : remplacer la liste par D1 à D4, avec un lien vers ce fichier.
-- **Ce que ça demande** : une migration, un champ et un filtre au back-office, une
-  passe par semaine.
-- **Le crédit photo** : dans la fiche, plus sur les cases, sauf l'image partagée (D20).
-- **Statut** : codé et recetté en local le 15 décembre, migration jouée le même
-  jour ; restent la fusion, la première passe et l'app avec la 2.5.

@@ -1,5 +1,14 @@
 # Mon Bento Pop 2.5 · Roadmap de la collection
 
+> **Où on en est, au 15 décembre 2026.** Les chantiers 42 à 48 sont codés,
+> recettés, fusionnés et en production ; le 42 est chez les membres, les autres
+> éteints. Reste la sortie ([UX-49](./UX-49-SORTIE-2-5.md), §7). Les boîtes du
+> lancement ne sont pas celles prévues plus bas (§4) : **onze boîtes, 90
+> vignettes**, préparées le 14 décembre, dont les invités en polaroïds. Pas de
+> boîte « Les épisodes cultes » : le mot est écarté, 100 vues ne font pas un
+> classique. Les 46 et 47 étaient prévus par mise à jour à distance après la
+> sortie : leur code est déjà dans la 2.5, seuls leurs essais la suivent.
+
 > **Proposition du 7 décembre 2026.** **Arbitrages rendus le même jour par
 > Clément**, en QCM, D1 à D10 (§10) : les éléments à collectionner
 > s'appellent des **vignettes** ; capsules au hasard, chances affichées ; une

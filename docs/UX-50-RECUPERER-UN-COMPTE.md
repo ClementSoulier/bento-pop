@@ -183,7 +183,9 @@ TARGET=http://127.0.0.1:<port> ANON_KEY=… SERVICE_KEY=… DB_CONTAINER=supabas
 **Étapes 1 et 2 faites le 13 décembre 2026** : la PR #180 fusionnée, la
 migration jouée et contrôlée, ses cinq verdicts à `true`, le back-office en
 ligne. **Étape 3 changée, décidé par Clément le même jour** : pas de mise à jour
-à distance pour les textes, ils partent avec la 2.5.
+à distance pour les textes, ils partent avec la 2.5. **En fait, ils sont déjà
+chez les membres** : la mise à jour à distance du 13 décembre à 21 h 33, partie
+de `main` après cette fusion, les a emportés (relevé le 15 décembre).
 
 `guest_claims_enabled` coupe tout, invités et comptes perdus.
 
