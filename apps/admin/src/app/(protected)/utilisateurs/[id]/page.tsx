@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { requireAdmin } from '@/lib/auth';
 import { publicBentoUrl } from '@/lib/bento-url';
+import { clsx } from '@/lib/clsx';
 import {
   CollectionNotMigrated,
   groupAlbum,
@@ -11,7 +12,9 @@ import {
   type AlbumBox,
   type GiftableSeries,
 } from '@/lib/collection';
+import { latestWithDay, loadStreaks } from '@/lib/frequentation';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { latestVisit } from '@/lib/user-funnel';
 import { AccountCapsules } from './AccountCapsules';
 import { AccountCollection } from './AccountCollection';
 import { type AccountCapsule, loadAccountCapsules } from '@/lib/capsules';
@@ -23,6 +26,7 @@ import {
 } from '@/lib/trades';
 import { AccountCodes } from './AccountCodes';
 import { AccountTrades } from './AccountTrades';
+import { MemberCounted } from './MemberCounted';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,6 +92,14 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const kept = profile?.kind === 'member' && !!email;
   const telemetry = telemetryRes.error ? null : telemetryRes.data;
   const webSeenAt = webRes.error ? null : (webRes.data?.web_seen_at ?? null);
+  // Chantier 56 : ses jours d'affilée. Rien pour un profil invité, ni avant la
+  // migration. Un membre de l'heure, pas encore relevé, n'a pas de ligne.
+  const streaks = profile?.kind === 'member' ? await loadStreaks(mobile, [id]) : null;
+  const streak = streaks?.get(id) ?? null;
+  const lastSeenAt = latestWithDay(
+    latestVisit(telemetry?.last_seen_at, webSeenAt),
+    streak?.last_day ?? null,
+  );
 
   let collection: { boxes: AlbumBox[]; giftable: GiftableSeries[] } | null = null;
   try {
@@ -151,7 +163,12 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       }
     >
       <div className="flex flex-col gap-6">
-        <section className="admin-card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+        <section
+          className={clsx(
+            'admin-card grid gap-4 p-5 sm:grid-cols-2',
+            streaks ? 'lg:grid-cols-5' : 'lg:grid-cols-4',
+          )}
+        >
           <Fact label="Nom">{profile?.display_name ?? '—'}</Fact>
           <Fact label="Compte">
             {profile?.kind === 'editorial' ? (
@@ -167,7 +184,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           </Fact>
           <Fact label="Inscrit le">{date(profile?.created_at ?? auth?.created_at)}</Fact>
           <Fact label="Dernière visite">
-            {telemetry?.last_seen_at ? date(telemetry.last_seen_at) : 'inconnue'}
+            {lastSeenAt ? date(lastSeenAt) : 'inconnue'}
             {telemetry?.platform ? (
               <span className="mt-1 block text-[11px] text-admin-muted">
                 {telemetry.platform === 'ios' ? 'iOS' : 'Android'} · {telemetry.app_version ?? '?'}
@@ -179,7 +196,30 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
               </span>
             ) : null}
           </Fact>
+          {streaks ? (
+            <Fact label="Jours d’affilée">
+              {streak && !streak.counted ? (
+                'non compté'
+              ) : streak && streak.current_days > 0 ? (
+                <>
+                  <strong className="text-[18px] font-semibold leading-none">
+                    {streak.current_days}
+                  </strong>{' '}
+                  {streak.current_days > 1 ? 'jours' : 'jour'}
+                </>
+              ) : (
+                'aucun en cours'
+              )}
+              {streak && streak.best_days > 0 ? (
+                <span className="mt-1 block text-[11px] text-admin-muted">
+                  record : {streak.best_days} {streak.best_days > 1 ? 'jours' : 'jour'}
+                </span>
+              ) : null}
+            </Fact>
+          ) : null}
         </section>
+
+        {streaks ? <MemberCounted userId={id} counted={streak?.counted ?? true} /> : null}
 
         <section className="admin-card overflow-hidden">
           <header className="border-b border-admin-border bg-admin-bg/60 px-4 py-3 text-[13px] font-semibold">

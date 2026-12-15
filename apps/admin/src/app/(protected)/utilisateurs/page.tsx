@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
+import { loadStreaks } from '@/lib/frequentation';
 import { latestCodeStates, type GuestCodeRow } from '@/lib/guest-claim';
 import {
   attachTelemetry,
@@ -63,6 +64,12 @@ export default async function UtilisateursPage() {
     loadGuestCodes(mobile),
   ]);
 
+  // Chantier 56 : les jours d'affilée, vides tant que sa migration n'est pas jouée.
+  const streaks = await loadStreaks(
+    mobile,
+    profiles.filter((p) => p.kind === 'member').map((p) => p.id),
+  );
+
   const funnel = computeFunnel(accounts, profiles, bentos);
   // Chantier 28 : l'adresse des comptes gardés, pour la ligne de chacun.
   const keptEmails = new Map(
@@ -74,6 +81,7 @@ export default async function UtilisateursPage() {
     new Set(accounts.map((a) => a.id)),
     keptEmails,
     latestCodeStates(codes),
+    streaks ?? undefined,
   );
   const orphans = buildOrphanRows(accounts, profiles);
 

@@ -145,6 +145,12 @@ const EXPECTED: Expected[] = [
     fn: 'revokeCopyAction',
     action: 'collection.exemplaire_retire',
   },
+  // Chantier 56 (D10) : sortir un membre de la fréquentation, ou l'y remettre
+  {
+    file: 'utilisateurs/[id]/actions.ts',
+    fn: 'setMemberCountedAction',
+    action: 'compte.frequentation',
+  },
   // Chantier 44 : les capsules
   { file: 'collection/actions.ts', fn: 'setCapsulesSwitchAction', action: 'reglages.app' },
   {
@@ -295,7 +301,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 83);
+  assert.equal(EXPECTED.length, 84);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

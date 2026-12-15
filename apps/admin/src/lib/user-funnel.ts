@@ -7,6 +7,7 @@
  * décisions.
  */
 
+import { latestWithDay, type MemberStreakRow } from './frequentation';
 import type { GuestCodeState } from './guest-claim';
 
 export type UserKind = 'member' | 'editorial';
@@ -76,8 +77,15 @@ export type UserListRow = {
   displayName: string | null;
   kind: UserKind;
   createdAt: string;
-  /** La plus récente des deux visites, téléphone ou navigateur. */
+  /**
+   * La plus récente des visites connues : téléphone, navigateur, ou dernier
+   * jour relevé (chantier 56, D18).
+   */
   lastSeenAt: string | null;
+  /** Chantier 56 (D15) : ses jours d'affilée en cours, zéro sans suite. */
+  streakDays: number;
+  /** Chantier 56 (D10) : `false` quand l'équipe l'a sorti de la fréquentation. */
+  counted: boolean;
   /** La dernière visite depuis un navigateur, ou `null` : jamais venu par le web. */
   webSeenAt: string | null;
   platform: 'ios' | 'android' | null;
@@ -236,6 +244,7 @@ export function buildUserRows(
   authIds: ReadonlySet<string>,
   keptEmails: ReadonlyMap<string, string> = new Map(),
   codeStates: ReadonlyMap<string, GuestCodeState> = new Map(),
+  streaks: ReadonlyMap<string, MemberStreakRow> = new Map(),
 ): UserListRow[] {
   // Tous les bentos d'une personne, et non le dernier arrivé. Le `Map` que
   // ce groupement remplace écrasait silencieusement les précédents : une
@@ -256,13 +265,19 @@ export function buildUserRows(
       const bento = siens.find((b) => b.is_primary) ?? siens[0];
       const keptEmail = keptEmails.get(p.id) ?? null;
       const code = codeStates.get(p.id) ?? { kind: 'none' as const };
+      const streak = streaks.get(p.id);
       return {
         id: p.id,
         pseudo: p.pseudo,
         displayName: p.display_name,
         kind: p.kind,
         createdAt: p.created_at,
-        lastSeenAt: latestVisit(p.last_seen_at, p.web_seen_at),
+        lastSeenAt: latestWithDay(
+          latestVisit(p.last_seen_at, p.web_seen_at),
+          streak?.last_day ?? null,
+        ),
+        streakDays: streak?.current_days ?? 0,
+        counted: streak?.counted ?? true,
         webSeenAt: p.web_seen_at ?? null,
         platform: p.platform,
         appVersion: p.app_version,

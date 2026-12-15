@@ -28,6 +28,8 @@ export type AuditAction =
   | 'invite.code_tire'
   | 'invite.code_annule'
   | 'compte.tampon'
+  // Chantier 56 : compter ou non un membre dans la fréquentation
+  | 'compte.frequentation'
   // Chantier 50 : les codes des membres qui ont perdu leur compte
   | 'compte.code_tire'
   | 'compte.code_annule'
