@@ -206,7 +206,7 @@ function BoxCell({
     <>
       {arriving && motion ? <Arrival motion={motion}>{vignette}</Arrival> : vignette}
       {badges && item.owned && item.copies > 1 ? <CountBadge copies={item.copies} /> : null}
-      {badges && item.owned && item.isNew ? <NewBadge /> : null}
+      {badges && item.owned && item.isNew ? <NewBadge lid={motion?.lid} /> : null}
     </>
   );
   if (!onPress) {
@@ -278,19 +278,29 @@ function CountBadge({ copies }: { copies: number }) {
   );
 }
 
-/** « Nouvelle », penchée à cheval sur le haut de la case. */
-function NewBadge() {
+/**
+ * « Nouvelle », penchée à cheval sur le haut de la case. Au premier rang elle
+ * déborde du plateau : elle s'efface quand le couvercle se pose, sinon son haut
+ * dépasserait derrière lui, et revient quand il s'ouvre.
+ */
+function NewBadge({ lid }: { lid?: SharedValue<number> }) {
   const b = BOX_BADGE.fresh;
+  const underLid = useAnimatedStyle(() => ({
+    opacity: lid ? 1 - Math.min(1, Math.max(0, lid.value * 2.5)) : 1,
+  }));
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={{
-        position: 'absolute',
-        top: b.top,
-        left: 0,
-        right: 0,
-        alignItems: 'center',
-      }}
+      style={[
+        {
+          position: 'absolute',
+          top: b.top,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+        },
+        underLid,
+      ]}
     >
       <View style={{ transform: [{ rotate: `${b.rotate}deg` }] }}>
         <View
@@ -327,7 +337,7 @@ function NewBadge() {
           </Text>
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
