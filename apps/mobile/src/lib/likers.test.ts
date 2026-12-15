@@ -5,14 +5,10 @@ import {
   LIKERS_EMPTY_TITLE,
   LIKERS_PAGE,
   UNNAMED_MESSAGE,
-  likeFunction,
-  likeNotice,
-  likeNoticeKey,
   likerRow,
   likersCursor,
   likersSheet,
   likesTitle,
-  needsLikeNotice,
   ownHeart,
   toLikersPage,
   type Liker,
@@ -127,7 +123,7 @@ describe('ce que la feuille montre', () => {
     assert.equal(many.others?.title, 'Et 3 autres personnes');
   });
 
-  it('seulement des cœurs sans nom : le jour de la sortie', () => {
+  it('seulement des cœurs sans nom', () => {
     const one = likersSheet([page(1, [])], NO_BLOCKED_ACCOUNTS);
     assert.ok(one?.state === 'unnamed');
     assert.equal(one.title, '1 personne a aimé ton bento');
@@ -172,7 +168,7 @@ describe('ce que la feuille montre', () => {
       sheet.people.map((p) => p.userId),
       ['u1', 'u3'],
     );
-    // Noyé parmi les sans nom : rien ne dit qu'il s'agit d'un blocage.
+    // Même ligne que pour un compte sans pseudo : rien ne dit qu'il s'agit d'un blocage.
     assert.deepEqual(sheet.others, { title: 'Et 1 autre personne', message: UNNAMED_MESSAGE });
   });
 
@@ -236,44 +232,11 @@ describe('le cœur de son bento', () => {
   });
 });
 
-describe('prévenir avant le premier cœur', () => {
-  it('une fois, en donnant un cœur, jamais en le retirant', () => {
-    assert.equal(needsLikeNotice({ likersEnabled: true, liking: true, told: false }), true);
-    assert.equal(needsLikeNotice({ likersEnabled: true, liking: true, told: true }), false);
-    assert.equal(needsLikeNotice({ likersEnabled: true, liking: false, told: false }), false);
-    assert.equal(needsLikeNotice({ likersEnabled: false, liking: true, told: false }), false);
-  });
-
-  it('se retient par compte', () => {
-    assert.notEqual(likeNoticeKey('u1'), likeNoticeKey('u2'));
-  });
-
-  it('dit autre chose à un compte sans pseudo', () => {
-    const named = likeNotice({ hasPseudo: true });
-    const unnamed = likeNotice({ hasPseudo: false });
-    assert.equal(named.title, unnamed.title);
-    assert.match(named.message, /verra ton pseudo/);
-    assert.match(unnamed.message, /ton cœur compte sans nom/);
-  });
-
-  it('seul un cœur annoncé donne un nom', () => {
-    assert.equal(likeFunction({ likersEnabled: true, liking: true, told: true }), 'set_like_named');
-    assert.equal(likeFunction({ likersEnabled: true, liking: true, told: false }), 'set_like');
-    assert.equal(likeFunction({ likersEnabled: false, liking: true, told: true }), 'set_like');
-    assert.equal(likeFunction({ likersEnabled: true, liking: false, told: true }), 'set_like');
-  });
-});
-
 describe('les textes', () => {
   it('sans tiret cadratin', () => {
     const sheets = [page(0, []), page(1, []), page(3, []), page(3, likers(1))].map((p) =>
       likersSheet([p], NO_BLOCKED_ACCOUNTS),
     );
-    const all = JSON.stringify([
-      sheets,
-      likeNotice({ hasPseudo: true }),
-      likeNotice({ hasPseudo: false }),
-    ]);
-    assert.equal(all.includes('—'), false);
+    assert.equal(JSON.stringify(sheets).includes('—'), false);
   });
 });

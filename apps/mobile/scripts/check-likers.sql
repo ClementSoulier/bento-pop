@@ -3,15 +3,13 @@
 -- l'avoir appliquée. Rien n'y écrit, et aucun pseudo n'en sort : des nombres.
 --
 -- Attendu :
---   1. `set_like_named`, `bento_likers` et `my_social_export` exécutables par
---      `authenticated` seulement, comme `set_like` et `bento_social` ;
---      `likers_open` par personne ; toutes en `security definer` et
---      `search_path=""` ;
---   2. aucun droit des clients sur `bento_likes`, colonne neuve comprise ;
+--   1. `bento_likers` exécutable par `authenticated` seulement, comme
+--      `set_like` et `bento_social` ; `likers_open` par personne ; toutes en
+--      `security definer` et `search_path=""` ;
+--   2. aucun droit des clients sur `bento_likes` ;
 --   3. l'interrupteur éteint, lisible par l'app, règles de ligne actives et
 --      aucune règle d'écriture : personne ne l'allume depuis l'app ;
---   4. autant de cœurs qu'avant l'application, tous sans nom : la migration
---      n'écrit aucune donnée existante.
+--   4. autant de cœurs qu'avant l'application, et combien auront un nom.
 
 select p.proname                                                          as fonction,
        p.prosecdef                                                        as definer,
@@ -22,8 +20,7 @@ select p.proname                                                          as fon
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
-  and p.proname in ('likers_open', 'set_like_named', 'bento_likers', 'my_social_export',
-                    'set_like', 'bento_social')
+  and p.proname in ('likers_open', 'bento_likers', 'set_like', 'bento_social')
 order by p.proname;
 
 select a.attname                                                                  as colonne,
@@ -49,6 +46,7 @@ select (select likers_enabled from public.app_config where id = 1) as interrupte
           and p.cmd <> 'SELECT')                                   as regles_d_ecriture;
 
 select count(*)                             as coeurs,
-       count(*) filter (where l.named)      as coeurs_nommes,
+       count(u.id)                          as avec_un_pseudo,
        count(distinct l.bento_id)           as bentos_aimes
-from public.bento_likes l;
+from public.bento_likes l
+left join public.users u on u.id = l.user_id;

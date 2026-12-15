@@ -7,12 +7,12 @@ import {
   type PostgrestStub,
 } from '../test/postgrest-stub';
 import type { Database } from '@/supabase/types';
-import { fetchLikers, setLikeNamed } from './likers-actions';
+import { fetchLikers } from './likers-actions';
 import { socialErrorMessage } from './social';
 import type { SocialClient } from './social-actions';
 
 /**
- * Les appels du chantier 54, avec un vrai `supabase-js` contre le bouchon
+ * L'appel du chantier 54, avec un vrai `supabase-js` contre le bouchon
  * PostgREST. Les règles se contrôlent contre un Supabase local,
  * `scripts/check-likers.mjs`.
  */
@@ -76,19 +76,5 @@ describe('la liste', () => {
       assert.equal(socialErrorMessage(e), 'Pas de réseau. Réessaie dans un instant.');
       return true;
     });
-  });
-});
-
-describe('le cœur qui donne un nom', () => {
-  it('appelle `set_like_named`, et rend l’état de la base', async () => {
-    stub.enqueue([{ likes: 5, liked: true }]);
-    assert.deepEqual(await setLikeNamed(client, BENTO, true), { likes: 5, liked: true });
-    assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/set_like_named');
-    assert.deepEqual(body(), { p_bento: BENTO, p_liked: true });
-  });
-
-  it('lève les mêmes clés que `set_like`', async () => {
-    stub.enqueue({ message: 'like_not_allowed', code: '42501' }, 403);
-    await assert.rejects(setLikeNamed(client, BENTO, true), /like_not_allowed/);
   });
 });

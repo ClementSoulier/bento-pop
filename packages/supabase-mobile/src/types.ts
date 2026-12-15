@@ -114,7 +114,7 @@ export type FollowSummaryRow = {
 /** Ce que `follow_list` liste, chantier 23 (D8). */
 export type FollowListKind = 'followers' | 'following' | 'requests';
 
-/** Une page de `bento_likers` (chantier 54) : le nombre du cœur, et ceux qui donnent un nom. */
+/** Une page de `bento_likers` (chantier 54) : le nombre du cœur, et ceux qui ont un nom. */
 export type BentoLikersJson = {
   total: number;
   people: Array<{
@@ -1449,7 +1449,7 @@ export type Database = {
           trades_enabled: boolean;
           /**
            * Voir qui a aimé son bento. Éteinte par défaut : personne ne lit la
-           * liste et aucun cœur neuf ne donne de nom. Chantier 54, D13.
+           * liste. Chantier 54, D13.
            */
           likers_enabled: boolean;
           updated_at: string;
@@ -1485,9 +1485,8 @@ export type Database = {
        * fonctions, le back-office par la clé de service.
        */
       bento_likes: {
-        /** `named` : le cœur peut donner le nom de son auteur. Chantier 54, D3. */
-        Row: { bento_id: string; user_id: string; created_at: string; named: boolean };
-        Insert: { bento_id: string; user_id: string; created_at?: string; named?: boolean };
+        Row: { bento_id: string; user_id: string; created_at: string };
+        Insert: { bento_id: string; user_id: string; created_at?: string };
         Update: Partial<Database['public']['Tables']['bento_likes']['Insert']>;
         Relationships: [];
       };
@@ -2492,11 +2491,6 @@ export type Database = {
         Args: { p_bento: string; p_liked: boolean };
         Returns: Array<{ likes: number; liked: boolean }>;
       };
-      /** Chantier 54 (D3) : aimer depuis une app qui a prévenu que le propriétaire verrait le pseudo. */
-      set_like_named: {
-        Args: { p_bento: string; p_liked: boolean };
-        Returns: Array<{ likes: number; liked: boolean }>;
-      };
       /**
        * Chantier 54 (D1, D2, D9) : qui a aimé son bento, par pages de 50 ;
        * `null` pour qui n'en est pas le propriétaire, entre autres refus muets.
@@ -2554,12 +2548,12 @@ export type Database = {
         Args: { p_blocked: string[] };
         Returns: Array<{ blocked_id: string; pseudo: string | null }>;
       };
-      /** Chantiers 22 (D21), 12 (D13), 23 (D15), 24 (D17), 25 (D13), 27 (D17) et 54 (D12). */
+      /** Chantiers 22 (D21), 12 (D13), 23 (D15), 24 (D17), 25 (D13) et 27 (D17). */
       my_social_export: {
         Args: Record<string, never>;
         Returns: {
           comments: Array<{ bento_id: string; body: string; status: string; created_at: string }>;
-          likes: Array<{ bento_id: string; created_at: string; named: boolean }>;
+          likes: Array<{ bento_id: string; created_at: string }>;
           blocks: Array<{ blocked_id: string; created_at: string }>;
           whys: Array<{
             bento_id: string;

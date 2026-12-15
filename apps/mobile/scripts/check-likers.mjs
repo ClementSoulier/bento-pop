@@ -16,20 +16,19 @@
  *
  * Ce que ces contrôles gardent, §6 et §9 de `docs/UX-54-QUI-A-AIME.md` :
  *
- *    1. interrupteur éteint : aucune liste, aucun cœur qui donne un nom (D13) ;
- *    2. la liste : pseudo, nom, Popy, date, du plus récent au plus ancien, et
- *       le même total que le cœur (D1, D6, D9) ;
- *    3. ce qui reste sans nom : les cœurs d'avant, ceux d'une version plus
- *       ancienne, ceux d'un compte sans pseudo (D3, D5) ;
+ *    1. interrupteur éteint : aucune liste (D13) ;
+ *    2. la liste : pseudo, nom, Popy, date, du plus récent au plus ancien, le
+ *       même total que le cœur, cœurs d'avant compris (D1, D3, D6, D9) ;
+ *    3. un compte sans pseudo se compte, sans nom (D5) ;
  *    4. personne d'autre ne lit rien : un autre compte, celui qui a aimé, un
  *       visiteur sans session, la table en direct (D2) ;
  *    5. rien pour un bento hors ligne, un bento inconnu, un propriétaire qui
  *       n'affiche pas les j'aime (D8) ;
  *    6. les comptes bloqués, dans les deux sens (D7) ;
  *    7. les pages : le curseur, les dates égales, 50 lignes au plus (D9) ;
- *    8. les règles de `set_like` tiennent pour `set_like_named` ;
- *    9. l'export (D12) et la suppression d'un compte ;
- *   10. les versions publiées : `bento_social` et `set_like` inchangées.
+ *    8. un cœur retiré et un compte supprimé quittent la liste ; l'export de
+ *       ses données ne dit toujours pas qui a aimé ses bentos (D12) ;
+ *    9. les versions publiées : `bento_social` et `set_like` inchangées.
  */
 import { createClient } from '@supabase/supabase-js';
 
@@ -113,10 +112,7 @@ async function call(client, fn, args) {
 }
 
 const row = (data) => (Array.isArray(data) ? data[0] : data);
-/** Le cœur d'une app qui a prévenu, et celui d'une version plus ancienne. */
 const like = (account, bento, on = true) =>
-  call(account.client, 'set_like_named', { p_bento: bento, p_liked: on });
-const oldLike = (account, bento, on = true) =>
   call(account.client, 'set_like', { p_bento: bento, p_liked: on });
 const likers = (client, bento, more = {}) =>
   call(client, 'bento_likers', { p_bento: bento, ...more });
@@ -175,51 +171,19 @@ async function run() {
     r.data === null && r.error === null,
     JSON.stringify(r),
   );
+  // Deux semaines avant la migration, comme ceux de la production.
+  await dateLike(bento, alice, '2026-12-01T10:00:00Z');
   await setSwitch(true);
   r = await likers(owner.client, bento);
   check(
-    'rallumé, le cœur donné éteint reste sans nom',
-    r.data?.total === 1 && pseudosOf(r).length === 0,
+    'allumé, un cœur donné avant se lit aussi (D3)',
+    r.data?.total === 1 && same(pseudosOf(r), [alice.pseudo]),
     JSON.stringify(r),
   );
 
-  // ─── 2. Ce qui reste sans nom (D3) ─────────────────────────────────────
-  console.log("Les cœurs d'avant");
-  await like(alice, bento);
-  r = await likers(owner.client, bento);
-  check(
-    "redonner sans l'avoir retiré ne le nomme pas",
-    pseudosOf(r).length === 0 && r.data?.total === 1,
-    JSON.stringify(r),
-  );
-  await like(alice, bento, false);
-  check('le retirer vide le cœur', (await heart(owner.client, bento)) === 0);
-  await like(alice, bento);
-  r = await likers(owner.client, bento);
-  check(
-    'retiré puis redonné, il donne le nom',
-    same(pseudosOf(r), [alice.pseudo]),
-    JSON.stringify(r),
-  );
-  await oldLike(bob, bento);
-  r = await likers(owner.client, bento);
-  check(
-    "celui d'une version plus ancienne se compte, sans nom",
-    r.data?.total === 2 && same(pseudosOf(r), [alice.pseudo]),
-    JSON.stringify(r),
-  );
-  await oldLike(alice, bento);
-  r = await likers(owner.client, bento);
-  check(
-    "une version plus ancienne n'efface pas un nom donné",
-    same(pseudosOf(r), [alice.pseudo]),
-    JSON.stringify(r),
-  );
-  await oldLike(bob, bento, false);
-  await like(bob, bento);
-
-  // ─── 3. La liste (D1, D6, D9) ──────────────────────────────────────────
+  // ─── 2. La liste (D1, D6, D9) ──────────────────────────────────────────
   console.log('La liste');
+  await like(bob, bento);
   await like(carol, bento);
   await dateLike(bento, alice, '2026-12-20T10:00:00Z');
   await dateLike(bento, bob, '2026-12-21T10:00:00Z');
@@ -257,7 +221,7 @@ async function run() {
     r.data?.total === (await heart(owner.client, bento)) && r.data?.total === 3,
   );
 
-  // ─── 4. Un compte sans pseudo (D5) ─────────────────────────────────────
+  // ─── 3. Un compte sans pseudo (D5) ─────────────────────────────────────
   console.log('Un compte sans pseudo');
   await like(ghost, bento);
   r = await likers(owner.client, bento);
@@ -274,7 +238,7 @@ async function run() {
     JSON.stringify(pseudosOf(r)),
   );
 
-  // ─── 5. Personne d'autre (D2) ──────────────────────────────────────────
+  // ─── 4. Personne d'autre (D2) ──────────────────────────────────────────
   console.log("Personne d'autre");
   const other = await member('other');
   await giveBento(other);
@@ -292,13 +256,11 @@ async function run() {
     r.data === null && /permission denied/.test(r.error ?? ''),
     JSON.stringify(r),
   );
-  r = await call(visitor, 'set_like_named', { p_bento: bento, p_liked: true });
-  check('et ne donne aucun cœur', /permission denied/.test(r.error ?? ''), JSON.stringify(r));
   for (const [who, client] of [
     ['un compte', owner.client],
     ['un visiteur', visitor],
   ]) {
-    const read = await client.from('bento_likes').select('user_id, named').eq('bento_id', bento);
+    const read = await client.from('bento_likes').select('user_id').eq('bento_id', bento);
     check(
       `la table reste fermée à ${who}, en lecture`,
       read.error !== null && (read.data ?? []).length === 0,
@@ -306,7 +268,7 @@ async function run() {
     );
     const write = await client
       .from('bento_likes')
-      .update({ named: true })
+      .update({ created_at: '2026-12-01T00:00:00Z' })
       .eq('bento_id', bento)
       .select();
     check(`et en écriture`, write.error !== null, JSON.stringify(write.data));
@@ -314,10 +276,10 @@ async function run() {
   r = await call(owner.client, 'likers_open', {});
   check("l'interrupteur ne se lit pas par sa fonction", r.error !== null, JSON.stringify(r));
 
-  // ─── 6. Hors ligne, inconnu, j'aime masqués (D8) ───────────────────────
+  // ─── 5. Hors ligne, inconnu, j'aime masqués (D8) ───────────────────────
   console.log('Rien à montrer');
   const draft = await giveBento(owner, { published: false, slug: 'brouillon', primary: false });
-  await admin.from('bento_likes').insert({ bento_id: draft, user_id: alice.id, named: true });
+  await admin.from('bento_likes').insert({ bento_id: draft, user_id: alice.id });
   r = await likers(owner.client, draft);
   check(
     'un bento hors ligne ne rend rien, même à son propriétaire',
@@ -343,7 +305,7 @@ async function run() {
     JSON.stringify(r),
   );
 
-  // ─── 7. Les blocages (D7) ──────────────────────────────────────────────
+  // ─── 6. Les blocages (D7) ──────────────────────────────────────────────
   console.log('Les blocages');
   await call(owner.client, 'set_block', { p_blocked: bob.id, p_on: true });
   r = await likers(owner.client, bento);
@@ -371,31 +333,22 @@ async function run() {
     JSON.stringify(r),
   );
 
-  // ─── 8. Les règles de `set_like` ───────────────────────────────────────
-  console.log('Les règles du cœur');
-  r = await like(owner, bento);
-  check('jamais le sien', r.error === 'like_not_allowed', JSON.stringify(r));
-  r = await like(alice, crypto.randomUUID());
-  check('jamais un bento inconnu', r.error === 'bento_not_found', JSON.stringify(r));
-  r = await like(bob, draft);
-  check('jamais un bento hors ligne', r.error === 'bento_not_found', JSON.stringify(r));
-  await call(owner.client, 'set_block', { p_blocked: other.id, p_on: true });
-  r = await like(other, bento);
-  check('jamais chez qui vous a bloqué', r.error === 'like_not_allowed', JSON.stringify(r));
+  // ─── 7. Un cœur retiré ─────────────────────────────────────────────────
+  console.log('Un cœur retiré');
   r = await like(bob, bento, false);
   check(
-    'le retirer rend le nombre et l’état',
+    'rend le nombre et l’état',
     row(r.data)?.likes === 3 && row(r.data)?.liked === false,
     JSON.stringify(r),
   );
   r = await likers(owner.client, bento);
   check(
-    'et le retire de la liste',
+    'et quitte la liste',
     !pseudosOf(r).includes(bob.pseudo) && r.data?.total === 3,
     JSON.stringify(r),
   );
 
-  // ─── 9. Les pages (D9) ─────────────────────────────────────────────────
+  // ─── 8. Les pages (D9) ─────────────────────────────────────────────────
   console.log('Les pages');
   const crowd = await giveBento(owner, { slug: 'foule', primary: false });
   {
@@ -412,16 +365,13 @@ async function run() {
       .insert(people.map((p) => ({ ...p, terms_accepted_at: new Date().toISOString() })));
     if (e1) throw new Error(`foule, profils : ${e1.message}`);
     // Tous à la même date : seul l'identifiant départage les pages.
-    const { error: e2 } = await admin
-      .from('bento_likes')
-      .insert(
-        people.map((p) => ({
-          bento_id: crowd,
-          user_id: p.id,
-          named: true,
-          created_at: '2026-12-20T10:00:00Z',
-        })),
-      );
+    const { error: e2 } = await admin.from('bento_likes').insert(
+      people.map((p) => ({
+        bento_id: crowd,
+        user_id: p.id,
+        created_at: '2026-12-20T10:00:00Z',
+      })),
+    );
     if (e2) throw new Error(`foule, cœurs : ${e2.message}`);
 
     r = await likers(owner.client, crowd, { p_limit: 1000 });
@@ -452,29 +402,14 @@ async function run() {
     );
   }
 
-  // ─── 10. L'export et la suppression (D12) ──────────────────────────────
+  // ─── 9. L'export et la suppression (D12) ───────────────────────────────
   console.log("L'export et la suppression");
-  await oldLike(carol, crowd);
-  r = await call(carol.client, 'my_social_export', {});
-  {
-    const likes = r.data?.likes ?? [];
-    check(
-      'chaque cœur dit s’il donne un nom',
-      likes.find((l) => l.bento_id === bento)?.named === true &&
-        likes.find((l) => l.bento_id === crowd)?.named === false,
-      JSON.stringify(likes),
-    );
-    check(
-      'les autres parts toujours là',
-      ['comments', 'blocks', 'whys', 'achievements'].every((k) => Array.isArray(r.data?.[k])) &&
-        Array.isArray(r.data?.follows?.followers) &&
-        'seen_at' in (r.data?.notifications ?? {}) &&
-        'visible' in (r.data?.social_links ?? {}),
-      JSON.stringify(Object.keys(r.data ?? {})),
-    );
-  }
   r = await call(owner.client, 'my_social_export', {});
-  check('le sien ne dit pas qui a aimé ses bentos', !JSON.stringify(r.data).includes(alice.id), '');
+  check(
+    'l’export ne dit pas qui a aimé ses bentos',
+    !JSON.stringify(r.data).includes(alice.id),
+    '',
+  );
   r = await call(named.client, 'delete_own_account', {});
   check('supprimer son compte', !r.error, r.error ?? '');
   created.delete(named.id);
@@ -486,7 +421,7 @@ async function run() {
     JSON.stringify(r),
   );
 
-  // ─── 11. Les versions publiées ─────────────────────────────────────────
+  // ─── 10. Les versions publiées ─────────────────────────────────────────
   console.log('Les versions publiées');
   r = await call(alice.client, 'bento_social', { p_bentos: [bento] });
   check(
@@ -501,9 +436,9 @@ async function run() {
     ]),
     JSON.stringify(row(r.data)),
   );
-  r = await oldLike(alice, bento, false);
+  r = await like(alice, bento, false);
   check(
-    '`set_like` retire encore un cœur nommé',
+    '`set_like` retire toujours un cœur',
     row(r.data)?.liked === false && row(r.data)?.likes === 1,
     JSON.stringify(r),
   );

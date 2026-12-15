@@ -10,14 +10,14 @@ import { formatCount, type ActionPill } from './social';
  *
  * Les règles vivent dans la base (`20261215200000_bento_likers.sql`) : elle ne
  * rend la liste qu'au propriétaire du bento, et compte sans les nommer les
- * cœurs d'avant, ceux des comptes sans pseudo et ceux des comptes bloqués. Ce
- * module en fait des lignes et des phrases.
+ * comptes sans pseudo et les comptes bloqués. Ce module en fait des lignes et
+ * des phrases.
  */
 
 /** 50 lignes par page, le plafond de `bento_likers` (D9). */
 export const LIKERS_PAGE = 50;
 
-/** Une personne qui a aimé, et qui l'a fait en sachant que son pseudo se verrait. */
+/** Une personne qui a aimé ce bento. */
 export type Liker = {
   userId: string;
   pseudo: string;
@@ -73,11 +73,11 @@ export const LIKERS_EMPTY_ACTION = 'Partager mon bento';
 
 /** Les cœurs sans nom, au bout de la liste (D5, D7) : vrai quelle que soit la raison. */
 export const UNNAMED_MESSAGE =
-  "Certains cœurs comptent sans donner de nom, comme ceux d'avant cette liste.";
+  "Certains cœurs comptent sans donner de nom, comme celui d'un compte sans pseudo.";
 
 export type LikersSheet =
   | { state: 'empty'; title: string; message: string; action: string }
-  /** Des cœurs, aucun nom : le cas de tous les bentos le jour de la sortie. */
+  /** Des cœurs, aucun nom : le seul qui a aimé n'a pas encore de pseudo, par exemple. */
   | { state: 'unnamed'; title: string; message: string }
   | {
       state: 'list';
@@ -134,7 +134,7 @@ function unnamedState(total: number): LikersSheet {
     title: one
       ? '1 personne a aimé ton bento'
       : `${formatCount(total)} personnes ont aimé ton bento`,
-    message: `${one ? 'Son cœur compte' : 'Leurs cœurs comptent'} sans donner de nom, comme ceux d'avant cette liste. Les prochains pourront s'afficher ici.`,
+    message: `${one ? 'Son cœur compte' : 'Leurs cœurs comptent'} sans donner de nom, comme celui d'un compte sans pseudo.`,
   };
 }
 
@@ -171,60 +171,4 @@ export type OwnHeart = ActionPill & { accessibilityHint?: string };
 export function ownHeart(pill: ActionPill | null, likersEnabled: boolean): OwnHeart | null {
   if (!pill || !likersEnabled) return pill;
   return { ...pill, pressable: true, accessibilityHint: 'Montre qui a aimé ton bento' };
-}
-
-// ─── Prévenir, avant le premier cœur ─────────────────────────────────────
-
-/**
- * Une fois par compte sur ce téléphone, au premier cœur donné et avant qu'il
- * parte (D4). Refuser n'envoie rien, et la question reviendra au cœur suivant.
- * Retirer un cœur ne demande jamais rien.
- */
-export function needsLikeNotice({
-  likersEnabled,
-  liking,
-  told,
-}: {
-  likersEnabled: boolean;
-  /** Vrai pour un cœur qu'on donne, faux pour un cœur qu'on retire. */
-  liking: boolean;
-  told: boolean;
-}): boolean {
-  return likersEnabled && liking && !told;
-}
-
-/** Ce qu'AsyncStorage garde, par compte : un autre compte sur ce téléphone n'a rien lu. */
-export function likeNoticeKey(userId: string): string {
-  return `bp_like_notice:${userId}`;
-}
-
-export type LikeNotice = { title: string; message: string; primary: string; secondary: string };
-
-/** La feuille de la file `ask()`. Sans pseudo, le cœur compte sans nom d'ici là (D5). */
-export function likeNotice({ hasPseudo }: { hasPseudo: boolean }): LikeNotice {
-  return {
-    title: 'Ton cœur sera signé',
-    message: hasPseudo
-      ? 'La personne dont tu aimes le bento verra ton pseudo. Les autres voient le nombre.'
-      : "Quand tu auras un pseudo, la personne dont tu aimes le bento le verra. D'ici là, ton cœur compte sans nom.",
-    primary: "J'aime",
-    secondary: 'Pas maintenant',
-  };
-}
-
-/**
- * La fonction de la base qu'un cœur appelle (D3) : `set_like_named` seulement
- * si la personne a été prévenue, `set_like` dans tous les autres cas, base
- * d'avant la migration comprise.
- */
-export function likeFunction({
-  likersEnabled,
-  liking,
-  told,
-}: {
-  likersEnabled: boolean;
-  liking: boolean;
-  told: boolean;
-}): 'set_like' | 'set_like_named' {
-  return likersEnabled && liking && told ? 'set_like_named' : 'set_like';
 }
