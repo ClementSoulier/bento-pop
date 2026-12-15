@@ -601,7 +601,7 @@ function OpeningStage({ capsule }: { capsule: MyCapsule }) {
                 ]}
               >
                 <Svg width={20} height={20} viewBox="0 0 256 256">
-                  <Path d={HAND_TAP} fill={colors['text-primary']} />
+                  <Path d={HAND_TAP} fill={colors['text-on-brand']} />
                 </Svg>
                 <Text variant="label-m">
                   {phase === 'holding' ? HOLD_HINT.holding : HOLD_HINT.idle}

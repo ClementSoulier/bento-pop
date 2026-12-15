@@ -116,9 +116,11 @@ export function ColumnFrame({ column, children }: { column: Column; children?: R
   return createElement(FrameWidth.Provider, { value: useScreenWidth(column) }, children);
 }
 
-export function columnProps(column: Column): object {
-  return { dataSet: { column } };
+export function columnProps(column: Column, light = false): object {
+  return { dataSet: light ? { column, ground: 'light' } : { column } };
 }
+
+export const LIGHT_GROUND: object = { dataSet: { ground: 'light' } };
 
 export const LIVE_BESIDE: object = { dataSet: { live: 'true' } };
 

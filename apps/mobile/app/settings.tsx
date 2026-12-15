@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import { AccountRow, Dialog, List, ListRow, Screen, popyTint } from '@/design';
+import { AppearanceSettings } from '@/components/AppearanceSettings';
 import { LargeTitlePage } from '@/components/LargeTitlePage';
 import { NotificationSettings } from '@/components/NotificationSettings';
 import { PrivacySettings } from '@/components/PrivacySettings';
@@ -198,6 +199,9 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         <View style={{ gap: 24, paddingTop: 8, paddingHorizontal: 16 }}>
+          {/* Chantier 55 (D4) : clair, sombre, ou comme le téléphone. */}
+          <AppearanceSettings />
+
           <List header="À propos">
             <ListRow
               icon="sparkle"

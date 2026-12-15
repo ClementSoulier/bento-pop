@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Icon, Text, useFontScale, useTheme } from '@/design';
+import { Icon, Text, THEMES, ThemeProvider, useFontScale, useTheme } from '@/design';
 import { textStyle } from '@/design/type';
 import { percentLabel } from '@/lib/article-doc';
 import { pollRowAccessibilityLabel, votesLabel, type PollRow } from '@/lib/poll';
@@ -31,73 +31,77 @@ export function PollChoices({ labels }: { labels: string[] }) {
 /**
  * Les résultats après le vote, au vocabulaire du sondage d'un article (36) :
  * une barre jaune par réponse, la réponse en tête en rouge, la sienne cochée.
+ * Les lignes restent claires en thème sombre : le texte passe sur la barre, où
+ * un texte crème ne se lirait pas (chantier 55, D7).
  */
 export function PollResults({ rows }: { rows: PollRow[] }) {
-  const { colors } = useTheme();
+  const { colors } = THEMES.light;
   const fontScale = useFontScale();
   const mark = Math.max(22, Math.ceil(textStyle('label-s', fontScale).lineHeight + 6));
   return (
-    <View style={{ gap: 8 }}>
-      {rows.map((row) => (
-        <View
-          key={row.id}
-          accessible
-          accessibilityLabel={pollRowAccessibilityLabel(row)}
-          style={{
-            borderRadius: 12,
-            borderWidth: 2,
-            borderColor: colors.ink,
-            overflow: 'hidden',
-            backgroundColor: colors['bg-surface'],
-          }}
-        >
+    <ThemeProvider scheme="light">
+      <View style={{ gap: 8 }}>
+        {rows.map((row) => (
           <View
+            key={row.id}
+            accessible
+            accessibilityLabel={pollRowAccessibilityLabel(row)}
             style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: 0,
-              width: `${row.percent}%`,
-              backgroundColor: row.leading ? colors.like : colors.accent,
-            }}
-          />
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              paddingHorizontal: 12,
-              paddingVertical: 10,
+              borderRadius: 12,
+              borderWidth: 2,
+              borderColor: colors.ink,
+              overflow: 'hidden',
+              backgroundColor: colors['bg-surface'],
             }}
           >
-            {row.mine ? (
-              <View
-                style={{
-                  width: mark,
-                  height: mark,
-                  borderRadius: mark / 2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: colors.ink,
-                }}
-              >
-                <Icon name="check" size={14} tint={colors['text-on-inverse']} />
+            <View
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: `${row.percent}%`,
+                backgroundColor: row.leading ? colors.like : colors.accent,
+              }}
+            />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+              }}
+            >
+              {row.mine ? (
+                <View
+                  style={{
+                    width: mark,
+                    height: mark,
+                    borderRadius: mark / 2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: colors.ink,
+                  }}
+                >
+                  <Icon name="check" size={14} tint={colors['text-on-inverse']} />
+                </View>
+              ) : null}
+              <Text variant="subhead-strong" style={{ flex: 1 }}>
+                {row.label}
+              </Text>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text variant="label-m" style={{ fontVariant: ['tabular-nums'] }}>
+                  {percentLabel(row.percent)}
+                </Text>
+                <Text variant="caption" color="text-secondary">
+                  {votesLabel(row.votes)}
+                </Text>
               </View>
-            ) : null}
-            <Text variant="subhead-strong" style={{ flex: 1 }}>
-              {row.label}
-            </Text>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text variant="label-m" style={{ fontVariant: ['tabular-nums'] }}>
-                {percentLabel(row.percent)}
-              </Text>
-              <Text variant="caption" color="text-secondary">
-                {votesLabel(row.votes)}
-              </Text>
             </View>
           </View>
-        </View>
-      ))}
-    </View>
+        ))}
+      </View>
+    </ThemeProvider>
   );
 }

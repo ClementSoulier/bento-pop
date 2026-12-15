@@ -24,7 +24,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { Duration } from '../motion';
 import { FrameWidth, LIVE_BESIDE, useLayerPlace } from '../structure/column';
 import { WINDOW_WIDTH, panelWidth, type LayerPlace } from '../structure/wide-rules';
-import { useTheme } from '../theme';
+import { SheetTheme, useTheme } from '../theme';
 import { timingConfig, useMotion } from '../useMotion';
 import { POINTER_ONLY } from '../structure/pointer-only';
 import { dialogProps, useEscape } from './layer-keys';
@@ -423,26 +423,28 @@ export function SheetLayer({
                 }}
               />
             ) : null}
-            <View {...(place === 'sheet' ? pan.panHandlers : null)}>
-              {grabber && place === 'sheet' ? (
-                <View
-                  style={{
-                    alignSelf: 'center',
-                    width: 40,
-                    height: 5,
-                    marginTop: 8,
-                    borderRadius: 3,
-                    backgroundColor: colors['border-default'],
-                  }}
-                />
-              ) : null}
-              {head}
-            </View>
-            <LayerWidth
-              width={place === 'panel' ? panel : place === 'window' ? WINDOW_WIDTH : null}
-            >
-              {children}
-            </LayerWidth>
+            <SheetTheme>
+              <View {...(place === 'sheet' ? pan.panHandlers : null)}>
+                {grabber && place === 'sheet' ? (
+                  <View
+                    style={{
+                      alignSelf: 'center',
+                      width: 40,
+                      height: 5,
+                      marginTop: 8,
+                      borderRadius: 3,
+                      backgroundColor: colors['border-default'],
+                    }}
+                  />
+                ) : null}
+                {head}
+              </View>
+              <LayerWidth
+                width={place === 'panel' ? panel : place === 'window' ? WINDOW_WIDTH : null}
+              >
+                {children}
+              </LayerWidth>
+            </SheetTheme>
           </Animated.View>
         </KeyboardAvoidingView>
         {overlay}

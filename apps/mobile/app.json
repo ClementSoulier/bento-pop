@@ -5,7 +5,7 @@
     "version": "2.0.0",
     "orientation": "portrait",
     "scheme": "bentopop",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#f2a82a",
     "icon": "./assets/icon.png",
     "ios": {
@@ -94,7 +94,8 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "./plugins/with-navigation-bar-theme"
     ],
     "experiments": {
       "typedRoutes": true

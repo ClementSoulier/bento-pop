@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Sheet, Text } from '@/design';
+import { Sheet, Text, useTheme } from '@/design';
 import { TURNSTILE_SCRIPT, createTurnstileWidget, type TurnstileApi } from '@/lib/captcha';
 import { captcha } from '@/state/captcha';
 
@@ -98,16 +98,18 @@ export function CaptchaSheet({ scope = 'root' }: { scope?: 'root' | 'modal' }) {
 /** Le widget visible : monté avec la feuille, retiré avec elle. */
 function VisibleWidget() {
   const container = useRef<View>(null);
+  const { scheme } = useTheme();
   const widget = useMemo(
     () =>
       createTurnstileWidget({
         siteKey: captcha.siteKey ?? '',
         mode: 'visible',
+        theme: scheme,
         turnstile,
         container: () => container.current,
         post: (message) => captcha.fromVisible(message),
       }),
-    [],
+    [scheme],
   );
   useEffect(() => {
     widget.run();

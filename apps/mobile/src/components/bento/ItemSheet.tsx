@@ -13,6 +13,7 @@ import {
   caseCategory,
   popyTint,
   useFontScale,
+  onSheet,
   useTheme,
 } from '@/design';
 import { selectionFeedback } from '@/lib/haptics';
@@ -161,7 +162,7 @@ export function ItemSheetView({
   others: { bentos: readonly Pick<ItemBento, 'bentoId' | 'pseudo' | 'avatar'>[]; capped: boolean };
   onOthers: () => void;
 }) {
-  const { colors, radius } = useTheme();
+  const { colors, radius } = onSheet(useTheme());
   const fontScale = useFontScale();
   const { height } = useWindowDimensions();
   if (!meta || !item) return null;

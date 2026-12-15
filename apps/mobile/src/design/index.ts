@@ -230,7 +230,7 @@ export { Tabs, type TabsItem, type TabsProps } from './structure/Tabs';
 export { TopBar, type TopBarAction, type TopBarProps } from './structure/TopBar';
 export { FixedFontScale, Text, useFontScale, type TextProps } from './Text';
 export { useWordFit } from './useWidest';
-export { ThemeProvider, THEMES, useTheme, type Scheme, type Theme } from './theme';
+export { onSheet, ThemeProvider, THEMES, useTheme, type Scheme, type Theme } from './theme';
 export type { ColorToken, PaletteToken } from './tokens';
 export {
   CATEGORY_MAX_FONT_MULTIPLIER,

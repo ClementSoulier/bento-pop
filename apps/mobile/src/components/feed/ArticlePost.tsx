@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, Popy, PostHeader, Sticker, Text, useTheme } from '@/design';
+import { Icon, Popy, PostHeader, Sticker, Text, ThemeProvider, useTheme } from '@/design';
 import {
   ARTICLE_AUTHOR,
   ARTICLE_OPEN_HINT,
@@ -64,60 +64,63 @@ export function ArticlePost({ article, now, onPress }: ArticlePostProps) {
           mood="content"
           color="yolk"
         />
-        <View
-          style={{
-            gap: 12,
-            padding: 12,
-            borderRadius: CARD_RADIUS,
-            borderWidth: 2,
-            borderColor: palette['nori-900'],
-            backgroundColor: palette['ramune-300'],
-          }}
-        >
+        {/* Bleue dans les deux thèmes, donc tout ce qu'elle contient en clair (55, D3). */}
+        <ThemeProvider scheme="light">
           <View
             style={{
-              aspectRatio: 16 / 9,
-              borderRadius: COVER_RADIUS,
-              overflow: 'hidden',
-              backgroundColor: palette['yolk-300'],
+              gap: 12,
+              padding: 12,
+              borderRadius: CARD_RADIUS,
+              borderWidth: 2,
+              borderColor: palette['nori-900'],
+              backgroundColor: palette['ramune-300'],
             }}
           >
-            {article.coverUrl ? (
-              <Image
-                source={{ uri: article.coverUrl }}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-                transition={160}
-                recyclingKey={article.coverUrl}
-              />
-            ) : (
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                <Popy mood="content" size={72} tilt={-4} />
-              </View>
-            )}
-          </View>
-          {/* La catégorie, dans la marge de la carte, sur le coin de la couverture. */}
-          {article.category ? (
-            <View style={{ position: 'absolute', top: 12, left: 12, maxWidth: '80%' }}>
-              <Sticker label={article.category.name} tone="rice" tilt={0} compact />
+            <View
+              style={{
+                aspectRatio: 16 / 9,
+                borderRadius: COVER_RADIUS,
+                overflow: 'hidden',
+                backgroundColor: palette['yolk-300'],
+              }}
+            >
+              {article.coverUrl ? (
+                <Image
+                  source={{ uri: article.coverUrl }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  transition={160}
+                  recyclingKey={article.coverUrl}
+                />
+              ) : (
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                  <Popy mood="content" size={72} tilt={-4} />
+                </View>
+              )}
             </View>
-          ) : null}
-          <View style={{ gap: 4 }}>
-            <Text variant="title-3" numberOfLines={3}>
-              {article.title}
-            </Text>
-            {article.excerpt ? (
-              <Text variant="subhead" numberOfLines={2}>
-                {article.excerpt}
-              </Text>
+            {/* La catégorie, dans la marge de la carte, sur le coin de la couverture. */}
+            {article.category ? (
+              <View style={{ position: 'absolute', top: 12, left: 12, maxWidth: '80%' }}>
+                <Sticker label={article.category.name} tone="rice" tilt={0} compact />
+              </View>
             ) : null}
+            <View style={{ gap: 4 }}>
+              <Text variant="title-3" numberOfLines={3}>
+                {article.title}
+              </Text>
+              {article.excerpt ? (
+                <Text variant="subhead" numberOfLines={2}>
+                  {article.excerpt}
+                </Text>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text variant="label-s">{articleActionLabel(article)}</Text>
+              <Icon name="arrow-right" size={14} />
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text variant="label-s">{articleActionLabel(article)}</Text>
-            <Icon name="arrow-right" size={14} />
-          </View>
-        </View>
+        </ThemeProvider>
       </View>
     </Pressable>
   );

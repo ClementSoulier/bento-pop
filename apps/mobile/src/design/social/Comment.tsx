@@ -194,7 +194,7 @@ export function CommentComposer({
           paddingBottom: Platform.OS === 'android' ? 0 : (minHeight - lineHeight) / 2 - 1,
           borderRadius: minHeight / 2,
           borderWidth: focused ? border.ink : border.control,
-          borderColor: focused ? colors.ink : colors['border-strong'],
+          borderColor: focused ? colors['focus-ring'] : colors['border-strong'],
           backgroundColor: colors['bg-surface'],
           color: colors['text-primary'],
           ...font,

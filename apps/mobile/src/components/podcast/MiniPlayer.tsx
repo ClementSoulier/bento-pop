@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
-import { Icon, Text, useTheme } from '@/design';
+import { Icon, Text, ThemeProvider, useTheme } from '@/design';
 import { FULL_BLEED } from '@/design/structure/column';
 import { COLUMNS } from '@/design/structure/wide-rules';
 import { PopyImage } from '@/design/brand/PopyImage';
@@ -50,8 +50,18 @@ export type MiniPlayerViewProps = {
  * le lecteur ; le bouton ; la croix. Il apparaît sans animation (§5.5). Aux
  * tailles d'accessibilité, la vignette s'efface : le titre et le temps gardent
  * leur place (D47).
+ *
+ * Jaune dans les deux thèmes (chantier 55, D3) : tout s'y lit en clair.
  */
-export function MiniPlayerView({
+export function MiniPlayerView(props: MiniPlayerViewProps) {
+  return (
+    <ThemeProvider scheme="light">
+      <MiniPlayerBar {...props} />
+    </ThemeProvider>
+  );
+}
+
+function MiniPlayerBar({
   title,
   imageUrl,
   position,
