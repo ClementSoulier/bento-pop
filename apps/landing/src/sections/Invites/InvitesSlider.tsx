@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { SmartImage } from '@/components/SmartImage';
 import { Sticker } from '@/components/Sticker';
 import { YoutubeIcon } from '@/components/icons';
-import { clsx } from '@/lib/clsx';
+import { SliderArrow } from '@/components/slider/SliderArrow';
+import { SLIDER_EDGE, useSliderTrack } from '@/components/slider/useSliderTrack';
 import type { GuestShort } from '@/lib/shorts/feed';
 
 /** Date déjà formatée côté serveur : pas d'écart de fuseau à l'hydratation. */
@@ -21,40 +22,9 @@ const ROTATIONS = [-2, 1.5, -1, 2, -1.5, 1];
 /** Écart entre deux cartes, en px : sert au pas des flèches. */
 const GAP = 28;
 
-/**
- * Marge latérale de la piste : alignée sur le conteneur de 1320 px (moins
- * ses 28 px de gouttière) sur grand écran, 28 px en dessous.
- */
-const EDGE = 'max(28px, calc((100vw - 1264px) / 2))';
-
 export function InvitesSlider({ shorts, playlistUrl }: InvitesSliderProps) {
-  const trackRef = useRef<HTMLUListElement>(null);
   const [playing, setPlaying] = useState<string | null>(null);
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
-
-  const syncEdges = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    setAtStart(el.scrollLeft < 8);
-    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
-  }, []);
-
-  useEffect(() => {
-    syncEdges();
-    window.addEventListener('resize', syncEdges);
-    return () => window.removeEventListener('resize', syncEdges);
-  }, [syncEdges]);
-
-  /** Avance d'une « page » de cartes, moins une pour garder un repère. */
-  const scrollByPage = (dir: -1 | 1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.querySelector('li');
-    const step = card ? card.offsetWidth + GAP : 300;
-    const perPage = Math.max(1, Math.floor(el.clientWidth / step) - 1);
-    el.scrollBy({ left: dir * step * perPage, behavior: 'smooth' });
-  };
+  const { trackRef, atStart, atEnd, syncEdges, scrollByPage } = useSliderTrack(GAP);
 
   return (
     <>
@@ -63,7 +33,7 @@ export function InvitesSlider({ shorts, playlistUrl }: InvitesSliderProps) {
         onScroll={syncEdges}
         aria-label="Shorts des invités"
         className="relative flex snap-x snap-mandatory overflow-x-auto pt-6 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ gap: GAP, paddingInline: EDGE, scrollPaddingInline: EDGE }}
+        style={{ gap: GAP, paddingInline: SLIDER_EDGE, scrollPaddingInline: SLIDER_EDGE }}
       >
         {shorts.map((short, i) => {
           const isPlaying = playing === short.youtubeId;
@@ -136,8 +106,18 @@ export function InvitesSlider({ shorts, playlistUrl }: InvitesSliderProps) {
 
       <div className="relative mx-auto mt-2 flex max-w-[1320px] flex-wrap items-center justify-between gap-5 px-7">
         <div className="flex gap-3">
-          <ArrowButton dir={-1} disabled={atStart} onClick={() => scrollByPage(-1)} />
-          <ArrowButton dir={1} disabled={atEnd} onClick={() => scrollByPage(1)} />
+          <SliderArrow
+            dir={-1}
+            disabled={atStart}
+            onClick={() => scrollByPage(-1)}
+            label="Shorts précédents"
+          />
+          <SliderArrow
+            dir={1}
+            disabled={atEnd}
+            onClick={() => scrollByPage(1)}
+            label="Shorts suivants"
+          />
         </div>
         <a
           href={playlistUrl}
@@ -150,42 +130,5 @@ export function InvitesSlider({ shorts, playlistUrl }: InvitesSliderProps) {
         </a>
       </div>
     </>
-  );
-}
-
-function ArrowButton({
-  dir,
-  disabled,
-  onClick,
-}: {
-  dir: -1 | 1;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={dir < 0 ? 'Shorts précédents' : 'Shorts suivants'}
-      className={clsx(
-        'inline-flex h-[52px] w-[52px] items-center justify-center rounded-full',
-        'border-[3px] border-bento-ink bg-bento-cream text-bento-ink',
-        'shadow-[0_4px_0_var(--bento-yellow)] transition-[transform,box-shadow,opacity] duration-100',
-        'enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_8px_0_var(--bento-yellow)]',
-        'enabled:active:translate-y-0.5 enabled:active:shadow-[0_2px_0_var(--bento-yellow)]',
-        'disabled:cursor-default disabled:opacity-40',
-      )}
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d={dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}
-          stroke="currentColor"
-          strokeWidth="2.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </button>
   );
 }
