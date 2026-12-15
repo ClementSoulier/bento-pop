@@ -8,7 +8,9 @@
 >
 > **Ajoutés le 14 décembre 2026 : les chantiers 51 et 52**, demandés par Clément : Mon Bento Pop en version web, sur ordinateur et sur téléphone, cf. [le chantier 51](#51-mon-bento-pop-en-version-web), et sur tablette, iPad et Android, cf. [le chantier 52](#52-mon-bento-pop-sur-tablette). Le 51 est en ligne depuis le 15 décembre ; le 52 reste à faire, ni planifié ni arbitré.
 >
-> **Ajoutés le 14 décembre 2026 au soir : les chantiers 53 et 54**, tirés d'un retour reçu sur le Discord : toucher une case pour en savoir plus, cf. [le chantier 53](#53-en-savoir-plus-sur-une-case), et voir qui a aimé son bento, cf. [le chantier 54](#54-voir-qui-a-aimé-son-bento). Demandés pour la 2.5 par Clément, préparés dès le soir même, pas encore arbitrés. Le même retour propose une édition « Le Bento des enfants », qui ne demande aucun code : elle est notée au [chantier 13](#13-bento-hebdomadaire).
+> **Ajoutés le 14 décembre 2026 au soir : les chantiers 53 et 54**, tirés d'un retour reçu sur le Discord : toucher une case pour en savoir plus, cf. [le chantier 53](#53-en-savoir-plus-sur-une-case), et voir qui a aimé son bento, cf. [le chantier 54](#54-voir-qui-a-aimé-son-bento). Arbitrés, codés et fusionnés le 15 décembre ; le 53 est chez les membres, le 54 attend éteint la 2.5. Le même retour propose une édition « Le Bento des enfants », qui ne demande aucun code : elle est programmée au 1er février 2027, cf. le [chantier 13](#13-bento-hebdomadaire).
+>
+> **Ajouté le 15 décembre 2026 : le chantier 55**, le thème sombre, dans l'app et sa version web, sur un retour reçu sur le Discord que Clément juge « très pertinent », cf. [le chantier 55](#55-le-thème-sombre). Il sort de la liste « Hors périmètre », où la refonte visuelle l'avait rangé le 28 octobre. Ni planifié ni arbitré.
 >
 > **Relu le 14 décembre 2026 : les 14, 15 et 35 sont livrés**, le statut ci-dessus, du 1er décembre, les disant encore en cours. Le 14 attendait l'app, sortie en 2.0.0 le 6 décembre ; le 15 attendait le catalogue de l'équipe, relu depuis ; le 35 attendait la 2.0.0, puis son drapeau du back-office, en service depuis le 7 décembre. Le 50 est en service depuis le 13 décembre ; il lui reste ses textes dans l'app, qui partent avec la 2.5.
 >
@@ -268,8 +270,9 @@ doit être présente en **runtime**, jamais préfixée `NEXT_PUBLIC_`.
 | 50 | Récupérer un compte perdu avec un code de l'équipe | Rétention | M | 28, 35 | 🟡 **demandé, arbitré, développé et recetté le 13/12, en service le même jour** (PR #180) : « Code » au back-office pour un membre sans adresse (89 sur 101), même écran que les invités dans l'app, l'ancien profil l'emporte sur un profil refait · migration `20261213200000` jouée et contrôlée, back-office en ligne ; la 2.0.0 des stores accepte ces codes · **restent les textes de l'app**, qui partent avec la 2.5 · numéros 42 à 49 : [la collection de la 2.5](./ROADMAP-2-5-COLLECTION.md) · [spec](./UX-50-RECUPERER-UN-COMPTE.md) |
 | 51 | Mon Bento Pop en version web, ordinateur et téléphone | Acquisition | L | 28 | 🟡 **en ligne le 15/12** sur <https://app.bento-pop.com>, planifié et arbitré le 14/12 · adresse `app.bento-pop.com`, toute l'app, adresse mail demandée pour publier · lots 1 (entrer et publier), 2 (mise en page d'ordinateur), 3 (les écrans d'ordinateur), 4 (clavier et lecteur d'écran), 5 (le site et l'hébergement) et 6 (recette d'ensemble, iPhone et Android identiques au pixel) faits les 14 et 15/12 · PR #197 fusionnée le 15/12, migration jouée · publication d'un nouveau venu réussie par Clément sur son iPhone, un défaut de feuille invisible corrigé (PR #209) · annoncée sur le site le même jour, dans le menu, sur l'accueil et sur les pages des bentos (PR #204) · restent un vrai Android, le Safari d'un vrai Mac et les décisions à relire · [spec](./UX-51-VERSION-WEB.md) |
 | 52 | Mon Bento Pop sur tablette, iPad et Android | Acquisition | L | 51, build native | ⬜ **ajouté le 14/12**, demandé par Clément · iPad non pris en charge (`supportsTablet: false`), tablette Android en colonne de téléphone · reprend la mise en page grand écran du 51 · passe par une sortie store ; l'iPad, une fois publié, ne se retire plus |
-| 53 | En savoir plus sur une case | Découverte | M | 6, 7 | ⬜ **ajouté le 14/12**, pour la 2.5, retour reçu sur le Discord · les cases d'un bento publié ne se touchent pas · le catalogue dit peu de choses : sur 1 467 items validés, 1 204 ont un sous-titre et 73 une description, jamais montrée (relevé du 14/12) · ce que montre la fiche et où elle mène, à trancher à la planification |
-| 54 | Voir qui a aimé son bento | Engagement | M | 22, 24, 40 | ⬜ **ajouté le 14/12**, pour la 2.5, retour reçu sur le Discord · revient sur deux décisions, D5 du 22 et D7 du 24 : un j'aime ne nomme personne · la politique de confidentialité le promet aux membres : elle change avant l'app, et les j'aime déjà donnés restent sans nom |
+| 53 | En savoir plus sur une case | Découverte | M | 6, 7 | ✅ **livré le 15/12** · arbitré, codé et recetté le 15/12, PR #198 fusionnée le 15/12, migration jouée · toucher une case ouvre une feuille : l'image en grand, deux phrases écrites par l'équipe, le pourquoi, qui d'autre l'a choisie · 381 textes en production le 15/12, les nouvelles fiches par une passe à la main · crédit photo lu dans la fiche, plus sur les cases (PR #202) · sur la version web et, par mise à jour à distance, dans la 2.0.0 · [spec](./UX-53-SAVOIR-PLUS-CASE.md) |
+| 54 | Voir qui a aimé son bento | Engagement | M | 22 | 🟡 **arbitré, codé, recetté et fusionné le 15/12** (PR #199), éteint · revient sur D5 du 22 et D7 du 24 · politique de confidentialité en ligne le 15/12 (PR #200), avant l'app · **restent, dans l'ordre** : la migration `20261215200000`, l'app 2.5, puis l'interrupteur, jamais avant la 2.5 · [spec](./UX-54-QUI-A-AIME.md) |
+| 55 | Le thème sombre, app et version web | Confort | M | 30, 51, build native | ⬜ **ajouté le 15/12**, retour reçu sur le Discord, jugé « très pertinent » par Clément pour l'app et le web · les couleurs sombres sont prêtes depuis le 30 ; essai du 15/12 : 20 écrans de la version web tiennent, les écrans jaunes non · suivre le réglage du téléphone demande une build : la 2.5 est l'occasion · ni planifié ni arbitré |
 
 **Arbitré le 15 septembre 2026 : la roadmap produit passe devant les
 chantiers 8 à 12.** Elle suit l'ordre donné par l'équipe, le 13 y prenant la
@@ -465,7 +468,8 @@ recommandée.**
   fusionné à part.
 - **D3 · Le sombre après la sortie.** Les valeurs sombres entrent avec les
   tokens, l'app reste en clair (`userInterfaceStyle` à `light`) ; les écrans
-  sombres restent à décliner et relire dans Claude Design.
+  sombres restent à décliner et relire dans Claude Design. Repris le 15 décembre
+  2026 par le [chantier 55](#55-le-thème-sombre).
 - **D4 · Les fichiers dans le dépôt.** Les tokens, les polices, les icônes et
   les Popys dans l'app ; les 75 écrans de référence et le code web des
   composants dans `docs/design-v2/`.
@@ -973,10 +977,10 @@ Détail au passage : la pagination affiche 3 points (`splash.tsx:169` actif 0, `
 
 **Idée d'édition reçue le 14 décembre 2026, « Le Bento des enfants »** : un parent compose le bento de son enfant, avec lui. Aucun code : une édition s'écrit et se programme au back-office.
 
-- **La date.** Les lundis sont pris jusqu'au 25 janvier 2027 ; le premier libre est le **1er février 2027**.
+- **Programmée** le 14 décembre 2026, sur l'accord de Clément, pour le **lundi 1er février 2027 à 18 h** (édition 10, `bento-des-enfants`).
+- **Ses six cases** : Le dessin animé qui passe en boucle, Le livre du soir, Le film revu 100 fois, Le plat adoré, Le son en voiture, Le jeu du mercredi.
 - **À ne pas confondre** avec « Retour en enfance », déjà programmée le 11 janvier, où chacun répond avec sa propre enfance.
 - **À soigner** : l'app est réservée aux 15 ans et plus, c'est donc l'adulte qui compose et publie. Les questions lui parlent de son enfant, et ne demandent ni son prénom, ni son âge, ni sa photo.
-- **Reste à faire** : écrire les cases, de 2 à 6, les valider avec Clément, puis les programmer.
 
 ---
 
@@ -1861,7 +1865,7 @@ vide.
 
 ## 53. En savoir plus sur une case
 
-> **Ajouté le 14 décembre 2026**, sur un retour reçu sur le Discord, et demandé par Clément pour la 2.5. Pas encore arbitré.
+> **Ajouté le 14 décembre 2026**, sur un retour reçu sur le Discord, et demandé par Clément pour la 2.5. **Livré le 15 décembre 2026**, cf. [la spécification](./UX-53-SAVOIR-PLUS-CASE.md). Arbitré autrement que la proposition ci-dessous : pas de recherche web ni d'invitation à toucher, mais deux phrases écrites par l'équipe sur chaque fiche. Le constat ci-dessous est celui d'avant.
 
 **Demandé.** Pouvoir toucher une case pour en savoir plus : devant un nom d'artiste inconnu dans un bento, on voudrait savoir qui c'est.
 
@@ -1886,7 +1890,7 @@ vide.
 
 ## 54. Voir qui a aimé son bento
 
-> **Ajouté le 14 décembre 2026**, sur un retour reçu sur le Discord, et demandé par Clément pour la 2.5. Pas encore arbitré.
+> **Ajouté le 14 décembre 2026**, sur un retour reçu sur le Discord, et demandé par Clément pour la 2.5. **Arbitré, codé, recetté et fusionné le 15 décembre 2026**, cf. [la spécification](./UX-54-QUI-A-AIME.md), éteint jusqu'à la 2.5. Quatre choix de Clément, qui corrigent la proposition ci-dessous : les j'aime déjà donnés se nomment aussi (D3) ; les membres sont prévenus par la politique de confidentialité seule, en ligne depuis le 15 décembre (D4) ; Notifs et le téléphone gardent le nombre, et la ligne de Notifs ouvre la liste (D10) ; le dessin du cœur ne change pas (D14). En bas de liste, une ligne unique compte ceux qui ne paraissent pas, sans dire pourquoi (D7, D16). Le constat ci-dessous est celui d'avant.
 
 **Demandé.** Pouvoir voir qui a aimé son bento. Aujourd'hui, le cœur de son propre bento ne se touche pas.
 
@@ -1911,10 +1915,42 @@ vide.
 
 ---
 
+## 55. Le thème sombre
+
+> **Ajouté le 15 décembre 2026**, sur un retour reçu sur le Discord, jugé « très pertinent aussi bien pour l'app mobile que web » par Clément. Ni planifié ni arbitré.
+
+**Demandé.** Un thème sombre, s'il n'existe pas déjà dans les réglages.
+
+**Constat.** Il n'existe pas, mais il est préparé depuis le [chantier 30](#30-socle-du-design-system-v2).
+
+- **Les couleurs sont prêtes.** Chaque couleur du design system a sa valeur sombre, ombres comprises, choisie nulle part : D3 de la refonte l'avait gardée pour après la sortie. Environ 120 fichiers de l'app lisent déjà leurs couleurs dans le thème.
+- **Un essai forcé, le 15 décembre**, sur la version web et contre une base locale, trois lignes changées puis retirées : 20 écrans regardés à largeur de téléphone et d'ordinateur se lisent sans retouche, de La table aux Réglages.
+- **Les écrans jaunes ne tiennent pas.** Leur fond reste jaune et leurs textes passent en crème : 1,8:1 pour un titre, 1,1:1 pour un texte, quand il en faut 3 et 4,5. Neuf fichiers d'écrans sont concernés : l'accueil et la mécanique du premier lancement, la page introuvable, un podcast, l'app bloquée, l'ouverture d'une capsule, un code, un échange conclu. Ces écrans ont tous le même fond, `Screen tone="brand"` : leur garder le thème clair devrait suffire.
+- **La barre d'état est figée** en icônes noires pour toute l'app (`app/_layout.tsx`) : sur un fond noir, l'heure et la batterie ne se verraient plus.
+- **L'app est verrouillée en clair** (`userInterfaceStyle`), un réglage inscrit dans la build : la version des stores ne peut pas suivre le téléphone par simple mise à jour à distance.
+- **Pas encore regardés en sombre** : la collection, l'échange, les articles, le lecteur de podcasts, l'app sur un vrai iPhone et un vrai Android.
+
+**Proposition.** Un réglage « Apparence » dans Réglages, à trois choix : comme le téléphone, clair, sombre. La version web suit le même code et le même réglage, qui s'y lit dans le navigateur. À trancher à la planification :
+
+- le choix de départ : « comme le téléphone », ou le clair pour tous, le sombre se choisissant ;
+- les écrans jaunes : jaunes dans les deux thèmes, comme la marque, ou une version sombre à dessiner ;
+- le moment : dans la build de la 2.5, qui doit de toute façon repasser par les stores, ou dans une version d'après ;
+- le site `bento-pop.com` : hors de ce chantier, sauf demande. Il a ses propres couleurs, et les pages publiques des bentos sont les siennes.
+
+**À savoir avant de partir.**
+
+- **Ne changent pas en sombre** : les Popys, les vignettes, l'image d'un bento partagé, et le QR code, qui reste noir sur blanc pour être lu. 144 couleurs fixes dans 40 fichiers sont à relire une par une, pour savoir lesquelles sont voulues.
+- **L'ouverture ne doit pas clignoter** : sur le web, la page est peinte avant l'app ; la couleur du navigateur et de l'écran de démarrage est le jaune de la marque dans les deux thèmes.
+- Les écrans sombres se montrent à Clément avant le code, et se comparent au pixel en clair : le thème clair ne doit pas bouger.
+
+**Fait quand** : dans l'app et sur la version web, on choisit son apparence dans Réglages et elle est gardée ; « comme le téléphone » change sans relancer l'app ; chaque écran se lit dans les deux thèmes, contrastes mesurés ; le clair est identique au pixel à aujourd'hui.
+
+---
+
 ## Hors périmètre de cette roadmap
 
 Reste hors scope tant que ce n'est pas explicitement demandé : auth avec mot de passe, messagerie, internationalisation.
 
 **Sortis de cette liste le 15 septembre 2026**, parce que l'équipe les a demandés : les commentaires sur les bentos des autres (chantier 22) et plusieurs bentos par utilisateur (chantier 16). Le « claim » de compte en sort aussi, sans mot de passe : c'est le chantier 28, ajouté le même jour.
 
-**Le thème sombre**, décidé le 28 octobre 2026 (D3 de la refonte visuelle) : après la sortie, hors de cette roadmap. Les valeurs sombres entrent avec les tokens du 30 ; les écrans restent à décliner et relire dans Claude Design avant de l'activer.
+**Sorti de cette liste le 15 décembre 2026** : le thème sombre, que la refonte visuelle avait remis à après la sortie (D3). C'est le [chantier 55](#55-le-thème-sombre).
