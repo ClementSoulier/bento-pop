@@ -21,6 +21,7 @@ import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
+import { pagesOverSheets } from '@/components/pages-over-sheets';
 import { WideFrame } from '@/components/WideFrame';
 import { tradeLink, vignetteLink } from '@/lib/link-sheet';
 import { startPlayer } from '@/lib/player-runtime';
@@ -151,6 +152,7 @@ function RootScreens() {
             <StatusBar style="dark" />
             <WideFrame>
               <Stack
+                layout={pagesOverSheets}
                 screenOptions={{
                   headerShown: false,
                   // Le jaune du lancement : rien ne saute avant le premier écran.
