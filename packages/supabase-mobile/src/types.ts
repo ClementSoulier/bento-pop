@@ -2025,6 +2025,8 @@ export type Database = {
           last_seen_at: string | null;
           platform: 'ios' | 'android' | null;
           app_version: string | null;
+          /** Chantier 51 : dernière visite depuis un navigateur. Absente avant sa migration. */
+          web_seen_at: string | null;
           updated_at: string;
         };
         Insert: {
@@ -2032,6 +2034,7 @@ export type Database = {
           last_seen_at?: string | null;
           platform?: 'ios' | 'android' | null;
           app_version?: string | null;
+          web_seen_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['user_telemetry']['Insert']>;
         Relationships: [];
@@ -2487,6 +2490,11 @@ export type Database = {
       list_bento_comments: {
         Args: { p_bento: string; p_before?: string | null; p_limit?: number };
         Returns: BentoCommentRow[];
+      };
+      /** Chantier 51 (M1) : date la visite web du compte de la session. */
+      record_web_visit: {
+        Args: Record<string, never>;
+        Returns: void;
       };
       /** Chantier 22 (D16) : les nombres de 100 bentos au plus. */
       bento_social: {

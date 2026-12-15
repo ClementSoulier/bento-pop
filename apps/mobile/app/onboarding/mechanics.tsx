@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bento,
@@ -13,6 +13,8 @@ import {
   illustrationScale,
   plateMinHeight,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 
 /**
  * Autour du plateau, à la taille de texte par défaut : les étapes (20),
@@ -36,11 +38,12 @@ const SIDE_MARGIN = 16;
  */
 export default function MechanicsOnboarding() {
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const width = useScreenWidth('form');
   const [plateHeight, setPlateHeight] = useState(plateMinHeight(width - 2 * SIDE_MARGIN));
   const scale = illustrationScale(height - insets.top - insets.bottom - AROUND_PLATE, plateHeight);
   return (
-    <Screen tone="brand">
+    <Screen column="form" tone="brand">
       <View style={{ paddingTop: 8, paddingBottom: 8, paddingHorizontal: SIDE_MARGIN }}>
         <Steps count={3} index={2} />
       </View>

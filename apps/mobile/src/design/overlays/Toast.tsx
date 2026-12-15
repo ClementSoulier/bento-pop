@@ -12,6 +12,7 @@ import { CapsuleWrap } from '../collection/CapsuleWrap';
 import { Icon } from '../Icon';
 import type { IconName } from '../icons';
 import { Text } from '../Text';
+import type { FloatingFrame } from '../structure/wide-rules';
 import { useTheme } from '../theme';
 import { useAnnouncement } from '../useAnnouncement';
 import { timingConfig, useMotion } from '../useMotion';
@@ -34,6 +35,8 @@ export type ToastProps = {
   tabBar?: boolean;
   /** La distance au bas de son parent, quand ce n'est pas un écran : le catalogue. */
   offset?: number;
+  /** Sa place en largeur : 12 de chaque côté par défaut, centré sur un ordinateur (chantier 51). */
+  frame?: FloatingFrame;
   /** Pour le catalogue : il reste, comme dans l'aperçu, jusqu'à ce qu'on le touche. */
   inline?: boolean;
   /** Le sur-titre d'un succès débloqué, « Succès débloqué » (chantier 42) ; `message` dit alors son nom. */
@@ -69,6 +72,7 @@ export function Toast({
   onDismiss,
   tabBar = true,
   offset,
+  frame,
   inline,
   title,
   mood,
@@ -119,8 +123,7 @@ export function Toast({
       style={[
         {
           position: 'absolute',
-          left: 12,
-          right: 12,
+          ...(frame ?? { left: 12, right: 12 }),
           bottom: offset ?? toastBottom({ tabBar, insetBottom: insets.bottom }),
           flexDirection: 'row',
           alignItems: 'center',

@@ -21,7 +21,9 @@ import {
 } from '@/lib/account';
 import { confirmKeepCode, sendKeepCode } from '@/lib/account-actions';
 import { releaseEditorialOffer } from '@/lib/keep-offer';
+import { webOr } from '@/lib/on-web';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
+import { formMemory } from '@/state/form-memory';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 import { supabase } from '@/supabase/client';
@@ -51,8 +53,11 @@ export default function KeepAccountScreen() {
   // d'adresse, hors du chantier (D15 du 28). L'écran le dit, sans rien envoyer.
   const alreadyKept = useSession((s) => keptEmail(s.user));
   const [email, setEmail] = useState('');
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const [sentAt, setSentAt] = useState<number | null>(null);
+  // Sur le web, la page rechargée pendant qu'on lisait son mail attend toujours
+  // le code (chantier 51, D3) ; dans l'app, cette mémoire est vide.
+  const [waited] = useState(() => (alreadyKept ? null : formMemory.wait('keep')));
+  const [sentTo, setSentTo] = useState<string | null>(waited?.email ?? null);
+  const [sentAt, setSentAt] = useState<number | null>(waited?.sentAt ?? null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; taken: boolean } | null>(null);
@@ -76,8 +81,10 @@ export default function KeepAccountScreen() {
       const sent = await sendKeepCode(supabase, normalized, ensureAccount);
       // Feuille du captcha fermée, ou « Reconnecte-toi » : rien à dire ici.
       if (sent === null) return;
+      const at = Date.now();
+      formMemory.saveWait('keep', { email: sent, sentAt: at });
       setSentTo(sent);
-      setSentAt(Date.now());
+      setSentAt(at);
       setCode('');
     } catch (e) {
       console.warn('[compte] garder, envoi du code', e);
@@ -93,6 +100,7 @@ export default function KeepAccountScreen() {
     setError(null);
     try {
       await confirmKeepCode(supabase, sentTo, value);
+      formMemory.clearWait('keep');
       showToast('Compte gardé', { variant: 'success' });
       // Chantier 45 (D15) : un code mis de côté arrive maintenant, son toast après celui-ci.
       if (collectionEnabledNow()) void deliverSetAsideCodes();
@@ -135,8 +143,10 @@ export default function KeepAccountScreen() {
           Garde ton compte
         </Text>
         <Text variant="body-l">
-          Ajoute ton adresse email. Si tu changes de téléphone ou réinstalles l’app, un code suffira
-          pour retrouver ton pseudo et tes bentos.
+          {webOr(
+            'Ajoute ton adresse email. Si ton navigateur oublie ton compte, ou sur un autre appareil, un code suffira pour retrouver ton pseudo et tes bentos.',
+            'Ajoute ton adresse email. Si tu changes de téléphone ou réinstalles l’app, un code suffira pour retrouver ton pseudo et tes bentos.',
+          )}
         </Text>
         <TextField
           label="Adresse email"
@@ -217,6 +227,7 @@ export default function KeepAccountScreen() {
           label="Changer d’adresse"
           disabled={busy}
           onPress={() => {
+            formMemory.clearWait('keep');
             setSentTo(null);
             setSentAt(null);
             setCode('');

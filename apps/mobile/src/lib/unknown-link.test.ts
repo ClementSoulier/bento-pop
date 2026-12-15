@@ -24,4 +24,13 @@ describe('une adresse que cette version ne connaît pas (chantier 49, D2)', () =
       assert.ok(view.message.includes('mal copié'), pathname);
     }
   });
+
+  it('sur le web, toujours la dernière version : rien à attendre', () => {
+    const view = unknownLinkView({
+      pathname: '/echange/abc',
+      updateAvailable: false,
+      alwaysLatest: true,
+    });
+    assert.ok(view.message.includes('mal copié'));
+  });
 });

@@ -1,4 +1,5 @@
 import { NextResponse, after, type NextRequest } from 'next/server';
+import { appCors, appPreflight } from '@/lib/app-cors';
 import { clientAddress } from '@/lib/bento/visits';
 import {
   authFailure,
@@ -45,8 +46,13 @@ const subscribeLimiter = createRateLimiter({ limit: 5, windowMs: 15 * 60_000 });
 function reply(status: number, body: Record<string, string>) {
   return NextResponse.json(body, {
     status,
-    headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+    headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...appCors('GET, POST') },
   });
+}
+
+/** L'app web l'appelle avec son jeton : le navigateur demande d'abord (chantier 51, D7). */
+export function OPTIONS() {
+  return appPreflight('GET, POST');
 }
 
 type Account = { userId: string; email: string };

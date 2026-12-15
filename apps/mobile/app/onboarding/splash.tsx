@@ -1,8 +1,12 @@
 import { router } from 'expo-router';
 import { useGuestClaimsEnabled } from '@/components/guest/use-guest-claims-enabled';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Display, Logo, Popy, Screen, Steps, Sticker, Text } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
+import { WideSplash } from '@/components/onboarding/WideSplash';
+import { useNavShape } from '@/design/structure/column';
+import { webOr } from '@/lib/on-web';
 
 /**
  * En dessous de cette hauteur, celle d'un iPhone SE, Popy passe au bas de sa
@@ -23,8 +27,11 @@ export default function SplashOnboarding() {
   const guestClaims = useGuestClaimsEnabled();
   const { height } = useWindowDimensions();
   const short = height < SHORT_SCREEN;
+  // Chantier 51 (planche 5) : sur un ordinateur, deux moitiés côte à côte.
+  const wide = useNavShape() === 'names';
+  if (wide) return <WideSplash guestClaims={guestClaims} />;
   return (
-    <Screen tone="brand">
+    <Screen column="form" tone="brand">
       <View style={{ paddingTop: 8, paddingBottom: 8, paddingHorizontal: 16 }}>
         <Steps count={3} index={0} />
       </View>
@@ -53,7 +60,7 @@ export default function SplashOnboarding() {
             paddingBottom: short ? 8 : 14,
           }}
         >
-          <Sticker label="L’app companion" tilt={-3} />
+          <Sticker label={webOr('Dans ton navigateur', 'L’app companion')} tilt={-3} />
         </View>
         <Display text={'Compose\nton bento'} outline="pop culture." align="center" />
         <Text

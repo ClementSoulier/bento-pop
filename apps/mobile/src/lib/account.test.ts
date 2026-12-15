@@ -7,6 +7,7 @@ import {
   accountErrorMessage,
   cleanCode,
   isCompleteCode,
+  isMailOut,
   isValidEmail,
   keptEmail,
   maskEmail,
@@ -106,6 +107,35 @@ describe('accountError', () => {
       assert.equal(accountError(error), kind);
     });
   }
+});
+
+describe('isMailOut (chantier 51, D3)', () => {
+  it('le serveur de mails refuse, ou le plafond est atteint : le bento sort sans adresse', () => {
+    assert.ok(isMailOut({ status: 500, message: 'Error sending email change email' }));
+    assert.ok(
+      isMailOut({
+        code: 'over_email_send_rate_limit',
+        status: 429,
+        message: 'email rate limit exceeded',
+      }),
+    );
+  });
+
+  it('tout le reste attend : un autre code tout de suite, une adresse prise, le captcha, le réseau', () => {
+    for (const error of [
+      {
+        code: 'over_email_send_rate_limit',
+        status: 429,
+        message: 'you can only request this after 42 seconds.',
+      },
+      { code: 'email_exists', status: 422 },
+      new CaptchaError('failed'),
+      new TypeError('Failed to fetch'),
+      { status: 500, message: 'boom' },
+    ]) {
+      assert.equal(isMailOut(error), false, JSON.stringify(error));
+    }
+  });
 });
 
 describe('accountErrorMessage', () => {

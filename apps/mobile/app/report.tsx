@@ -12,6 +12,8 @@ import {
 } from '@/lib/social';
 import { submitReport } from '@/lib/social-actions';
 import { useOfflineInset } from '@/lib/use-offline-inset';
+import { accountErrorMessage } from '@/lib/account';
+import { NoAccountError, needAccount } from '@/state/need-account';
 import { supabase } from '@/supabase/client';
 import type { ReportReason, ReportTargetKind } from '@/supabase/types';
 
@@ -95,11 +97,17 @@ export default function ReportScreen() {
     setBusy(true);
     setError(null);
     try {
+      await needAccount();
       await submitReport(supabase, { kind, targetId: params.id, reason, details });
       // Le toast se pose sur la page qu'on retrouve, et se dit au lecteur d'écran.
       showToast(THANKS, { variant: 'neutral' });
       setOpen(false);
     } catch (e) {
+      if (e instanceof NoAccountError) {
+        setError(e.reason ? accountErrorMessage(e.reason) : null);
+        setBusy(false);
+        return;
+      }
       // Un refus attendu (filtre, rythme, droits) se dit sous le champ ; seul
       // l'inattendu se journalise.
       if (!socialErrorKey(e)) console.warn('[signalement]', e);

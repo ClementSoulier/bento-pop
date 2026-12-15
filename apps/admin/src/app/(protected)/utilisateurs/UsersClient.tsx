@@ -22,6 +22,8 @@ import {
   type GuestCodeState,
 } from '@/lib/guest-claim';
 import {
+  WEB_VISITS_DAYS,
+  countRecentWebVisits,
   filterUsers,
   funnelShare,
   type Funnel,
@@ -76,6 +78,8 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
    * passe pour un bug, donc on le dit une fois, en tête.
    */
   const noTelemetry = rows.every((r) => r.platform === null);
+  // Chantier 51 : la version web, dite seulement quand quelqu'un y vient.
+  const webVisits = countRecentWebVisits(rows);
 
   return (
     <div className="space-y-5">
@@ -108,6 +112,12 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
             <span className="text-[12px] text-admin-muted">
               {visible.length} sur {rows.length}
             </span>
+            {webVisits > 0 ? (
+              <span className="text-[12px] text-admin-muted">
+                · {webVisits} {webVisits > 1 ? 'venus' : 'venu'} par le navigateur en{' '}
+                {WEB_VISITS_DAYS} jours
+              </span>
+            ) : null}
           </div>
 
           {noTelemetry ? (
@@ -158,6 +168,15 @@ export function UsersClient({ funnel, rows: initialRows, orphans }: UsersClientP
       ) : null}
     </div>
   );
+}
+
+/** L'app d'un compte, et le navigateur quand il y est venu. */
+function appLabel(row: UserListRow): string {
+  const phone = row.platform
+    ? `${row.platform === 'ios' ? 'iOS' : 'Android'} · ${row.appVersion ?? '?'}`
+    : null;
+  if (row.webSeenAt) return phone ? `${phone} + web` : 'Web';
+  return phone ?? 'inconnu';
 }
 
 /**
@@ -472,7 +491,7 @@ function ProfilesTable({
                 {r.lastSeenAt ? shortDate(r.lastSeenAt) : 'inconnue'}
               </td>
               <td className="px-4 py-3 text-[12px] text-admin-muted">
-                {r.platform ? `${r.platform === 'ios' ? 'iOS' : 'Android'} · ${r.appVersion ?? '?'}` : 'inconnu'}
+                {appLabel(r)}
               </td>
               <td className="px-4 py-3 text-right">
                 <span className="inline-flex gap-2">

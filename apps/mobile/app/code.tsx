@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { Button, CodeInput, Screen, Text, TopBar, useTheme } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { deliveredReveal } from '@/components/collection/code-claims';
 import { CodeReveal } from '@/components/collection/CodeReveal';
 import { CardHelpLink, CodeSheet } from '@/components/collection/CodeSheet';
@@ -124,7 +126,7 @@ export default function CodeScreen() {
 
   const waiting = setAside ? codeWaitingSheet(setAside.about, setAside.hasProfile) : null;
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar title={HAVE_A_CODE} onBack={close} />
       <CodeForm
         code={code}
@@ -202,7 +204,7 @@ function CodeForm({
   onSee: (vignette: { id: string; seriesId: string }) => void;
 }) {
   const { colors, size } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const side = Math.max(tableSideInset(width), size['screen-margin']);
   const next = refusal?.next ?? 'retry';
   return (

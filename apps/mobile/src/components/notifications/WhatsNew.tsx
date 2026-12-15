@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGuestBadges } from '@/components/guest/use-guest-badges';
 import type { NotificationRowPart } from '@/design';
 import { GUEST_BADGE_LABEL, hasGuestBadge } from '@/lib/guest-claim';
-import { RefreshControl, SectionList, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
@@ -22,6 +22,7 @@ import {
   type PantryColor,
   type TopBarAction,
 } from '@/design';
+import { SectionList } from '@/design/structure/scroll';
 import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
 import { useAchievementLookup } from '@/components/achievements/use-achievements';
 import {

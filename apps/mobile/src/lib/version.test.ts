@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareVersions, isUpdateAvailable, shouldOfferUpdate } from './version';
+import { compareVersions, isUpdateAvailable, shouldOfferUpdate, versionBoundsFor } from './version';
 
 test('compareVersions ordonne les versions', () => {
   assert.equal(compareVersions('1.0.0', '1.0.1'), -1);
@@ -54,4 +54,17 @@ test('shouldOfferUpdate : une version plus récente rejoue l’invitation', () =
 test('shouldOfferUpdate : un refus périmé ne ressuscite rien', () => {
   // On a refusé 0.3.0 puis on l'a installée : plus rien à proposer.
   assert.equal(shouldOfferUpdate('0.3.0', '0.3.0', '0.3.0'), false);
+});
+
+test('versionBoundsFor : chaque store a ses bornes, le web aucune', () => {
+  const bounds = {
+    iosMinVersion: '2.0.0',
+    iosLatestVersion: '2.5.0',
+    androidMinVersion: '9.9.9',
+    androidLatestVersion: null,
+  };
+  assert.deepEqual(versionBoundsFor('ios', bounds), { min: '2.0.0', latest: '2.5.0' });
+  assert.deepEqual(versionBoundsFor('android', bounds), { min: '9.9.9', latest: null });
+  // Chantier 51, D8 : la borne d'Android fermait le site, sans rien à mettre à jour.
+  assert.deepEqual(versionBoundsFor('web', bounds), { min: null, latest: null });
 });

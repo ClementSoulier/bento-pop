@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
 import {
@@ -16,6 +16,8 @@ import {
   popyTint,
   useAnnouncement,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import {
   useMyDoubles,
   useTradeGestures,
@@ -60,7 +62,7 @@ const TITLES = [
 export default function ProposeTradeScreen() {
   const open = useTradesGuard();
   const params = useLocalSearchParams<{ vignette?: string }>();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const side = useTradeSide(width);
   const focused = useIsFocused();
   const { doubles, trades, isLoading, isError, refetch } = useMyDoubles();
@@ -156,7 +158,7 @@ export default function ProposeTradeScreen() {
   };
 
   return (
-    <Screen>
+    <Screen column="feed">
       <Stack.Screen options={{ gestureEnabled: step === 0 || (step === 1 && !!params.vignette) }} />
       <TopBar title="Proposer un échange" onBack={back} />
       <View style={{ paddingTop: 4, paddingHorizontal: side }}>

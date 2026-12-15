@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { ask, celebrate } from '@/state/ask';
+import { ON_WEB, webOr } from './on-web';
 import { offerEditorialConsent } from './push-runtime';
 
 /**
@@ -21,10 +22,35 @@ import { offerEditorialConsent } from './push-runtime';
 const offeredKey = (userId: string) => `bp_keep_offered:${userId}`;
 
 export const KEEP_ASK_TITLE = 'Garde ton bento';
-export const KEEP_ASK_MESSAGE =
-  "Si tu changes de téléphone ou réinstalles l'app, ton adresse email suffira pour retrouver ton pseudo et tes bentos.";
+export const KEEP_ASK_MESSAGE = webOr(
+  'Ton navigateur peut oublier ton compte. Avec ton adresse email, tu retrouveras ton pseudo et tes bentos, ici ou dans l’app.',
+  "Si tu changes de téléphone ou réinstalles l'app, ton adresse email suffira pour retrouver ton pseudo et tes bentos.",
+);
 export const KEEP_ASK_ACCEPT = 'Garder mon compte';
 export const KEEP_ASK_LATER = 'Plus tard';
+
+/**
+ * Dans un navigateur (chantier 51, D3), l'adresse se redemande une fois par
+ * jour tant que le compte n'est pas gardé : Safari efface ce que garde un site
+ * après sept jours sans visite, et le compte avec.
+ */
+const WEB_OFFER_AGAIN_MS = 24 * 60 * 60 * 1000;
+
+function alreadyOffered(stored: string | null): boolean {
+  if (stored === null) return false;
+  if (!ON_WEB) return true;
+  const at = Date.parse(stored);
+  return Number.isFinite(at) && Date.now() - at < WEB_OFFER_AGAIN_MS;
+}
+
+/**
+ * Le mail n'a pas pu partir au moment de publier : ne rien redemander avant la
+ * visite suivante. Le web seul y passe, cf. `lib/first-publication.ts`.
+ */
+let postponed = false;
+export function postponeKeepOffer(): void {
+  postponed = true;
+}
 
 /** Une proposition à la fois : la publication et le composer peuvent y arriver ensemble. */
 let offering = false;
@@ -49,11 +75,11 @@ export async function offerKeepAccount({
     if (celebration) celebrate();
     if (thenEditorial) void offerEditorialConsent();
   };
-  if (kept || offering) return fallback();
+  if (kept || offering || postponed) return fallback();
   offering = true;
   try {
-    const already = (await AsyncStorage.getItem(offeredKey(userId)).catch(() => null)) !== null;
-    if (already) return fallback();
+    const stored = await AsyncStorage.getItem(offeredKey(userId)).catch(() => null);
+    if (alreadyOffered(stored)) return fallback();
     await AsyncStorage.setItem(offeredKey(userId), new Date().toISOString()).catch(() => {});
   } finally {
     offering = false;

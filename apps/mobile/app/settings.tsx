@@ -13,6 +13,8 @@ import { keptEmail, maskEmail } from '@/lib/account';
 import { editableBentoId, unpublishBento } from '@/lib/bento-actions';
 import { exportUserData } from '@/lib/data-export';
 import { warningFeedback } from '@/lib/haptics';
+import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-urls';
+import { ON_WEB, webOr } from '@/lib/on-web';
 import { bentoName } from '@/lib/own-bento';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { deleteAccountAndRestart, signOutAccount } from '@/state/account-flow';
@@ -22,9 +24,6 @@ import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 import { usePublicationRecheck } from '@/state/use-publication-recheck';
 import { publicSupabase } from '@/supabase/client';
-
-const PRIVACY_URL = 'https://bento-pop.com/confidentialite';
-const TERMS_URL = 'https://bento-pop.com/mentions-legales';
 
 type Confirm = 'unpublish' | 'sign-out' | 'delete';
 
@@ -175,17 +174,11 @@ export default function SettingsScreen() {
   // compte : un membre gardé fusionne aussi.
 
   const guestRow = guestClaims ? (
-
     <ListRow
-
       icon="sparkle"
-
       title="J’ai un code de récupération"
-
       onPress={() => router.push('/account/guest-code')}
-
     />
-
   ) : null;
 
   const unpublishRow = publishedAt ? (
@@ -231,8 +224,9 @@ export default function SettingsScreen() {
             />
           </List>
 
-          {/* Chantier 17, lot 4 : les deux types de notification, sur ce téléphone. */}
-          <NotificationSettings />
+          {/* Chantier 17, lot 4 : les deux types de notification, sur ce téléphone ;
+              un navigateur n'en reçoit pas (chantier 51). */}
+          {ON_WEB ? null : <NotificationSettings />}
 
           {/* Chantiers 8, 20, 22, 23 et 25 : les six interrupteurs. */}
           <PrivacySettings />
@@ -298,7 +292,10 @@ export default function SettingsScreen() {
             <>
               <List
                 header="Compte"
-                footer="Pour le retrouver sur un autre téléphone, ou après une réinstallation."
+                footer={webOr(
+                  'Pour le retrouver sur un autre appareil, ou si ton navigateur l’oublie.',
+                  'Pour le retrouver sur un autre téléphone, ou après une réinstallation.',
+                )}
               >
                 <ListRow
                   icon="lock-simple"

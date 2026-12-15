@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, Text, TopBar, useTheme } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { AchievementGroups } from '@/components/achievements/AchievementSection';
 import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
 import { useAccountAchievements } from '@/components/achievements/use-achievements';
@@ -23,7 +25,7 @@ import { useSession } from '@/state/session';
  */
 export default function AchievementsScreen() {
   const { size } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const userId = useSession((s) => s.user?.id ?? null);
   const { ready, views, tally } = useAccountAchievements(userId, true);
   const groups = useMemo(() => (ready ? allAchievementGroups(views) : []), [ready, views]);
@@ -31,7 +33,7 @@ export default function AchievementsScreen() {
   const [open, setOpen] = useState(false);
 
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar
         title="Succès"
         border

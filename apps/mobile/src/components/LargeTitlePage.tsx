@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View, type ScrollViewProps } from 'react-native';
+import { View, type ScrollViewProps } from 'react-native';
 import { Text, TopBar, useTheme } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 
 export type LargeTitlePageProps = Omit<ScrollViewProps, 'children' | 'onScroll'> & {
   title: string;

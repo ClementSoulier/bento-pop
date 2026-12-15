@@ -13,6 +13,8 @@ export type DisplayProps = {
   /** Une fin en lettrage autocollant : crème, cernée d'encre, sur son ombre. */
   outline?: string;
   align?: 'left' | 'center';
+  /** Plus grande que `xl`, sur un ordinateur (chantier 51) : 1.45 pour 64. */
+  grow?: number;
 };
 
 /** Le cerne de 2,5 autour de la lettre, puis le même décalé de 3 : l'ombre. */
@@ -47,16 +49,16 @@ const LAYERS: [number, number][] = [
  * y serait coupé, le « Î » de « BOÎTE » relevé au lot 3 du 31. Il a donc sa place
  * réservée au-dessus de la ligne, sans rien déplacer (`displayAccentRoom`).
  */
-export function Display({ text, size = 'xl', outline, align = 'left' }: DisplayProps) {
+export function Display({ text, size = 'xl', outline, align = 'left', grow = 1 }: DisplayProps) {
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(0);
   const [widest, setWidest] = useState(0);
   const variant: TextVariant = `display-${size}`;
-  const fit = displayFit(width, widest);
+  const fit = displayFit(width, widest * grow) * grow;
   const base = textStyle(variant, fontScale);
   const fitted =
-    fit < 1
+    fit !== 1
       ? {
           fontSize: base.fontSize * fit,
           lineHeight: base.lineHeight * fit,
@@ -109,7 +111,7 @@ export function Display({ text, size = 'xl', outline, align = 'left' }: DisplayP
                   top: 0,
                   left: 0,
                   right: 0,
-                  transform: [{ translateX: x }, { translateY: y }],
+                  transform: [{ translateX: x * grow }, { translateY: y * grow }],
                   color: palette['nori-900'],
                   textAlign: align,
                 },

@@ -107,7 +107,7 @@ export function CodeReveal({
   };
 
   return (
-    <Screen tone="brand">
+    <Screen column="feed" tone="brand">
       <TopBar transparent onClose={onClose} closeLabel="Fermer" />
       <View style={{ flex: 1 }}>
         <VignetteReveal

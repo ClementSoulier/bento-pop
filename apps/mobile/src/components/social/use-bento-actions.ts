@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { useToast } from '@/components/primitives';
+import { accountErrorMessage } from '@/lib/account';
 import { errorFeedback, likeFeedback } from '@/lib/haptics';
 import { actionBarModel, socialErrorMessage } from '@/lib/social';
 import { useAppStatus } from '@/state/app-status';
+import { NoAccountError, needAccount } from '@/state/need-account';
 import { useSession } from '@/state/session';
 import { requestSocial, useSocial } from '@/state/social';
 
@@ -33,6 +35,17 @@ export function useBentoActions(bentoId: string, ownerId: string | null, compact
 
   const onLike = async () => {
     likeFeedback();
+    if (userId === null) {
+      try {
+        await needAccount();
+        // Les nombres d'un visiteur sont relus avec son compte, avant d'y toucher.
+        await useSocial.getState().load([bentoId], { force: true });
+      } catch (e) {
+        const reason = e instanceof NoAccountError ? e.reason : e;
+        if (reason) showToast(accountErrorMessage(reason), { variant: 'danger' });
+        return;
+      }
+    }
     const { error } = await toggleLike(bentoId);
     if (error) {
       errorFeedback();

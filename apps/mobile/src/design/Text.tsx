@@ -6,6 +6,7 @@ import {
   useWindowDimensions,
   type TextProps as NativeTextProps,
 } from 'react-native';
+import { useTextLayout } from './text-layout';
 import { useTheme } from './theme';
 import type { ColorToken } from './tokens';
 import { lineSlackStyle, textStyle, type TextVariant, type TextWeight } from './type';
@@ -61,16 +62,19 @@ export function Text({
   weight,
   fixed,
   style,
+  onTextLayout,
   ...props
 }: TextProps) {
   const systemScale = useFontScale();
   const { colors } = useTheme();
+  const textLayout = useTextLayout(onTextLayout);
   const fontScale = fixed ? 1 : systemScale;
   const designStyle = [textStyle(variant, fontScale, weight), { color: colors[color] }, style];
   const slack = lineSlackStyle(StyleSheet.flatten(designStyle).lineHeight, Platform.OS);
   return (
     <NativeText
       {...props}
+      {...textLayout}
       allowFontScaling={false}
       style={slack ? [designStyle, slack] : designStyle}
     />

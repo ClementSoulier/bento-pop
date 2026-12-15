@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -24,6 +24,8 @@ import {
   useMotion,
   vignetteHeight,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { COLLECTION_QUERY_ROOT } from '@/lib/collection-actions';
 import { successFeedback } from '@/lib/haptics';
 import { doneLine, tradeSummaryLabel, type Trade } from '@/lib/trades';
@@ -56,7 +58,7 @@ const REFRESH_WAIT_MS = 4_000;
 export function TradeDone({ trade, onClose }: { trade: Trade; onClose: () => void }) {
   const motion = useMotion();
   const { reduced } = motion;
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const side = useTradeSide(width);
@@ -139,7 +141,7 @@ export function TradeDone({ trade, onClose }: { trade: Trade; onClose: () => voi
   };
 
   return (
-    <Screen tone="brand">
+    <Screen column="feed" tone="brand">
       <TopBar transparent onClose={onClose} closeLabel="Fermer" />
       <ScrollView
         style={{ flex: 1 }}

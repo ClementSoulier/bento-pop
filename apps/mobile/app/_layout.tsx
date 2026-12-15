@@ -21,6 +21,7 @@ import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
 import { ToastHost } from '@/components/ToastHost';
+import { WideFrame } from '@/components/WideFrame';
 import { tradeLink, vignetteLink } from '@/lib/link-sheet';
 import { startPlayer } from '@/lib/player-runtime';
 import { startPushRegistration, startPushResponses } from '@/lib/push-runtime';
@@ -148,112 +149,114 @@ function RootScreens() {
         <ThemeProvider>
           <QueryClientProvider client={queryClient}>
             <StatusBar style="dark" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                // Le jaune du lancement : rien ne saute avant le premier écran.
-                contentStyle: { backgroundColor: THEMES.light.colors['bg-brand'] },
-              }}
-            >
-              {/* Chantier 32 (D9) : une route qui n'est qu'une feuille du design,
+            <WideFrame>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  // Le jaune du lancement : rien ne saute avant le premier écran.
+                  contentStyle: { backgroundColor: THEMES.light.colors['bg-brand'] },
+                }}
+              >
+                {/* Chantier 32 (D9) : une route qui n'est qu'une feuille du design,
                   posée sur le composer, qu'on voit dessous. La feuille joue
                   elle-même son entrée et sa sortie : la route arrive et part
                   sans animation, et sans geste du système. */}
-              <Stack.Screen
-                name="search-modal"
-                options={{
-                  presentation: 'transparentModal',
-                  animation: 'none',
-                  gestureEnabled: false,
-                  contentStyle: { backgroundColor: 'transparent' },
-                }}
-              />
-              {/* Chantier 22 : les commentaires d'un bento ; depuis le 33 (D13), une
+                <Stack.Screen
+                  name="search-modal"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    gestureEnabled: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
+                {/* Chantier 22 : les commentaires d'un bento ; depuis le 33 (D13), une
                   feuille sur la page, comme la recherche d'une case. */}
-              <Stack.Screen
-                name="comments/[bentoId]"
-                options={{
-                  presentation: 'transparentModal',
-                  animation: 'none',
-                  gestureEnabled: false,
-                  contentStyle: { backgroundColor: 'transparent' },
-                }}
-              />
-              {/* Chantier 33 (D12, D13) : « Signaler », une feuille sur la page,
+                <Stack.Screen
+                  name="comments/[bentoId]"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    gestureEnabled: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
+                {/* Chantier 33 (D12, D13) : « Signaler », une feuille sur la page,
                   comme la recherche d'une case. */}
-              <Stack.Screen
-                name="report"
-                options={{
-                  presentation: 'transparentModal',
-                  animation: 'none',
-                  gestureEnabled: false,
-                  contentStyle: { backgroundColor: 'transparent' },
-                }}
-              />
-              {/* Chantier 38 (D13) : le sondage de la semaine, une feuille sur La
+                <Stack.Screen
+                  name="report"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    gestureEnabled: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
+                {/* Chantier 38 (D13) : le sondage de la semaine, une feuille sur La
                   table ou sur un article, comme le signalement. */}
-              <Stack.Screen
-                name="poll"
-                options={{
-                  presentation: 'transparentModal',
-                  animation: 'none',
-                  gestureEnabled: false,
-                  contentStyle: { backgroundColor: 'transparent' },
-                }}
-              />
-              {/* Chantier 37 (D40) : le lecteur d'un podcast, plein écran, monté
+                <Stack.Screen
+                  name="poll"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    gestureEnabled: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
+                {/* Chantier 37 (D40) : le lecteur d'un podcast, plein écran, monté
                   par le bas et refermé en glissant vers le bas. Une page de la
                   pile, pas une modale native : les toasts de la racine s'y
                   posent (D45). */}
-              <Stack.Screen
-                name="podcast/[slug]"
-                options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }}
-              />
-              {/* Chantier 44 (k03) : l'ouverture d'une capsule, plein écran, montée
+                <Stack.Screen
+                  name="podcast/[slug]"
+                  options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }}
+                />
+                {/* Chantier 44 (k03) : l'ouverture d'une capsule, plein écran, montée
                   par le bas, refermée par sa croix : un glissé pendant l'appui
                   maintenu ne doit pas fermer l'écran. */}
-              <Stack.Screen
-                name="capsule/[id]"
-                options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
-              />
-              {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
+                <Stack.Screen
+                  name="capsule/[id]"
+                  options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+                />
+                {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
                   feuille pleine sur la page. */}
-              <Stack.Screen
-                name="whys/[bentoId]"
-                options={{
-                  presentation: 'transparentModal',
-                  animation: 'none',
-                  gestureEnabled: false,
-                  contentStyle: { backgroundColor: 'transparent' },
-                }}
-              />
-              {/* Chantier 45 (q04) : le lien `bento-pop.com/vignette/<code>`, une
+                <Stack.Screen
+                  name="whys/[bentoId]"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    gestureEnabled: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
+                {/* Chantier 45 (q04) : le lien `bento-pop.com/vignette/<code>`, une
                   feuille sur l'écran ouvert, comme le sondage. */}
-              <Stack.Screen
-                name="vignette/[code]"
-                dangerouslySingular={vignetteLink.id}
-                options={{
-                  presentation: 'transparentModal',
-                  animation: 'none',
-                  gestureEnabled: false,
-                  contentStyle: { backgroundColor: 'transparent' },
-                }}
-              />
-              {/* Chantier 47 (x05) : l'échange en vrai, des deux côtés : celui qui
+                <Stack.Screen
+                  name="vignette/[code]"
+                  dangerouslySingular={vignetteLink.id}
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    gestureEnabled: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
+                {/* Chantier 47 (x05) : l'échange en vrai, des deux côtés : celui qui
                   montre son QR, et le lien `bento-pop.com/echange/<jeton>` qui
                   l'ouvre chez l'autre. Plein écran, montés par le bas, refermés
                   par leur croix : les quitter annule l'échange, un glissé ne doit
                   pas le faire. */}
-              <Stack.Screen
-                name="trades/live"
-                options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
-              />
-              <Stack.Screen
-                name="echange/[token]"
-                dangerouslySingular={tradeLink.id}
-                options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
-              />
-            </Stack>
+                <Stack.Screen
+                  name="trades/live"
+                  options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+                />
+                <Stack.Screen
+                  name="echange/[token]"
+                  dangerouslySingular={tradeLink.id}
+                  options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+                />
+              </Stack>
+            </WideFrame>
             <PushResponder />
             <AccountResponder />
             <OfflineBanner />
@@ -331,7 +334,8 @@ function PushResponder() {
       // Chantier 42 : un succès ouvre son profil, l'onglet, où sa section
       // ouvre la feuille d'elle-même.
       if (route === PROFILE_TAB) {
-        if (target.kind === 'achievement') usePushTarget.getState().spotlightAchievement(target.key);
+        if (target.kind === 'achievement')
+          usePushTarget.getState().spotlightAchievement(target.key);
         router.navigate(route);
         return;
       }

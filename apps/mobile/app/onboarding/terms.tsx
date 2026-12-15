@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Button, Checkbox, Rule, Screen, Steps, Text, useTheme } from '@/design';
+import { ScrollView } from '@/design/structure/scroll';
 import { useToast } from '@/components/primitives';
+import { ON_WEB } from '@/lib/on-web';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { supabase } from '@/supabase/client';
 import { useDraft } from '@/state/draft';
@@ -65,7 +67,7 @@ export default function TermsOnboarding() {
   };
 
   return (
-    <Screen>
+    <Screen column="form">
       {/* Pas d'étapes pour un compte revenu accepter les règles : il n'est pas
           dans un parcours. */}
       {profile ? null : (
@@ -196,6 +198,8 @@ function FullTextLink({ label, spoken, url }: { label: string; spoken: string; u
       accessibilityLabel={spoken}
       hitSlop={{ top: 12, bottom: 12 }}
       onPress={() => Linking.openURL(url)}
+      // Un navigateur ignore `hitSlop` : 28 points à toucher, sans bouger le texte.
+      style={ON_WEB ? { paddingVertical: 4, marginVertical: -4 } : undefined}
     >
       <Text variant="subhead-strong" style={{ textDecorationLine: 'underline' }}>
         {label}

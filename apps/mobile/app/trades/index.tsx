@@ -1,4 +1,4 @@
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   Button,
@@ -10,6 +10,8 @@ import {
   VignetteGrid,
   useTheme,
 } from '@/design';
+import { useScreenWidth } from '@/design/structure/column';
+import { ScrollView } from '@/design/structure/scroll';
 import { useRefreshOnFocus } from '@/components/collection/use-collection';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 import { useMyDoubles } from '@/components/collection/use-trades';
@@ -27,7 +29,7 @@ import { leaveTrades, useTradesGuard } from '@/components/trades/trade-nav';
 export default function MyDoublesScreen() {
   const open = useTradesGuard();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth('feed');
   const side = useTradeSide(width);
   const { doubles, trades, isLoading, isError, refetch } = useMyDoubles();
   const pull = usePulledRefresh(refetch);
@@ -36,7 +38,7 @@ export default function MyDoublesScreen() {
   const some = doubles !== null && doubles.length > 0;
 
   return (
-    <Screen>
+    <Screen column="feed">
       <TopBar
         title="Mes doubles"
         onBack={leaveTrades}

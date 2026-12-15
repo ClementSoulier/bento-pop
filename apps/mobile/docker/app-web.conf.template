@@ -1,0 +1,71 @@
+# L'app web, app.bento-pop.com (chantier 51, docs/UX-51-VERSION-WEB.md, lot 5).
+# Des fichiers statiques : toute adresse de l'app rend index.html, et l'app choisit
+# l'écran. Les variables `${…}` sont remplies au démarrage par l'image nginx.
+
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  server_tokens off;
+
+  # Les pages à référencer sont celles de bento-pop.com (D11).
+  add_header X-Robots-Tag "noindex" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+  add_header Strict-Transport-Security "max-age=31536000" always;
+  # Le code de l'app et Turnstile seulement ; les images viennent du catalogue,
+  # de partout. `APP_CSP_CONNECT`, vide en production, ouvre une base locale à l'essai.
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: https:; connect-src 'self' https: wss: ${APP_CSP_CONNECT}; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json application/manifest+json image/svg+xml;
+  gzip_min_length 1024;
+
+  # Le code compilé change de nom à chaque version : il se garde un an.
+  location /_expo/static/ {
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    add_header X-Robots-Tag "noindex" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $uri =404;
+  }
+
+  location /assets/ {
+    add_header Cache-Control "public, max-age=604800" always;
+    add_header X-Robots-Tag "noindex" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $uri =404;
+  }
+
+  location = /robots.txt {
+    default_type text/plain;
+    return 200 "User-agent: *\nDisallow: /\n";
+  }
+
+  location = /manifest.webmanifest {
+    default_type application/manifest+json;
+    add_header Cache-Control "no-cache" always;
+    add_header X-Robots-Tag "noindex" always;
+  }
+
+  # Tout le reste : un fichier s'il existe, sinon l'app. Jamais gardé en cache, pour
+  # qu'une nouvelle version arrive au prochain chargement.
+  location / {
+    try_files $uri /index.html;
+    add_header Cache-Control "no-cache" always;
+    add_header X-Robots-Tag "noindex" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: https:; connect-src 'self' https: wss: ${APP_CSP_CONNECT}; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+  }
+
+  location = /sante {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+}
