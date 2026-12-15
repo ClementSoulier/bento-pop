@@ -6,6 +6,7 @@ import { Banner, useTheme } from '@/design';
 import { connectionAnnouncement } from '@/lib/announce';
 import { useIsOffline } from '@/lib/use-is-offline';
 import { offlineBannerHeight } from '@/lib/offline-banner';
+import { usePageLevel } from '@/state/page-level';
 
 /**
  * Le bandeau « Pas de connexion » quand l'appareil est hors ligne : le `Banner`
@@ -20,9 +21,15 @@ import { offlineBannerHeight } from '@/lib/offline-banner';
  * Occupe le haut de l'écran en `zIndex` 1000 : il passe devant le bandeau de
  * mise à jour, qui de son côté s'efface hors ligne. La détection réseau vit
  * dans `useIsOffline`, partagée entre les deux.
+ *
+ * Sur iPhone, une page ouverte depuis une feuille recouvre la racine : la place du
+ * bandeau y restait vide. Chaque étage de la pile a donc le sien (`level`, cf.
+ * `pages-over-sheets.ios.tsx`), montré quand une de ses pages est devant ; celui de
+ * la racine reste là, derrière une feuille, et lui seul s'annonce.
  */
-export function OfflineBanner() {
+export function OfflineBanner({ level = 0 }: { level?: number }) {
   const offline = useIsOffline();
+  const levelInFront = usePageLevel((s) => s.level);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -32,10 +39,10 @@ export function OfflineBanner() {
   useEffect(() => {
     if (previous.current === offline) return;
     previous.current = offline;
-    AccessibilityInfo.announceForAccessibility(connectionAnnouncement(offline));
-  }, [offline]);
+    if (level === 0) AccessibilityInfo.announceForAccessibility(connectionAnnouncement(offline));
+  }, [offline, level]);
 
-  if (!offline) return null;
+  if (!offline || (level > 0 && level !== levelInFront)) return null;
 
   return (
     <View

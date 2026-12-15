@@ -3,6 +3,7 @@ import { useGuestMarks } from '@/components/guest/use-guest-badges';
 import {
   FlatList,
   Keyboard,
+  Platform,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -27,11 +28,12 @@ import {
   type ActionSheetAction,
 } from '@/design';
 import { FieldError } from '@/design/inputs/TextField';
+import { KeepPlace } from '@/components/KeepPlace';
 import { ToastHost } from '@/components/ToastHost';
 import { warningFeedback } from '@/lib/haptics';
 import { keptEmail } from '@/lib/account';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
-import { webOr } from '@/lib/on-web';
+import { ON_WEB, webOr } from '@/lib/on-web';
 import { relativeDate } from '@/lib/relative-date';
 import {
   COMMENT_WARN_REMAINING,
@@ -59,6 +61,9 @@ import type { BentoCommentRow } from '@/supabase/types';
 type Pages = InfiniteData<BentoCommentRow[], string | null>;
 
 const commentsQueryKey = (bentoId: string) => ['comments', bentoId] as const;
+
+/** La liste garde sa place autour de son premier commentaire visible. */
+const STAY = { minIndexForVisible: 0 };
 
 /** Ce que la confirmation ouverte fera : supprimer un commentaire, ou bloquer son auteur. */
 type Confirm = { kind: 'delete' | 'block'; comment: BentoCommentRow };
@@ -101,10 +106,11 @@ export default function CommentsScreen() {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   // À l'ouverture, la liste se tient en bas, sur les plus récents, le temps que ses
   // lignes et le pied de la feuille prennent leur place ; elle est au lecteur dès
-  // qu'elle en bouge, au doigt, au lecteur d'écran ou pour un envoi.
-  const opening = useRef(true);
+  // qu'elle en bouge, au doigt, au lecteur d'écran ou pour un envoi. Elle s'y tient
+  // de nouveau quand le clavier d'Android se lève.
+  const atEnd = useRef(true);
   const holdEnd = () => {
-    if (!opening.current) return;
+    if (!atEnd.current) return;
     // Le bas que mesure le téléphone, pas celui de `FlatList.scrollToEnd` : elle
     // l'estime d'après ses lignes, dont aucune n'est mesurée au premier affichage.
     // Elle répondait zéro, et la feuille s'ouvrait sur le plus ancien.
@@ -114,8 +120,7 @@ export default function CommentsScreen() {
   };
   const releaseEnd = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-    if (contentSize.height - layoutMeasurement.height - contentOffset.y > 1)
-      opening.current = false;
+    if (contentSize.height - layoutMeasurement.height - contentOffset.y > 1) atEnd.current = false;
   };
   // Ce que fera l'option choisie, une fois le menu sorti : iOS refuse une
   // fenêtre présentée pendant qu'une autre se ferme.
@@ -169,10 +174,12 @@ export default function CommentsScreen() {
   }, [bentoId]);
 
   // Le clavier levé, la feuille raccourcit au-dessus de lui : les derniers
-  // commentaires restent en vue.
+  // commentaires restent en vue. Android le dit avant qu'elle ait raccourci, et la
+  // liste s'arrêtait deux commentaires trop tôt : elle se tient en bas jusque-là.
   useEffect(() => {
     const shown = Keyboard.addListener('keyboardDidShow', () => {
-      opening.current = false;
+      atEnd.current = Platform.OS === 'android';
+      if (atEnd.current) return holdEnd();
       listRef.current?.scrollToEnd({ animated: true });
     });
     return () => shown.remove();
@@ -206,6 +213,12 @@ export default function CommentsScreen() {
     [query.data, blocked],
   );
 
+  // Des commentaires plus anciens sont à venir, ou déjà là. Dès la première page, pas à
+  // l'appui sur « Voir les précédents » : si la réponse arrive dans la même image, le
+  // téléphone n'a pas le temps de retenir sa place.
+  const pageCount = query.data?.pages.length ?? 0;
+  const older = query.hasNextPage || pageCount > 1;
+
   const closed = !commentsEnabled || social?.acceptsComments === false;
   const gate = commentGate({ hasPublished, kept });
 
@@ -220,7 +233,7 @@ export default function CommentsScreen() {
     setError(null);
     try {
       const row = await postComment(supabase, bentoId, text);
-      opening.current = false;
+      atEnd.current = false;
       setPages((pages) => [[...(pages[0] ?? []), row], ...pages.slice(1)]);
       bumpComments(bentoId, 1);
       setText('');
@@ -377,7 +390,11 @@ export default function CommentsScreen() {
             ItemSeparatorComponent={Gap}
             keyboardShouldPersistTaps="handled"
             // Une page entière d'un coup : par dix, la liste défilait sous les yeux.
-            initialNumToRender={COMMENTS_PAGE}
+            // Dans un navigateur, toutes : `KeepPlace` y mesure la liste entière.
+            initialNumToRender={ON_WEB ? Math.max(COMMENTS_PAGE, comments.length) : COMMENTS_PAGE}
+            // « Voir les précédents » les ajoute au-dessus : on reste sur le
+            // commentaire qu'on lisait.
+            maintainVisibleContentPosition={older ? STAY : undefined}
             onContentSizeChange={holdEnd}
             onLayout={holdEnd}
             onScroll={releaseEnd}
@@ -455,6 +472,7 @@ export default function CommentsScreen() {
       {/* Le merci d'un signalement, et ses propres toasts : une route
           transparente couvre l'hôte de la racine sur iOS. */}
       <ToastHost scope="modal" />
+      {ON_WEB ? <KeepPlace list={listRef} pages={pageCount} /> : null}
     </View>
   );
 }
