@@ -10,6 +10,7 @@ import { miniPlayerHeight, miniPlayerShown } from '@/lib/mini-player';
 import { successFeedback } from '@/lib/haptics';
 import { showsTabBar } from '@/lib/tab-routes';
 import { useAsk } from '@/state/ask';
+import { usePageLevel } from '@/state/page-level';
 import { usePlayer } from '@/state/player';
 import { useToast } from '@/state/toast';
 
@@ -37,6 +38,11 @@ const OWN_HOST = new Set(['search-modal', 'comments', 'poll', 'likes']);
  * `FullWindowOverlay`, essayé d'abord, cachait tout l'écran à VoiceOver le
  * temps du toast et lui prenait son focus.
  *
+ * Sur iPhone, une page ouverte depuis une feuille passe elle aussi devant la
+ * racine : chaque feuille porte donc un hôte de plus pour ses pages (`level`,
+ * monté par `pages-over-sheets.ios.tsx`), et seul montre le toast celui de
+ * l'étage où est la page.
+ *
  * Et dans la fenêtre d'une demande (`scope="ask"`, chantier 32, D12) : la
  * feuille de Popy recouvre la racine comme les modales, et le toast qu'elle
  * suit, « Proposition envoyée à la modération » (`c05`), se pose à 8 au-dessus
@@ -44,9 +50,12 @@ const OWN_HOST = new Set(['search-modal', 'comments', 'poll', 'likes']);
  */
 export function ToastHost({
   scope = 'root',
+  level = 0,
   bottom,
 }: {
   scope?: 'root' | 'modal' | 'ask';
+  /** L'étage des pages que l'hôte couvre, cf. `pageLevel` : `0`, celles de la racine. */
+  level?: number;
   /** La distance au bas de l'écran, quand l'hôte la connaît mieux que le calcul d'usage. */
   bottom?: number;
 }) {
@@ -73,13 +82,14 @@ export function ToastHost({
   const ownHostInFront = OWN_HOST.has(segments[0] ?? '');
   // Une feuille de demande à l'écran : son hôte montre les toasts, cf. `AskHost`.
   const askInFront = useAsk((s) => s.shown);
+  const levelInFront = usePageLevel((s) => s.level);
   const mine =
     scope === 'ask'
       ? true
       : askInFront
         ? false
         : scope === 'root'
-          ? !ownHostInFront
+          ? !ownHostInFront && level === levelInFront
           : ownHostInFront && seq > since;
   const shown = Boolean(message) && mine;
   const offset = useClearBottom(
