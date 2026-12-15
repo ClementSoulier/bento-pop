@@ -6,7 +6,9 @@
 > essais sur de vrais items.
 >
 > **Quatre choix sont tranchés, les autres décisions du §9 sont « à relire ».**
-> Les écrans ne sont pas codés, ils attendent l'avis de Clément sur les dessins.
+> Dessins validés par Clément le 15 décembre (« Oui, code-la »), puis tout est codé
+> et recetté en local le même jour : la feuille, le champ et le filtre du
+> back-office. Rien n'est en production (§8).
 >
 > En résumé : toucher une case ouvre une feuille avec le nom et le sous-titre en
 > entier, l'image en grand, **deux phrases écrites par nous**, le pourquoi s'il y
@@ -169,11 +171,11 @@ bas :
 | ------------------- | ----------------------------------------------------------------------------------- |
 | Pas encore de texte | Rien à sa place, et aucun « bientôt » : le nom, le sous-titre et l'image suffisent  |
 | Sans sous-titre     | Rien à sa place                                                                     |
-| Sans image          | La couleur de la case et l'initiale, comme dans la boîte                            |
+| Sans image          | La couleur de la case et l'initiale, comme dans la boîte, sur 120 points            |
 | Lieu à soi          | Jamais de texte ; qui d'autre l'a choisi reste                                      |
 | Son propre bento    | « Ton choix », « Ton pourquoi »                                                     |
 | Bento d'édition     | La question remplace « Le choix de » : la case la coupe souvent                     |
-| Texte à 200 %       | L'image passe de 224 à 150 points, le contenu défile                                |
+| Texte dès 160 %     | L'image passe de 224 à 150 points ; le titre défile avec le reste                   |
 | Petit iPhone        | L'image à 168 points, 120 à 200 %                                                   |
 | Hors connexion      | Le texte est déjà là, chargé avec la page ; seule la ligne des autres bentos manque |
 
@@ -186,67 +188,79 @@ bas :
 **Au lecteur d'écran** : chaque case remplie devient un bouton, son libellé actuel
 puis « Ouvre sa fiche » ; une case vide reste un texte. La feuille prend le focus
 sur son titre et le rend à la case en se fermant. La ligne dit « Dans 9 autres
-bentos avec Ado. Voir lesquels ». À corriger en chemin : `BentoTile` annonce
-« Modifie cette case du bento » en dur dès qu'une case se touche, ce qui est vrai
-dans Compose et faux ici.
+bentos avec Ado. Voir lesquels ». Dans Compose, une case dit toujours « Modifie
+cette case du bento ».
 
 ---
 
-## 6. Ce qui est déjà codé
+## 6. Ce qui est codé
 
-Sur la branche `claude/ux-53-cases-556756`, sans écran :
+Sur la branche `claude/ux-53-cases-556756`.
 
-| Fichier                                                         | Quoi                                                             |
-| --------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `apps/mobile/src/lib/item-sheet.ts`                             | Ce que dit la feuille. Testé                                     |
-| `apps/mobile/src/lib/item-bentos.ts`                            | La lecture du §4 et son décompte. Testée contre un faux serveur  |
-| `apps/mobile/supabase/migrations/20261215300000_item_about.sql` | La migration du §3.5                                             |
-| `apps/mobile/scripts/check-item-about.mjs`                      | Ses contrôles, sur une pile locale seulement                     |
-| `apps/admin/src/lib/item-about.ts`                              | Les règles d'un texte, les lieux à soi. Testé                    |
-| `apps/admin/scripts/catalog-about.mjs`                          | La passe : liste, contrôle, rangement. Essayé sur la pile locale |
-| `packages/supabase-mobile/src/types.ts`                         | Les deux colonnes                                                |
+| Fichier                                                         | Quoi                                                                                                                   |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `apps/mobile/supabase/migrations/20261215300000_item_about.sql` | La migration du §3.5                                                                                                   |
+| `apps/mobile/scripts/check-item-about.mjs`                      | Ses contrôles, sur une pile locale seulement                                                                           |
+| `packages/supabase-mobile/src/types.ts`                         | Les deux colonnes                                                                                                      |
+| `apps/admin/scripts/catalog-about.mjs`                          | La passe : liste, contrôle, rangement                                                                                  |
+| `apps/admin/src/lib/item-about.ts`                              | Les règles d'un texte, les lieux à soi, l'état d'une fiche. Testé                                                      |
+| Back-office, `catalogue/[id]`                                   | Le champ « Présentation », son compteur, les règles du §3.3 dites sous le champ, et le rappel quand la passe a renoncé |
+| Back-office, `catalogue`                                        | Le filtre : à écrire par l'équipe, à la prochaine passe, écrite, rien à en dire                                        |
+| `apps/mobile/src/lib/item-sheet.ts`                             | Ce que dit la feuille, et la place de l'image. Testé                                                                   |
+| `apps/mobile/src/lib/item-bentos.ts`                            | La lecture du §4 et son décompte. Testée                                                                               |
+| `apps/mobile/src/lib/public-bento.ts`                           | `about`, l'identifiant et le type de l'item arrivent jusqu'aux cases                                                   |
+| `apps/mobile/src/design/bento/ItemHero.tsx`                     | Neuf : l'image entière sur la couleur de sa case                                                                       |
+| `apps/mobile/src/design/bento/BentoTile.tsx`, `social/Post.tsx` | Une case d'un bento publié se touche et s'annonce « Ouvre sa fiche »                                                   |
+| `apps/mobile/src/components/bento/ItemSheet.tsx`                | Neuf : la feuille. Ses états sont dans le catalogue de développement, page « Calques »                                 |
+| `apps/mobile/app/u/[pseudo].tsx`, `app/(tabs)/search.tsx`       | La page monte la feuille ; Trouver s'ouvre avec sa recherche déjà écrite                                               |
 
-L'app n'importe encore rien de tout ça.
+Le type se lit sur l'item, pas sur la case : la couleur des cases d'une édition ne
+change donc ni sur la page ni sur l'image partagée.
 
 ---
 
-## 7. Ce qui reste à coder
+## 7. La recette, en local
 
-| Fichier                                       | Ce qui change                                                                                                                                                                 |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/bento/ItemSheet.tsx`          | Neuf : la feuille                                                                                                                                                             |
-| `src/design/bento/BentoTile.tsx`, `Bento.tsx` | L'annonce de la case touchée devient un paramètre                                                                                                                             |
-| `src/design/social/Post.tsx`                  | `PostPlate` transmet le toucher                                                                                                                                               |
-| `src/lib/public-bento.ts`                     | `about` s'ajoute à la lecture ; l'identifiant de l'item, déjà lu, arrive jusqu'aux cases ; le type des cases d'édition aussi (`item_types ( key )`, comme dans `editions.ts`) |
-| `app/u/[pseudo].tsx`                          | Monte la feuille ; l'onglet Profil en profite, il prend la même page                                                                                                          |
-| `app/(tabs)/search.tsx`                       | Un paramètre de route pré-remplit la recherche                                                                                                                                |
-| Back-office, `catalogue/[id]`                 | Un champ « Présentation » sur la fiche d'un item, avec les règles du §3.3 sous le champ                                                                                       |
-| Back-office, `catalogue`                      | Un filtre « À écrire par l'équipe » : les fiches où la passe n'a rien trouvé                                                                                                  |
+Base locale avec la migration, comptes inventés, app compilée en version de
+publication, aucune donnée de production.
 
-**Avec les chantiers voisins.** Le 54 ajoute sa route dans `app/_layout.tsx` et ne
-touche pas à `app/u/[pseudo].tsx` : pas de conflit. Sa migration passe juste avant
-celle-ci, sur d'autres tables. Le 51 met la même page en forme pour l'ordinateur :
-partir de `main` une fois sa branche fusionnée, ou fusionner le 53 d'abord, mais
-pas les deux en même temps sur ce fichier.
+| Ce qui est essayé                                                                                      | Où                          | Résultat                                                      |
+| ------------------------------------------------------------------------------------------------------ | --------------------------- | ------------------------------------------------------------- |
+| Les six cases, avec et sans texte, sans sous-titre                                                     | iPhone 17 Pro               | Comme les dessins                                             |
+| Sans image, image qui ne se charge pas                                                                 | iPhone 17 Pro, Pixel 8      | L'initiale sur sa couleur                                     |
+| Édition, question de 80 signes                                                                         | iPhone 17 Pro, iPhone SE    | Dite en entier                                                |
+| Son propre bento, pourquoi visible, pourquoi masqué                                                    | iPhone 17 Pro               | « Ton choix », « Ton pourquoi », « Masqué par l'équipe »      |
+| Texte à 200 %                                                                                          | iPhone 17 Pro, SE, Pixel 8  | Tout se lit, le titre défile                                  |
+| « Dans N autres bentos », deux fois de suite, depuis une page et depuis Profil                         | iPhone 17 Pro               | Trouver s'ouvre rempli, la bonne liste                        |
+| Réseau coupé puis rendu, feuille ouverte                                                               | iPhone 17 Pro               | Tout sauf les autres bentos, qui arrivent au retour du réseau |
+| Sans compte, par un lien ; bouton retour                                                               | Pixel 8                     | Même feuille, Trouver s'ouvre                                 |
+| Cases vides ; toucher un post de La table ; toucher une case dans Compose                              | iPhone 17 Pro               | Comme avant                                                   |
+| Avant et après au pixel : La table, Compose, Profil, Trouver et cinq pages, deux séries de chaque      | iPhone 17 Pro               | Aucun écart dû au chantier                                    |
+| Le fichier de l'image partagée, avant et après                                                         | iPhone 17 Pro               | Identique à l'octet près                                      |
+| Libellés du lecteur d'écran, dans l'ordre                                                              | iPhone 17 Pro, SE, Pixel 8  | Justes                                                        |
+| Back-office : filtre, écrire, effacer, trop long, « la passe n'a rien trouvé », largeur d'un téléphone | Navigateur, session simulée | Juste, en base aussi                                          |
 
-**Les lots.**
+Deux corrections faites en chemin : sans image, le cadre gardait la hauteur d'une
+affiche ; et à 200 % sur un petit iPhone, un long titre ne laissait qu'un tiers de
+l'écran au reste.
 
-1. **Le back-office** : le champ et le filtre. La passe peut commencer aussitôt la
-   migration jouée, sans attendre l'app.
-2. **La feuille** : le composant, ses états dans la page de catalogue de
-   développement, le paramètre de `BentoTile`.
-3. **La page** : les cases se touchent, la ligne vers Trouver.
-4. **La recette** : iPhone 17 Pro, iPhone SE, Pixel 8, à 100 et 200 %, VoiceOver
-   et TalkBack, un bento d'édition, son propre bento, hors connexion. Et la preuve
-   au pixel que La table, Compose et l'image partagée n'ont pas bougé.
+**Pas essayé** : VoiceOver et TalkBack allumés, sur un vrai téléphone (le retour
+du focus sur la case en fermant, en particulier) ; la tablette.
+
+**Avec les chantiers voisins**, essayé par une fusion à blanc le 15 décembre.
+Aucun conflit avec `main` ni avec le 54. Deux avec le 51, tous deux petits : la
+ligne d'import de `search.tsx`, et dans `app/u/[pseudo].tsx` l'endroit où la boîte
+est posée (`onSlotPress={item.open}` va dans son `box`). Le second des deux
+fusionnés les règle ; il faudra alors revoir la feuille sur grand écran.
 
 ---
 
 ## 8. Mise en service, dans cet ordre
 
-1. **La migration**, sur le projet mobile « My Bento Pop ». Sans effet sur les
-   versions déjà installées : aucune ne lit ces colonnes.
-2. **Le back-office** redéployé.
+1. **La migration**, sur le projet mobile « My Bento Pop », **avant la fusion**.
+   Sans effet sur les versions déjà installées : aucune ne lit ces colonnes.
+2. **La fusion dans `main`**, qui redéploie le back-office toute seule. Sa page
+   Catalogue lit les deux colonnes : sans la migration, elle ne s'ouvrirait plus.
 3. **La première passe**, sur les 347 fiches déjà posées.
 4. **L'app**, avec la 2.5. Elle ne doit pas partir avant la migration : la lecture
    d'un bento échouerait sur une colonne absente.
@@ -312,4 +326,5 @@ décrit un métier pour adultes, signalé à Clément hors du dépôt.
 - **À trancher** : remplacer la liste par D1 à D4, avec un lien vers ce fichier.
 - **Ce que ça demande** : une migration, un champ et un filtre au back-office, une
   passe par semaine.
-- **Statut** : préparé, dessiné, migration éprouvée en local, écrans pas codés.
+- **Statut** : codé et recetté en local le 15 décembre ; migration à jouer, puis le
+  back-office, la première passe et l'app avec la 2.5.
