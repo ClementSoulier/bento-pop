@@ -1339,6 +1339,13 @@ describe('la collection dans les pages légales', () => {
     assert.ok(text.includes('de ne pas apparaître dans la recherche'), 'et comment n’y être pas nommé');
   });
 
+  it('la confidentialité dit qui voit un j’aime, les anciens compris (chantier 54)', async () => {
+    const text = await words('/confidentialite');
+    assert.ok(text.includes('qui a aimé ce bento'), 'la liste du propriétaire');
+    assert.ok(text.includes("y compris pour les j'aime donnés avant cette version"), 'les anciens');
+    assert.equal(text.includes('la liste des personnes non'), false, 'plus la promesse d’avant');
+  });
+
   it('les mentions disent que rien ne s’achète, la suppression que tout part', async () => {
     assert.ok((await words('/mentions-legales')).includes("Rien ne s'achète"));
     const deletion = await words('/suppression-compte');

@@ -190,9 +190,9 @@ connectés seulement.
 
 ## 7. La politique de confidentialité
 
-**Page non modifiée.** Fichier
-`apps/landing/src/app/confidentialite/page.tsx`, à mettre en ligne avant que
-l'interrupteur s'allume.
+Fichier `apps/landing/src/app/confidentialite/page.tsx`, à mettre en ligne avant
+que l'interrupteur s'allume. Fusionner la modification la met en ligne : la
+landing se redéploie d'elle-même.
 
 **§2.2, « J'aime », remplacer :**
 
@@ -200,17 +200,17 @@ l'interrupteur s'allume.
 > autres, la liste des personnes non.~~
 >
 > **J'aime** : les bentos qu'un utilisateur aime, avec leur date. Le nombre est
-> visible de tous. À partir de la version 2.5, le propriétaire d'un bento, et lui
-> seul, voit aussi dans l'app le pseudonyme de ceux qui l'ont aimé et la date de
-> leur j'aime, y compris pour les j'aime donnés avant cette version. Retirer un
-> j'aime l'efface de cette liste.
+> visible des autres. À partir de la version 2.5, le propriétaire d'un bento, et
+> lui seul, voit aussi dans l'app qui a aimé ce bento (pseudonyme, nom
+> d'affichage et Popy) et quand, y compris pour les j'aime donnés avant cette
+> version. Retirer un j'aime l'efface de cette liste.
 
 **§2.2, « Notifications », dernière phrase, remplacer :**
 
 > ~~Un j'aime n'y dit jamais qui l'a donné.~~
 >
-> Un j'aime n'y dit jamais qui l'a donné : à partir de la version 2.5, il ouvre
-> la liste décrite ci-dessus.
+> Un j'aime n'y dit jamais qui l'a donné ; à partir de la version 2.5, il ouvre
+> la liste décrite plus haut, à « J'aime ».
 
 **§3, « Pourquoi, commentaires, j'aime et abonnements »** : rien à changer. Voir
 toutefois le §3.1 de ce document.
