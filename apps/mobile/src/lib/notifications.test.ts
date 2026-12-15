@@ -221,6 +221,15 @@ describe('les destinations (§5)', () => {
     assert.deepEqual(target(row({ bento_primary: false, bento_slug: 'ete' })), { kind: 'page', href: '/u/alice/ete' });
   });
 
+  it('la liste des j’aime ouverte, un like y mène, sans changer sa phrase', () => {
+    const open = (r: NotificationRow) => toNotification(r, viewer, undefined, undefined, false, true);
+    assert.deepEqual(open(row()).target, { kind: 'likers', bentoId: BENTO });
+    assert.equal(open(row({ events: 3 })).text, text(row({ events: 3 })));
+    assert.deepEqual(open(row({ bento_id: null })).target, { kind: 'page', href: '/u/alice' });
+    // Le bento d'un autre n'a pas de liste à montrer.
+    assert.equal(open(row({ kind: 'followed_bento', owner_pseudo: 'lea.cine' })).target?.kind, 'page');
+  });
+
   it('un commentaire, et un commentaire masqué, ouvrent les commentaires', () => {
     assert.deepEqual(target(row({ kind: 'comment' })), { kind: 'comments', bentoId: BENTO });
     assert.deepEqual(target(row({ kind: 'comment_hidden', owner_pseudo: 'bob' })), { kind: 'comments', bentoId: BENTO });

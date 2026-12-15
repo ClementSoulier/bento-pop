@@ -11,6 +11,10 @@ function fail(error: { message: string } | null | undefined): never {
   throw new Error(error?.message ?? 'unknown');
 }
 
+/** La liste d'un bento, par lecteur : un autre compte sur ce téléphone relit la sienne. */
+export const likersKey = (bentoId: string, viewerId: string | null) =>
+  ['likers', bentoId, viewerId] as const;
+
 /** Une page, du cœur le plus récent au plus ancien ; `null` quand la base refuse (D8). */
 export async function fetchLikers(
   client: SocialClient,

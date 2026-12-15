@@ -71,6 +71,9 @@ export const LIKERS_EMPTY_TITLE = "Personne n'a encore aimé ce bento";
 export const LIKERS_EMPTY_MESSAGE = 'Partage-le : les cœurs arriveront ici.';
 export const LIKERS_EMPTY_ACTION = 'Partager mon bento';
 
+/** La base a refusé, sans dire pourquoi (D8) : la fonction ou les j'aime coupés entre-temps. */
+export const LIKERS_UNAVAILABLE = "Cette liste n'est pas disponible pour le moment.";
+
 /** Les cœurs sans nom, au bout de la liste (D5, D7) : vrai quelle que soit la raison. */
 export const UNNAMED_MESSAGE =
   "Certains cœurs comptent sans donner de nom, comme celui d'un compte sans pseudo.";
@@ -150,25 +153,27 @@ export type LikerRow = {
 };
 
 /** Une ligne de la liste (D6) ; elle ouvre le compte. */
-export function likerRow(liker: Liker, now: number = Date.now()): LikerRow {
+export function likerRow(
+  liker: Liker,
+  { guest = false, now = Date.now() }: { guest?: boolean; now?: number } = {},
+): LikerRow {
   const handle = `@${liker.pseudo}`;
   const when = relativeDate(liker.likedAt, now);
   return {
     handle,
-    meta: metaLine(liker.displayName, when),
-    accessibilityLabel: accountRowLabel({ handle, name: liker.displayName, detail: when }),
+    // Un nom long passe à la ligne : « 1 h » ne se coupe pas entre ses deux lignes.
+    meta: metaLine(liker.displayName, when.replace(/ (?=\S+$)/, '\u00a0')),
+    accessibilityLabel: accountRowLabel({ handle, name: liker.displayName, detail: when, guest }),
   };
 }
 
 // ─── Le cœur de son propre bento ─────────────────────────────────────────
 
-export type OwnHeart = ActionPill & { accessibilityHint?: string };
-
 /**
  * Le cœur de son bento (D1, D14) : même dessin, il s'ouvre. `pill` est celui
  * d'`actionBarModel`, qui ne se touche pas ; interrupteur éteint, il le reste.
  */
-export function ownHeart(pill: ActionPill | null, likersEnabled: boolean): OwnHeart | null {
+export function ownHeart(pill: ActionPill | null, likersEnabled: boolean): ActionPill | null {
   if (!pill || !likersEnabled) return pill;
   return { ...pill, pressable: true, accessibilityHint: 'Montre qui a aimé ton bento' };
 }

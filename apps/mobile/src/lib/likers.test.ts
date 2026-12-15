@@ -183,21 +183,29 @@ describe('une ligne', () => {
   it('dit le pseudo, le nom et quand', () => {
     const row = likerRow(
       liker(1, { pseudo: 'noe', displayName: 'Noé', likedAt: '2026-12-15T10:00:00Z' }),
-      NOW,
+      { now: NOW },
     );
     assert.equal(row.handle, '@noe');
-    assert.equal(row.meta, 'Noé · il y a 2 h');
+    assert.equal(row.meta, 'Noé · il y a 2\u00a0h');
     assert.equal(row.accessibilityLabel, '@noe, Noé, il y a 2 h');
   });
 
   it('sans nom affiché, ou sans date lisible, ne laisse pas de point seul', () => {
     const row = likerRow(
       liker(1, { pseudo: 'noe', displayName: '  ', likedAt: '2026-12-14T10:00:00Z' }),
-      NOW,
+      { now: NOW },
     );
     assert.equal(row.meta, 'hier');
     assert.equal(row.accessibilityLabel, '@noe, hier');
-    assert.equal(likerRow(liker(1, { displayName: 'Noé', likedAt: '' }), NOW).meta, 'Noé');
+    assert.equal(likerRow(liker(1, { displayName: 'Noé', likedAt: '' }), { now: NOW }).meta, 'Noé');
+  });
+
+  it('dit le tampon d’invité après le pseudo', () => {
+    const row = likerRow(liker(1, { pseudo: 'noe', likedAt: '2026-12-15T10:00:00Z' }), {
+      guest: true,
+      now: NOW,
+    });
+    assert.equal(row.accessibilityLabel, '@noe, invité de Bento Pop, il y a 2 h');
   });
 });
 

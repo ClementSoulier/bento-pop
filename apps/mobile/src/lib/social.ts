@@ -107,6 +107,11 @@ export type ActionPill = {
   pressable: boolean;
   /** Pour le cœur seulement. */
   active: boolean;
+  /**
+   * Sur son propre bento, où mène le cœur, pour le lecteur d'écran (chantier 54) :
+   * il ouvre la liste au lieu d'aimer, et ne se dit donc jamais sélectionné.
+   */
+  accessibilityHint?: string;
 };
 
 export type ActionBarModel = { heart: ActionPill | null; bubble: ActionPill | null };
