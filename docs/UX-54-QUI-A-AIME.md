@@ -235,34 +235,33 @@ donnée nouvelle n'est collectée, c'est son affichage qui change.
 
 ### 8.2 Les écrans
 
-| Fichier                                      | Changement                                                                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/likes/[bentoId].tsx`                    | **Neuf.** La feuille, sur le modèle de `app/follows/[userId].tsx` et de `app/comments/[bentoId].tsx`. Un total neuf met à jour le nombre du cœur dans `useSocial`. |
-| `app/_layout.tsx`                            | La route, en `transparentModal`, à côté de `comments/[bentoId]`.                                                                                                   |
-| `src/lib/app-config.ts`                      | `likers_enabled` à la fin de `LATER_COLUMNS`, `likersEnabled`.                                                                                                     |
-| `src/components/social/use-bento-actions.ts` | Sur son bento, `ownHeart` et l'ouverture de la route.                                                                                                              |
-| `src/design/social/ActionBar.tsx`            | L'indice du lecteur d'écran, et pas de `selected` sur son propre cœur.                                                                                             |
-| `src/design/social/AccountRow.tsx`           | `nameLines`, une ligne par défaut : la liste en demande trois, les autres écrans ne changent pas.                                                                  |
-| `src/lib/notifications.ts`                   | `like` mène à la liste, fonction allumée ; au bento sinon.                                                                                                         |
-| `src/components/PrivacySettings.tsx`         | Sous « Afficher les j'aime », éteint : « Masqués : personne ne peut aimer tes bentos, et tu ne vois pas qui l'a fait. »                                            |
-| `app/dev/catalogue/social.tsx`               | Le cœur de son propre bento, fonction allumée puis éteinte.                                                                                                        |
-| `src/state/social.ts`                        | `syncLikes` : le cœur prend le nombre que la liste vient de lire.                                                                                                  |
-| `src/components/notifications/WhatsNew.tsx`  | L'ouverture de la liste depuis Notifs, et ce que le lecteur d'écran en dit.                                                                                        |
-| `src/design/overlays/Layer.tsx`              | Le retour d'Android ne ferme plus la feuille quand une page est ouverte par-dessus (§13). Commit à part.                                                           |
+| Fichier                                                    | Changement                                                                                                                                                         |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/likes/[bentoId].tsx`                                  | **Neuf.** La feuille, sur le modèle de `app/follows/[userId].tsx` et de `app/comments/[bentoId].tsx`. Un total neuf met à jour le nombre du cœur dans `useSocial`. |
+| `app/_layout.tsx`                                          | La route, en `transparentModal`, à côté de `comments/[bentoId]`.                                                                                                   |
+| `src/lib/app-config.ts`                                    | `likers_enabled` à la fin de `LATER_COLUMNS`, `likersEnabled`.                                                                                                     |
+| `src/components/social/use-bento-actions.ts`               | Sur son bento, `ownHeart` et l'ouverture de la route.                                                                                                              |
+| `src/design/social/ActionBar.tsx`                          | L'indice du lecteur d'écran, et pas de `selected` sur son propre cœur.                                                                                             |
+| `src/design/social/AccountRow.tsx`                         | `nameLines`, une ligne par défaut : la liste en demande trois, les autres écrans ne changent pas.                                                                  |
+| `src/lib/notifications.ts`                                 | `like` mène à la liste, fonction allumée ; au bento sinon.                                                                                                         |
+| `src/components/PrivacySettings.tsx`                       | Sous « Afficher les j'aime », éteint : « Masqués : personne ne peut aimer tes bentos, et tu ne vois pas qui l'a fait. »                                            |
+| `app/dev/catalogue/social.tsx`                             | Le cœur de son propre bento, fonction allumée puis éteinte.                                                                                                        |
+| `src/state/social.ts`                                      | `syncLikes` : le cœur prend le nombre que la liste vient de lire.                                                                                                  |
+| `src/components/notifications/WhatsNew.tsx`                | L'ouverture de la liste depuis Notifs, et ce que le lecteur d'écran en dit.                                                                                        |
+| `src/design/overlays/Layer.tsx`                            | Le retour d'Android et Échap ne ferment plus la feuille quand une page est ouverte par-dessus (§13).                                                               |
+| `src/components/ToastHost.tsx`, `src/lib/in-app-notice.ts` | `likes` parmi les feuilles seules dans leur route : un message ne s'y affiche qu'une fois, et une notification reçue y est laissée au téléphone.                   |
 
 ### 8.3 Fichiers que d'autres chantiers tiennent
 
-- **Le 53** (fiche d'une case) travaille dans `src/design/bento` et sur la page
-  d'un compte. Le 54 ne touche pas à `app/u/[pseudo].tsx` : la barre y passe
-  déjà par `useBentoActions`. `app/_layout.tsx` recevra une route de chacun.
-- **Le 51** (version web) lit les mêmes fichiers. La feuille y marche sans code
-  de plus si elle reste sur `Sheet`. Sur ordinateur, le 51 ouvre les
-  commentaires dans un panneau : la liste devra y suivre le même chemin.
-  **Il est entré dans `main` le 15 décembre (PR #197), après la base de cette
-  branche.** Avant d'ouvrir la PR du 54 : reprendre `main`, régler les
-  conflits de `app/_layout.tsx` et des imports de `Layer.tsx`, ajouter `likes` à `PARENTS` dans `src/lib/panel-parent.ts`,
-  garder les deux changements de `onLike` dans `use-bento-actions.ts`, puis
-  regarder la liste dans un navigateur, ce qui n'a pas été fait.
+- **Le 53** (fiche d'une case) est entré dans `main` le 15 décembre (PR #198),
+  repris ici sans conflit. Le 54 ne touche pas à `app/u/[pseudo].tsx` : la barre
+  y passe déjà par `useBentoActions`.
+- **Le 51** (version web) est entré dans `main` le même jour (PR #197), repris
+  ici. La liste y gagne son écran de fond quand on l'ouvre par son adresse
+  (`panel-parent.ts`, le profil), et un visiteur sans compte est refusé sans
+  appel à la base. Sur ordinateur, elle s'ouvre en fenêtre au centre, la règle du
+  51 pour une feuille à la hauteur de son contenu ; les commentaires, eux,
+  restent un panneau.
 - **Le push du 40** porte le pseudo et l'adresse du bento, pas son identifiant :
   toucher la notification du téléphone continue d'ouvrir le bento. Ouvrir la
   liste de là demanderait un champ de plus côté back-office, hors de ce chantier.
@@ -279,7 +278,7 @@ Sur une base locale à part, remontée à neuf, jamais en production.
 | Défauts introduits exprès dans la migration, un à la fois                                                                   | 17 vus sur 17, puis base remise en état et contrôle au vert |
 | Migration jouée deux fois                                                                                                   | Sans erreur                                                 |
 | `check-social`, `check-follows`, `check-notifications`, `check-push-social`, `check-guest-claims`, `check-account-recovery` | Aucun échec                                                 |
-| Tests, typage et lint de l'app                                                                                              | 1 759 tests au vert, 0 erreur                               |
+| Tests, typage et lint de l'app                                                                                              | 1 824 tests au vert, 0 erreur                               |
 
 Les défauts couvrent ce que la demande interdit : liste lue par un autre compte,
 par un visiteur, sur un bento hors ligne ; compte bloqué montré, dans un sens ou
@@ -291,20 +290,30 @@ cette pile.
 
 Les écrans, sur la même base locale, avec l'app en version de release :
 
-| Contrôle                                       | iPhone 17 Pro et SE simulés                                          | Android émulé                                                                           |
-| ---------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 130 j'aime, 6, 1, 3 sans nom, 0                | Conformes aux planches                                               | Conformes aux planches                                                                  |
-| Ouvrir quelqu'un, puis revenir                 | Retour au même endroit de la liste                                   | Pareil, après correction de `Layer.tsx` (§13)                                           |
-| Retour du téléphone sur les autres feuilles    | Sans objet                                                           | Commentaires, recherche, pourquoi, signaler, sondage, code : se ferment, l'écran répond |
-| Bloquer depuis la page ouverte                 | Sort de la liste, le total reste                                     | Non joué                                                                                |
-| Ligne de Notifs                                | Ouvre la liste                                                       | Ouvre la liste                                                                          |
-| Partager depuis l'état vide                    | Non joué                                                             | Ouvre le partage du téléphone, bonne adresse                                            |
-| Réseau coupé                                   | Erreur et « Réessayer » à l'écran                                    | « Réessayer » ramène la liste                                                           |
-| J'aime masqués, liste ouverte par lien         | « Cette liste n'est pas disponible »                                 | Non joué                                                                                |
-| Texte au plus grand                            | Tout se lit, rien ne déborde                                         | Tout se lit à 200 %, les dates entières                                                 |
-| Libellés du lecteur d'écran                    | Relus dans l'arbre d'accessibilité                                   | Relus dans l'arbre d'accessibilité                                                      |
-| Interrupteur éteint, comparé à `main` au pixel | 0 pixel d'écart sur 8 écrans (SE) ; sur Notifs, seule l'heure change | Non joué                                                                                |
-| Base pas encore migrée                         | Non joué                                                             | L'app démarre, le cœur reste un simple nombre                                           |
+| Contrôle                                                     | iPhone 17 Pro et SE simulés                                          | Android émulé                                                                           |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 130 j'aime, 6, 1, 3 sans nom, 0                              | Conformes aux planches                                               | Conformes aux planches                                                                  |
+| Ouvrir quelqu'un, puis revenir                               | Retour au même endroit de la liste                                   | Pareil, après correction de `Layer.tsx` (§13)                                           |
+| Retour du téléphone sur les autres feuilles                  | Sans objet                                                           | Commentaires, recherche, pourquoi, signaler, sondage, code : se ferment, l'écran répond |
+| Bloquer depuis la page ouverte                               | Sort de la liste, le total reste                                     | Non joué                                                                                |
+| Ligne de Notifs                                              | Ouvre la liste                                                       | Ouvre la liste                                                                          |
+| Partager depuis l'état vide                                  | Non joué                                                             | Ouvre le partage du téléphone, bonne adresse                                            |
+| Réseau coupé                                                 | Erreur et « Réessayer » à l'écran                                    | « Réessayer » ramène la liste                                                           |
+| J'aime masqués, liste ouverte par lien                       | « Cette liste n'est pas disponible »                                 | Non joué                                                                                |
+| Texte au plus grand                                          | Tout se lit, rien ne déborde                                         | Tout se lit à 200 %, les dates entières                                                 |
+| Libellés du lecteur d'écran                                  | Relus dans l'arbre d'accessibilité                                   | Relus dans l'arbre d'accessibilité                                                      |
+| Interrupteur éteint, comparé au pixel à `main` d'avant le 51 | 0 pixel d'écart sur 8 écrans (SE) ; sur Notifs, seule l'heure change | Non joué                                                                                |
+| Base pas encore migrée                                       | Non joué                                                             | L'app démarre, le cœur reste un simple nombre                                           |
+
+La version web, compilée contre la même base, à la taille d'un ordinateur dans
+Chromium, WebKit et Firefox, et à celle d'un téléphone dans Chromium : les mêmes
+listes, au clavier comme à la souris ; ouvrir quelqu'un puis revenir ; Échap ;
+la liste par son adresse. Dans Chromium seulement : la ligne de Notifs, « Lien
+copié » affiché une fois, et le refus d'un visiteur sans compte.
+
+Après la reprise du 51, la liste, l'aller-retour vers un compte et les
+commentaires ont été rejoués sur Android, la liste et l'interrupteur éteint sur
+iPhone. Après celle du 53, seule la version web l'a été, dans Chromium.
 
 Ce que cette recette ne prouve pas : aucun vrai téléphone, ni VoiceOver ni
 TalkBack écoutés à la voix, et la 2.0.0 des stores n'a pas été lancée contre la
@@ -392,5 +401,6 @@ Non modifiée par cette session. Dans `docs/MON-BENTO-POP-UX-ROADMAP.md` :
   courant.** Sur Android, ouvrir un compte depuis les commentaires puis revenir
   fermait la feuille dessous et laissait sa route vide sur l'écran : plus rien ne
   répondait, jusqu'à un second retour. `Layer.tsx` écoutait le retour même
-  couverte par une page. Le code en cause date du 26 novembre : la version en
+  couverte par une page. La version web avait le même défaut avec Échap, corrigé
+  au même endroit. Le code en cause date du 26 novembre : la version en
   service l'a sans doute aussi, et peut le recevoir par mise à jour à distance.
