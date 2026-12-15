@@ -54,6 +54,24 @@ export function canHaveAbout(item: AboutItem): boolean {
 }
 
 /**
+ * Où en est le texte d'une fiche, pour la trier :
+ *
+ * - `written` : écrit ;
+ * - `todo` : à la passe de la semaine ;
+ * - `team` : une passe a cherché sans rien trouver de sûr, à l'équipe d'écrire ;
+ * - `none` : rien à en dire, « Chez moi ».
+ */
+export type AboutState = 'written' | 'todo' | 'team' | 'none';
+
+export function aboutState(
+  item: AboutItem & { about: string | null; aboutCheckedAt: string | null },
+): AboutState {
+  if (item.about?.trim()) return 'written';
+  if (!canHaveAbout(item)) return 'none';
+  return item.aboutCheckedAt ? 'team' : 'todo';
+}
+
+/**
  * Le texte prêt à ranger : une seule ligne, et les espaces insécables du
  * français, pour qu'un guillemet ou un deux-points ne passe pas seul à la ligne.
  */

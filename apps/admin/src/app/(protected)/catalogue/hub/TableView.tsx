@@ -2,12 +2,13 @@
 
 /**
  * Vue « Tout le catalogue » : tous les items, tous statuts, avec vignette,
- * filtres (type, statut, provenance, sans image, dans un bento), tri et
+ * filtres (type, statut, provenance, présentation, sans image, dans un bento), tri et
  * pagination. Les brouillons s'y valident aussi par lot.
  */
 import { useMemo, useState } from 'react';
 import type { ItemSource } from '@/lib/catalogue-insights';
 import type { ItemStatus } from '@/lib/catalogue-types';
+import type { AboutState } from '@/lib/item-about';
 import { validateDraftsAction } from '../actions';
 import {
   FilterChip,
@@ -29,6 +30,14 @@ type Sort = { key: SortKey; dir: 'asc' | 'desc' };
 
 const PAGE = 50;
 const STATUSES: ItemStatus[] = ['validated', 'pending', 'draft', 'rejected', 'merged'];
+
+/** Ce que dit le filtre d'une présentation (chantier 53). */
+const ABOUT_LABELS: Record<AboutState, string> = {
+  team: 'À écrire par l’équipe',
+  todo: 'À la prochaine passe',
+  written: 'Présentation écrite',
+  none: 'Rien à en dire',
+};
 
 function sortValue(it: HubItem, key: SortKey): string | number {
   switch (key) {
@@ -62,6 +71,7 @@ export function TableView({
   const [type, setType] = useState(initial.type);
   const [status, setStatus] = useState<ItemStatus | 'all'>(initial.status);
   const [source, setSource] = useState<ItemSource | 'all'>('all');
+  const [about, setAbout] = useState<AboutState | 'all'>('all');
   const [noImage, setNoImage] = useState(false);
   const [inBento, setInBento] = useState(false);
   const [q, setQ] = useState('');
@@ -76,13 +86,14 @@ export function TableView({
         (type === 'all' || it.typeKey === type) &&
         (status === 'all' ? it.status !== 'merged' : it.status === status) &&
         (source === 'all' || it.source === source) &&
+        (about === 'all' || it.aboutState === about) &&
         (!noImage || !it.imageUrl) &&
         (!inBento || it.bentoCount > 0) &&
         (!query ||
           it.title.toLowerCase().includes(query) ||
           (it.subtitle ?? '').toLowerCase().includes(query)),
     );
-  }, [items, type, status, source, noImage, inBento, q]);
+  }, [items, type, status, source, about, noImage, inBento, q]);
 
   const sorted = useMemo(
     () =>
@@ -159,6 +170,19 @@ export function TableView({
             {(Object.keys(SOURCE_LABELS) as ItemSource[]).map((s) => (
               <option key={s} value={s}>
                 {SOURCE_LABELS[s]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="admin-select h-9 w-[210px] py-0 text-[13px]"
+            value={about}
+            onChange={(e) => reset(setAbout)(e.target.value as AboutState | 'all')}
+            aria-label="Présentation"
+          >
+            <option value="all">Toutes présentations</option>
+            {(Object.keys(ABOUT_LABELS) as AboutState[]).map((s) => (
+              <option key={s} value={s}>
+                {ABOUT_LABELS[s]}
               </option>
             ))}
           </select>

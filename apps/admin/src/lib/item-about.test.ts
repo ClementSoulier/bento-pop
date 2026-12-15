@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   ABOUT_MAX,
+  aboutState,
   aboutProblems,
   canHaveAbout,
   isPersonalPlace,
@@ -127,6 +128,27 @@ describe('tidyAbout', () => {
   it('ne change plus rien au second passage', () => {
     const once = tidyAbout('Auteur de «One Piece», un manga ; le plus vendu ?');
     assert.equal(tidyAbout(once), once);
+  });
+});
+
+describe('aboutState', () => {
+  const at = '2026-12-15T07:00:00Z';
+  const state = (about: string | null, aboutCheckedAt: string | null, base = KAZE) =>
+    aboutState({ ...base, about, aboutCheckedAt });
+
+  it('range une fiche selon son texte et la dernière passe', () => {
+    assert.equal(state('Il mêle pop, R&B et jazz.', null), 'written');
+    assert.equal(state(null, null), 'todo');
+    assert.equal(state('  ', null), 'todo');
+    assert.equal(state(null, at), 'team');
+  });
+
+  it('ne réclame rien pour un lieu à soi, mais garde un texte écrit quand même', () => {
+    assert.equal(state(null, null, item('place', 'Chez moi')), 'none');
+    assert.equal(
+      state('Le salon de toutes les soirées.', null, item('place', 'Chez moi')),
+      'written',
+    );
   });
 });
 

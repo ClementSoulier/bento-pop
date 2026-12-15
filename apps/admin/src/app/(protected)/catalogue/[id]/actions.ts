@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
 import { changeItemType, validateDrafts } from '@/lib/catalogue-types';
+import { ABOUT_MAX, tidyAbout } from '@/lib/item-about';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { STORAGE_CACHE_CONTROL } from '@/lib/storage';
 
@@ -17,6 +18,14 @@ const updateMetaSchema = z.object({
   title: z.string().trim().min(1).max(200),
   subtitle: z.string().trim().max(280).nullable(),
   year: z.coerce.number().int().min(0).max(9999).nullable(),
+});
+
+const updateAboutSchema = z.object({
+  itemId: z.string().uuid(),
+  about: z
+    .string()
+    .transform(tidyAbout)
+    .pipe(z.string().max(ABOUT_MAX, `${ABOUT_MAX} signes au plus.`)),
 });
 
 const aliasSchema = z.object({
@@ -63,6 +72,33 @@ export async function updateItemMeta(input: {
       subtitle: parsed.data.subtitle,
       year: parsed.data.year,
     })
+    .eq('id', parsed.data.itemId);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath(`/catalogue/${parsed.data.itemId}`);
+  revalidatePath('/catalogue');
+  return { ok: true };
+}
+
+/**
+ * Le texte de la fiche, que l'app montre quand on touche la case (chantier 53).
+ * Vidé, il repart à la passe de la semaine : sa date de recherche s'efface aussi.
+ */
+export async function updateItemAbout(input: {
+  itemId: string;
+  about: string;
+}): Promise<ActionResult> {
+  await requireAdmin();
+  const parsed = updateAboutSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Inputs invalides' };
+  }
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: 'Supabase mobile non configuré' };
+
+  const { error } = await mobile
+    .from('items')
+    .update({ about: parsed.data.about || null, about_checked_at: null })
     .eq('id', parsed.data.itemId);
   if (error) return { ok: false, error: error.message };
 

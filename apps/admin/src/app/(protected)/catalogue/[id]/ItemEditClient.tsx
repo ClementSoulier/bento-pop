@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { retypeBlockers, STATUS_LABELS, type ItemUsage } from '@/lib/catalogue-types';
+import { ABOUT_MAX, aboutProblems, aboutState, tidyAbout } from '@/lib/item-about';
 import {
   mergeItems,
   rejectItem,
@@ -17,6 +18,7 @@ import {
   changeItemTypeAction,
   deleteAlias,
   removeItemImage,
+  updateItemAbout,
   updateItemMeta,
   uploadItemImage,
   validateDraftAction,
@@ -35,6 +37,12 @@ export type ItemDetail = {
   caseLabel: string | null;
   typeId: number;
   typeLabel: string;
+  /** `film`, `person`, `place`… */
+  typeKey: string;
+  /** Les deux phrases que l'app montre, chantier 53. */
+  about: string | null;
+  /** La dernière passe qui n'a rien trouvé de sûr. */
+  aboutCheckedAt: string | null;
   submittedByPseudo: string | null;
   submittedAt: string | null;
   validatedAt: string | null;
@@ -91,6 +99,7 @@ export function ItemEditClient({
             <MergeSection item={item} lookalikes={lookalikes} setError={setError} />
           ) : null}
           <MetaSection item={item} setError={setError} />
+          {item.status !== 'merged' ? <AboutSection item={item} setError={setError} /> : null}
           <TypeSection item={item} types={types} placements={placements} setError={setError} />
           <AliasSection item={item} setError={setError} />
           {item.status !== 'merged' && !lookalikes.some((l) => l.likely) ? (
@@ -196,6 +205,100 @@ function MetaSection({
             type="button"
             className="admin-btn admin-btn-primary"
             disabled={!dirty || pending}
+            onClick={onSave}
+          >
+            {pending ? 'Enregistrement…' : 'Enregistrer'}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Présentation ─────────────────────────────────────────────────── */
+
+/**
+ * Les deux phrases que l'app montre quand on touche la case (chantier 53). La
+ * passe de la semaine les écrit quand elle est sûre ; ici, l'équipe corrige, ou
+ * écrit ce que le web ne sait pas. Les règles préviennent, elles ne bloquent pas :
+ * seule la longueur est tenue. Cf. docs/MON-BENTO-POP-CATALOG.md §17.
+ */
+function AboutSection({
+  item,
+  setError,
+}: {
+  item: ItemDetail;
+  setError: (e: string | null) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [about, setAbout] = useState(item.about ?? '');
+
+  const tidy = tidyAbout(about);
+  const dirty = tidy !== (item.about ?? '');
+  const problems = tidy ? aboutProblems(tidy, item) : [];
+  const state = aboutState(item);
+
+  const onSave = () => {
+    setError(null);
+    startTransition(async () => {
+      const res = await updateItemAbout({ itemId: item.id, about });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setAbout(tidy);
+      router.refresh();
+    });
+  };
+
+  return (
+    <section id="presentation" className="scroll-mt-24">
+      <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-admin-muted">
+        Présentation
+      </h2>
+      <div className="admin-card overflow-hidden">
+        <div className="flex flex-col gap-3 px-6 py-5">
+          {state === 'team' ? (
+            <p className="rounded-lg bg-bento-yellow/25 px-3 py-2 text-[13px]">
+              La passe du {formatDay(item.aboutCheckedAt)} n&apos;a rien trouvé de sûr : à
+              l&apos;équipe de l&apos;écrire.
+            </p>
+          ) : state === 'none' ? (
+            <p className="text-[13px] text-admin-muted">
+              Rien à en dire : la passe de la semaine laisse cette fiche de côté.
+            </p>
+          ) : null}
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] text-admin-muted">
+              Une ou deux phrases : ce que c&apos;est, puis pourquoi on le connaît. L&apos;app les
+              montre quand on touche la case.
+            </span>
+            <textarea
+              className="admin-input min-h-[110px] resize-y leading-relaxed"
+              value={about}
+              onChange={(e) => setAbout(e.target.value)}
+              aria-describedby="presentation-regles"
+              placeholder="ex : Auteur de « One Piece », l’un des mangas les plus vendus au monde, publié au Japon depuis 1997."
+            />
+          </label>
+          <div
+            id="presentation-regles"
+            className="flex items-start justify-between gap-4 text-[12px] text-admin-muted"
+          >
+            <span>{problems.length > 0 ? `À revoir : ${problems.join(' ; ')}.` : ''}</span>
+            <span
+              className={`shrink-0 font-mono ${tidy.length > ABOUT_MAX ? 'font-bold text-bento-red' : ''}`}
+            >
+              {tidy.length} / {ABOUT_MAX}
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center justify-end gap-3 border-t border-admin-border bg-admin-bg/40 px-6 py-3">
+          <button
+            type="button"
+            className="admin-btn admin-btn-primary"
+            disabled={!dirty || pending || tidy.length > ABOUT_MAX}
             onClick={onSave}
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
@@ -840,6 +943,10 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
       <dd className="text-admin-ink">{value}</dd>
     </>
   );
+}
+
+function formatDay(s: string | null): string {
+  return s ? new Date(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
 }
 
 function formatDate(s: string): string {
