@@ -45,7 +45,7 @@ import { Tag } from './Tag';
 export type BentoTileItem = {
   title: string;
   subtitle?: string;
-  /** Obligatoire quand la licence de l'image le demande, et seulement avec une image. */
+  /** Écrit sur la seule image partagée : dans l'app, la fiche de la case le porte. */
   credit?: string;
   imageUrl?: string;
   /** Un item proposé, en attente de validation : le sablier, et rien de publiable. */
@@ -82,7 +82,8 @@ export type BentoTileProps = {
  * Une case du bento (chantiers 31 et 32). Vide, des pointillés, un « + » sur son
  * ombre et ce qu'elle attend. Remplie, l'image sous son voile et un texte blanc,
  * ou la couleur de sa catégorie, son initiale géante et ses pois ; la puce en
- * haut, le titre, le sous-titre et le crédit en bas, le sablier si l'item attend.
+ * haut, le titre et le sous-titre en bas, le sablier si l'item attend. Le crédit
+ * de l'image ne s'écrit que sur l'image partagée.
  *
  * Rien ne se chevauche (D7) : cf. `tileTextFit`.
  */

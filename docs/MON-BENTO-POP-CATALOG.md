@@ -264,7 +264,11 @@ Si aucune suggestion ne convient → upload manuel via le formulaire (image_cred
 
 ### 6.4 Affichage du crédit
 
-Sur la landing (bento public) et sur l'app mobile (bento profil public), si `items.image_credit` non null, on l'affiche en mini sous le visuel : `Crédit : {attribution}` en `text-xs opacity-70`.
+Si `items.image_credit` n'est pas null, il se lit :
+
+- **dans l'app et sa version web**, dans la fiche d'une case, sous l'image entière (chantier 53) ; les cases ne l'écrivent plus depuis le 15 décembre 2026, pour laisser la place au titre ;
+- **sur l'image partagée**, en bas de chaque case : elle circule sans la fiche, et la licence des photos de Wikimedia demande leur auteur ;
+- **sur la page publique du site**, sous la boîte (`BentoAttributions.tsx`).
 
 ## 7. Migration de l'existant
 
@@ -1134,8 +1138,7 @@ Chantier 53 ([UX-53-SAVOIR-PLUS-CASE.md](./UX-53-SAVOIR-PLUS-CASE.md)) : toucher
 une case d'un bento ouvre une feuille, et `items.about` y dit en deux phrases qui
 c'est, ou ce que c'est. Une passe par semaine s'occupe des nouvelles fiches.
 
-> La migration `20261215300000_item_about.sql` doit être jouée d'abord. Elle ne
-> l'est pas encore au 15 décembre 2026.
+> La migration `20261215300000_item_about.sql` est jouée depuis le 15 décembre 2026.
 
 ### 17.1 Les règles d'un texte
 

@@ -19,7 +19,6 @@ const item = (id: string, title: string, extra: Partial<NonNullable<
   title,
   subtitle: null,
   image_url: null,
-  image_credit: null,
   ...extra,
 });
 
@@ -63,9 +62,7 @@ describe('mapFeedRow', () => {
     assert.equal(mapFeedRow(row())?.publishedAt, PUBLISHED);
   });
 
-  it('propage le crédit d’image', () => {
-    // Mention légale CC-BY-SA. La perdre au mapping la ferait disparaître de
-    // l'écran sans que rien ne casse.
+  it('propage l’image', () => {
     const bento = mapFeedRow(
       row({
         bento_items: [
@@ -73,13 +70,11 @@ describe('mapFeedRow', () => {
             category_id: 1,
             items: item('it-film', 'Ardèche', {
               image_url: 'https://example.test/a.jpg',
-              image_credit: 'Jean Dupont, CC BY-SA 4.0',
             }),
           },
         ],
       }),
     );
-    assert.equal(bento?.slots.film?.imageCredit, 'Jean Dupont, CC BY-SA 4.0');
     assert.equal(bento?.slots.film?.imageUrl, 'https://example.test/a.jpg');
   });
 

@@ -332,7 +332,6 @@ describe('ce qu’une case garde (D7)', () => {
       padding +
       fit.titleLines * fit.title.lineHeight +
       (fit.subtitle ? fit.subtitle.lineHeight + fit.subtitle.gap : 0) +
-      (fit.credit ? fit.credit.lineHeight + fit.credit.gap : 0) +
       tagInset +
       tagHeight * tagScale
     );
@@ -349,10 +348,10 @@ describe('ce qu’une case garde (D7)', () => {
       hasCredit: true,
     });
     assert.equal(fit.titleLines, 2);
-    assert.ok(fit.subtitle && fit.credit);
+    assert.ok(fit.subtitle);
   });
 
-  it('retire une ligne au titre avant le sous-titre, sur une petite case (`c07`)', () => {
+  it('garde trois lignes et le sous-titre sur une petite case, le crédit parti (`c07`)', () => {
     const fit = tileTextFit({
       title: 'How To Train Your Dragon',
       width: 112.67,
@@ -362,10 +361,26 @@ describe('ce qu’une case garde (D7)', () => {
       hasSubtitle: true,
       hasCredit: true,
     });
-    assert.equal(fit.titleLines, 2);
+    assert.equal(fit.titleLines, 3);
     assert.ok(fit.subtitle, 'le sous-titre reste');
-    assert.ok(fit.credit, 'le crédit reste');
     assert.ok(room(fit, 's') <= 112.67, `${room(fit, 's')}`);
+  });
+
+  it('n’écrit le crédit que sur l’image partagée, que nulle fiche n’accompagne', () => {
+    for (const density of ['compose', 'feed', 'share'] as const) {
+      for (const tile of ['xl', 'l', 's'] as const) {
+        const { credit } = tileTextFit({
+          title: 'Inception',
+          width: 400,
+          height: 400,
+          tile,
+          density,
+          fontScale: 1,
+          hasCredit: true,
+        });
+        assert.equal(credit !== null, density === 'share', `${density}, ${tile}`);
+      }
+    }
   });
 
   it('garde trois lignes à un titre seul', () => {
@@ -379,7 +394,7 @@ describe('ce qu’une case garde (D7)', () => {
     assert.equal(fit.titleLines, 3);
   });
 
-  it('efface le sous-titre quand le plateau rapetisse (D8), le crédit restant', () => {
+  it('efface le sous-titre quand le plateau rapetisse (D8), le titre gardant ses lignes', () => {
     const fit = tileTextFit({
       title: 'How To Train Your Dragon',
       width: 103.3,
@@ -390,8 +405,7 @@ describe('ce qu’une case garde (D7)', () => {
       hasCredit: true,
     });
     assert.equal(fit.subtitle, null);
-    assert.ok(fit.credit);
-    assert.equal(fit.titleLines, 2);
+    assert.equal(fit.titleLines, 3);
     assert.ok(room(fit, 's') <= 103.3 * 0.85, `${room(fit, 's')}`);
   });
 
@@ -406,7 +420,6 @@ describe('ce qu’une case garde (D7)', () => {
       hasCredit: true,
     });
     const tag = tagType(1.3).height;
-    assert.ok(fit.credit);
     assert.ok(room(fit, 's', tag) <= 103.3, `${room(fit, 's', tag)}`);
   });
 
@@ -421,7 +434,8 @@ describe('ce qu’une case garde (D7)', () => {
       hasCredit: true,
       tagHeight: 36,
     });
-    assert.equal(fit.subtitle, null);
+    assert.equal(fit.titleLines, 2);
+    assert.ok(fit.subtitle, 'le sous-titre reste');
     assert.ok(room(fit, 's', 36) <= 112.67, `${room(fit, 's', 36)}`);
   });
 

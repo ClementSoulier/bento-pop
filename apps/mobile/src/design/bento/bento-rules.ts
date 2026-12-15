@@ -233,7 +233,11 @@ export type TileMeasures = {
   tagScale: number;
   title: Required<Omit<TextMeasure, 'gap'>> & { maxLines: number };
   subtitle: Required<Omit<TextMeasure, 'letterSpacing'>>;
-  credit: Required<Omit<TextMeasure, 'letterSpacing'>>;
+  /**
+   * Le crédit de l'image, sur la seule image partagée : dans l'app il se lit dans
+   * la fiche de la case (chantier 53), et la place revient au titre.
+   */
+  credit: Required<Omit<TextMeasure, 'letterSpacing'>> | null;
   /** L'initiale géante : sa taille, et sa place en part de la case. */
   initial: { fontSize: number; right: `${number}%`; top: `${number}%` };
 };
@@ -246,7 +250,7 @@ const COMPOSE_MEASURES: Record<TileSize, TileMeasures> = {
     tagScale: 1,
     title: { fontSize: 28, lineHeight: 28, letterSpacing: 0.28, maxLines: 2 },
     subtitle: { fontSize: 13, lineHeight: 16, gap: 4 },
-    credit: { fontSize: 10, lineHeight: 12, gap: 3 },
+    credit: null,
     initial: { fontSize: 220, right: '-4%', top: '-14%' },
   },
   l: {
@@ -256,7 +260,7 @@ const COMPOSE_MEASURES: Record<TileSize, TileMeasures> = {
     tagScale: 1,
     title: { fontSize: 20, lineHeight: 21, letterSpacing: 0.2, maxLines: 3 },
     subtitle: { fontSize: 13, lineHeight: 16, gap: 4 },
-    credit: { fontSize: 10, lineHeight: 12, gap: 3 },
+    credit: null,
     initial: { fontSize: 150, right: '-4%', top: '-14%' },
   },
   s: {
@@ -266,7 +270,7 @@ const COMPOSE_MEASURES: Record<TileSize, TileMeasures> = {
     tagScale: 1,
     title: { fontSize: 15, lineHeight: 15, letterSpacing: 0.225, maxLines: 3 },
     subtitle: { fontSize: 11, lineHeight: 14, gap: 3 },
-    credit: { fontSize: 10, lineHeight: 12, gap: 3 },
+    credit: null,
     initial: { fontSize: 104, right: '-8%', top: '-12%' },
   },
 };
@@ -511,8 +515,8 @@ export type TileFit = {
  * Ce qu'une case remplie garde, pour que rien ne se chevauche (D7) : sur `c07` et
  * `u07`, un titre de trois lignes passe sous la puce. Le titre perd d'abord ses
  * lignes de trop, jusqu'à deux ; puis le sous-titre s'efface ; puis le titre
- * descend à une ligne. Le crédit reste toujours : la licence de l'image le
- * demande.
+ * descend à une ligne. Sur l'image partagée, le crédit reste toujours : la licence
+ * de l'image le demande, et aucune fiche ne l'accompagne.
  */
 export function tileTextFit({
   title,
@@ -556,7 +560,7 @@ export function tileTextFit({
     letterSpacing: Math.round(base.letterSpacing * ratio * 100) / 100,
   };
   const subtitleType = hasSubtitle ? scaled(measures.subtitle, fontScale) : null;
-  const creditType = hasCredit ? scaled(measures.credit, fontScale) : null;
+  const creditType = hasCredit && measures.credit ? scaled(measures.credit, fontScale) : null;
   const tagBox = (tagHeight ?? tagType(fontScale).height) * measures.tagScale;
   const room =
     height -

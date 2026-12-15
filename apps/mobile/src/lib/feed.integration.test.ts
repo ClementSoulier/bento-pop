@@ -41,7 +41,7 @@ const rowAt = (id: string, publishedAt: string, pseudo = 'someone'): FeedRow => 
   bento_items: [
     {
       category_id: 1,
-      items: { id: `${id}-film`, title: 'Interstellar', subtitle: null, image_url: null, image_credit: null },
+      items: { id: `${id}-film`, title: 'Interstellar', subtitle: null, image_url: null },
     },
   ],
 });
@@ -73,21 +73,17 @@ describe('loadFeedPage, première page', () => {
     assert.ok(!stub.requests[0]?.query.includes('or='), stub.requests[0]?.query);
   });
 
-  /**
-   * Le crédit d'image est une mention légale CC-BY-SA. Sa disparition du
-   * `select` ne casserait rien de visible, la case s'afficherait simplement
-   * sans attribution.
-   */
+  /** Le crédit d'image n'en est plus : il se lit dans la fiche d'une case (chantier 53). */
   it('demande les champs que la tuile rend, et pas les autres', async () => {
     reset();
     stub.enqueue([]);
     await loadFeedPage(client);
 
     const { query } = stub.requests[0]!;
-    for (const field of ['image_url', 'image_credit', 'title', 'subtitle', 'is_featured']) {
+    for (const field of ['image_url', 'title', 'subtitle', 'is_featured']) {
       assert.ok(query.includes(field), `champ manquant dans le select : ${field}`);
     }
-    for (const field of ['year', 'external_source', 'external_id']) {
+    for (const field of ['year', 'image_credit', 'external_source', 'external_id']) {
       assert.ok(!query.includes(field), `champ inutile demandé : ${field}`);
     }
   });
