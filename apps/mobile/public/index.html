@@ -12,6 +12,12 @@
     <meta name="theme-color" content="#f2a82a" />
     <!-- Les pages à référencer sont celles de bento-pop.com (chantier 51, D11). -->
     <meta name="robots" content="noindex" />
+    <!-- À l'écran d'accueil ou au Dock (D15) : Safari n'efface plus rien au bout de 7 jours. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Bento Pop" />
+    <!-- Sur iPhone, Safari propose aussi l'app de l'App Store, comme sur bento-pop.com. -->
+    <meta name="apple-itunes-app" content="app-id=6768764158" />
     <!-- Les réglages que demande react-native-web pour son élément racine. -->
     <style id="expo-reset">
       html,

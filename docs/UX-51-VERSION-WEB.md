@@ -5,7 +5,8 @@
 > production.
 >
 > **État** : lots 1 et 2 faits et recettés le 14 décembre 2026 (§7.1, §7.2),
-> lots 3 et 4 dans la nuit du 14 au 15 (§7.3, §7.4). Lots 5 et 6 à faire.
+> lots 3 et 4 dans la nuit du 14 au 15 (§7.3, §7.4), lot 5 le 15 (§7.5). Lot 6
+> à faire.
 >
 > **Ce que demande Clément** : « Activer - Développer Mon Bento Pop version
 > web (desktop et mobile) » (14 décembre 2026). La proposition de la
@@ -180,9 +181,15 @@ avec sa case seulement si Cloudflare la demande.
 
 **D7. Le site ouvre ses routes à une seule autre adresse (à relire).**
 `Access-Control-Allow-Origin: https://app.bento-pop.com`, jamais `*`, sur les
-quatre routes que l'app appelle : `/api/blog`, `/api/episodes`,
-`/api/thermometre/app`, `/api/newsletter/app`. Plutôt qu'un relais par l'app
-web, qui cacherait l'adresse IP des visiteurs aux limites d'appels.
+routes que l'app appelle : `/api/blog`, `/api/blog/[slug]` (un article),
+`/api/episodes`, `/api/thermometre/app`, `/api/newsletter/app`. Plutôt qu'un
+relais par l'app web, qui cacherait l'adresse IP des visiteurs aux limites
+d'appels.
+
+Précisé au lot 5 : chaque réponse porte l'en-tête, erreurs comprises, et chaque
+route répond à la question préalable du navigateur (`OPTIONS`). L'adresse est
+écrite dans `src/lib/app-cors.ts` ; la variable `APP_WEB_ORIGIN` ne sert qu'aux
+essais en local.
 
 **D8. Pas de version à mettre à jour (à relire).** Le web sert toujours la
 dernière version : ni blocage, ni bandeau de mise à jour. Le mode maintenance,
@@ -199,7 +206,9 @@ l'app, que les visites d'un compte.
 condition de version : elle s'allume en même temps que dans les stores.
 
 **D11. Les pages de l'app web ne sont pas référencées (à relire).** `noindex`
-sur tout `app.bento-pop.com` : Google garde les pages du site.
+sur tout `app.bento-pop.com` : Google garde les pages du site. Posé trois fois
+au lot 5 : la balise de la page, l'en-tête `X-Robots-Tag` sur chaque fichier,
+et un `robots.txt` qui ferme tout.
 
 **D12. Trois largeurs (à relire).**
 
@@ -242,7 +251,8 @@ Précisé au lot 4, **(à relire)** :
 **D15. À l'écran d'accueil (à relire).** Un manifeste et ses icônes : la
 version web s'ajoute à l'écran d'accueil ou au Dock, et échappe alors à
 l'effacement des 7 jours. Sur iPhone, la bannière de Safari propose aussi
-l'app de l'App Store, comme sur les pages du site.
+l'app de l'App Store, comme sur les pages du site. Les icônes sont celles de
+l'app, réduites (`public/icons/`).
 
 **D16. `version` ne bouge pas.** Rien dans `app.json` : la sortie 2.5 se
 prépare en même temps. Aucun module natif ajouté : pas de nouvelle build à
@@ -418,6 +428,24 @@ Les routes du site (D7), le lien des pages publiques (D4), l'image Docker de
 l'app web (fichiers statiques servis par nginx), ses en-têtes de sécurité,
 `noindex` (D11), le manifeste (D15), la mise en service écrite.
 
+**Fait le 15 décembre 2026** (§7.5).
+
+- **Le site** : les routes ouvertes (D7, `src/lib/app-cors.ts`) ; le lien
+  « Compose dans ton navigateur » sous les badges des pages de bentos
+  (`AppWebLink`, dans `StoreBadges.tsx`), affiché seulement si la variable
+  `APP_WEB_URL` est posée (`src/lib/bento/app-web.ts`). Le fichier Docker du
+  site la reçoit au build.
+- **L'app web** : `apps/mobile/Dockerfile.web` compile la version web et la
+  sert par nginx (`apps/mobile/docker/app-web.conf.template`). Toute adresse
+  rend la page de l'app ; le code compilé, dont le nom change à chaque version,
+  se garde un an, la page jamais. En-têtes : `noindex`, `nosniff`, pas
+  d'affichage dans un cadre, une politique de contenu qui n'ouvre que le code
+  de l'app et Turnstile, HSTS. Une adresse `/sante` pour Coolify.
+- **Le manifeste et la bannière** (D15) dans `public/`.
+- **Partager** un article ou un podcast : Firefox sur ordinateur n'a pas de
+  feuille de partage ; le lien est alors copié, avec le message « Lien copié »
+  (`shareContent`, `lib/share.ts`).
+
 **Fait quand** : l'image tourne en local à côté du site, articles, podcasts,
 sondage et newsletter répondent d'une adresse à l'autre ; les pages publiques
 et leurs aperçus sont inchangés, le lien excepté ; la mémoire prise par la
@@ -565,6 +593,32 @@ sites. La recette l'a fait avec Option-Tab.
 Tests : 1 775 réussis pour l'app. **Aucun changement natif, aucune build à
 refaire.**
 
+### 7.5 Lot 5, 15 décembre 2026
+
+L'image de l'app web construite en local depuis la branche, contre la pile
+locale, servie par nginx sur `127.0.0.1:3354` ; le site en développement sur
+`127.0.0.1:3360`, avec `APP_WEB_ORIGIN` sur l'adresse de l'image.
+
+| #       | Résultat                                                                                                                                                                                                                                                                                 |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Image   | ✅ Construite en 31 s (cache chaud), 112 Mo. Contrôlé dans l'image : l'adresse de la pile locale, aucune de la production. En-têtes lus sur la page, le code et le manifeste ; `robots.txt` ferme tout                                                                                   |
+| R10     | ✅ Le parcours complet sans souris rejoué **sur l'image** dans les 3 à 1440 et dans Chrome à 390 : la politique de contenu ne bloque rien, Turnstile compris                                                                                                                             |
+| R9, R11 | ✅ Sur l'image, dans les 3 : jauge du podcast, Échap des panneaux, champ qui grandit, titres d'onglet, Cmd-clic, aller au contenu, animations réduites. Contrôle automatique : 0 défaut sur 22 écrans                                                                                    |
+| D7      | ✅ Depuis l'image, les 3 navigateurs lisent la réponse des 5 routes du site, lecture et envoi avec jeton. Depuis une autre adresse (3353), le navigateur refuse : seule l'adresse de l'app web est ouverte. Les données elles-mêmes demandent la base du site, vues à la mise en service |
+| D4      | ✅ Page `/u/keremasan` : avec la variable, le lien sous les badges ; sans elle, aucun. En-tête de la page (titre, adresse canonique, aperçus) identique au caractère près, et le texte visible ne diffère que du lien                                                                    |
+| Partage | ✅ Article et podcast dans Firefox et Chrome à 1440 : le lien `bento-pop.com/blog/…` ou `/podcasts/…` dans le presse-papiers, et « Lien copié » à l'écran                                                                                                                                |
+
+**Mémoire de la compilation**, mesurée dans un conteneur limité, sans cache :
+3 Go au pic avec un processus par processeur (le réglage par défaut, 10 sur
+le Mac) ; 670 à 735 Mo avec deux processus (22 s) ; 440 Mo avec un seul (24 s).
+Le fichier Docker en fixe deux : le VPS (4 cœurs, 8 Go) porte aussi le site et
+sa base.
+
+Le fichier Docker du site, avec sa nouvelle variable, se construit toujours.
+
+Tests : 1 775 réussis pour l'app, 439 pour le site (dont 10 nouveaux). **Aucun
+changement natif, aucune build à refaire.**
+
 ---
 
 ## 8. Mise en service
@@ -575,18 +629,27 @@ Rien de ceci ne se fait sans l'accord de Clément, étape par étape.
 2. **Fusion de la PR.** Le site se redéploie seul, avec le lien et les routes
    ouvertes. Le lien vers l'app web dépend d'une variable du site : il
    n'apparaît pas tant qu'elle n'est pas posée.
-3. **Coolify** : une application neuve, son fichier Docker, son domaine
-   `https://app.bento-pop.com`, et les quatre variables publiques de l'app, en
-   variables **de build** (`EXPO_PUBLIC_SUPABASE_URL`,
-   `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_LANDING_URL`,
-   `EXPO_PUBLIC_TURNSTILE_SITE_KEY`).
+3. **Coolify** : une application neuve, depuis le dépôt, branche `main`.
+   - Base Directory `/`, Dockerfile Location `/apps/mobile/Dockerfile.web`,
+     port **80**, vérification de santé sur `/sante`.
+   - Domaine `https://app.bento-pop.com`.
+   - Les quatre variables publiques de l'app, les mêmes que pour les stores,
+     cochées **« Build Variable »** : `EXPO_PUBLIC_SUPABASE_URL`,
+     `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_LANDING_URL` (facultative,
+     `https://bento-pop.com` par défaut), `EXPO_PUBLIC_TURNSTILE_SITE_KEY`.
+     Posées seulement au runtime, elles seraient ignorées en silence : la
+     compilation s'arrête si les deux premières manquent.
+   - Rien d'autre : aucune variable de runtime, aucun volume.
 4. **M1** sur le projet « My Bento Pop ». Avant ou après l'app web, sans ordre
    imposé : l'app et le back-office marchent sans elle.
 5. **Contrôle** : un bento publié depuis un vrai téléphone et un ordinateur,
    puis supprimé. C'est là que se voit le vrai captcha : la clé du site n'est
    acceptée que sur `bento-pop.com` et ses sous-domaines, elle ne s'essaie pas
    en local.
-6. **Le lien du site** : la variable posée, le site redéployé.
+6. **Le lien du site** : dans l'application Coolify du site (`bento-pop.com`),
+   `APP_WEB_URL` = `https://app.bento-pop.com`, cochée **build et runtime** :
+   les pages des bentos rendues au build la lisent au build, celles rendues
+   ensuite au runtime. Puis redéployer le site.
 
 **Retour arrière** : retirer la variable du lien, puis arrêter l'application
 dans Coolify. Ni le site ni les apps n'en dépendent.

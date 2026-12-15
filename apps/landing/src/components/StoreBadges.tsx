@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import appStoreBadge from '@bento-pop/brand/assets/stores/app-store-fr.svg';
 import googlePlayBadge from '@bento-pop/brand/assets/stores/google-play-fr.svg';
+import { appWebUrl } from '@/lib/bento/app-web';
 import { APP_STORE_URL, PLAY_STORE_URL } from '@/lib/bento/stores';
 import type { StoreChoice } from '@/lib/vignette/page';
 
@@ -37,6 +38,26 @@ export function StoreBadges({ stores = 'both' }: { stores?: StoreChoice }) {
         </a>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Sous les badges, sur les pages des bentos : composer sans rien installer, dans
+ * l'app web (chantier 51, D4). Rien tant qu'elle n'est pas en ligne (`APP_WEB_URL`).
+ */
+export function AppWebLink() {
+  const url = appWebUrl();
+  if (!url) return null;
+  return (
+    <p className="mt-3 text-[14px] leading-[1.5] text-bento-ink/80">
+      Pas de téléphone sous la main ?{' '}
+      <a
+        href={`${url}/`}
+        className="font-semibold text-bento-ink underline underline-offset-[3px] hover:text-bento-ink/80"
+      >
+        Compose dans ton navigateur
+      </a>
+    </p>
   );
 }
 

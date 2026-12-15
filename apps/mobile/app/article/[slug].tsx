@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { ArticleContent } from '@/components/article/ArticleContent';
 import { EpisodePost } from '@/components/feed';
+import { useToast } from '@/components/primitives';
 import { RouteTabBar } from '@/components/RouteTabBar';
 import {
   Button,
@@ -26,6 +27,7 @@ import {
   articleMetaAccessibilityLabel,
   articleMetaLine,
   articleQueryOptions,
+  articlePublicUrl,
   articleShareContent,
   isArticleSlug,
   type FeedArticle,
@@ -34,6 +36,7 @@ import {
 import { EPISODES_QUERY_KEY, type FeedEpisode } from '@/lib/episodes';
 import { LANDING_URL } from '@/lib/landing-url';
 import { canPlayPodcasts } from '@/lib/player-runtime';
+import { LINK_COPIED, shareContent } from '@/lib/share';
 import { useOpenAccount } from '@/lib/use-open-account';
 
 /** Le haut d'un intertitre suivi par un lien `#…`, un peu sous la barre du haut. */
@@ -59,6 +62,7 @@ export default function ArticleScreen() {
   const slug = typeof rawSlug === 'string' ? rawSlug : '';
   const valid = isArticleSlug(slug);
   const queryClient = useQueryClient();
+  const showToast = useToast((s) => s.show);
   const account = useOpenAccount();
 
   const { data, isError, isPending, refetch, isRefetching } = useQuery({
@@ -138,8 +142,10 @@ export default function ArticleScreen() {
   const share = useCallback(() => {
     if (!head) return;
     const { content } = articleShareContent(head, Platform.OS);
-    Share.share(content).catch(() => {});
-  }, [head]);
+    void shareContent(content, articlePublicUrl(head.slug)).then((outcome) => {
+      if (outcome === 'copied') showToast(LINK_COPIED, { variant: 'neutral' });
+    });
+  }, [head, showToast]);
 
   const gone = !valid || (data === null && !isPending);
   const actions: TopBarAction[] =
