@@ -1,5 +1,8 @@
 import popyGene from '@bento-pop/brand/assets/mascot/popy-gene.png';
+import { BentoIcon } from '@/components/icons';
 import { SectionHead } from '@/components/SectionHead';
+import { StampLink } from '@/components/StampButton';
+import { appWebUrl } from '@/lib/bento/app-web';
 import { FloatingPopy } from '@/sections/Hero/FloatingPopy';
 import { formatPublishedDate } from '@/lib/episodes';
 import { getGuestShorts, GUEST_SHORTS_PLAYLIST_URL } from '@/lib/shorts/source';
@@ -9,10 +12,13 @@ import { InvitesSlider } from './InvitesSlider';
  * Slider des shorts « Mon Bento Pop » : chaque invité compose son bento.
  * Alimenté par la playlist YouTube, sans saisie dans le BO. Si le flux est
  * injoignable et qu'aucune copie n'est en cache, la section disparaît.
+ *
+ * « Compose le tien » mène à l'app web (chantier 51), quand elle est annoncée.
  */
 export async function Invites() {
   const shorts = await getGuestShorts();
   if (shorts.length === 0) return null;
+  const appUrl = appWebUrl();
 
   return (
     <section
@@ -54,6 +60,21 @@ export async function Invites() {
           }
           description="Chaque invité compose son bento pop culture en direct. Lance un short, découvre ce qu'il a mis dans sa boîte."
         />
+        {appUrl ? (
+          <div className="-mt-6 mb-12 flex flex-col items-center gap-3 text-center">
+            <StampLink
+              href={`${appUrl}/`}
+              variant="primary"
+              size="lg"
+              iconLeft={<BentoIcon width={18} height={18} />}
+            >
+              Compose le tien
+            </StampLink>
+            <p className="text-[15px] leading-[1.5] text-bento-cream/85">
+              Dans ton navigateur, sans rien installer.
+            </p>
+          </div>
+        ) : null}
       </div>
       <InvitesSlider
         shorts={shorts.map((s) => ({ ...s, dateLabel: formatPublishedDate(s.publishedAt) }))}

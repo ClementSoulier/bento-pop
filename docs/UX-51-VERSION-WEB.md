@@ -440,6 +440,11 @@ l'app web (fichiers statiques servis par nginx), ses en-têtes de sécurité,
   (`AppWebLink`, dans `StoreBadges.tsx`), affiché seulement si la variable
   `APP_WEB_URL` est posée (`src/lib/bento/app-web.ts`). Le fichier Docker du
   site la reçoit au build.
+- **Le bouton du site**, demandé par Clément le 15 décembre 2026 : « Mon Bento »
+  dans le menu du site (`sections/Nav`), et « Compose le tien » sous
+  le titre « Le Bento Pop de nos invités » de l'accueil (`sections/Invites`).
+  Même variable `APP_WEB_URL`, donc allumé en même temps que le lien des pages
+  de bentos. Sans elle, le menu est identique au pixel près à celui d'avant.
 - **L'app web** : `apps/mobile/Dockerfile.web` compile la version web et la
   sert par nginx (`apps/mobile/docker/app-web.conf.template`). Toute adresse
   rend la page de l'app ; le code compilé, dont le nom change à chaque version,
@@ -707,7 +712,10 @@ Rien de ceci ne se fait sans l'accord de Clément, étape par étape.
 6. **Le lien du site** : dans l'application Coolify du site (`bento-pop.com`),
    `APP_WEB_URL` = `https://app.bento-pop.com`, cochée **build et runtime** :
    les pages des bentos rendues au build la lisent au build, celles rendues
-   ensuite au runtime. Puis redéployer le site.
+   ensuite au runtime. Puis redéployer le site. La même variable allume aussi
+   « Mon Bento » dans le menu et « Compose le tien » sur l'accueil : posée au
+   runtime seulement, le bouton manquerait au menu des pages rendues au build
+   (mentions légales, confidentialité).
 
 **Retour arrière** : retirer la variable du lien, puis arrêter l'application
 dans Coolify. Ni le site ni les apps n'en dépendent.

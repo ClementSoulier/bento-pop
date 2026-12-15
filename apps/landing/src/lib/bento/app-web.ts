@@ -1,10 +1,11 @@
 /**
  * L'adresse de l'app web, `https://app.bento-pop.com` (chantier 51, D4), quand elle
- * est en ligne. Sans elle, les pages ne montrent pas le lien : il ne mène nulle part
- * tant que l'app web n'est pas servie.
+ * est en ligne. Sans elle, le site ne montre ni le lien des pages de bentos, ni
+ * « Mon Bento » dans le menu, ni « Compose le tien » sur l'accueil.
  *
  * `APP_WEB_URL`, à poser dans Coolify **en build et en runtime** : les pages des
- * bentos sont rendues au build, puis à nouveau toutes les 5 minutes sur le serveur.
+ * bentos sont rendues au build, puis à nouveau toutes les 5 minutes sur le serveur,
+ * et les pages légales au build seulement.
  * Pas de `NEXT_PUBLIC_` : seul le serveur la lit.
  */
 export function appWebUrl(raw: string | undefined = process.env.APP_WEB_URL): string | null {

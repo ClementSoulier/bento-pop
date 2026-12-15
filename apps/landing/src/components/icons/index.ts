@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from 'react';
 import { ApplePodcastsIcon } from './ApplePodcastsIcon';
+import { BentoIcon } from './BentoIcon';
 import { DeezerIcon } from './DeezerIcon';
 import { GlobeIcon } from './GlobeIcon';
 import { InstagramIcon } from './InstagramIcon';
@@ -42,6 +43,7 @@ export const iconRegistry: Record<IconKey, IconComponent> = {
 
 export {
   ApplePodcastsIcon,
+  BentoIcon,
   DeezerIcon,
   GlobeIcon,
   InstagramIcon,
