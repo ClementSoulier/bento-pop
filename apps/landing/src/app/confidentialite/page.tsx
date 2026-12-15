@@ -14,7 +14,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="14/12/2026"
+      updatedAt="15/12/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
@@ -250,8 +250,12 @@ export default function ConfidentialitePage() {
           </li>
           <li>
             <strong>J&apos;aime</strong> : les bentos qu&apos;un utilisateur
-            aime. Le nombre est visible des autres, la liste des personnes
-            non.
+            aime, avec leur date. Le nombre est visible des autres. À partir de
+            la version 2.5, le propriétaire d&apos;un bento, et lui seul, voit
+            aussi dans l&apos;app qui a aimé ce bento (pseudonyme, nom
+            d&apos;affichage et Popy) et quand, y compris pour les j&apos;aime
+            donnés avant cette version. Retirer un j&apos;aime l&apos;efface de
+            cette liste.
           </li>
           <li>
             <strong>Abonnements</strong> : les comptes qu&apos;un utilisateur
@@ -314,7 +318,8 @@ export default function ConfidentialitePage() {
             Rien n&apos;y est recopié : l&apos;onglet relit ces données à chaque
             ouverture. Seule la date de sa dernière lecture est gardée, pour
             savoir ce qui est nouveau. Un j&apos;aime n&apos;y dit jamais qui
-            l&apos;a donné.
+            l&apos;a donné ; à partir de la version 2.5, il ouvre la liste
+            décrite plus haut, à « J&apos;aime ».
           </li>
           <li>
             <strong>Comptes bloqués</strong> : les comptes qu&apos;un
