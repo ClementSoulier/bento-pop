@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
-import { Button, Icon, PostHeader, Sticker, Text, useTheme } from '@/design';
+import { Button, Icon, PostHeader, Sticker, Text, ThemeProvider, useTheme } from '@/design';
+import { LIGHT_GROUND } from '@/design/structure/column';
 import {
   listenAccessibilityLabel,
   listenLabel,
@@ -191,22 +192,26 @@ function EpisodeHeader({ episode, now }: EpisodePostProps) {
   );
 }
 
+/** Verte dans les deux thèmes, donc tout ce qu'elle contient en clair (chantier 55, D3). */
 function Card({ style, children }: { style?: ViewStyle; children: ReactNode }) {
   const { palette } = useTheme();
   return (
-    <View
-      style={[
-        {
-          borderRadius: CARD_RADIUS,
-          borderWidth: 2,
-          borderColor: palette['nori-900'],
-          backgroundColor: palette['wasabi-300'],
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <ThemeProvider scheme="light">
+      <View
+        {...LIGHT_GROUND}
+        style={[
+          {
+            borderRadius: CARD_RADIUS,
+            borderWidth: 2,
+            borderColor: palette['nori-900'],
+            backgroundColor: palette['wasabi-300'],
+          },
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    </ThemeProvider>
   );
 }
 

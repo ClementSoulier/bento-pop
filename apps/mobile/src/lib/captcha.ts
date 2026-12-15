@@ -73,13 +73,20 @@ export class CaptchaError extends Error {
 export const TURNSTILE_SCRIPT =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+/** Le thème de la case, celui de l'app (chantier 55). Invisible, il n'importe pas. */
+export type CaptchaTheme = 'light' | 'dark';
+
 /** Les réglages du widget, les mêmes dans la WebView de l'app et dans la page du web. */
-export function turnstileOptions(siteKey: string, mode: CaptchaPageMode) {
+export function turnstileOptions(
+  siteKey: string,
+  mode: CaptchaPageMode,
+  theme: CaptchaTheme = 'light',
+) {
   const silent = mode === 'silent';
   return {
     sitekey: siteKey,
     language: 'fr',
-    theme: 'light',
+    theme,
     appearance: silent ? 'interaction-only' : 'always',
     size: silent ? 'normal' : 'flexible',
     // Silencieuse, un échec se dit tout de suite : l'app décide de la suite.
@@ -96,9 +103,13 @@ export function turnstileOptions(siteKey: string, mode: CaptchaPageMode) {
  * Un widget neuf à chaque demande, plutôt que `reset` puis `execute` : un
  * état de moins à suivre, pour un script déjà chargé.
  */
-export function turnstilePage(siteKey: string, mode: CaptchaPageMode): string {
+export function turnstilePage(
+  siteKey: string,
+  mode: CaptchaPageMode,
+  theme: CaptchaTheme = 'light',
+): string {
   const silent = mode === 'silent';
-  const options = turnstileOptions(siteKey, mode);
+  const options = turnstileOptions(siteKey, mode, theme);
   // Échappé pour un `<script>` : la clé vient de la configuration, pas d'un tiers.
   const json = JSON.stringify(options).replace(/</g, '\\u003c');
   return `<!doctype html>
@@ -155,12 +166,14 @@ export type TurnstileApi = {
 export function createTurnstileWidget({
   siteKey,
   mode,
+  theme,
   turnstile,
   container,
   post,
 }: {
   siteKey: string;
   mode: CaptchaPageMode;
+  theme?: CaptchaTheme;
   turnstile: () => TurnstileApi | null;
   container: () => unknown;
   post: (message: CaptchaMessage) => void;
@@ -187,7 +200,7 @@ export function createTurnstileWidget({
     try {
       widget =
         api.render(target, {
-          ...turnstileOptions(siteKey, mode),
+          ...turnstileOptions(siteKey, mode, theme),
           callback: (token: string) => post({ type: 'token', token }),
           'error-callback': (code: unknown) => {
             post({ type: 'error', code: String(code) });

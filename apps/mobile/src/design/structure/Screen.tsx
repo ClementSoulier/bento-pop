@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsOffline } from '@/lib/use-is-offline';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { ThemeProvider, useTheme, type Scheme } from '../theme';
 import { BrandGround } from './BrandGround';
@@ -12,7 +15,7 @@ export type ScreenTone = 'app' | 'surface' | 'sunken' | 'brand';
 export type ScreenProps = {
   /** `app` par défaut ; `brand`, le jaune à pois, pour les moments de marque seulement. */
   tone?: ScreenTone;
-  /** Le thème du sous-arbre ; le sombre ne sert qu'au catalogue tant qu'il n'est pas décliné. */
+  /** Le thème du sous-arbre, pour le catalogue : celui de l'app sinon, et toujours clair en `brand`. */
   theme?: Scheme;
   /** `false` pour peindre sous la barre d'état. */
   safeTop?: boolean;
@@ -31,6 +34,9 @@ export type ScreenProps = {
 /**
  * Le cadre d'un écran (chantier 30, famille de la structure) : son fond, son
  * thème, et la zone sûre du haut, laissée vide et de la couleur de l'écran.
+ *
+ * Un écran jaune reste celui de la marque dans les deux thèmes (chantier 55,
+ * D3) : tout ce qu'il contient se lit en clair.
  */
 export function Screen({
   tone = 'app',
@@ -46,7 +52,26 @@ export function Screen({
       {children}
     </ScreenBody>
   );
-  return theme ? <ThemeProvider scheme={theme}>{body}</ThemeProvider> : body;
+  const around = useTheme();
+  const scheme = tone === 'brand' ? 'light' : theme;
+  if (!scheme) return body;
+  return (
+    <ThemeProvider scheme={scheme}>
+      {tone === 'brand' && around.scheme === 'dark' ? <InkStatusBar /> : null}
+      {body}
+    </ThemeProvider>
+  );
+}
+
+/**
+ * En thème sombre, la barre d'état passe en blanc : un écran jaune la redemande
+ * en noir tant qu'il est devant. Hors connexion, le bandeau noir du haut la
+ * garde en blanc.
+ */
+function InkStatusBar() {
+  const focused = useIsFocused();
+  const offline = useIsOffline();
+  return focused && !offline ? <StatusBar style="dark" /> : null;
 }
 
 function ScreenBody({
@@ -68,7 +93,10 @@ function ScreenBody({
     { flex: 1, paddingTop: (safeTop ? insets.top : 0) + offlineInset + air },
     style,
   ];
-  const region = { ...(label ? { accessibilityLabel: label } : {}), ...columnProps(column) };
+  const region = {
+    ...(label ? { accessibilityLabel: label } : {}),
+    ...columnProps(column, tone === 'brand'),
+  };
   const content = <ColumnFrame column={column}>{children}</ColumnFrame>;
   if (tone === 'brand') {
     return (

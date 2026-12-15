@@ -402,3 +402,9 @@ describe('captchaFailure', () => {
     assert.equal(captchaCancelled(new CaptchaError('failed')), false);
   });
 });
+
+it('la case suit le thème de l’app, et reste claire si on ne dit rien (chantier 55)', () => {
+  assert.equal(turnstileOptions(KEY, 'visible').theme, 'light');
+  assert.equal(turnstileOptions(KEY, 'visible', 'dark').theme, 'dark');
+  assert.match(turnstilePage(KEY, 'visible', 'dark'), /"theme":"dark"/);
+});

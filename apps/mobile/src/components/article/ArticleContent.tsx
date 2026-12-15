@@ -12,6 +12,8 @@ import Svg, { Path } from 'react-native-svg';
 import {
   Icon,
   Text,
+  THEMES,
+  ThemeProvider,
   textStyle,
   useFontScale,
   useTheme,
@@ -256,7 +258,7 @@ function Inlines({
           onPress={() => onLink(href)}
           style={[
             markStyle(inline.marks, header, true),
-            { color: colors['text-primary'], backgroundColor: colors.accent },
+            { color: colors['on-accent'], backgroundColor: colors.accent },
           ]}
         >
           {inline.text}
@@ -432,10 +434,12 @@ function YouTubeCard({ block }: { block: Extract<ArticleBlock, { type: 'youtube'
 /**
  * Les résultats figés d'un sondage du Thermomètre (D13), au vocabulaire de
  * sa section sur le site : une barre jaune par option, l'option en tête en
- * rouge, les pourcentages au plus fort reste. Rien à voter.
+ * rouge, les pourcentages au plus fort reste. Rien à voter. Ses lignes restent
+ * claires en thème sombre, comme `PollResults` (chantier 55, D7).
  */
 function Poll({ poll }: { poll: ArticlePoll }) {
   const { colors } = useTheme();
+  const row = THEMES.light.colors;
   const fontScale = useFontScale();
   const [width, setWidth] = useState(0);
   const question = useWordFit([poll.question], 'title-3', width);
@@ -464,63 +468,65 @@ function Poll({ poll }: { poll: ArticlePoll }) {
           {poll.question}
         </Text>
       </View>
-      <View style={{ gap: 8 }}>
-        {poll.options.map((option, i) => (
-          <View
-            key={i}
-            accessible
-            accessibilityLabel={pollOptionAccessibilityLabel(option, i)}
-            style={{
-              borderRadius: 12,
-              borderWidth: 2,
-              borderColor: colors.ink,
-              overflow: 'hidden',
-              backgroundColor: colors['bg-surface'],
-            }}
-          >
+      <ThemeProvider scheme="light">
+        <View style={{ gap: 8 }}>
+          {poll.options.map((option, i) => (
             <View
+              key={i}
+              accessible
+              accessibilityLabel={pollOptionAccessibilityLabel(option, i)}
               style={{
-                position: 'absolute',
-                top: 0,
-                bottom: 0,
-                left: 0,
-                width: `${option.percent}%`,
-                backgroundColor: option.leading ? colors.like : colors.accent,
-              }}
-            />
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                paddingHorizontal: 12,
-                paddingVertical: 10,
+                borderRadius: 12,
+                borderWidth: 2,
+                borderColor: row.ink,
+                overflow: 'hidden',
+                backgroundColor: row['bg-surface'],
               }}
             >
               <View
                 style={{
-                  width: letterSize,
-                  height: letterSize,
-                  borderRadius: letterSize / 2,
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: 0,
+                  width: `${option.percent}%`,
+                  backgroundColor: option.leading ? row.like : row.accent,
+                }}
+              />
+              <View
+                style={{
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: colors.ink,
+                  gap: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
                 }}
               >
-                <Text variant="label-s" color="text-on-inverse">
-                  {pollLetter(i)}
+                <View
+                  style={{
+                    width: letterSize,
+                    height: letterSize,
+                    borderRadius: letterSize / 2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: row.ink,
+                  }}
+                >
+                  <Text variant="label-s" color="text-on-inverse">
+                    {pollLetter(i)}
+                  </Text>
+                </View>
+                <Text variant="subhead-strong" style={{ flex: 1 }}>
+                  {option.label}
+                </Text>
+                <Text variant="label-m" style={{ fontVariant: ['tabular-nums'] }}>
+                  {percentLabel(option.percent)}
                 </Text>
               </View>
-              <Text variant="subhead-strong" style={{ flex: 1 }}>
-                {option.label}
-              </Text>
-              <Text variant="label-m" style={{ fontVariant: ['tabular-nums'] }}>
-                {percentLabel(option.percent)}
-              </Text>
             </View>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      </ThemeProvider>
       <Text
         variant="footnote"
         color="text-secondary"

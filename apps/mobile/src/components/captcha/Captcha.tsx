@@ -3,7 +3,7 @@ import { Keyboard, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useSegments } from 'expo-router';
 import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
-import { Sheet, Text } from '@/design';
+import { Sheet, Text, useTheme } from '@/design';
 import { CAPTCHA_ORIGIN, parseCaptchaMessage, turnstilePage } from '@/lib/captcha';
 import { captcha } from '@/state/captcha';
 
@@ -106,9 +106,10 @@ export function CaptchaSheet({ scope = 'root' }: { scope?: 'root' | 'modal' }) {
   const segments = useSegments();
   const ownSheetInFront = OWN_SHEET.has(segments[0] ?? '');
   const mine = scope === 'root' ? !ownSheetInFront : ownSheetInFront;
+  const { scheme } = useTheme();
   const html = useMemo(
-    () => (captcha.siteKey ? turnstilePage(captcha.siteKey, 'visible') : null),
-    [],
+    () => (captcha.siteKey ? turnstilePage(captcha.siteKey, 'visible', scheme) : null),
+    [scheme],
   );
 
   // Une page neuve à chaque ouverture : le widget s'y pose à son chargement.

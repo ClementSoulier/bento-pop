@@ -6,7 +6,7 @@ import { AppIcon } from '../brand/AppIcon';
 import { Logo } from '../brand/Logo';
 import { Popy } from '../brand/Popy';
 import { FixedFontScale, Text } from '../Text';
-import { useTheme } from '../theme';
+import { ThemeProvider, useTheme } from '../theme';
 import { displayFit } from '../type';
 import { Bento, type BentoSlot } from './Bento';
 import {
@@ -46,9 +46,10 @@ const { width, height, inset, gap, head, sticker, handle, foot, dots } = SHARE_C
  * Tout tient dans les zones sûres des stories, 120 en haut et 300 en bas
  * (D19) : le dossier y laisse dépasser son pied, de 85.
  *
- * **Figée à la police par défaut** : composée en points, l'image ne peut pas
- * suivre la police de la personne qui partage (chantier 7, lot 3). Tout ce
- * qu'elle contient, cases comprises, s'écrit sous `FixedFontScale`.
+ * **Figée à la police par défaut et au thème clair** : composée en points,
+ * l'image ne peut pas suivre la police de la personne qui partage (chantier 7,
+ * lot 3). Tout ce qu'elle contient, cases comprises, s'écrit sous
+ * `FixedFontScale`. Son thème non plus ne la change pas (chantier 55, D6).
  */
 export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
   { pseudo, slots, editionTitle, address, guest = false },
@@ -61,95 +62,97 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
   const labelType = shareStickerType(label);
   return (
     <FixedFontScale>
-      <View
-        ref={ref}
-        collapsable={false}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={`Image à partager : le bento de ${at}`}
-        style={{ width, height, overflow: 'hidden', backgroundColor: palette['yolk-500'] }}
-      >
-        <ShareDots />
+      <ThemeProvider scheme="light">
         <View
-          style={{
-            position: 'absolute',
-            left: inset.side,
-            right: inset.side,
-            top: inset.top,
-            bottom: inset.bottom,
-            gap,
-          }}
+          ref={ref}
+          collapsable={false}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={`Image à partager : le bento de ${at}`}
+          style={{ width, height, overflow: 'hidden', backgroundColor: palette['yolk-500'] }}
         >
+          <ShareDots />
           <View
             style={{
-              height: head.popy,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
+              position: 'absolute',
+              left: inset.side,
+              right: inset.side,
+              top: inset.top,
+              bottom: inset.bottom,
+              gap,
             }}
           >
-            <Logo height={head.logo} />
-            <Popy mood="content" size={head.popy} tilt={head.tilt} />
-          </View>
-          <View
-            style={{
-              alignSelf: 'flex-start',
-              height: sticker.height,
-              justifyContent: 'center',
-              paddingHorizontal: sticker.paddingH,
-              borderRadius: sticker.radius,
-              backgroundColor: palette['nori-900'],
-              transform: [{ rotate: `${sticker.rotate}deg` }],
-            }}
-          >
-            <Text
-              variant="eyebrow"
-              fixed
-              numberOfLines={1}
+            <View
               style={{
-                fontSize: labelType.fontSize,
-                lineHeight: sticker.height,
-                letterSpacing: labelType.letterSpacing,
-                color: palette['yolk-300'],
+                height: head.popy,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
               }}
             >
-              {label}
-            </Text>
-          </View>
-          <View
-            style={{
-              marginTop: handle.marginTop,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: SHARE_STAMP_GAP,
-            }}
-          >
-            <Text
-              variant="display-xl"
-              fixed
-              numberOfLines={1}
+              <Logo height={head.logo} />
+              <Popy mood="content" size={head.popy} tilt={head.tilt} />
+            </View>
+            <View
               style={{
-                flexShrink: 1,
-                fontSize: handleType.fontSize,
-                lineHeight: handleType.lineHeight,
-                letterSpacing: handleType.letterSpacing,
-                color: palette['nori-900'],
+                alignSelf: 'flex-start',
+                height: sticker.height,
+                justifyContent: 'center',
+                paddingHorizontal: sticker.paddingH,
+                borderRadius: sticker.radius,
+                backgroundColor: palette['nori-900'],
+                transform: [{ rotate: `${sticker.rotate}deg` }],
               }}
             >
-              {at}
-            </Text>
-            {guest ? <GuestStamp size={shareStampSize(handleType.fontSize)} /> : null}
+              <Text
+                variant="eyebrow"
+                fixed
+                numberOfLines={1}
+                style={{
+                  fontSize: labelType.fontSize,
+                  lineHeight: sticker.height,
+                  letterSpacing: labelType.letterSpacing,
+                  color: palette['yolk-300'],
+                }}
+              >
+                {label}
+              </Text>
+            </View>
+            <View
+              style={{
+                marginTop: handle.marginTop,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SHARE_STAMP_GAP,
+              }}
+            >
+              <Text
+                variant="display-xl"
+                fixed
+                numberOfLines={1}
+                style={{
+                  flexShrink: 1,
+                  fontSize: handleType.fontSize,
+                  lineHeight: handleType.lineHeight,
+                  letterSpacing: handleType.letterSpacing,
+                  color: palette['nori-900'],
+                }}
+              >
+                {at}
+              </Text>
+              {guest ? <GuestStamp size={shareStampSize(handleType.fontSize)} /> : null}
+            </View>
+            <Bento
+              slots={slots}
+              density="share"
+              mode="view"
+              width={SHARE_PLATE_WIDTH}
+              heightScale={shareHeightScale()}
+            />
+            <ShareFoot address={address} cta={SHARE_CTA} style={{ marginTop: 'auto' }} />
           </View>
-          <Bento
-            slots={slots}
-            density="share"
-            mode="view"
-            width={SHARE_PLATE_WIDTH}
-            heightScale={shareHeightScale()}
-          />
-          <ShareFoot address={address} cta={SHARE_CTA} style={{ marginTop: 'auto' }} />
         </View>
-      </View>
+      </ThemeProvider>
     </FixedFontScale>
   );
 });

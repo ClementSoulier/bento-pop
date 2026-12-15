@@ -64,10 +64,16 @@ export function ColumnFrame({ children }: { column: Column; children?: ReactNode
   return children;
 }
 
-/** Ce qui range un écran dans sa colonne : rien dans l'app. */
-export function columnProps(_column: Column): object {
+/** Ce qui range un écran dans sa colonne, et dit un écran jaune : rien dans l'app. */
+export function columnProps(_column: Column, _light?: boolean): object {
   return {};
 }
+
+/**
+ * Sur une surface qui garde sa couleur claire en thème sombre (chantier 55) : le
+ * contour du clavier d'un navigateur y reste noir. Rien dans l'app.
+ */
+export const LIGHT_GROUND: object = {};
 
 /**
  * Sur un panneau d'ordinateur dont l'écran, à côté, reste vivant : la recherche

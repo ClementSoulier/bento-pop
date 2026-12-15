@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { Icon, IconButton, PopShadow, Text, useFontScale, useTheme } from '@/design';
+import { Icon, IconButton, PopShadow, Text, ThemeProvider, useFontScale, useTheme } from '@/design';
+import { LIGHT_GROUND } from '@/design/structure/column';
 import { reachesWrapScale } from '@/design/type';
 import { selectionFeedback } from '@/lib/haptics';
 import {
@@ -27,7 +28,7 @@ const MEDALLION = 36;
  * médaillon du Thermomètre, « Le sondage de la semaine » puis la question sur
  * une ligne (deux dès 130 %), ou « Tu as voté · Modifier » une fois voté (D6) ;
  * la croix à droite, 44 de cible, qui le range pour ce sondage et ce compte,
- * sur ce téléphone (D5).
+ * sur ce téléphone (D5). Jaune pâle dans les deux thèmes (chantier 55, D3).
  *
  * Il ne paraît que pour un sondage en cours avant sa date de fin (D12), en
  * ligne, la croix relue : toute panne de la landing le tait. Le sondage se
@@ -81,59 +82,62 @@ export function PollBanner({ sideInset }: { sideInset: number }) {
   return (
     <View style={{ paddingHorizontal: sideInset, paddingTop: 10, paddingBottom: 2 }}>
       <PopShadow level="pop-sm" radius={RADIUS}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            borderRadius: RADIUS,
-            borderWidth: 2,
-            borderColor: colors.ink,
-            backgroundColor: pressed ? palette['yolk-200'] : palette['yolk-100'],
-            overflow: 'hidden',
-          }}
-        >
-          <Pressable
-            onPress={() => router.push('/poll')}
-            onPressIn={() => setPressed(true)}
-            onPressOut={() => setPressed(false)}
-            accessibilityRole="button"
-            accessibilityLabel={pollBannerAccessibilityLabel(data)}
-            accessibilityHint="Ouvre le sondage."
+        <ThemeProvider scheme="light">
+          <View
+            {...LIGHT_GROUND}
             style={{
-              flex: 1,
-              minWidth: 0,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 10,
-              paddingVertical: 10,
-              paddingLeft: 10,
+              borderRadius: RADIUS,
+              borderWidth: 2,
+              borderColor: colors.ink,
+              backgroundColor: pressed ? palette['yolk-200'] : palette['yolk-100'],
+              overflow: 'hidden',
             }}
           >
-            <View
+            <Pressable
+              onPress={() => router.push('/poll')}
+              onPressIn={() => setPressed(true)}
+              onPressOut={() => setPressed(false)}
+              accessibilityRole="button"
+              accessibilityLabel={pollBannerAccessibilityLabel(data)}
+              accessibilityHint="Ouvre le sondage."
               style={{
-                width: MEDALLION,
-                height: MEDALLION,
-                borderRadius: MEDALLION / 2,
-                borderWidth: 2,
-                borderColor: colors.ink,
+                flex: 1,
+                minWidth: 0,
+                flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: palette['yolk-300'],
+                gap: 10,
+                paddingVertical: 10,
+                paddingLeft: 10,
               }}
             >
-              <Icon name="thermometer-simple" size={20} weight="fill" tint={colors.ink} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="eyebrow" color="ink" numberOfLines={lines}>
-                {POLL_BANNER.eyebrow}
-              </Text>
-              <Text variant="subhead-strong" color="ink" numberOfLines={lines}>
-                {data.myVote ? POLL_BANNER.voted : data.question}
-              </Text>
-            </View>
-          </Pressable>
-          <IconButton icon="x" label={POLL_BANNER.close} size="sm" onPress={dismiss} />
-        </View>
+              <View
+                style={{
+                  width: MEDALLION,
+                  height: MEDALLION,
+                  borderRadius: MEDALLION / 2,
+                  borderWidth: 2,
+                  borderColor: colors.ink,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: palette['yolk-300'],
+                }}
+              >
+                <Icon name="thermometer-simple" size={20} weight="fill" tint={colors.ink} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="eyebrow" color="ink" numberOfLines={lines}>
+                  {POLL_BANNER.eyebrow}
+                </Text>
+                <Text variant="subhead-strong" color="ink" numberOfLines={lines}>
+                  {data.myVote ? POLL_BANNER.voted : data.question}
+                </Text>
+              </View>
+            </Pressable>
+            <IconButton icon="x" label={POLL_BANNER.close} size="sm" onPress={dismiss} />
+          </View>
+        </ThemeProvider>
       </PopShadow>
     </View>
   );

@@ -14,6 +14,8 @@ import { useSession } from '@/state/session';
 import { useDraft } from '@/state/draft';
 import { usePushTarget } from '@/state/push-target';
 import { useBlocked } from '@/state/blocked';
+import { useAppScheme, useAppearance } from '@/state/appearance';
+import { paintPage } from '@/lib/appearance-host';
 import { useAppStatus } from '@/state/app-status';
 import { Splash } from '@/components/Splash';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -69,6 +71,18 @@ function RootScreens() {
   const initAppStatus = useAppStatus((s) => s.init);
   const stopAppStatusLoading = useAppStatus((s) => s.stopLoading);
 
+  // Chantier 55 : le thème choisi dans les Réglages, ou celui du téléphone. Lu
+  // avant le premier écran, sous le jaune du lancement : rien ne change de
+  // couleur sous les yeux.
+  const scheme = useAppScheme();
+  const appearanceRead = useAppearance((s) => s.hydrated);
+  const loadAppearance = useAppearance((s) => s.load);
+  const stopAppearanceWait = useAppearance((s) => s.stopWaiting);
+  useEffect(() => void loadAppearance(), [loadAppearance]);
+  useEffect(() => {
+    if (appearanceRead) paintPage(scheme);
+  }, [appearanceRead, scheme]);
+
   // Chantier 9 : le brouillon d'avant compte, dans les deux sens.
   useEffect(() => startDraft(), []);
 
@@ -118,11 +132,12 @@ function RootScreens() {
     const t = setTimeout(() => {
       setInitialized(true);
       stopAppStatusLoading();
+      stopAppearanceWait();
     }, 12000);
     return () => clearTimeout(t);
-  }, [setInitialized, stopAppStatusLoading]);
+  }, [setInitialized, stopAppStatusLoading, stopAppearanceWait]);
 
-  if (!fontsLoaded || !initialized || appStatusLoading) {
+  if (!fontsLoaded || !initialized || appStatusLoading || !appearanceRead) {
     // Splash custom (logo + Popy animé) tant que les fonts ne sont pas
     // chargées ET que la session anonymous n'est pas démarrée. Voilà
     // ce que l'utilisateur voit pendant ~500ms-2s au boot.
@@ -147,9 +162,11 @@ function RootScreens() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ThemeProvider>
+        <ThemeProvider scheme={scheme}>
           <QueryClientProvider client={queryClient}>
-            <StatusBar style="dark" />
+            {/* L'heure et la batterie, lisibles sur le fond du thème ; un écran jaune
+                les redemande en noir (`Screen`). */}
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
             <WideFrame>
               <Stack
                 layout={pagesOverSheets}

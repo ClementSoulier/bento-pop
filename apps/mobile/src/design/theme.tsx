@@ -5,11 +5,10 @@ import { border, colors, palette, radius, shadow, size, space, type } from './to
  * Le thème du design system v2 (chantier 30, D4) : les tokens générés depuis le
  * dossier de la refonte, lus par `useTheme()`.
  *
- * Le clair seul est actif. Les valeurs sombres sont dans `tokens.ts`, choisies
- * nulle part : les écrans sombres restent à décliner et relire dans Claude
- * Design avant la sortie qui les activera (D3 de la refonte), et `app.json`
- * garde `userInterfaceStyle` à `light`. Ce jour-là, seul `ThemeProvider`
- * change : les composants lisent déjà leurs couleurs dans le thème.
+ * Deux thèmes depuis le chantier 55 (`docs/UX-55-THEME-SOMBRE.md`) : la racine
+ * de l'app passe celui des Réglages ou du téléphone, et les composants lisent
+ * leurs couleurs ici. `palette` ne change pas de thème : elle est pour les
+ * surfaces qui gardent leur couleur.
  */
 export type Scheme = 'light' | 'dark';
 
@@ -37,9 +36,9 @@ export const THEMES: Record<Scheme, Theme> = {
 const ThemeContext = createContext<Theme>(THEMES.light);
 
 /**
- * Le thème d'un sous-arbre, le clair par défaut. La racine de l'app ne passe
- * rien ; `Screen theme="dark"` ne sert qu'au catalogue, tant que le sombre
- * n'est pas décliné.
+ * Le thème d'un sous-arbre, le clair par défaut. La racine de l'app le choisit ;
+ * plus bas, `scheme="light"` tient une surface qui garde sa couleur en sombre, un
+ * écran jaune ou une carte colorée, sans quoi ses textes passeraient en crème.
  */
 export function ThemeProvider({
   scheme = 'light',
