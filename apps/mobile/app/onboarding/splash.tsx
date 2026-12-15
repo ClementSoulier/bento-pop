@@ -9,12 +9,13 @@ import { useNavShape } from '@/design/structure/column';
 import { webOr } from '@/lib/on-web';
 
 /**
- * En dessous de cette hauteur, celle d'un iPhone SE, Popy passe au bas de sa
+ * En dessous de cette hauteur, celle d'un iPhone SE ou d'un Android en 16:9
+ * (731 points), Popy passe au bas de sa
  * fourchette de moment de marque et les espaces se resserrent : l'accueil y
  * tient alors sans défiler, ses deux liens compris, à la taille de texte par
  * défaut.
  */
-const SHORT_SCREEN = 720;
+const SHORT_SCREEN = 740;
 
 /**
  * L'accueil, étape 1 sur 3 (`p01-accueil`, chantier 31).
