@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Platform, Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { webOr } from '@/lib/on-web';
 import { Button } from '../actions/Button';
 import { IconButton } from '../actions/IconButton';
+import { usePress } from '../actions/usePress';
 import { Avatar, type PantryColor } from '../brand/Avatar';
 import type { Mood } from '../brand/popy-images';
 import { fieldFont } from '../inputs/TextField';
@@ -12,7 +14,14 @@ import { STAMP_GAP } from '../brand/guest-stamp-rules';
 import { useTheme } from '../theme';
 import { resizedTextStyle } from '../type';
 import { useWidest, wordsOf } from '../useWidest';
-import { BUTTON_MD_FRAME, commentLabel, composerStacks } from './social-rules';
+import {
+  BUTTON_MD_FRAME,
+  REPLY_AVATAR,
+  REPLY_GAP,
+  commentLabel,
+  composerStacks,
+  replyIndent,
+} from './social-rules';
 
 export type CommentProps = {
   handle: string;
@@ -29,6 +38,15 @@ export type CommentProps = {
   notice?: string | null;
   /** L'avatar mène au profil de l'auteur, un lien « Page de @noxito ». */
   onAuthorPress?: () => void;
+  /**
+   * Une réponse (chantier 62) : en retrait sous son commentaire, l'avatar de 28.
+   * `to`, l'auteur visé, se lit au lecteur d'écran ; vide s'il n'est plus là.
+   */
+  reply?: { to?: string | null } | null;
+  /** « @theo.pixel », en tête du texte, quand elle vise une autre réponse. */
+  mention?: string | null;
+  /** « Répondre », sous le texte ; sans lui, pas de lien. */
+  onReply?: () => void;
 };
 
 /**
@@ -36,6 +54,9 @@ export type CommentProps = {
  * de 36, le pseudo en 600 15/20 et la date en 400 13/18 sur la même ligne de
  * base, le texte en 400 16/22, le menu de 44. Il se lit d'une traite ; l'avatar,
  * quand il mène au profil, se lit avant lui.
+ *
+ * Chantier 62 : « Répondre » dessous, en 600 14/20 `text-secondary`, et une
+ * réponse en retrait de 48, sur la planche validée le 16 décembre 2026.
  */
 export function Comment({
   handle,
@@ -47,10 +68,22 @@ export function Comment({
   onMore,
   notice,
   onAuthorPress,
+  reply,
+  mention,
+  onReply,
 }: CommentProps) {
-  const avatar = <Avatar mood={mood} color={color} size={36} />;
+  const fontScale = useFontScale();
+  const avatar = <Avatar mood={mood} color={color} size={reply ? REPLY_AVATAR : 36} />;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 10 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: reply ? REPLY_GAP : 12,
+        paddingVertical: 10,
+        marginLeft: reply ? replyIndent(fontScale) : 0,
+      }}
+    >
       {/* L'avatar et le texte commencent aussi haut que le menu, remonté de 10,
           sans bouger à l'écran : iOS range les éléments par position, et le menu
           se lisait avant le commentaire (lot 6 du 33). */}
@@ -67,39 +100,46 @@ export function Comment({
       ) : (
         avatar
       )}
-      <View
-        accessible
-        accessibilityLabel={[commentLabel(handle, time, text, Boolean(guest)), notice]
-          .filter(Boolean)
-          .join('. ')}
-        style={{ flex: 1, minWidth: 0, marginTop: -10, paddingTop: 10 }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: STAMP_GAP,
-              alignSelf: 'center',
-            }}
-          >
-            <Text variant="subhead-strong">{handle}</Text>
-            {guest ? <GuestStamp variant="subhead-strong" onPress={guest.onPress} /> : null}
+      <View style={{ flex: 1, minWidth: 0, marginTop: -10 }}>
+        <View
+          accessible
+          accessibilityLabel={[
+            commentLabel(handle, time, text, Boolean(guest), reply ?? null),
+            notice,
+          ]
+            .filter(Boolean)
+            .join('. ')}
+          style={{ paddingTop: 10 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: STAMP_GAP,
+                alignSelf: 'center',
+              }}
+            >
+              <Text variant="subhead-strong">{handle}</Text>
+              {guest ? <GuestStamp variant="subhead-strong" onPress={guest.onPress} /> : null}
+            </View>
+            {time ? (
+              <Text variant="footnote" color="text-tertiary">
+                {time}
+              </Text>
+            ) : null}
           </View>
-          {time ? (
-            <Text variant="footnote" color="text-tertiary">
-              {time}
+          <Text variant="body" style={{ marginTop: 2 }}>
+            {mention ? <Text variant="body-strong">{`${mention} `}</Text> : null}
+            {text}
+          </Text>
+          {notice ? (
+            <Text variant="footnote" color="text-secondary" style={{ marginTop: 2 }}>
+              {notice}
             </Text>
           ) : null}
         </View>
-        <Text variant="body" style={{ marginTop: 2 }}>
-          {text}
-        </Text>
-        {notice ? (
-          <Text variant="footnote" color="text-secondary" style={{ marginTop: 2 }}>
-            {notice}
-          </Text>
-        ) : null}
+        {onReply ? <ReplyLink handle={handle} onPress={onReply} /> : null}
       </View>
       {onMore ? (
         <IconButton
@@ -114,10 +154,105 @@ export function Comment({
   );
 }
 
+/** « Répondre », pâli à l'appui. 44 sous le doigt pour 20 de texte : le bas déborde sur l'écart d'après. */
+function ReplyLink({ handle, onPress }: { handle: string; onPress: () => void }) {
+  const fontScale = useFontScale();
+  const { pressed, onPressIn, onPressOut } = usePress();
+  const faded = useAnimatedStyle(() => ({ opacity: 1 - 0.4 * pressed.value }));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Répondre à ${handle}`}
+      onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      hitSlop={{ top: 2, bottom: 4, left: 8, right: 20 }}
+      style={{ alignSelf: 'flex-start', paddingTop: 6, paddingBottom: 12, marginBottom: -12 }}
+    >
+      <Animated.View style={faded}>
+        <Text
+          variant="subhead-strong"
+          color="text-secondary"
+          style={resizedTextStyle('subhead-strong', fontScale, 14, 20)}
+        >
+          Répondre
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/**
+ * La place d'un commentaire parti dont les réponses restent (chantier 62, R7) :
+ * un rond vide à la place de l'avatar, la phrase à celle du texte.
+ */
+export function GoneComment({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+      <View
+        style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors['bg-sunken'] }}
+      />
+      <Text variant="subhead" color="text-secondary" style={{ flex: 1, minWidth: 0 }}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * À qui l'on répond, au-dessus du champ (chantier 62) : « Réponse à @mina.vhs »
+ * en 600 14/20, la première ligne de son commentaire en 13/18, et la croix qui
+ * revient à un commentaire. Une ligne chacun : à la plus grande taille de
+ * texte, sur l'écran du SE, un long pseudo poussait le champ sous le clavier.
+ */
+export function ReplyBanner({
+  handle,
+  text,
+  onCancel,
+}: {
+  handle: string;
+  text: string;
+  onCancel: () => void;
+}) {
+  const fontScale = useFontScale();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: -4 }}>
+      <View
+        accessible
+        accessibilityLabel={`Réponse à ${handle} : ${text}`}
+        style={{ flex: 1, minWidth: 0 }}
+      >
+        <Text
+          variant="subhead-strong"
+          numberOfLines={1}
+          style={resizedTextStyle('subhead-strong', fontScale, 14, 20)}
+        >
+          {`Réponse à ${handle}`}
+        </Text>
+        <Text variant="footnote" color="text-secondary" numberOfLines={1}>
+          {text}
+        </Text>
+      </View>
+      <IconButton
+        icon="x"
+        label="Ne plus répondre"
+        color="text-secondary"
+        onPress={onCancel}
+        style={{ marginRight: -12 }}
+      />
+    </View>
+  );
+}
+
 export type CommentComposerProps = Pick<
   TextInputProps,
   'value' | 'onChangeText' | 'maxLength' | 'onFocus' | 'onBlur'
 > & {
+  /** Le champ lui-même, pour y mener depuis « Répondre » (chantier 62). */
+  inputRef?: Ref<TextInput>;
+  /** Ce que dit le lecteur d'écran du champ. */
+  label?: string;
   placeholder?: string;
   onSend: () => void;
   /** Faux tant que le champ est vide, ou que le commentaire ne passe pas. */
@@ -133,6 +268,8 @@ export type CommentComposerProps = Pick<
  * quatre lignes au plus. Le texte saisi est en `text-primary` (D20).
  */
 export function CommentComposer({
+  inputRef,
+  label = 'Ton commentaire',
   placeholder = 'Ajoute un commentaire…',
   onSend,
   canSend,
@@ -168,11 +305,12 @@ export function CommentComposer({
       {words.probe}
       <TextInput
         {...input}
+        ref={inputRef}
         multiline
         // Un navigateur ouvre deux lignes si on ne lui dit rien.
         numberOfLines={webOr(1, undefined)}
         allowFontScaling={false}
-        accessibilityLabel="Ton commentaire"
+        accessibilityLabel={label}
         placeholder={placeholder}
         placeholderTextColor={colors['text-tertiary']}
         onFocus={(event) => {

@@ -87,13 +87,17 @@ describe('les commentaires', () => {
     author_avatar: null,
     is_mine: false,
     can_delete: false,
+    thread_id: null,
+    thread_at: null,
+    reply_to: null,
+    reply_to_pseudo: null,
   });
 
-  it('se lisent par pages, remises dans l\'ordre où ils ont été écrits', async () => {
-    stub.enqueue([row('c2', '2026-10-26T10:02:00Z'), row('c1', '2026-10-26T10:01:00Z')]);
+  it('se lisent par pages de fils, dans l\'ordre que rend la base (R4 du 62)', async () => {
+    stub.enqueue([row('c1', '2026-10-26T10:01:00Z'), row('c2', '2026-10-26T10:02:00Z')]);
     const page = await fetchComments(client, BENTO, '2026-10-26T11:00:00Z');
     assert.deepEqual(page.map((c) => c.id), ['c1', 'c2']);
-    assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/list_bento_comments');
+    assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/list_bento_threads');
     assert.deepEqual(body(), { p_bento: BENTO, p_before: '2026-10-26T11:00:00Z', p_limit: 50 });
   });
 
@@ -101,7 +105,24 @@ describe('les commentaires', () => {
     stub.enqueue([row('c3', '2026-10-26T10:03:00Z')]);
     const posted = await postComment(client, BENTO, '  Super\n\nbento  ');
     assert.equal(posted.id, 'c3');
+    // Sans réponse, l'appel est celui des versions d'avant.
     assert.deepEqual(body(), { p_bento: BENTO, p_body: 'Super bento' });
+  });
+
+  it('répondent à celui qu\'on désigne, et disent quand il n\'est plus là (R5 du 62)', async () => {
+    stub.enqueue([row('c4', '2026-12-16T10:03:00Z')]);
+    await postComment(client, BENTO, ' Oui ', 'c1');
+    assert.deepEqual(body(), { p_bento: BENTO, p_body: 'Oui', p_reply_to: 'c1' });
+    stub.enqueue({ message: 'comment_reply_gone', code: 'P0002' }, 400);
+    await assert.rejects(postComment(client, BENTO, 'Oui', 'c1'), (e: unknown) => {
+      assert.equal(socialErrorMessage(e), "Ce commentaire n'est plus là.");
+      return true;
+    });
+    stub.enqueue({ message: 'comment_reply_not_allowed', code: '42501' }, 403);
+    await assert.rejects(postComment(client, BENTO, 'Oui', 'c1'), (e: unknown) => {
+      assert.equal(socialErrorMessage(e), 'Tu ne peux pas répondre à ce commentaire.');
+      return true;
+    });
   });
 
   it('se suppriment, et disent quand la base n\'a rien supprimé', async () => {

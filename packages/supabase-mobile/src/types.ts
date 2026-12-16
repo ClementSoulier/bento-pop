@@ -831,6 +831,8 @@ export type NotificationKind =
  */
 export type NotificationKindV2 =
   | NotificationKind
+  /** Chantier 62 (R2) : une réponse à un de ses commentaires, son texte dans `detail`. */
+  | 'comment_reply'
   /** Chantier 43 (§6.5) : une vignette donnée par l'équipe, son id dans `detail`. */
   | 'vignette_gift'
   /**
@@ -879,8 +881,8 @@ export type NotificationRow = {
 export type NotificationRowV2 = Omit<NotificationRow, 'kind'> & { kind: NotificationKindV2 };
 
 /**
- * Un commentaire tel que `list_bento_comments` et `post_comment` le rendent,
- * chantier 22. `hidden_reason` n'est rendu qu'à son auteur (D8).
+ * Un commentaire tel que `list_bento_comments` le rend, chantier 22.
+ * `hidden_reason` n'est rendu qu'à son auteur (D8).
  */
 export type BentoCommentRow = {
   id: string;
@@ -896,12 +898,29 @@ export type BentoCommentRow = {
   can_delete: boolean;
 };
 
-/** Les cinq sortes de push sociaux, chantier 40 (§5.1), et les quatre des échanges (47). */
+/**
+ * Un commentaire ou une réponse, tels que `list_bento_threads` et
+ * `post_comment` les rendent, chantier 62. `thread_id` est le commentaire en
+ * tête du fil, `null` pour lui ; `reply_to` le commentaire visé et
+ * `reply_to_pseudo` son auteur, `null` tous deux quand il ne se voit plus.
+ */
+export type BentoThreadRow = BentoCommentRow & {
+  thread_id: string | null;
+  thread_at: string | null;
+  reply_to: string | null;
+  reply_to_pseudo: string | null;
+};
+
+/**
+ * Les cinq sortes de push sociaux, chantier 40 (§5.1), les quatre des échanges
+ * (47), et la réponse à un commentaire (62).
+ */
 export type PushSocialSort =
   | 'follow'
   | 'follow_request'
   | 'like'
   | 'comment'
+  | 'comment_reply'
   | 'followed_bento'
   | 'trade_offer'
   | 'trade_accepted'
@@ -1564,6 +1583,10 @@ export type Database = {
           hidden_at: string | null;
           hidden_by: string | null;
           created_at: string;
+          /** Chantier 62 : le fil d'une réponse, sa date, et le commentaire visé. */
+          thread_id: string | null;
+          thread_at: string | null;
+          reply_to: string | null;
         };
         Insert: {
           id?: string;
@@ -1575,6 +1598,9 @@ export type Database = {
           hidden_at?: string | null;
           hidden_by?: string | null;
           created_at?: string;
+          thread_id?: string | null;
+          thread_at?: string | null;
+          reply_to?: string | null;
         };
         Update: Partial<Database['public']['Tables']['bento_comments']['Insert']>;
         Relationships: [];
@@ -2572,8 +2598,9 @@ export type Database = {
       };
       /** Chantier 22 (D3, D6, D7) : un commentaire, nettoyé et filtré. */
       post_comment: {
-        Args: { p_bento: string; p_body: string };
-        Returns: BentoCommentRow[];
+        /** Chantier 62 : `p_reply_to`, le commentaire auquel on répond. */
+        Args: { p_bento: string; p_body: string; p_reply_to?: string | null };
+        Returns: BentoThreadRow[];
       };
       /** Chantier 22 (D8) : le sien, ou n'importe lequel de son bento. */
       delete_comment: {
@@ -2584,6 +2611,11 @@ export type Database = {
       list_bento_comments: {
         Args: { p_bento: string; p_before?: string | null; p_limit?: number };
         Returns: BentoCommentRow[];
+      };
+      /** Chantier 62 : les mêmes, par fils entiers, dans l'ordre d'affichage. */
+      list_bento_threads: {
+        Args: { p_bento: string; p_before?: string | null; p_limit?: number };
+        Returns: BentoThreadRow[];
       };
       /** Chantier 51 (M1) : date la visite web du compte de la session. */
       record_web_visit: {

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BentoCommentRow, Database, ReportReason, ReportTargetKind } from '@/supabase/types';
+import type { BentoThreadRow, Database, ReportReason, ReportTargetKind } from '@/supabase/types';
 import { cleanComment, toBentoSocial, type BentoSocial } from './social';
 
 /**
@@ -18,7 +18,7 @@ export type SocialClient = SupabaseClient<Database>;
 /** `bento_social` lit 100 bentos au plus par appel. */
 export const SOCIAL_BATCH = 100;
 
-/** Une page de commentaires. */
+/** Une page de commentaires : autant de fils, chacun avec toutes ses réponses (chantier 62). */
 export const COMMENTS_PAGE = 50;
 
 function fail(error: { message: string } | null | undefined): never {
@@ -54,25 +54,35 @@ export async function setLike(
 }
 
 /**
- * Une page de commentaires, dans l'ordre où ils ont été écrits. La base rend
- * les plus récents d'abord, avant `before` ; la page se remet à l'endroit.
+ * Une page de commentaires, leurs réponses dessous, dans l'ordre où la feuille
+ * les montre : les fils les plus récents avant `before`, la date de leur tête.
  */
 export async function fetchComments(
   client: SocialClient,
   bentoId: string,
   before: string | null = null,
-): Promise<BentoCommentRow[]> {
-  const { data, error } = await client.rpc('list_bento_comments', {
+): Promise<BentoThreadRow[]> {
+  const { data, error } = await client.rpc('list_bento_threads', {
     p_bento: bentoId,
     p_before: before,
     p_limit: COMMENTS_PAGE,
   });
   if (error) fail(error);
-  return [...(data ?? [])].reverse();
+  return data ?? [];
 }
 
-export async function postComment(client: SocialClient, bentoId: string, body: string): Promise<BentoCommentRow> {
-  const { data, error } = await client.rpc('post_comment', { p_bento: bentoId, p_body: cleanComment(body) });
+/** Écrit un commentaire, ou une réponse à `replyTo` (chantier 62). */
+export async function postComment(
+  client: SocialClient,
+  bentoId: string,
+  body: string,
+  replyTo: string | null = null,
+): Promise<BentoThreadRow> {
+  const { data, error } = await client.rpc('post_comment', {
+    p_bento: bentoId,
+    p_body: cleanComment(body),
+    ...(replyTo ? { p_reply_to: replyTo } : {}),
+  });
   if (error) fail(error);
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) fail({ message: 'unknown' });

@@ -211,6 +211,13 @@ function CommentLine({
             <time dateTime={comment.createdAt} className="font-mono text-[11px] text-admin-muted">
               {DATE_TIME.format(new Date(comment.createdAt))}
             </time>
+            {comment.reply ? (
+              <span className="text-admin-muted">
+                {comment.reply.to
+                  ? `en réponse à @${comment.reply.to}`
+                  : 'en réponse à un commentaire supprimé'}
+              </span>
+            ) : null}
             {comment.bento ? (
               <a
                 href={publicBentoUrl(

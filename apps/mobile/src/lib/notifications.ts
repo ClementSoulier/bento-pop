@@ -35,12 +35,16 @@ import { parseTradeDetail } from './trades';
  *
  * Chantier 54 (D10) : la liste des j'aime ouverte (`likers`), un j'aime y mène ;
  * éteinte, il mène au bento, comme avant.
+ *
+ * Chantier 62 (R2, R9) : une réponse à un de ses commentaires, une ligne par
+ * commentaire ; elle et un commentaire ouvrent la feuille sur le plus récent.
  */
 
 /** Les sortes que cette version sait dire, celles de la 2.0.0 et de la 2.5. */
 export const NOTIFICATION_KINDS: readonly NotificationKindV2[] = [
   'like',
   'comment',
+  'comment_reply',
   'follow',
   'follow_request',
   'followed_bento',
@@ -111,7 +115,8 @@ export type NotificationLookups = {
 
 export type NotificationTarget =
   | { kind: 'page'; href: `/u/${string}` }
-  | { kind: 'comments'; bentoId: string }
+  /** `at` : la date du commentaire annoncé, que la feuille va chercher (R9 du 62). */
+  | { kind: 'comments'; bentoId: string; at?: string }
   /** Qui a aimé son bento (chantier 54, D10). */
   | { kind: 'likers'; bentoId: string }
   | { kind: 'followers'; userId: string; pseudo: string }
@@ -211,6 +216,12 @@ export function notificationParts(
       const verb = plural ? ' ont commenté ' : ' a commenté ';
       const tail = row.detail ? ` : ${quoted(excerpt(row.detail))}` : '';
       return [...parts, plain(`${verb}${bentoName(row, 'ton')}${tail}`)];
+    }
+    case 'comment_reply': {
+      const { parts, plural } = authors(row.actor_pseudos, row.actors);
+      const verb = plural ? ' ont répondu' : ' a répondu';
+      const tail = row.detail ? ` : ${quoted(excerpt(row.detail))}` : '';
+      return [...parts, plain(`${verb} à ton commentaire${tail}`)];
     }
     case 'follow': {
       const { parts, plural } = authors(row.actor_pseudos, row.actors);
@@ -336,6 +347,7 @@ function avatarOf(
     case 'like':
       return { kind: 'like' };
     case 'comment':
+    case 'comment_reply':
     case 'follow':
     case 'follow_request':
     case 'followed_bento': {
@@ -387,6 +399,9 @@ export function notificationTarget(
     case 'bento_published':
       return pageOf(row);
     case 'comment':
+    case 'comment_reply':
+      return row.bento_id ? { kind: 'comments', bentoId: row.bento_id, at: row.latest_at } : null;
+    // La date d'un masquage n'est pas celle du commentaire.
     case 'comment_hidden':
       return row.bento_id ? { kind: 'comments', bentoId: row.bento_id } : null;
     case 'follow':

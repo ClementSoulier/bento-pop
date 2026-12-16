@@ -178,6 +178,8 @@ export { ActionBar, type ActionBarProps } from './social/ActionBar';
 export {
   Comment,
   CommentComposer,
+  GoneComment,
+  ReplyBanner,
   type CommentComposerProps,
   type CommentProps,
 } from './social/Comment';

@@ -21,6 +21,7 @@ import {
   notificationTimeText,
   popyPickColumns,
   profileStat,
+  replyIndent,
   statLabel,
   whyLabel,
 } from './social-rules';
@@ -113,12 +114,25 @@ describe('ce que lit le lecteur d’écran', () => {
       commentLabel('@rosalie', 'il y a 4 jours', ' Paris, pour une fois. '),
       '@rosalie, il y a 4 jours : Paris, pour une fois.',
     );
+    // Une réponse dit à qui (chantier 62) ; le commentaire visé parti, rien que « réponse ».
+    assert.equal(
+      commentLabel('@theo.pixel', 'il y a 1 h', 'Oui', false, { to: '@mina.vhs' }),
+      '@theo.pixel, il y a 1 h, en réponse à @mina.vhs : Oui',
+    );
+    assert.equal(commentLabel('@theo.pixel', null, 'Oui', false, {}), '@theo.pixel, réponse : Oui');
     assert.equal(whyLabel('Film', 'Inception', 'Je le revois.'), 'Film, Inception : Je le revois.');
     assert.equal(whyLabel('Son', 'Billie Jean'), 'Son, Billie Jean');
   });
 });
 
 describe('rien ne se coupe au milieu d’un mot, aux grandes tailles', () => {
+  it('réduit le retrait d’une réponse dès 150 % de texte (chantier 62)', () => {
+    assert.equal(replyIndent(1), 48);
+    assert.equal(replyIndent(1.3), 48);
+    assert.equal(replyIndent(1.5), 24);
+    assert.equal(replyIndent(3.1), 24);
+  });
+
   it('garde trois colonnes de succès, ou moins quand le plus long mot ne tient plus', () => {
     // Le 17 Pro, 370 de large ; « Défricheur » mesure 63 à la taille par défaut.
     assert.equal(achievementColumns(370, 63), 3);

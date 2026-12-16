@@ -91,15 +91,36 @@ export function accountRowLabel({
  */
 export const GUEST_LABEL = 'invité de Bento Pop';
 
-/** Un commentaire, lu d'une traite : « @noxito, il y a 2 semaines : Inception… ». */
+/**
+ * Un commentaire, lu d'une traite : « @noxito, il y a 2 semaines : Inception… ».
+ * Une réponse (chantier 62) dit à qui : « @noxito, il y a 2 h, en réponse à
+ * @lea.cine : … » ; `to` vide, le commentaire visé n'est plus là.
+ */
 export function commentLabel(
   handle: string,
   time: string | null | undefined,
   text: string,
   guest = false,
+  reply: { to?: string | null } | null = null,
 ): string {
-  const who = [handle, guest ? GUEST_LABEL : null, time?.trim()].filter(Boolean).join(', ');
+  const answers = reply ? (reply.to ? `en réponse à ${reply.to}` : 'réponse') : null;
+  const who = [handle, guest ? GUEST_LABEL : null, time?.trim(), answers]
+    .filter(Boolean)
+    .join(', ');
   return `${who} : ${text.trim()}`;
+}
+
+/** L'avatar d'une réponse, et l'écart avec son texte (chantier 62). */
+export const REPLY_AVATAR = 28;
+export const REPLY_GAP = 10;
+
+/**
+ * Le retrait d'une réponse (chantier 62) : l'avatar de son commentaire et son
+ * écart, 36 et 12, pour qu'elle commence sous son texte. Dès 150 % de texte, la
+ * largeur compte plus que l'alignement : la moitié.
+ */
+export function replyIndent(fontScale: number): number {
+  return fontScale >= 1.5 ? 24 : 48;
 }
 
 /** Un pourquoi, lu d'une traite : « Film, Inception : Je le revois chaque année… ». */

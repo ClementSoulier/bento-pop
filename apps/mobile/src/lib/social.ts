@@ -212,6 +212,8 @@ const MESSAGES: Record<string, string> = {
   comment_refused_filter: 'Ce commentaire contient un mot ou un lien refusé.',
   comment_invalid: 'Un commentaire fait de 1 à 280 caractères.',
   comment_too_fast: 'Doucement : attends un peu avant de commenter encore.',
+  comment_reply_gone: "Ce commentaire n'est plus là.",
+  comment_reply_not_allowed: 'Tu ne peux pas répondre à ce commentaire.',
   like_not_allowed: 'Tu ne peux pas aimer ce bento.',
   bento_not_found: "Ce bento n'est plus en ligne.",
   report_too_fast: "Tu as beaucoup signalé aujourd'hui. Réessaie demain.",

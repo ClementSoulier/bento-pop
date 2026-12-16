@@ -41,6 +41,7 @@ export const SOCIAL_SETTING: Record<
   follow_request: 'social_followers',
   like: 'social_likes',
   comment: 'social_comments',
+  comment_reply: 'social_comments',
   followed_bento: 'social_following',
   trade_offer: 'trades',
   trade_accepted: 'trades',

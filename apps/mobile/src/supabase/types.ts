@@ -19,6 +19,7 @@ export type {
   ReportReason,
   ReportTargetKind,
   BentoCommentRow,
+  BentoThreadRow,
   BentoLikersJson,
   BentoWhyRow,
   FollowExportRow,

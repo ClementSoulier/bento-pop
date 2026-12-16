@@ -830,7 +830,7 @@ recommandée ; D5 à D21 prises par la spécification.
 | **D1** | On aime le bento entier : un cœur et un compteur sous la boîte dans le fil, à côté du Popy sur la page | La barre que le fil prévoit depuis le chantier 2 ; une table ; un cœur par case demanderait 6 à 9 cibles de plus dans des cases déjà denses |
 | **D2** | Un filtre avant la publication, la modération après, sur signalement | Le minimum d'Apple, sans attente pour l'auteur ; modérer avant ferait attendre chaque commentaire, quand les items attendent déjà 6,9 jours en médiane (chantier 17) |
 | **D3** | On commente une fois son bento publié et son compte gardé | Chaque commentaire mène à un bento ; le pseudo et les règles viennent avec la publication, sans écran neuf ; un banni ne revient pas en réinstallant (D3 du 28) |
-| **D4** | Des commentaires à plat, sans réponse ni mention ; les émojis passent comme du texte | Une liste, une table ; une mention n'a de sens que prévenue, ce que fera le 24 |
+| **D4** | Des commentaires à plat, sans réponse ni mention ; les émojis passent comme du texte | Une liste, une table ; une mention n'a de sens que prévenue, ce que fera le 24. **Remplacée en partie par le chantier 62** : on répond à un commentaire, sans mention libre |
 | **D5** | Aimer est ouvert à tout compte, anonyme compris ; un cœur par compte et par bento, jamais le sien ; le nombre est public, la liste non | D3 du 28 : liker reste ouvert à tous ; le geste le plus léger, sans pseudo |
 | **D6** | Un commentaire : 1 à 280 caractères, sur une ligne, sans lien ; filtré en mots entiers après normalisation, par une liste à part de celle des pseudos | §4.4 : la liste des pseudos refuserait 11 mots courants sur 20 ; un lien est le premier outil du spam |
 | **D7** | Au plus 5 commentaires par minute et 50 par jour par compte ; un signalement en attente par signaleur et par cible | Contenir une rafale avant qu'un humain la voie |
@@ -856,7 +856,8 @@ recommandée ; D5 à D21 prises par la spécification.
 - **Aimer une case**, écarté par D1 : « 12 personnes aiment ce film », et la
   case d'où l'on vient signalée à l'arrivée sur une page, légué par le
   chantier 7.
-- **Répondre et mentionner**, avec la zone de notifications du 24.
+- **Mentionner**, avec la zone de notifications du 24. Répondre est fait, par le
+  chantier 62 ([`UX-62-REPONDRE-AUX-COMMENTAIRES.md`](./UX-62-REPONDRE-AUX-COMMENTAIRES.md)).
 - **Les notifications** d'un like ou d'un commentaire : au 24.
 - **La liste des mots éditable au back-office**, si la liste de départ ne
   suffit pas.
