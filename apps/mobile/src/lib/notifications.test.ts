@@ -75,6 +75,24 @@ describe('les phrases', () => {
     assert.equal(text(row({ ...base, actors: 1, actor_pseudos: ['bob'], detail: null })), '@bob a commenté ton bento');
   });
 
+  it('les réponses à un commentaire : qui, puis la plus récente (R2 du 62)', () => {
+    const say = (over: Partial<NotificationRowV2>) =>
+      toNotification(
+        { ...row(), kind: 'comment_reply', group_key: 'comment_reply:c1', detail: 'Oui, deux fois', ...over },
+        viewer,
+      );
+    const one = say({ actors: 1, actor_pseudos: ['theo.pixel'] });
+    assert.equal(one.text, '@theo.pixel a répondu à ton commentaire : « Oui, deux fois »');
+    assert.deepEqual(one.avatar, { kind: 'account', pseudo: 'theo.pixel', avatar: null });
+    assert.equal(
+      say({ actors: 2, events: 2, actor_pseudos: ['theo.pixel', 'bob'] }).text,
+      '@theo.pixel et @bob ont répondu à ton commentaire : « Oui, deux fois »',
+    );
+    // Le bento n'est pas nommé : il peut être à n'importe qui.
+    assert.ok(!say({ actors: 1, actor_pseudos: ['bob'], owner_pseudo: 'lea.cine' }).text.includes('lea'));
+    assert.ok(isKnownNotification({ kind: 'comment_reply' }));
+  });
+
   it('les pseudos sont en gras', () => {
     const n = toNotification(row({ kind: 'comment', actors: 2, actor_pseudos: ['bob', 'eve'], detail: 'Oui' }), viewer);
     assert.deepEqual(
@@ -230,8 +248,10 @@ describe('les destinations (§5)', () => {
     assert.equal(open(row({ kind: 'followed_bento', owner_pseudo: 'lea.cine' })).target?.kind, 'page');
   });
 
-  it('un commentaire, et un commentaire masqué, ouvrent les commentaires', () => {
-    assert.deepEqual(target(row({ kind: 'comment' })), { kind: 'comments', bentoId: BENTO });
+  it('un commentaire et une réponse ouvrent la feuille sur eux, un masqué la feuille (R9 du 62)', () => {
+    const at = row().latest_at;
+    assert.deepEqual(target(row({ kind: 'comment' })), { kind: 'comments', bentoId: BENTO, at });
+    assert.deepEqual(toNotification({ ...row(), kind: 'comment_reply' }, viewer).target, { kind: 'comments', bentoId: BENTO, at });
     assert.deepEqual(target(row({ kind: 'comment_hidden', owner_pseudo: 'bob' })), { kind: 'comments', bentoId: BENTO });
   });
 

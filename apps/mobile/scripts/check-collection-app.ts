@@ -269,7 +269,7 @@ async function main() {
       const name = names.get(id);
       return name ? { name } : null;
     };
-    const v2rows = await fetchNotifications(kept.client, null, true);
+    const v2rows = await fetchNotifications(kept.client, null);
     const gifts = v2rows.filter((r) => r.kind === 'vignette_gift');
     check('la 2.5 voit les quatre dons', gifts.length === 4, `${gifts.length}`);
     check('toutes ses sortes connues de cette version', v2rows.every(isKnownNotification));
@@ -282,13 +282,14 @@ async function main() {
       n?.text === "L'équipe t'a donné une vignette : Boîte 2" && n.target?.kind === 'collection',
       n?.text,
     );
-    const v1rows = await fetchNotifications(kept.client, null, false);
+    // Ce que lit la 2.0.0, qui n'appelle que les premières fonctions.
+    const v1rows = (await kept.client.rpc('list_notifications')).data ?? [];
     check(
       'la 2.0.0 n’en voit aucun',
-      v1rows.every((r) => r.kind !== 'vignette_gift'),
+      v1rows.every((r) => String(r.kind) !== 'vignette_gift'),
     );
-    const badge2 = await fetchNotificationBadge(kept.client, true);
-    const badge1 = await fetchNotificationBadge(kept.client, false);
+    const badge2 = await fetchNotificationBadge(kept.client);
+    const badge1 = (await kept.client.rpc('notification_badge')).data ?? 0;
     check(
       'le compteur de la 2.5 les compte, pas celui de la 2.0.0',
       badge2 - badge1 === 4,
@@ -360,7 +361,7 @@ async function main() {
   {
     const data = albumFromRaw(await fetchMyAlbumRaw(kept.client), 'x', false);
     check('l’album se vide', data.catalogue.length === 0 && data.mine.length === 0);
-    const rows = await fetchNotifications(kept.client, null, true);
+    const rows = await fetchNotifications(kept.client, null);
     check(
       'Quoi de neuf ? ne montre plus les dons',
       rows.every((r) => r.kind !== 'vignette_gift'),

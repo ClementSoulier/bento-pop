@@ -7,11 +7,13 @@ import {
   ActionBar,
   Comment,
   CommentComposer,
+  GoneComment,
   Medallion,
   NotificationRow,
   PopyPicks,
   Post,
   ProfileHeader,
+  ReplyBanner,
   Thumb,
   WhyEntry,
   WhyField,
@@ -448,6 +450,55 @@ export default function SocialCatalogue() {
           mood="surpris"
           color="ramune"
           onMore={noop}
+        />
+      </Specimen>
+      <Specimen name="Comment, réponses">
+        {/* La planche du chantier 62 : un commentaire, ses réponses, puis un fil sans tête. */}
+        <View>
+          <Comment
+            handle="@mina.vhs"
+            time="il y a 2 h"
+            text="Twin Peaks en série, je valide à 100 %. Tu as vu la saison 3 ?"
+            mood="fille"
+            color="sakura"
+            onMore={noop}
+            onReply={noop}
+          />
+          <View style={{ paddingTop: 6 }}>
+            <Comment
+              handle="@theo.pixel"
+              time="il y a 1 h"
+              text="Oui, deux fois ! L’épisode 8 m’a retourné le cerveau."
+              mood="gene"
+              color="shiso"
+              reply={{ to: '@mina.vhs' }}
+              onMore={noop}
+              onReply={noop}
+            />
+          </View>
+          <View style={{ paddingTop: 6 }}>
+            <Comment
+              handle="@joko.riz"
+              time="il y a 20 min"
+              text="Pareil, je m’en remets toujours pas."
+              mood="content"
+              color="yolk"
+              reply={{ to: '@theo.pixel' }}
+              mention="@theo.pixel"
+              onMore={noop}
+              onReply={noop}
+            />
+          </View>
+          <View style={{ paddingTop: 16 }}>
+            <GoneComment text="Ce commentaire n'est plus là." />
+          </View>
+        </View>
+      </Specimen>
+      <Specimen name="ReplyBanner">
+        <ReplyBanner
+          handle="@mina.vhs"
+          text="Twin Peaks en série, je valide à 100 %. Tu as vu la saison 3 ?"
+          onCancel={noop}
         />
       </Specimen>
       <Specimen name="CommentComposer">

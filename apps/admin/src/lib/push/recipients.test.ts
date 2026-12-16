@@ -99,7 +99,9 @@ describe('qui reçoit l’annonce d’une édition', () => {
 });
 
 describe('qui reçoit un push social (chantier 40, §5.3)', () => {
-  const pour = (sort: 'follow' | 'follow_request' | 'like' | 'comment' | 'followed_bento') =>
+  const pour = (
+    sort: 'follow' | 'follow_request' | 'like' | 'comment' | 'comment_reply' | 'followed_bento',
+  ) =>
     ({ kind: 'social', sort, recipientId: 'auteur' }) as const;
 
   it('les appareils du destinataire, et seulement les siens', () => {
@@ -113,6 +115,7 @@ describe('qui reçoit un push social (chantier 40, §5.3)', () => {
       ['follow_request', 'social_followers'],
       ['like', 'social_likes'],
       ['comment', 'social_comments'],
+      ['comment_reply', 'social_comments'],
       ['followed_bento', 'social_following'],
     ] as const;
     for (const [sort, column] of cases) {

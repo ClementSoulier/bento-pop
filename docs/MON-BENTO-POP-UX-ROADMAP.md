@@ -1,13 +1,13 @@
 # Mon Bento Pop · Roadmap
 
-> **À jour le 15 décembre 2026.** Cette page dit ce qui reste à faire, et rien
+> **À jour le 16 décembre 2026.** Cette page dit ce qui reste à faire, et rien
 > d'autre. Le détail de chaque chantier vit dans sa spécification ; les
 > constats, les mesures et les arbitrages d'avant cette date sont dans
 > [l'historique](./MON-BENTO-POP-UX-HISTORIQUE.md), gardé tel quel.
 
 ## Où on en est
 
-56 chantiers, 43 livrés. Les deux stores servent la **2.0.0** depuis le
+57 chantiers, 44 livrés. Les deux stores servent la **2.0.0** depuis le
 6 décembre ; la version web est en ligne depuis le 15 décembre sur
 <https://app.bento-pop.com>.
 
@@ -33,6 +33,8 @@ plan, étape par étape, est dans
 - **la collection** : l'album (43), les capsules (44) et sa part du site (48),
   avec onze boîtes et 90 vignettes dès le premier jour ;
 - **le thème sombre** sur les téléphones (55), déjà en ligne sur la version web ;
+- **répondre à un commentaire** (62), demandé sur Discord le 16 décembre : le plan
+  est dans [`UX-62-REPONDRE-AUX-COMMENTAIRES.md`](./UX-62-REPONDRE-AUX-COMMENTAIRES.md) ;
 - **qui a aimé son bento** (54), allumé une fois la 2.5 dans les stores ;
 - les liens d'une vignette et d'un échange qui ouvrent l'app.
 

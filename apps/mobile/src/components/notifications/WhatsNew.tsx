@@ -26,11 +26,7 @@ import {
 import { SectionList } from '@/design/structure/scroll';
 import { AchievementSheet, type ShownMedal } from '@/components/achievements/AchievementSheet';
 import { useAchievementLookup } from '@/components/achievements/use-achievements';
-import {
-  useCapsulesOpen,
-  useCollectionEnabled,
-  useVignetteLookup,
-} from '@/components/collection/use-collection';
+import { useCapsulesOpen, useVignetteLookup } from '@/components/collection/use-collection';
 import { useViewer } from '@/components/follows/use-follows';
 import { NewsletterOffer } from '@/components/notifications/NewsletterOffer';
 import { PushOffer } from '@/components/notifications/PushOffer';
@@ -101,7 +97,6 @@ const NOTIFICATIONS_LABEL: TopBarAction = { kind: 'label', label: 'Notifications
 export function WhatsNew({ pushed = false }: { pushed?: boolean }) {
   const { colors } = useTheme();
   const ready = useNotificationsReady();
-  const v2 = useCollectionEnabled();
   // Poussé, un onglet s'ouvre en refermant l'écran, comme depuis sa barre.
   const go = useCallback(
     (href: Href) => (pushed ? router.dismissTo(href) : router.navigate(href)),
@@ -176,14 +171,14 @@ export function WhatsNew({ pushed = false }: { pushed?: boolean }) {
   const hasNew = rows.some((r) => r.is_new);
   useEffect(() => {
     if (!focused || !ready || !until || !hasNew) return;
-    const key = notificationBadgeKey(viewerId, v2);
+    const key = notificationBadgeKey(viewerId);
     markNotificationsSeen(supabase, until)
       .then(() => {
         queryClient.setQueryData(key, 0);
         void queryClient.invalidateQueries({ queryKey: key });
       })
       .catch((e: unknown) => console.warn('[notifications] lu', e));
-  }, [focused, ready, until, hasNew, viewerId, v2, queryClient]);
+  }, [focused, ready, until, hasNew, viewerId, queryClient]);
 
   return (
     <Screen>
@@ -317,7 +312,10 @@ function openTarget(
       router.push(target.href);
       return;
     case 'comments':
-      router.push({ pathname: '/comments/[bentoId]', params: { bentoId: target.bentoId } });
+      router.push({
+        pathname: '/comments/[bentoId]',
+        params: { bentoId: target.bentoId, ...(target.at ? { at: target.at } : {}) },
+      });
       return;
     case 'likers':
       router.push({ pathname: '/likes/[bentoId]', params: { bentoId: target.bentoId } });

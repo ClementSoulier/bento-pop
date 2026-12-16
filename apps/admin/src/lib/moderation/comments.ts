@@ -16,6 +16,8 @@ export type CommentRow = {
   authorId: string;
   authorPseudo: string;
   bento: { slug: string; isPrimary: boolean; ownerPseudo: string } | null;
+  /** Une réponse (chantier 62) : l'auteur visé, `null` si son commentaire a été supprimé. */
+  reply: { to: string | null } | null;
   /** Les motifs des signalements en attente, sans doublon. */
   reportReasons: string[];
 };
@@ -43,7 +45,7 @@ export async function loadReportedComments(db: MobileClient): Promise<Map<string
 }
 
 const COLUMNS =
-  'id, body, status, hidden_reason, hidden_by, created_at, author_id, bento:bentos(slug, is_primary, user_id)';
+  'id, body, status, hidden_reason, hidden_by, created_at, author_id, thread_id, reply_to, bento:bentos(slug, is_primary, user_id)';
 
 /**
  * Les derniers commentaires, tous bentos confondus. La recherche porte sur le
@@ -89,8 +91,13 @@ export async function loadComments(
   const found = mergeLatest(lists, limit + 1);
   const page = found.slice(0, limit);
 
+  const targets = await loadAuthors(
+    db,
+    page.flatMap((c) => (c.reply_to ? [c.reply_to] : [])),
+  );
   const pseudos = await loadPseudos(db, [
     ...page.map((c) => c.author_id),
+    ...targets.values(),
     ...page.flatMap((c) => (c.bento ? [c.bento.user_id] : [])),
   ]);
 
@@ -111,6 +118,9 @@ export async function loadComments(
           c.bento && ownerPseudo
             ? { slug: c.bento.slug, isPrimary: c.bento.is_primary, ownerPseudo }
             : null,
+        reply: c.thread_id
+          ? { to: pseudos.get(targets.get(c.reply_to ?? '') ?? '') ?? null }
+          : null,
         reportReasons: reported.get(c.id) ?? [],
       };
     }),
@@ -125,21 +135,36 @@ type RawComment = {
   hidden_by: string | null;
   created_at: string;
   author_id: string;
+  thread_id: string | null;
+  reply_to: string | null;
   bento: { slug: string; is_primary: boolean; user_id: string } | null;
 };
 
-/** Par lots : les identifiants voyagent dans l'adresse de la requête. */
+/** Les pseudos de ces comptes. */
 async function loadPseudos(db: MobileClient, ids: string[]): Promise<Map<string, string>> {
+  return byChunks(ids, async (chunk) => {
+    const { data, error } = await db.from('users').select('id, pseudo').in('id', chunk);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((u) => [u.id, u.pseudo] as const);
+  });
+}
+
+/** Les auteurs des commentaires auxquels on répond (chantier 62). */
+async function loadAuthors(db: MobileClient, ids: string[]): Promise<Map<string, string>> {
+  return byChunks(ids, async (chunk) => {
+    const { data, error } = await db.from('bento_comments').select('id, author_id').in('id', chunk);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((c) => [c.id, c.author_id] as const);
+  });
+}
+
+/** Par lots : les identifiants voyagent dans l'adresse de la requête. */
+async function byChunks(
+  ids: string[],
+  load: (chunk: string[]) => Promise<(readonly [string, string])[]>,
+): Promise<Map<string, string>> {
   const unique = [...new Set(ids)];
   const chunks: string[][] = [];
   for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
-  const results = await Promise.all(
-    chunks.map((chunk) => db.from('users').select('id, pseudo').in('id', chunk)),
-  );
-  return new Map(
-    results.flatMap(({ data, error }) => {
-      if (error) throw new Error(error.message);
-      return (data ?? []).map((u) => [u.id, u.pseudo] as const);
-    }),
-  );
+  return new Map((await Promise.all(chunks.map(load))).flat());
 }

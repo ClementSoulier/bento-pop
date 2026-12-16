@@ -37,10 +37,10 @@ after(() => stub.close());
 const body = (i = 0) => JSON.parse(stub.requests[i]?.body ?? '{}');
 
 describe('le nombre de la pastille', () => {
-  it('appelle notification_badge et rend le nombre', async () => {
+  it('appelle notification_badge_v2 et rend le nombre', async () => {
     stub.enqueue(4);
     assert.equal(await fetchNotificationBadge(client), 4);
-    assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/notification_badge');
+    assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/notification_badge_v2');
   });
 
   it('rien de lisible : zéro, jamais un nombre négatif', async () => {
@@ -60,7 +60,7 @@ describe('la zone, page par page', () => {
   it('la première page : sans curseur, 30 lignes demandées', async () => {
     stub.enqueue([]);
     assert.deepEqual(await fetchNotifications(client, null), []);
-    assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/list_notifications');
+    assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/list_notifications_v2');
     assert.deepEqual(body(), { p_before: null, p_before_key: null, p_limit: NOTIFICATION_PAGE });
   });
 
@@ -97,22 +97,17 @@ describe('les clés', () => {
     assert.notDeepEqual(notificationListKey('a'), notificationBadgeKey('a'));
     assert.equal(notificationBadgeKey('a')[0], notificationListKey('a')[0]);
   });
-
-  it('et des sortes lues, celles de la 2.0.0 ou de la 2.5 (chantier 43)', () => {
-    assert.notDeepEqual(notificationBadgeKey('a', true), notificationBadgeKey('a'));
-    assert.notDeepEqual(notificationListKey('a', true), notificationListKey('a', false));
-  });
 });
 
-describe('la collection allumée (chantier 43, D14)', () => {
+describe('les sortes de la 2.5 (D14 du 43, R2 du 62)', () => {
   const missing = { message: 'Could not find the function', code: 'PGRST202' };
 
-  it('lit le nombre et la zone par les fonctions de la 2.5', async () => {
+  it('se lisent toujours, collection allumée ou non', async () => {
     stub.enqueue(3);
-    assert.equal(await fetchNotificationBadge(client, true), 3);
+    assert.equal(await fetchNotificationBadge(client), 3);
     assert.equal(stub.requests[0]?.path, '/rest/v1/rpc/notification_badge_v2');
     stub.enqueue([{ kind: 'vignette_gift', group_key: 'vignette_gift:x' }]);
-    const rows = await fetchNotifications(client, null, true);
+    const rows = await fetchNotifications(client, null);
     assert.equal(rows[0]?.kind, 'vignette_gift');
     assert.equal(stub.requests[1]?.path, '/rest/v1/rpc/list_notifications_v2');
     assert.deepEqual(body(1), { p_before: null, p_before_key: null, p_limit: NOTIFICATION_PAGE });
@@ -121,7 +116,7 @@ describe('la collection allumée (chantier 43, D14)', () => {
   it('sans elles, la base n’est pas migrée : celles de la 2.0.0', async () => {
     stub.enqueue(missing, 404);
     stub.enqueue(2);
-    assert.equal(await fetchNotificationBadge(client, true), 2);
+    assert.equal(await fetchNotificationBadge(client), 2);
     assert.deepEqual(
       stub.requests.map((r) => r.path),
       ['/rest/v1/rpc/notification_badge_v2', '/rest/v1/rpc/notification_badge'],
@@ -129,14 +124,14 @@ describe('la collection allumée (chantier 43, D14)', () => {
     stub.requests.length = 0;
     stub.enqueue(missing, 404);
     stub.enqueue([]);
-    assert.deepEqual(await fetchNotifications(client, null, true), []);
+    assert.deepEqual(await fetchNotifications(client, null), []);
     assert.equal(stub.requests[1]?.path, '/rest/v1/rpc/list_notifications');
     assert.deepEqual(body(1), { p_before: null, p_before_key: null, p_limit: NOTIFICATION_PAGE });
   });
 
   it('une autre erreur remonte, sans relire celles de la 2.0.0', async () => {
     stub.enqueue({ message: 'boom', code: 'XX000' }, 500);
-    await assert.rejects(fetchNotificationBadge(client, true), /boom/);
+    await assert.rejects(fetchNotificationBadge(client), /boom/);
     assert.equal(stub.requests.length, 1);
   });
 });

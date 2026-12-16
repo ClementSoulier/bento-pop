@@ -1,14 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useGuestMarks } from '@/components/guest/use-guest-badges';
-import {
-  FlatList,
-  Keyboard,
-  Platform,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollView,
-} from 'react-native';
+import { FlatList, Keyboard, Platform, View, type TextInput } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { popyKeyFor } from '@bento-pop/supabase-mobile/bento';
@@ -19,7 +11,9 @@ import {
   CommentComposer,
   Dialog,
   EmptyState,
+  GoneComment,
   PromptCard,
+  ReplyBanner,
   Sheet,
   SheetFooter,
   Skeleton,
@@ -28,11 +22,22 @@ import {
   type ActionSheetAction,
 } from '@/design';
 import { FieldError } from '@/design/inputs/TextField';
+import { rowId, useCommentPlace } from '@/components/comments/use-comment-place';
 import { KeepPlace } from '@/components/KeepPlace';
 import { ToastHost } from '@/components/ToastHost';
 import { warningFeedback } from '@/lib/haptics';
 import { keptEmail } from '@/lib/account';
 import { isBlockedAccount } from '@/lib/blocked-accounts';
+import {
+  GONE_COMMENT,
+  arrivalKey,
+  hasReplies,
+  olderThanPage,
+  toThreadItems,
+  withPosted,
+  withRemoved,
+  type ThreadItem,
+} from '@/lib/comment-threads';
 import { ON_WEB, webOr } from '@/lib/on-web';
 import { relativeDate } from '@/lib/relative-date';
 import {
@@ -56,9 +61,9 @@ import { useSession } from '@/state/session';
 import { useSocial } from '@/state/social';
 import { usePublicationRecheck } from '@/state/use-publication-recheck';
 import { supabase } from '@/supabase/client';
-import type { BentoCommentRow } from '@/supabase/types';
+import type { BentoThreadRow } from '@/supabase/types';
 
-type Pages = InfiniteData<BentoCommentRow[], string | null>;
+type Pages = InfiniteData<BentoThreadRow[], string | null>;
 
 const commentsQueryKey = (bentoId: string) => ['comments', bentoId] as const;
 
@@ -66,7 +71,7 @@ const commentsQueryKey = (bentoId: string) => ['comments', bentoId] as const;
 const STAY = { minIndexForVisible: 0 };
 
 /** Ce que la confirmation ouverte fera : supprimer un commentaire, ou bloquer son auteur. */
-type Confirm = { kind: 'delete' | 'block'; comment: BentoCommentRow };
+type Confirm = { kind: 'delete' | 'block'; comment: BentoThreadRow };
 
 /**
  * Les commentaires d'un bento, chantier 22 (§5.2) : la liste dans l'ordre où ils
@@ -84,12 +89,20 @@ type Confirm = { kind: 'delete' | 'block'; comment: BentoCommentRow };
  * « Bloquer » confirmés par un `Dialog` (D11) ; au pied, le `CommentComposer`, ou
  * la `PromptCard` de l'étape à franchir. Les erreurs se disent sous le champ ; les
  * toasts, dont le merci d'un signalement, par l'hôte de la feuille.
+ *
+ * Chantier 62 : « Répondre » sous chaque commentaire, les réponses rangées
+ * dessous en retrait, à qui l'on répond au-dessus du champ. Ouverte depuis une
+ * notification, la feuille va au commentaire annoncé (R9) : `comment`, son
+ * identifiant, ou `at`, sa date.
  */
 export default function CommentsScreen() {
-  const { bentoId } = useLocalSearchParams<{ bentoId: string }>();
+  const { bentoId, comment, at } = useLocalSearchParams<{
+    bentoId: string;
+    comment?: string;
+    at?: string;
+  }>();
   const queryClient = useQueryClient();
   const offlineInset = useOfflineInset();
-  const listRef = useRef<FlatList<BentoCommentRow>>(null);
 
   const kept = useSession((s) => keptEmail(s.user) !== null);
   const hasPublished = useBento((s) => s.own.some((b) => b.publishedAt !== null));
@@ -102,26 +115,11 @@ export default function CommentsScreen() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [menuFor, setMenuFor] = useState<BentoCommentRow | null>(null);
+  const [menuFor, setMenuFor] = useState<BentoThreadRow | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  // À l'ouverture, la liste se tient en bas, sur les plus récents, le temps que ses
-  // lignes et le pied de la feuille prennent leur place ; elle est au lecteur dès
-  // qu'elle en bouge, au doigt, au lecteur d'écran ou pour un envoi. Elle s'y tient
-  // de nouveau quand le clavier d'Android se lève.
-  const atEnd = useRef(true);
-  const holdEnd = () => {
-    if (!atEnd.current) return;
-    // Le bas que mesure le téléphone, pas celui de `FlatList.scrollToEnd` : elle
-    // l'estime d'après ses lignes, dont aucune n'est mesurée au premier affichage.
-    // Elle répondait zéro, et la feuille s'ouvrait sur le plus ancien.
-    // Ses types en font un élément ; c'est le `ScrollView` de la liste.
-    const scroll = listRef.current?.getScrollResponder() as unknown as ScrollView | undefined;
-    scroll?.scrollToEnd({ animated: false });
-  };
-  const releaseEnd = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-    if (contentSize.height - layoutMeasurement.height - contentOffset.y > 1) atEnd.current = false;
-  };
+  // Le commentaire auquel on répond ; sans lui, on commente le bento.
+  const [replyTo, setReplyTo] = useState<BentoThreadRow | null>(null);
+  const field = useRef<TextInput>(null);
   // Ce que fera l'option choisie, une fois le menu sorti : iOS refuse une
   // fenêtre présentée pendant qu'une autre se ferme.
   const afterMenu = useRef<(() => void) | null>(null);
@@ -173,18 +171,6 @@ export default function CommentsScreen() {
     void useSocial.getState().load([bentoId]);
   }, [bentoId]);
 
-  // Le clavier levé, la feuille raccourcit au-dessus de lui : les derniers
-  // commentaires restent en vue. Android le dit avant qu'elle ait raccourci, et la
-  // liste s'arrêtait deux commentaires trop tôt : elle se tient en bas jusque-là.
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () => {
-      atEnd.current = Platform.OS === 'android';
-      if (atEnd.current) return holdEnd();
-      listRef.current?.scrollToEnd({ animated: true });
-    });
-    return () => shown.remove();
-  }, []);
-
   const query = useInfiniteQuery({
     queryKey: commentsQueryKey(bentoId),
     initialPageParam: null as string | null,
@@ -194,8 +180,7 @@ export default function CommentsScreen() {
     },
     // Une page pleine en laisse peut-être d'autres, plus anciennes que son
     // premier commentaire.
-    getNextPageParam: (last) =>
-      last.length === COMMENTS_PAGE ? (last[0]?.created_at ?? null) : null,
+    getNextPageParam: (last) => olderThanPage(last, COMMENTS_PAGE),
   });
 
   const comments = useMemo(
@@ -212,6 +197,8 @@ export default function CommentsScreen() {
         ),
     [query.data, blocked],
   );
+  const items = useMemo(() => toThreadItems(comments), [comments]);
+  const place = useCommentPlace(items);
 
   // Des commentaires plus anciens sont à venir, ou déjà là. Dès la première page, pas à
   // l'appui sur « Voir les précédents » : si la réponse arrive dans la même image, le
@@ -222,7 +209,61 @@ export default function CommentsScreen() {
   const closed = !commentsEnabled || social?.acceptsComments === false;
   const gate = commentGate({ hasPublished, kept });
 
-  const setPages = (update: (pages: BentoCommentRow[][]) => BentoCommentRow[][]) =>
+  // Le commentaire qu'annonçait la notification (R9). Absent d'une liste déjà
+  // gardée, il vient d'arriver : on la relit une fois. Introuvable, la feuille
+  // reste en bas.
+  const wanted = useRef(comment || at ? { id: comment, at } : null);
+  const reread = useRef(false);
+  const { isSuccess, isFetching, refetch } = query;
+  useLayoutEffect(() => {
+    if (!wanted.current || !isSuccess) return;
+    const key = arrivalKey(comments, wanted.current);
+    if (key) {
+      wanted.current = null;
+      place.holdRow(key, 0.5);
+    } else if (!isFetching) {
+      if (reread.current) wanted.current = null;
+      else void refetch();
+      reread.current = true;
+    }
+    // `place` ne tient que des refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSuccess, isFetching, refetch, comments]);
+
+  // Le clavier levé, la feuille raccourcit au-dessus de lui : les derniers
+  // commentaires restent en vue, ou celui auquel on répond. Android le dit avant
+  // qu'elle ait raccourci, et la liste s'arrêtait deux commentaires trop tôt :
+  // elle s'y tient jusque-là.
+  const replyKey = replyTo?.id ?? null;
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      if (replyKey) return place.holdRow(replyKey, 1);
+      if (Platform.OS === 'android') return place.holdEnd();
+      place.release();
+      place.list.current?.scrollToEnd({ animated: true });
+    });
+    return () => shown.remove();
+    // `place` ne tient que des refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replyKey]);
+
+  const reply = (to: BentoThreadRow) => {
+    setReplyTo(to);
+    setError(null);
+    // Clavier fermé par « retour », le champ d'Android garde le curseur : le lui
+    // redonner ne rouvrirait rien.
+    if (Platform.OS === 'android' && !Keyboard.isVisible()) field.current?.blur();
+    field.current?.focus();
+    // Le clavier ou le bandeau raccourciront la liste : elle le gardera en vue.
+    place.holdRow(to.id, 1, false);
+  };
+  const stopReplying = () => {
+    setReplyTo(null);
+    setError(null);
+    place.release();
+  };
+
+  const setPages = (update: (pages: BentoThreadRow[][]) => BentoThreadRow[][]) =>
     queryClient.setQueryData<Pages>(commentsQueryKey(bentoId), (data) =>
       data ? { ...data, pages: update(data.pages) } : { pages: update([[]]), pageParams: [null] },
     );
@@ -232,12 +273,16 @@ export default function CommentsScreen() {
     setBusy(true);
     setError(null);
     try {
-      const row = await postComment(supabase, bentoId, text);
-      atEnd.current = false;
-      setPages((pages) => [[...(pages[0] ?? []), row], ...pages.slice(1)]);
+      const row = await postComment(supabase, bentoId, text, replyTo?.id);
+      place.release();
+      setPages((pages) => withPosted(pages, row));
       bumpComments(bentoId, 1);
       setText('');
-      requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+      setReplyTo(null);
+      requestAnimationFrame(() => {
+        if (row.thread_id) place.showRow(row.id);
+        else place.list.current?.scrollToEnd({ animated: true });
+      });
       // Chantier 42 (D13) : un commentaire pose Commentateur ; il se fête ici,
       // sur la feuille, là où le geste a eu lieu (b05). Chantier 44 (k01) : la
       // capsule de la semaine ou d'un succès suit son toast.
@@ -252,10 +297,11 @@ export default function CommentsScreen() {
     }
   };
 
-  const remove = async (comment: BentoCommentRow) => {
+  const remove = async (comment: BentoThreadRow) => {
     try {
       if (await deleteComment(supabase, comment.id)) {
-        setPages((pages) => pages.map((page) => page.filter((c) => c.id !== comment.id)));
+        setPages((pages) => withRemoved(pages, comment.id));
+        if (replyTo?.id === comment.id) setReplyTo(null);
         if (comment.status === 'visible') bumpComments(bentoId, -1);
       }
     } catch (e) {
@@ -266,7 +312,8 @@ export default function CommentsScreen() {
     }
   };
 
-  const block = (comment: BentoCommentRow) => {
+  const block = (comment: BentoThreadRow) => {
+    if (replyTo?.author_id === comment.author_id) setReplyTo(null);
     void useBlocked.getState().block({ userId: comment.author_id, pseudo: comment.author_pseudo });
     // Ses commentaires sortent du nombre : relu tout de suite.
     void useSocial.getState().load([bentoId], { force: true });
@@ -280,7 +327,7 @@ export default function CommentsScreen() {
     };
   };
 
-  const actionsFor = (comment: BentoCommentRow): ActionSheetAction[] => {
+  const actionsFor = (comment: BentoThreadRow): ActionSheetAction[] => {
     const erase: ActionSheetAction = {
       label: 'Supprimer',
       icon: 'trash',
@@ -335,7 +382,17 @@ export default function CommentsScreen() {
     </SheetFooter>
   ) : (
     <SheetFooter>
+      {replyTo ? (
+        <ReplyBanner
+          handle={`@${replyTo.author_pseudo}`}
+          text={replyTo.body}
+          onCancel={stopReplying}
+        />
+      ) : null}
       <CommentComposer
+        inputRef={field}
+        label={replyTo ? `Ta réponse à @${replyTo.author_pseudo}` : undefined}
+        placeholder={replyTo ? 'Ta réponse…' : undefined}
         value={text}
         onChangeText={(value) => {
           setText(value);
@@ -382,22 +439,22 @@ export default function CommentsScreen() {
           </Centered>
         ) : (
           <FlatList
-            ref={listRef}
-            data={comments}
-            keyExtractor={(c) => c.id}
+            ref={place.list}
+            data={items}
+            keyExtractor={(item) => item.key}
             contentContainerStyle={{ paddingBottom: 12, flexGrow: 1 }}
-            // Les 16 entre deux enfants de la feuille (`.mbp-sheet__body`).
-            ItemSeparatorComponent={Gap}
             keyboardShouldPersistTaps="handled"
-            // Une page entière d'un coup : par dix, la liste défilait sous les yeux.
-            // Dans un navigateur, toutes : `KeepPlace` y mesure la liste entière.
-            initialNumToRender={ON_WEB ? Math.max(COMMENTS_PAGE, comments.length) : COMMENTS_PAGE}
+            // Une page entière d'un coup, réponses comprises : par dix, la liste
+            // défilait sous les yeux. Dans un navigateur, toutes : `KeepPlace` y
+            // mesure la liste entière.
+            initialNumToRender={Math.max(
+              COMMENTS_PAGE,
+              ON_WEB ? items.length : (query.data?.pages[0]?.length ?? 0),
+            )}
             // « Voir les précédents » les ajoute au-dessus : on reste sur le
             // commentaire qu'on lisait.
             maintainVisibleContentPosition={older ? STAY : undefined}
-            onContentSizeChange={holdEnd}
-            onLayout={holdEnd}
-            onScroll={releaseEnd}
+            {...place.listProps}
             ListHeaderComponent={
               query.hasNextPage ? (
                 <View style={{ alignItems: 'center', paddingBottom: 4 }}>
@@ -420,12 +477,29 @@ export default function CommentsScreen() {
                 />
               </Centered>
             }
-            renderItem={({ item }) => (
-              <CommentRow
-                comment={item}
-                onAuthor={() => openAuthor(item.author_pseudo)}
-                onMore={() => setMenuFor(item)}
-              />
+            renderItem={({ item, index }) => (
+              // Les 16 entre deux enfants de la feuille (`.mbp-sheet__body`), 6
+              // entre un commentaire et ses réponses. Sous la ligne, pas dessus :
+              // « Voir les précédents » ne doit pas décaler celle qu'on lisait.
+              <View
+                nativeID={rowId(item.key)}
+                style={{ paddingBottom: gapUnder(items[index + 1]) }}
+              >
+                {item.kind === 'gone' ? (
+                  <GoneComment text={GONE_COMMENT} />
+                ) : (
+                  <CommentRow
+                    item={item}
+                    onAuthor={() => openAuthor(item.comment.author_pseudo)}
+                    onMore={() => setMenuFor(item.comment)}
+                    onReply={
+                      gate === null && item.comment.status === 'visible'
+                        ? () => reply(item.comment)
+                        : undefined
+                    }
+                  />
+                )}
+              </View>
             )}
           />
         )}
@@ -453,7 +527,9 @@ export default function CommentsScreen() {
         message={
           confirm?.kind === 'block'
             ? 'Il ne pourra plus commenter ni aimer tes bentos, et ses commentaires y disparaissent. Tu peux le débloquer depuis tes réglages.'
-            : undefined
+            : confirm && hasReplies(comments, confirm.comment)
+              ? 'Ses réponses restent.'
+              : undefined
         }
         actions={[
           {
@@ -472,7 +548,7 @@ export default function CommentsScreen() {
       {/* Le merci d'un signalement, et ses propres toasts : une route
           transparente couvre l'hôte de la racine sur iOS. */}
       <ToastHost scope="modal" />
-      {ON_WEB ? <KeepPlace list={listRef} pages={pageCount} /> : null}
+      {ON_WEB ? <KeepPlace list={place.list} pages={pageCount} /> : null}
     </View>
   );
 }
@@ -481,8 +557,9 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 24 }}>{children}</View>;
 }
 
-function Gap() {
-  return <View style={{ height: 16 }} />;
+/** L'écart sous une ligne, selon celle qui la suit. */
+function gapUnder(next: ThreadItem | undefined): number {
+  return next ? (next.opens ? 16 : 6) : 0;
 }
 
 /**
@@ -491,14 +568,17 @@ function Gap() {
  * base ne le rendant qu'à lui).
  */
 function CommentRow({
-  comment,
+  item,
   onAuthor,
   onMore,
+  onReply,
 }: {
-  comment: BentoCommentRow;
+  item: Extract<ThreadItem, { kind: 'comment' }>;
   onAuthor: () => void;
   onMore: () => void;
+  onReply?: () => void;
 }) {
+  const { comment, reply, mention } = item;
   const popy = popyKeyFor(comment.author_pseudo, comment.author_avatar);
   const hidden = comment.status === 'hidden';
   const guest = useGuestMarks()({ id: comment.author_id, pseudo: comment.author_pseudo });
@@ -515,8 +595,11 @@ function CommentRow({
           ? `Masqué par l'équipe${comment.hidden_reason ? ` · ${comment.hidden_reason}` : ''}`
           : null
       }
+      reply={reply ? { to: comment.reply_to_pseudo && `@${comment.reply_to_pseudo}` } : null}
+      mention={mention}
       onAuthorPress={onAuthor}
       onMore={onMore}
+      onReply={onReply}
     />
   );
 }

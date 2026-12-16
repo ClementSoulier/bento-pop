@@ -12,10 +12,11 @@ import { NOTIFICATION_PAGE, type NotificationCursor } from './notifications';
  * testé contre un bouchon. Chaque appel lève une `Error` portant le message
  * de la base.
  *
- * La collection allumée (chantier 43, D14), le nombre et la zone se lisent
- * par `notification_badge_v2` et `list_notifications_v2`, qui ajoutent les
- * sortes de la collection : la 2.0.0 n'en reçoit jamais. Sans elles, la base
- * n'est pas migrée, et l'app lit celles de la 2.0.0.
+ * Le nombre et la zone se lisent par `notification_badge_v2` et
+ * `list_notifications_v2`, qui ajoutent les sortes de la collection (chantier
+ * 43, D14) et les réponses aux commentaires (62) : la 2.0.0 n'en reçoit
+ * jamais. La base éteint elle-même celles de la collection. Sans ces
+ * fonctions, elle n'est pas migrée, et l'app lit celles de la 2.0.0.
  */
 
 export type NotificationClient = SupabaseClient<Database>;
@@ -23,23 +24,21 @@ export type NotificationClient = SupabaseClient<Database>;
 /** Racine des clés React Query de la zone, pour l'invalider d'un coup. */
 export const NOTIFICATIONS_ROOT = 'notifications';
 
-/** Par lecteur, et par jeu de sortes : celles de la 2.0.0, ou celles de la 2.5 (`v2`). */
-export const notificationBadgeKey = (viewerId: string | null, v2 = false) =>
-  [NOTIFICATIONS_ROOT, 'badge', viewerId, v2 ? 2 : 1] as const;
+/** Par lecteur. */
+export const notificationBadgeKey = (viewerId: string | null) =>
+  [NOTIFICATIONS_ROOT, 'badge', viewerId] as const;
 
-export const notificationListKey = (viewerId: string | null, v2 = false) =>
-  [NOTIFICATIONS_ROOT, 'list', viewerId, v2 ? 2 : 1] as const;
+export const notificationListKey = (viewerId: string | null) =>
+  [NOTIFICATIONS_ROOT, 'list', viewerId] as const;
 
 function fail(error: { message: string } | null | undefined): never {
   throw new Error(error?.message ?? 'unknown');
 }
 
 /** Le nombre de lignes nouvelles (D8) ; 0 sans profil ou interrupteur éteint. */
-export async function fetchNotificationBadge(client: NotificationClient, v2 = false): Promise<number> {
-  let { data, error } = v2
-    ? await client.rpc('notification_badge_v2')
-    : await client.rpc('notification_badge');
-  if (v2 && isMissingFunction(error)) ({ data, error } = await client.rpc('notification_badge'));
+export async function fetchNotificationBadge(client: NotificationClient): Promise<number> {
+  let { data, error } = await client.rpc('notification_badge_v2');
+  if (isMissingFunction(error)) ({ data, error } = await client.rpc('notification_badge'));
   if (error) fail(error);
   return typeof data === 'number' && data > 0 ? data : 0;
 }
@@ -52,17 +51,14 @@ export async function fetchNotificationBadge(client: NotificationClient, v2 = fa
 export async function fetchNotifications(
   client: NotificationClient,
   cursor: NotificationCursor,
-  v2 = false,
 ): Promise<NotificationRowV2[]> {
   const args = {
     p_before: cursor?.before ?? null,
     p_before_key: cursor?.beforeKey ?? null,
     p_limit: NOTIFICATION_PAGE,
   };
-  let { data, error } = v2
-    ? await client.rpc('list_notifications_v2', args)
-    : await client.rpc('list_notifications', args);
-  if (v2 && isMissingFunction(error)) ({ data, error } = await client.rpc('list_notifications', args));
+  let { data, error } = await client.rpc('list_notifications_v2', args);
+  if (isMissingFunction(error)) ({ data, error } = await client.rpc('list_notifications', args));
   if (error) fail(error);
   return data ?? [];
 }

@@ -229,8 +229,11 @@ export type PushTarget =
    * suivi. Le tap ouvre la page de ce bento ; sans slug, celle du compte.
    */
   | { kind: 'bento'; pseudo: string; slug: string | null }
-  /** Chantier 40 (D15) : un commentaire. Le tap ouvre les commentaires du bento. */
-  | { kind: 'comments'; bentoId: string }
+  /**
+   * Chantier 40 (D15) : un commentaire, ou une réponse au sien (chantier 62). Le
+   * tap ouvre les commentaires du bento, sur celui-là (R9 du 62).
+   */
+  | { kind: 'comments'; bentoId: string; commentId?: string }
   /**
    * Chantier 42 (§8.1) : un succès débloqué. Le tap ouvre son profil, la
    * feuille du succès ouverte.
@@ -324,7 +327,10 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
   }
 
   if (d.type === 'comment') {
-    return isUuid(d.bentoId) ? { kind: 'comments', bentoId: d.bentoId } : null;
+    if (!isUuid(d.bentoId)) return null;
+    return isUuid(d.commentId)
+      ? { kind: 'comments', bentoId: d.bentoId, commentId: d.commentId }
+      : { kind: 'comments', bentoId: d.bentoId };
   }
 
   // Chantier 42 (§7.2) : `{type: 'achievement', key}`.
@@ -348,7 +354,7 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
 /** Où mène le tap d'une sorte sociale, tel que `router.push` l'attend. */
 export type SocialPushRoute =
   | { pathname: '/follows/[userId]'; params: { userId: string; pseudo: string; tab: 'followers' } }
-  | { pathname: '/comments/[bentoId]'; params: { bentoId: string } }
+  | { pathname: '/comments/[bentoId]'; params: { bentoId: string; comment?: string } }
   /** Chantier 44 : la boîte d'une série. */
   | { pathname: '/album/[seriesId]'; params: { seriesId: string } }
   /** Chantier 47 : un échange. */
@@ -381,7 +387,10 @@ export function socialPushRoute(
     case 'bento':
       return bentoRoute(target.pseudo, target.slug, false);
     case 'comments':
-      return { pathname: '/comments/[bentoId]', params: { bentoId: target.bentoId } };
+      return {
+        pathname: '/comments/[bentoId]',
+        params: { bentoId: target.bentoId, ...(target.commentId ? { comment: target.commentId } : {}) },
+      };
     // Chantier 42 : son profil, s'il en a un. La feuille s'ouvre d'elle-même,
     // cf. `usePushTarget.achievementSpotlight`.
     case 'achievement':
@@ -544,7 +553,7 @@ export const LINE_TEXT: Record<NotificationLine, { title: string; help: string }
   editions: { title: 'Les éditions', help: 'Quand une nouvelle édition sort, le lundi à 18 h.' },
   followers: { title: 'Abonnés', help: 'Quand quelqu’un te suit ou demande à te suivre.' },
   likes: { title: 'J’aime', help: 'Quand ton bento est aimé, au plus une fois par heure.' },
-  comments: { title: 'Commentaires', help: 'Quand quelqu’un commente ton bento.' },
+  comments: { title: 'Commentaires', help: 'Quand quelqu’un commente ton bento ou te répond.' },
   following: { title: 'Comptes suivis', help: 'Quand un compte que tu suis publie un bento.' },
   achievements: { title: 'Succès', help: 'Quand tu débloques un succès.' },
   trades: { title: 'Échanges', help: 'Quand on te propose un échange, ou qu’on répond au tien.' },

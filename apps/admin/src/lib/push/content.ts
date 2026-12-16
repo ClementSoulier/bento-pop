@@ -50,6 +50,8 @@ export const SOCIAL_CHANNEL: Record<PushSocialSort, string> = {
   follow_request: 'followers',
   like: 'likes',
   comment: 'comments',
+  // Chantier 62 : le réglage « Commentaires » vaut pour les réponses.
+  comment_reply: 'comments',
   followed_bento: 'following',
   // Chantier 47 (T9) : l'app 2.5 crée ce canal ; avant elle, rien ne part.
   trade_offer: 'trades',
@@ -239,6 +241,14 @@ export function socialText(input: SocialTextInput): PushText {
         body: said ? `« ${said} »` : 'Va voir ce qui a été dit.',
       };
     }
+    // Chantier 62 (R2) : le bento n'est pas nommé, il peut être à n'importe qui.
+    case 'comment_reply': {
+      const said = shorten(input.comment_body ?? '', PUSH_COMMENT_MAX);
+      return {
+        title: who ? `${who} a répondu à ton commentaire` : 'Une réponse à ton commentaire',
+        body: said ? `« ${said} »` : 'Va voir ce qui a été dit.',
+      };
+    }
     case 'followed_bento':
       return {
         title: who ? `${who} a publié son ${bento}` : `Un compte que tu suis a publié son ${bento}`,
@@ -304,6 +314,7 @@ export function socialData(input: {
     case 'follow_request':
       return pick([['userId', input.recipient_id]]);
     case 'comment':
+    case 'comment_reply':
       return pick([
         ['bentoId', input.bento_id],
         ['commentId', input.comment_id],
@@ -398,7 +409,11 @@ export function buildAchievementMessage(token: string, text: PushText, key: stri
   };
 }
 
-/** Le message d'un push social : sa sorte en `type`, son canal (D6). */
+/**
+ * Le message d'un push social : sa sorte en `type`, son canal (D6). Une réponse
+ * (chantier 62) part sous le type d'un commentaire : les apps d'avant la 2.5
+ * l'ouvrent alors au bon endroit, elles ne connaissent pas l'autre.
+ */
 export function buildSocialMessage(
   token: string,
   sort: PushSocialSort,
@@ -409,7 +424,7 @@ export function buildSocialMessage(
     to: token,
     title: text.title,
     body: text.body,
-    data: { type: sort, ...data },
+    data: { type: sort === 'comment_reply' ? 'comment' : sort, ...data },
     channelId: SOCIAL_CHANNEL[sort],
     sound: 'default',
     priority: 'default',

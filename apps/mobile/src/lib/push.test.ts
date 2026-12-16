@@ -374,11 +374,18 @@ describe('pushTargetFromData, les sortes sociales (chantier 40)', () => {
     });
   });
 
-  it('un commentaire mène aux commentaires du bento', () => {
+  it('un commentaire, ou une réponse, mène aux commentaires du bento, sur celui-là', () => {
     assert.deepEqual(pushTargetFromData({ type: 'comment', bentoId: ITEM, commentId: KEPT }), {
       kind: 'comments',
       bentoId: ITEM,
+      commentId: KEPT,
     });
+    for (const commentId of [undefined, 'pas-un-uuid', 4]) {
+      assert.deepEqual(pushTargetFromData({ type: 'comment', bentoId: ITEM, commentId }), {
+        kind: 'comments',
+        bentoId: ITEM,
+      });
+    }
   });
 
   it('un pseudo ou un slug qui ne passeraient pas en base ne mènent nulle part', () => {
@@ -505,10 +512,14 @@ describe('socialPushRoute (chantier 40, D15)', () => {
     assert.equal(socialPushRoute({ kind: 'bento', pseudo: 'tom', slug: null }, null), '/u/tom');
   });
 
-  it('les commentaires du bento', () => {
+  it('les commentaires du bento, sur celui du push (R9 du 62)', () => {
     assert.deepEqual(socialPushRoute({ kind: 'comments', bentoId: KEPT }, moi), {
       pathname: '/comments/[bentoId]',
       params: { bentoId: KEPT },
+    });
+    assert.deepEqual(socialPushRoute({ kind: 'comments', bentoId: KEPT, commentId: ITEM }, moi), {
+      pathname: '/comments/[bentoId]',
+      params: { bentoId: KEPT, comment: ITEM },
     });
   });
 });
@@ -805,7 +816,7 @@ describe('les lignes des réglages (chantiers 40, 42 et 47)', () => {
   it('les aides du §5.4, et une insécable avant « h »', () => {
     assert.equal(LINE_TEXT.followers.help, 'Quand quelqu’un te suit ou demande à te suivre.');
     assert.equal(LINE_TEXT.likes.help, 'Quand ton bento est aimé, au plus une fois par heure.');
-    assert.equal(LINE_TEXT.comments.help, 'Quand quelqu’un commente ton bento.');
+    assert.equal(LINE_TEXT.comments.help, 'Quand quelqu’un commente ton bento ou te répond.');
     assert.equal(LINE_TEXT.following.help, 'Quand un compte que tu suis publie un bento.');
     assert.ok(LINE_TEXT.editions.help.includes('18\u00a0h'));
   });

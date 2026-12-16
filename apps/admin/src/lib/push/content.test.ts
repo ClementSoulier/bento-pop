@@ -331,6 +331,20 @@ describe('ce que disent les push sociaux (chantier 40, §5.1)', () => {
     );
   });
 
+  it('une réponse (chantier 62) : qui répond, puis son texte, sans nommer le bento', () => {
+    const geste62 = { kind: 'comment_reply', comment_body: 'Oui, deux fois !' } as const;
+    assert.deepEqual(socialText(geste(geste62)), {
+      title: '@lea a répondu à ton commentaire',
+      body: '« Oui, deux fois ! »',
+    });
+    assert.equal(
+      socialText(geste({ ...geste62, edition_title: 'Les films de l’été' })).title,
+      '@lea a répondu à ton commentaire',
+    );
+    const long = socialText(geste({ ...geste62, comment_body: 'Trop bien, Dune ! '.repeat(9) }));
+    assert.ok(Array.from(long.body).length <= 80 + 4, long.body);
+  });
+
   it('une publication compte ses cases en lettres', () => {
     assert.deepEqual(socialText(geste({ kind: 'followed_bento', cases: 6 })), {
       title: '@lea a publié son bento',
@@ -394,6 +408,7 @@ describe('ce que disent les push sociaux (chantier 40, §5.1)', () => {
       'follow',
       'follow_request',
       'comment',
+      'comment_reply',
       'followed_bento',
       'trade_offer',
       'trade_accepted',
@@ -429,8 +444,10 @@ describe('ce que porte un push social pour son tap (D15)', () => {
     assert.deepEqual(socialData({ ...base, kind: 'followed_bento' }), page);
   });
 
-  it('commentaire : les commentaires du bento', () => {
-    assert.deepEqual(socialData({ ...base, kind: 'comment' }), { bentoId: 'bento-1', commentId: 'com-1' });
+  it('commentaire et réponse : les commentaires du bento', () => {
+    const comments = { bentoId: 'bento-1', commentId: 'com-1' };
+    assert.deepEqual(socialData({ ...base, kind: 'comment' }), comments);
+    assert.deepEqual(socialData({ ...base, kind: 'comment_reply' }), comments);
   });
 
   it('un échange : lui-même, rien d’autre (chantier 47)', () => {
@@ -455,11 +472,16 @@ describe('ce que porte un push social pour son tap (D15)', () => {
       sound: 'default',
       priority: 'default',
     });
+    // Une réponse part sous le type que toutes les versions savent ouvrir (62).
+    const reply = buildSocialMessage('t', 'comment_reply', { title: 'T', body: 'B' }, { bentoId: 'b' });
+    assert.deepEqual(reply.data, { type: 'comment', bentoId: 'b' });
+    assert.equal(reply.channelId, 'comments');
     assert.deepEqual(SOCIAL_CHANNEL, {
       follow: 'followers',
       follow_request: 'followers',
       like: 'likes',
       comment: 'comments',
+      comment_reply: 'comments',
       followed_bento: 'following',
       trade_offer: 'trades',
       trade_accepted: 'trades',

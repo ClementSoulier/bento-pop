@@ -422,7 +422,7 @@ migration, pas de redéploiement du back-office depuis `main`.
 | **D1** | « Abonnements » couvre les deux sens : qui te suit (et qui demande à te suivre), et ce que publient les comptes que tu suis | Rendue par Clément en QCM le 2 décembre 2026, l'option recommandée : les deux existent déjà dans Notifs, les volumes sont faibles |
 | **D2** | Les j'aime partent groupés : au plus un push par bento et par heure, sans nommer personne ; abonnés, demandes, commentaires et publications partent tout de suite | Rendue par Clément en QCM le même jour, l'option recommandée ; un like ne nomme personne (D7 du 24) |
 | **D3** | Quatre interrupteurs par téléphone, Abonnés, J'aime, Commentaires, Comptes suivis, allumés d'office | Rendue par Clément en QCM le même jour, l'option recommandée |
-| **D4** | Le propriétaire du bento seul est prévenu d'un commentaire | Les commentaires sont à plat (D4 du 22) : pas de fil auquel répondre |
+| **D4** | Le propriétaire du bento seul est prévenu d'un commentaire | Les commentaires sont à plat (D4 du 22) : pas de fil auquel répondre. **Complétée par le chantier 62** : la personne à qui l'on répond l'est aussi |
 | **D5** | Régime transactionnel au sens du 17 | Réponses à son contenu et à ses abonnements, pas de promotion : la règle 4.5.4 d'Apple n'exige pas d'accord préalable |
 | **D6** | Un canal Android par réglage | Chaque sorte se coupe aussi dans Android, comme `items` et `editions` |
 | **D7** | Un journal des envois sociaux, plutôt que de relire `notification_events` | Il dédoublonne, garde l'heure du dernier push de j'aime et dit pourquoi un push n'est pas parti ; l'onglet Notifs reste calculé à la lecture (D4 du 24) |
