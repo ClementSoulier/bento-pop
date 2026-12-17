@@ -9,13 +9,13 @@ import { tableSideInset } from '@/components/feed';
 import { QuizFailed, QuizLoading, QuizPaused } from '@/components/quiz/QuizStates';
 import { themeCards } from '@/components/quiz/theme-cards';
 import { useQuizHome } from '@/components/quiz/use-quiz';
-import { quizThemeIcon } from '@/lib/quiz';
+import { nextThemeMessage, quizThemeIcon } from '@/lib/quiz';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { usePulledRefresh } from '@/lib/use-pulled-refresh';
 
 /**
  * « Tout voir », chantier 58 (§4) : tous les thèmes ouverts, dans l'ordre de
- * l'équipe, puis le prochain, qui se laisse deviner (D2).
+ * l'équipe, puis le prochain, avec le jour où il ouvre (65).
  */
 export default function QuizThemesScreen() {
   const { colors, size } = useTheme();
@@ -54,7 +54,7 @@ export default function QuizThemesScreen() {
               <QuizNextTheme
                 label={home.next.label}
                 icon={quizThemeIcon(home.next.key)}
-                message="Le prochain thème ouvre bientôt."
+                message={nextThemeMessage(home.next)}
               />
             ) : null}
           </View>

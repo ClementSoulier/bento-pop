@@ -58,6 +58,7 @@ const run = (over: Partial<QuizRun> = {}, total = 8): QuizRun => ({
   theme: null,
   level: null,
   step: null,
+  name: null,
   finished: false,
   score: null,
   questions: Array.from({ length: total }, (_, i) => question(i + 1)),
@@ -457,19 +458,29 @@ describe('après une étape', () => {
     done: 0,
     lastAt: null,
     lastLevel: null,
+    fresh: false,
     levels: over.map((l, i) => ({
       level: (i + 1) as 1 | 2 | 3,
       steps: 5,
       done: 0,
       best: [],
       started: [],
+      names: [],
+      soon: null,
+      fresh: false,
       ...l,
     })),
   });
 
+  const at = (heat: 1 | 2 | 3, step: number, name: string | null = null) => ({
+    level: heat,
+    step,
+    name,
+  });
+
   it('la suivante s’ouvre, même quand l’avancée n’est pas encore relue', () => {
     for (const done of [3, 4]) {
-      assert.deepEqual(stepEnd(theme([{ done }]), 1, 4, 8), {
+      assert.deepEqual(stepEnd(theme([{ done }]), at(1, 4), 8), {
         message: 'Cinéma, doux. L’étape 5 est ouverte.',
         next: { label: 'Étape 5', level: 1, step: 5 },
       });
@@ -478,21 +489,47 @@ describe('après une étape', () => {
 
   it('une étape rejouée ramène là où l’on en est, et garde le meilleur score', () => {
     const played = theme([{ done: 3, best: [{ score: 8, total: 8 }] }]);
-    assert.deepEqual(stepEnd(played, 1, 1, 5), {
+    assert.deepEqual(stepEnd(played, at(1, 1), 5), {
       message: 'Cinéma, doux. Ton meilleur score reste 8 sur 8.',
       next: { label: 'Étape 4', level: 1, step: 4 },
     });
-    assert.equal(stepEnd(played, 1, 1, 8).message, 'Cinéma, doux. Tu en es à l’étape 4.');
+    assert.equal(stepEnd(played, at(1, 1), 8).message, 'Cinéma, doux. Tu en es à l’étape 4.');
   });
 
   it('un niveau fini mène au suivant, puis à rien', () => {
     const two = theme([{ done: 4 }, { done: 2 }]);
-    assert.deepEqual(stepEnd(two, 1, 5, 6), {
+    assert.deepEqual(stepEnd(two, at(1, 5), 6), {
       message: 'Cinéma, doux. Toutes les étapes sont finies.',
       next: { label: 'Passer au niveau relevé', level: 2, step: 3 },
     });
-    assert.equal(stepEnd(theme([{ done: 5 }, { done: 5 }]), 2, 5, 6).next, null);
-    assert.deepEqual(stepEnd(theme([{}]), 3, 1, 6), { message: 'Cinéma, épicé.', next: null });
+    assert.equal(stepEnd(theme([{ done: 5 }, { done: 5 }]), at(2, 5), 6).next, null);
+    assert.deepEqual(stepEnd(theme([{}]), at(3, 1), 6), { message: 'Cinéma, épicé.', next: null });
+  });
+
+  it('la dernière étape sortie annonce le jour de la suite (65-D4)', () => {
+    const soon = { step: 6, name: null, day: '2027-02-04' };
+    const path = theme([{ done: 5, best: [{ score: 8, total: 8 }], soon }, { done: 2 }]);
+    assert.deepEqual(stepEnd(path, at(1, 5), 8), {
+      message: 'Cinéma, doux. La suite arrive le jeudi 4\u00a0février.',
+      next: { label: 'Passer au niveau relevé', level: 2, step: 3 },
+    });
+    // Rejouée moins bien, elle garde d'abord son meilleur score.
+    assert.equal(
+      stepEnd(path, at(1, 1), 5).message,
+      'Cinéma, doux. Ton meilleur score reste 8 sur 8.',
+    );
+  });
+
+  it('une étape nommée dit son nom, à la place du thème et du niveau (65-D3)', () => {
+    const path = theme([{ done: 2 }]);
+    assert.equal(
+      stepEnd(path, at(1, 2, 'La Terre du Milieu'), 8).message,
+      'La Terre du Milieu. L’étape 3 est ouverte.',
+    );
+    assert.equal(
+      stepEnd(path, at(1, 2, 'Pas si vite\u00a0!'), 8).message,
+      'Pas si vite\u00a0! L’étape 3 est ouverte.',
+    );
   });
 });
 

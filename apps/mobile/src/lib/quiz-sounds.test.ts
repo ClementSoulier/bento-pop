@@ -42,6 +42,7 @@ const run = (questions: QuizQuestion[], finished = false): QuizRun => ({
   theme: null,
   level: null,
   step: null,
+  name: null,
   finished,
   score: null,
   questions,

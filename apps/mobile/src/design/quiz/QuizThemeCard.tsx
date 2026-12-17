@@ -6,7 +6,7 @@ import { Icon } from '../Icon';
 import type { IconName } from '../icons';
 import { Text, useFontScale } from '../Text';
 import { useTheme } from '../theme';
-import { reachesWrapScale } from '../type';
+import { reachesWrapScale, resizedTextStyle } from '../type';
 import { QuizGround } from './QuizGround';
 import { quizLook, quizShare } from './quiz-look';
 
@@ -20,7 +20,11 @@ export type QuizThemeCardItem = {
   progress: string;
   done: number;
   steps: number;
+  /** Une étape vient de sortir (65-D14). */
+  fresh: boolean;
 };
+
+const FRESH = 'Nouvelle étape';
 
 const GAP = 10;
 
@@ -70,12 +74,15 @@ function QuizThemeCard({
 }) {
   const { palette, scheme } = useTheme();
   const look = quizLook(theme.tint, scheme);
+  const fontScale = useFontScale();
   const { pressed, onPressIn, onPressOut } = usePress();
   const scale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.02 * pressed.value }] }));
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${theme.label}, ${theme.progress}`}
+      accessibilityLabel={[theme.label, theme.fresh && FRESH.toLowerCase(), theme.progress]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
@@ -94,7 +101,40 @@ function QuizThemeCard({
         ]}
       >
         <QuizGround look={look} radius={20} />
-        <Icon name={theme.icon} size={26} tint={palette[look.icon]} />
+        {/* Sur une carte étroite ou en texte agrandi, la puce passe sous l'icône. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 6,
+            marginRight: -3,
+          }}
+        >
+          <Icon name={theme.icon} size={26} tint={palette[look.icon]} />
+          {theme.fresh ? (
+            <View
+              style={{
+                marginLeft: 'auto',
+                paddingVertical: 4,
+                paddingHorizontal: 8,
+                borderRadius: 999,
+                backgroundColor: palette[look.fill],
+              }}
+            >
+              <Text
+                variant="tab-label"
+                weight={600}
+                style={[
+                  resizedTextStyle('tab-label', fontScale, 12, 16),
+                  { color: palette[look.onFill] },
+                ]}
+              >
+                {FRESH}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         <View style={{ flex: 1, justifyContent: 'flex-end', paddingTop: 10 }}>
           <Text variant="label-l" style={{ color: palette[look.ink] }}>
             {theme.label}
@@ -130,7 +170,7 @@ function QuizThemeCard({
   );
 }
 
-/** Le thème suivant, encore fermé : « Le prochain thème ouvre bientôt. » Rien à toucher. */
+/** Le thème suivant, encore fermé : « Ouvre le jeudi 14 janvier. » Rien à toucher. */
 export function QuizNextTheme({
   label,
   icon,

@@ -1,12 +1,13 @@
 import type { IconName } from '@/design/icons';
 
 /**
- * Les quiz, chantier 58 (`docs/UX-58-LES-QUIZ.md`) : ce qui se décide sans réseau
- * ni écran. Pur, testé sous `node:test`.
+ * Les quiz, chantiers 58 et 65 (`docs/UX-58-LES-QUIZ.md`,
+ * `docs/UX-65-LES-ETAPES-DES-QUIZ.md`) : ce qui se décide sans réseau ni écran.
+ * Pur, testé sous `node:test`.
  *
- * Les règles vivent dans la base (`20261218100000_les_quiz.sql`) : combien
- * d'étapes un thème peut tenir, lesquelles sont finies, quel jour on joue. Ce
- * module en fait des cartes et des phrases.
+ * Les règles vivent dans la base (`20261220100000_les_etapes_des_quiz.sql`) : les
+ * étapes sorties, celles qui arrivent, lesquelles sont finies, quel jour on joue.
+ * Ce module en fait des cartes et des phrases.
  */
 
 // ─── La page Quiz telle que la base la rend (`quiz_home`) ──────────────────
@@ -35,6 +36,12 @@ export type QuizLevel = {
   best: { score: number; total: number }[];
   /** Les étapes commencées et pas finies, neuves ou rejouées. */
   started: { step: number; answered: number }[];
+  /** Le nom de chaque étape, dans l'ordre ; `null` quand elle n'en a pas (65-D3). */
+  names: (string | null)[];
+  /** La prochaine, avec son jour (65-D4) ; `null` quand rien n'est programmé. */
+  soon: { step: number; name: string | null; day: string } | null;
+  /** L'étape à jouer vient de sortir (65-D14). */
+  fresh: boolean;
 };
 
 export type QuizTag = {
@@ -51,11 +58,16 @@ export type QuizTheme = QuizTag & {
   lastAt: string | null;
   lastLevel: QuizHeat | null;
   levels: QuizLevel[];
+  /** Une étape sortie depuis moins de sept jours, qu'on n'a pas commencée (65-D14). */
+  fresh: boolean;
 };
+
+/** Le prochain thème, encore fermé, et le jour où il ouvre. */
+export type QuizNext = QuizTag & { day: string | null };
 
 export type QuizHome =
   | { open: false }
-  | { open: true; daily: QuizDaily; themes: QuizTheme[]; next: QuizTag | null };
+  | { open: true; daily: QuizDaily; themes: QuizTheme[]; next: QuizNext | null };
 
 /** Les sept teintes du garde-manger, une par rayon. */
 export const QUIZ_TINTS = ['yolk', 'ume', 'shiso', 'sakura', 'ramune', 'wasabi', 'thon'] as const;
@@ -71,6 +83,9 @@ const count = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
 const heat = (value: unknown): QuizHeat | null =>
   value === 1 || value === 2 || value === 3 ? value : null;
+/** Un jour écrit par la base, `2027-01-07`. */
+const dayOf = (value: unknown): string | null =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 
 function parseTag(row: Row): QuizTag | null {
   const key = text(row.key);
@@ -94,7 +109,18 @@ function parseLevel(row: Row): QuizLevel | null {
       const step = count(s.step);
       return step > 0 ? [{ step, answered: count(s.answered) }] : [];
     }),
+    names: Array.isArray(row.names) ? row.names.map(text) : [],
+    soon: parseSoon(row.soon, steps),
+    fresh: row.fresh === true,
   };
+}
+
+/** Une étape annoncée suit celles qui sont sorties ; sinon, elle ne s'annonce pas. */
+function parseSoon(raw: unknown, steps: number): QuizLevel['soon'] {
+  if (!isRow(raw)) return null;
+  const day = dayOf(raw.day);
+  const step = count(raw.step);
+  return day && step > steps ? { step, name: text(raw.name), day } : null;
 }
 
 function parseTheme(row: Row): QuizTheme | null {
@@ -108,7 +134,13 @@ function parseTheme(row: Row): QuizTheme | null {
     done: levels.reduce((sum, l) => sum + l.done, 0),
     lastAt: text(row.last_at),
     lastLevel: heat(row.last_level),
+    fresh: row.fresh === true,
   };
+}
+
+function parseNext(row: Row): QuizNext | null {
+  const tag = parseTag(row);
+  return tag && { ...tag, day: dayOf(row.day) };
 }
 
 /**
@@ -120,8 +152,8 @@ export function parseQuizHome(raw: unknown): QuizHome | null {
   if (!isRow(raw)) return null;
   if (raw.open === false) return { open: false };
   const daily = isRow(raw.daily) ? raw.daily : null;
-  const day = text(daily?.day);
-  if (raw.open !== true || !daily || !day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const day = dayOf(daily?.day);
+  if (raw.open !== true || !daily || !day) return null;
   const finished = daily.finished === true;
   return {
     open: true,
@@ -134,7 +166,7 @@ export function parseQuizHome(raw: unknown): QuizHome | null {
       score: finished ? count(daily.score) : null,
     },
     themes: rowsOf(raw.themes).flatMap((t) => parseTheme(t) ?? []),
-    next: isRow(raw.next) ? parseTag(raw.next) : null,
+    next: isRow(raw.next) ? parseNext(raw.next) : null,
   };
 }
 
@@ -175,6 +207,12 @@ export function quizMonthDay(day: string): string {
   const [, month = 1, date = 1] = day.split('-').map(Number);
   return `${date === 1 ? '1er' : date} ${MONTHS[month - 1] ?? ''}`.trim();
 }
+
+const lower = (words: string) => `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
+
+/** « le jeudi 7 janvier », au milieu d'une phrase : le mois ne passe pas seul à la ligne. */
+export const onQuizDay = (day: string): string =>
+  `le ${lower(quizDayTitle(day)).replace(/ (\S+)$/, '\u00a0$1')}`;
 
 export type DailyCard =
   | { state: 'new'; message: string; action: string }
@@ -279,6 +317,11 @@ export function themeProgress({ done, steps: total }: Pick<QuizTheme, 'done' | '
   return `${steps(done)} ${done > 1 ? 'finies' : 'finie'} sur ${total}`;
 }
 
+/** Sous le prochain thème : son jour, s'il en a un (65). */
+export function nextThemeMessage({ day }: Pick<QuizNext, 'day'>): string {
+  return day ? `Ouvre ${onQuizDay(day)}.` : 'Le prochain thème ouvre bientôt.';
+}
+
 // ─── Un thème ──────────────────────────────────────────────────────────────
 
 export const HEAT_LABELS: Record<QuizHeat, string> = { 1: 'Doux', 2: 'Relevé', 3: 'Épicé' };
@@ -312,24 +355,35 @@ export function openingLevel(
 
 export type QuizStep = {
   step: number;
-  title: string;
+  /** Le nom donné par l'équipe, qui prend la place d'« Étape 4 » (65-D3). */
+  name: string | null;
+  /** Le score, ce qui reste, ou le jour où elle arrive. */
   detail: string;
-  /** Finie, à jouer, ou encore fermée. */
-  state: 'done' | 'open' | 'locked';
+  /** Finie, à jouer, encore fermée, ou pas encore sortie. */
+  state: 'done' | 'open' | 'locked' | 'soon';
   /** « Jouer », « Reprendre », « Rejouer » ; rien sur une étape fermée. */
   action: string | null;
 };
 
 /**
  * Le chemin d'un niveau : les étapes finies avec leur meilleur score, celle qui
- * s'ouvre, puis les fermées. Elles s'ouvrent dans l'ordre, et finir suffit (D5).
+ * s'ouvre, les fermées, et au bout la prochaine, avec son jour (65-D4). Elles
+ * s'ouvrent dans l'ordre, et finir suffit (D5).
  */
-export function quizSteps({ level, steps: total, done, best, started }: QuizLevel): QuizStep[] {
-  return Array.from({ length: total }, (_, index) => {
+export function quizSteps({
+  level,
+  steps: total,
+  done,
+  best,
+  started,
+  names,
+  soon,
+}: QuizLevel): QuizStep[] {
+  const path = Array.from({ length: total }, (_, index): QuizStep => {
     const step = index + 1;
-    const title = `Étape ${step}`;
+    const name = names[index] ?? null;
     if (step > done + 1) {
-      return { step, title, detail: `Après l’étape ${step - 1}`, state: 'locked', action: null };
+      return { step, name, detail: `Après l’étape ${step - 1}`, state: 'locked', action: null };
     }
     const open = started.find((s) => s.step === step);
     const resume = open ? resumeDetail(open.answered) : null;
@@ -338,7 +392,7 @@ export function quizSteps({ level, steps: total, done, best, started }: QuizLeve
       const score = top ? `${top.score} sur ${top.total}` : 'Finie';
       return {
         step,
-        title,
+        name,
         detail: resume ?? score,
         state: 'done',
         action: resume ? 'Reprendre' : 'Rejouer',
@@ -350,12 +404,15 @@ export function quizSteps({ level, steps: total, done, best, started }: QuizLeve
         : `${QUIZ_LENGTH} questions`;
     return {
       step,
-      title,
+      name,
       detail: resume ?? fresh,
       state: 'open',
       action: resume ? 'Reprendre' : 'Jouer',
     };
   });
+  if (!soon) return path;
+  const { step, name, day } = soon;
+  return [...path, { step, name, detail: quizDayTitle(day), state: 'soon', action: null }];
 }
 
 function resumeDetail(answered: number): string {
@@ -364,9 +421,19 @@ function resumeDetail(answered: number): string {
     : `Tu en es à la question ${answered + 1}`;
 }
 
-/** Une étape lue d'un trait : « Étape 2, finie, 7 sur 8 », « Étape 5, fermée, après l'étape 4 ». */
-export function stepLabel({ title, detail, state }: QuizStep): string {
-  if (state === 'locked')
-    return `${title}, fermée, ${detail.charAt(0).toLowerCase()}${detail.slice(1)}`;
+/** Ses deux lignes : « Étape 4 », « 8 questions », ou son nom, et « Étape 4, 8 questions ». */
+export function stepLines({ step, name, detail }: QuizStep): { title: string; detail: string } {
+  if (!name) return { title: `Étape ${step}`, detail };
+  return { title: name, detail: `Étape ${step}, ${lower(detail)}` };
+}
+
+/**
+ * Une étape lue d'un trait : « Étape 2, finie, 7 sur 8 », « Étape 5, fermée, après
+ * l'étape 4 », « Étape 6, arrive le jeudi 4 février ».
+ */
+export function stepLabel({ step, name, detail, state }: QuizStep): string {
+  const title = name ? `${name}, étape ${step}` : `Étape ${step}`;
+  if (state === 'locked') return `${title}, fermée, ${lower(detail)}`;
+  if (state === 'soon') return `${title}, arrive le ${lower(detail)}`;
   return state === 'done' ? `${title}, finie, ${detail}` : `${title}, ${detail}`;
 }

@@ -9,11 +9,13 @@ import {
   levelLabel,
   levelProgress,
   openingLevel,
+  nextThemeMessage,
   parseQuizHome,
   quizDayTitle,
   quizSteps,
   quizThemeIcon,
   stepLabel,
+  stepLines,
   themeProgress,
   type QuizDaily,
   type QuizLevel,
@@ -35,6 +37,9 @@ const level = (over: Partial<QuizLevel> = {}): QuizLevel => ({
   done: 0,
   best: [],
   started: [],
+  names: [],
+  soon: null,
+  fresh: false,
   ...over,
 });
 
@@ -48,6 +53,7 @@ const theme = (key: string, over: Partial<QuizTheme> = {}): QuizTheme => ({
   lastAt: null,
   lastLevel: null,
   levels: [level()],
+  fresh: false,
   ...over,
 });
 
@@ -100,6 +106,67 @@ describe('la page Quiz rendue par la base', () => {
     assert.deepEqual(cinema.levels[0]?.started, [{ step: 3, answered: 2 }]);
     assert.equal(home.next?.label, 'Cosplay');
     assert.equal(home.next?.tint, null);
+  });
+
+  it('lit les noms, la prochaine étape et le jour du prochain thème (65)', () => {
+    const [cinema] = raw.themes;
+    const [gentle] = cinema?.levels ?? [];
+    const home = parseQuizHome({
+      ...raw,
+      themes: [
+        {
+          ...cinema,
+          fresh: true,
+          levels: [
+            {
+              ...gentle,
+              names: [null, 'La Terre du Milieu', '', 12],
+              soon: { step: 5, name: 'Le grand frisson', day: '2027-01-07' },
+              fresh: true,
+            },
+          ],
+        },
+      ],
+      next: { ...raw.next, day: '2027-01-14' },
+    });
+    assert.ok(home?.open);
+    const [read] = home.themes;
+    assert.equal(read?.fresh, true);
+    assert.equal(read?.levels[0]?.fresh, true);
+    assert.deepEqual(read?.levels[0]?.names, [null, 'La Terre du Milieu', null, null]);
+    assert.deepEqual(read?.levels[0]?.soon, {
+      step: 5,
+      name: 'Le grand frisson',
+      day: '2027-01-07',
+    });
+    assert.equal(home.next?.day, '2027-01-14');
+  });
+
+  it('se lit d’une base d’avant les étapes fixes', () => {
+    const home = parseQuizHome(raw);
+    assert.ok(home?.open);
+    assert.equal(home.themes[0]?.fresh, false);
+    assert.equal(home.themes[0]?.levels[0]?.fresh, false);
+    assert.deepEqual(home.themes[0]?.levels[0]?.names, []);
+    assert.equal(home.themes[0]?.levels[0]?.soon, null);
+    assert.equal(home.next?.day, null);
+  });
+
+  it('n’annonce ni une étape déjà sortie ni un jour illisible', () => {
+    const [cinema] = raw.themes;
+    for (const soon of [
+      { step: 4, name: null, day: '2027-01-07' },
+      { step: 5, name: null, day: 'jeudi' },
+      { step: 5, name: null },
+      'bientôt',
+    ]) {
+      const home = parseQuizHome({
+        ...raw,
+        themes: [{ ...cinema, levels: [{ ...cinema?.levels[0], soon }] }],
+      });
+      assert.ok(home?.open);
+      assert.equal(home.themes[0]?.levels[0]?.soon, null);
+    }
   });
 
   it('éteinte, ne dit que ça', () => {
@@ -298,5 +365,50 @@ describe('un thème', () => {
     assert.ok(path.every((s) => s.state === 'done'));
     // Un score perdu ne vide pas la ligne.
     assert.equal(path[1]?.detail, 'Finie');
+  });
+
+  it('nomme ses étapes, et finit sur celle qui arrive (65)', () => {
+    const path = quizSteps(
+      level({
+        steps: 3,
+        done: 1,
+        best: [{ score: 8, total: 8 }],
+        names: ['Pour commencer', null, 'La Terre du Milieu'],
+        soon: { step: 4, name: 'Le grand frisson', day: '2027-01-07' },
+      }),
+    );
+    assert.deepEqual(
+      path.map((s) => s.state),
+      ['done', 'open', 'locked', 'soon'],
+    );
+    assert.equal(path[3]?.action, null);
+    assert.deepEqual(path.map(stepLines), [
+      { title: 'Pour commencer', detail: 'Étape 1, 8 sur 8' },
+      { title: 'Étape 2', detail: '8 questions' },
+      { title: 'La Terre du Milieu', detail: 'Étape 3, après l’étape 2' },
+      { title: 'Le grand frisson', detail: 'Étape 4, jeudi 7 janvier' },
+    ]);
+    assert.deepEqual(path.map(stepLabel), [
+      'Pour commencer, étape 1, finie, 8 sur 8',
+      'Étape 2, 8 questions',
+      'La Terre du Milieu, étape 3, fermée, après l’étape 2',
+      'Le grand frisson, étape 4, arrive le jeudi 7 janvier',
+    ]);
+  });
+
+  it('une étape à venir sans nom dit son numéro et son jour', () => {
+    const [last] = quizSteps(
+      level({ steps: 1, done: 1, soon: { step: 2, name: null, day: '2027-02-04' } }),
+    ).slice(-1);
+    assert.ok(last);
+    assert.deepEqual(stepLines(last), { title: 'Étape 2', detail: 'Jeudi 4 février' });
+    assert.equal(stepLabel(last), 'Étape 2, arrive le jeudi 4 février');
+  });
+});
+
+describe('le prochain thème', () => {
+  it('dit son jour, ou « bientôt »', () => {
+    assert.equal(nextThemeMessage({ day: '2027-01-14' }), 'Ouvre le jeudi 14\u00a0janvier.');
+    assert.equal(nextThemeMessage({ day: null }), 'Le prochain thème ouvre bientôt.');
   });
 });

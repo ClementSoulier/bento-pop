@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import type { QuizStep, QuizTint } from '@/lib/quiz';
-import { stepLabel } from '@/lib/quiz';
+import { stepLabel, stepLines } from '@/lib/quiz';
 import { Button } from '../actions/Button';
 import { Icon } from '../Icon';
 import { Text, useFontScale } from '../Text';
@@ -17,8 +17,9 @@ const RING = 5;
 /**
  * Le chemin d'un niveau (chantier 58, §4) : les étapes finies, une bouchée sur la
  * couleur du thème et leur meilleur score ; celle à jouer, cerclée de jaune ; les
- * fermées, un cadenas. Elles s'ouvrent dans l'ordre (D1). Dix au plus : pas besoin
- * d'une liste qui recycle ses lignes.
+ * fermées, un cadenas ; au bout, la prochaine, un calendrier et son jour (65). Elles
+ * s'ouvrent dans l'ordre (D1). Quelques dizaines au plus : pas besoin d'une liste qui
+ * recycle ses lignes.
  */
 export function QuizPath({
   steps,
@@ -67,18 +68,19 @@ function Row({
   const below = reachesWrapScale(useFontScale());
   const locked = step.state === 'locked';
   const reached = step.state === 'done';
+  const { title, detail } = stepLines(step);
   const action = step.action ? (
     step.state === 'open' ? (
       <Button
         size="md"
         label={step.action}
-        accessibilityLabel={`${step.action} l’${step.title.toLowerCase()}`}
+        accessibilityLabel={`${step.action} l’étape ${step.step}`}
         onPress={onPlay}
       />
     ) : (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${step.action} l’${step.title.toLowerCase()}`}
+        accessibilityLabel={`${step.action} l’étape ${step.step}`}
         onPress={onPlay}
         hitSlop={{ left: 8, right: 8 }}
         style={{ minHeight: 44, justifyContent: 'center' }}
@@ -116,10 +118,10 @@ function Row({
       <View style={{ flex: 1, paddingVertical: 10, gap: below ? 6 : 0 }}>
         <View accessible accessibilityLabel={stepLabel(step)} style={{ gap: 2 }}>
           <Text variant="label-l" color={locked ? 'text-secondary' : 'text-primary'}>
-            {step.title}
+            {title}
           </Text>
           <Text variant="subhead" color="text-secondary">
-            {step.detail}
+            {detail}
           </Text>
         </View>
         {below && action ? <View style={{ alignItems: 'flex-start' }}>{action}</View> : null}
@@ -142,10 +144,22 @@ function Tile({ step, tint }: { step: QuizStep; tint: QuizTint | null }) {
     accessibilityElementsHidden: true,
     importantForAccessibility: 'no-hide-descendants',
   } as const;
-  if (step.state === 'locked') {
+  if (step.state === 'locked' || step.state === 'soon') {
+    const soon = step.state === 'soon';
     return (
-      <View {...hidden} style={[frame, { backgroundColor: colors['bg-sunken'] }]}>
-        <Icon name="lock-simple" size={20} color="text-tertiary" />
+      <View
+        {...hidden}
+        style={[
+          frame,
+          { backgroundColor: colors['bg-sunken'] },
+          soon && { borderWidth: border.control, borderColor: colors['border-strong'] },
+        ]}
+      >
+        <Icon
+          name={soon ? 'calendar-blank' : 'lock-simple'}
+          size={soon ? 24 : 20}
+          color={soon ? 'text-secondary' : 'text-tertiary'}
+        />
       </View>
     );
   }

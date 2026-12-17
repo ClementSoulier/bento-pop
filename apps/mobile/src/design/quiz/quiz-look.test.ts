@@ -20,6 +20,7 @@ describe('les couleurs d’un thème de quiz', () => {
       assert.ok(contrast(palette[look.soft], ground) >= 4.5, `${name} : l’avancée`);
       assert.ok(contrast(palette[look.icon], ground) >= 3, `${name} : l’icône`);
       assert.ok(contrast(palette[look.fill], ground) >= 3, `${name} : la barre`);
+      assert.ok(contrast(palette[look.onFill], palette[look.fill]) >= 4.5, `${name} : la puce`);
       // Le retour et le titre du bandeau prennent l'encre du thème qu'il annonce.
       const back = colors[look.scheme]['text-primary'];
       assert.ok(contrast(back, ground) >= 4.5, `${name} : le retour`);

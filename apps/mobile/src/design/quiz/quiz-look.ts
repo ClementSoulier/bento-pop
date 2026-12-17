@@ -19,6 +19,8 @@ export type QuizLook = {
   /** La barre d'avancée, et ce qu'il reste à remplir. */
   fill: PaletteToken;
   track: string;
+  /** L'encre posée sur `fill` : « Nouvelle étape ». */
+  onFill: PaletteToken;
   /** La tuile d'une étape finie. */
   tile: PaletteToken;
   /** Le thème de l'app à lire par-dessus : l'encre du retour, l'heure en haut. */
@@ -36,6 +38,7 @@ export function quizLook(tint: QuizTint | null, scheme: 'light' | 'dark'): QuizL
       icon: 'nori-900',
       fill: 'nori-900',
       track: 'rgba(14,14,14,0.16)',
+      onFill: 'yolk-300',
       tile: `${tint}-300`,
       scheme: 'light',
     };
@@ -50,6 +53,7 @@ export function quizLook(tint: QuizTint | null, scheme: 'light' | 'dark'): QuizL
     // Une barre noire ne se verrait pas sur une carte noire.
     fill: 'yolk-300',
     track: 'rgba(255,255,255,0.2)',
+    onFill: 'nori-900',
     // Les mets sont cernés de noir : sur une tuile noire, ils perdraient leur bord.
     tile: 'yolk-300',
     scheme: 'dark',

@@ -11,5 +11,6 @@ export function themeCards(themes: readonly QuizTheme[]): QuizThemeCardItem[] {
     progress: themeProgress(theme),
     done: theme.done,
     steps: theme.steps,
+    fresh: theme.fresh,
   }));
 }
