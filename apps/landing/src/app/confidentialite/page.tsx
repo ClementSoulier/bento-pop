@@ -814,6 +814,30 @@ export default function ConfidentialitePage() {
             données.
           </li>
           <li>
+            <strong>Anthropic Ireland, Limited</strong> (Dublin, Irlande) :
+            l&apos;assistant Claude, que notre équipe utilise pour administrer
+            le site et l&apos;app. Quand un membre de l&apos;équipe lui demande
+            de consulter ou de modifier notre outil de gestion, Claude reçoit
+            les informations nécessaires à sa réponse. Elles peuvent
+            comprendre un pseudo, un bento, un commentaire ou un signalement,
+            l&apos;adresse email d&apos;un compte gardé ou d&apos;une
+            inscription à la newsletter, et, pour une commande, le nom,
+            l&apos;adresse et le téléphone de livraison ; jamais un mot de
+            passe ni un moyen de paiement. Claude ne décide de rien à votre
+            sujet : un compte ne se supprime qu&apos;après la validation
+            d&apos;une personne de l&apos;équipe. Ces données peuvent être
+            traitées aux États-Unis ; ce transfert est encadré par les clauses
+            contractuelles types de la Commission européenne, selon sa{' '}
+            <a
+              href="https://www.anthropic.com/legal/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              politique de confidentialité
+            </a>
+            .
+          </li>
+          <li>
             <strong>Apple Inc.</strong> et <strong>Google LLC</strong> — pour
             les utilisateurs ayant téléchargé l&apos;app via App Store ou
             Play Store, ces plateformes reçoivent les données techniques liées
