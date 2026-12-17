@@ -7,7 +7,7 @@ describe('les onglets de la barre', () => {
   it('suivent l’ordre du design, Compose au centre', () => {
     assert.deepEqual(
       TABS.map((tab) => tab.label),
-      ['La table', 'Trouver', 'Compose', 'Notifs', 'Collection', 'Profil'],
+      ['La table', 'Trouver', 'Quiz', 'Compose', 'Notifs', 'Collection', 'Profil'],
     );
     assert.deepEqual(visibleTabs(true), ['table', 'trouver', 'compose', 'notifs', 'profil']);
   });
@@ -30,6 +30,48 @@ describe('les onglets de la barre', () => {
       tabAccessibilityLabel('collection', 4, 5, 3, 2),
       'Collection, 2 capsules à ouvrir, onglet 4 sur 5',
     );
+  });
+
+  it('les quiz allumés, Quiz prend la place de Trouver, et lui seul (D17 du 58)', () => {
+    assert.deepEqual(visibleTabs(true, true, true), [
+      'table',
+      'quiz',
+      'compose',
+      'collection',
+      'profil',
+    ]);
+    assert.deepEqual(visibleTabs(true, false, true), [
+      'table',
+      'quiz',
+      'compose',
+      'notifs',
+      'profil',
+    ]);
+    assert.deepEqual(visibleTabs(false, false, true), ['table', 'quiz', 'compose', 'profil']);
+    assert.equal(tabAccessibilityLabel('quiz', 2, 5), 'Quiz, onglet 2 sur 5');
+  });
+
+  it('les quiz éteints, restent exactement ceux d’avant, sur téléphone comme sur ordinateur (D19)', () => {
+    for (const notifs of [true, false]) {
+      for (const collection of [true, false]) {
+        const before = visibleTabs(notifs, collection);
+        assert.equal(before.includes('quiz'), false);
+        assert.equal(before.includes('trouver'), true);
+        assert.deepEqual(visibleTabs(notifs, collection, false), before);
+        assert.deepEqual(visibleTabs(notifs, collection, false, true), before);
+      }
+    }
+  });
+
+  it('gardent Trouver à côté de Quiz dans la colonne d’ordinateur (D18)', () => {
+    assert.deepEqual(visibleTabs(true, true, true, true), [
+      'table',
+      'trouver',
+      'quiz',
+      'compose',
+      'collection',
+      'profil',
+    ]);
   });
 
   it('passent à quatre quand la zone de notifications est coupée, Compose troisième', () => {

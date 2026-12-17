@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { contrast } from './contrast';
 import { colors, palette, type ColorToken, type PaletteToken } from './tokens';
 
 /**
@@ -17,20 +18,6 @@ function hex(theme: 'light' | 'dark', token: Token): string {
     token in colors[theme] ? colors[theme][token as ColorToken] : palette[token as PaletteToken];
   assert.match(value, /^#[0-9a-f]{6}$/, `${token} n'est pas une couleur pleine`);
   return value;
-}
-
-/** Luminance relative, au sens du WCAG 2. */
-function luminance(color: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(color.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
 }
 
 /** Le texte et les fonds sur lesquels sa note d'usage le pose. */

@@ -5,6 +5,7 @@ import { createSignInClient, supabase } from '@/supabase/client';
 import { useBlocked } from './blocked';
 import { screenCaptchaToken } from './captcha';
 import { useOwnWhys } from './own-whys';
+import { useQuizPending } from './quiz-pending';
 import { useSession } from './session';
 import { useSocial } from './social';
 
@@ -45,9 +46,10 @@ export async function signInWithCode(
   void refreshPush(true);
   // Chantier 22 (D9) : les cœurs lus étaient ceux de l'autre compte, et la
   // liste des comptes bloqués suit le compte retrouvé. Chantier 12 : ses
-  // pourquoi aussi.
+  // pourquoi aussi. Chantier 58 : une réponse de quiz en attente était à lui.
   useSocial.getState().reset();
   useOwnWhys.getState().reset();
+  useQuizPending.getState().drop();
   void useBlocked.getState().syncWithServer();
 }
 
@@ -58,6 +60,7 @@ export async function signOutAccount(): Promise<void> {
   await useBlocked.getState().clear();
   useSocial.getState().reset();
   useOwnWhys.getState().reset();
+  useQuizPending.getState().drop();
   await useSession.getState().resetAndReinit();
   // Chantier 40 (D16) : le jeton passe aussitôt au compte neuf, et l'ancien
   // ne sonne plus sur ce téléphone, sans attendre le retour au premier plan.
@@ -72,6 +75,7 @@ export async function deleteAccountAndRestart(): Promise<void> {
   await useBlocked.getState().clear();
   useSocial.getState().reset();
   useOwnWhys.getState().reset();
+  useQuizPending.getState().drop();
   await useSession.getState().resetAndReinit();
   // Le jeton est parti avec le compte : le compte neuf le reprend (D16 du 40).
   void refreshPush(true);

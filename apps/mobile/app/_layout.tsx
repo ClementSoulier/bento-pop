@@ -247,6 +247,12 @@ function RootScreens() {
                   name="capsule/[id]"
                   options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
                 />
+                {/* Chantier 58 (§4) : une partie de quiz, plein écran, refermée par sa
+                  croix : un glissé pendant qu'on répond ne doit pas la quitter. */}
+                <Stack.Screen
+                  name="quiz/play"
+                  options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+                />
                 {/* Chantier 12 (D2) : « Tes pourquoi » ; depuis le 33 (D13), une
                   feuille pleine sur la page. */}
                 <Stack.Screen

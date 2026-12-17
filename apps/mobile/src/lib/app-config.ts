@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { supabase } from '@/supabase/client';
 import type { Database } from '@/supabase/types';
+import { withoutMissingColumn } from '@/lib/app-config-cache';
 import { withTimeout } from '@/lib/with-timeout';
 import { compareVersions, versionBoundsFor } from '@/lib/version';
 
@@ -95,6 +96,13 @@ export type AppConfig = {
    * d'avant la migration.
    */
   likersEnabled: boolean;
+  /**
+   * Chantier 58 (D19) : allumé, Quiz prend la place de Trouver dans la barre, et
+   * Trouver s'ouvre par une loupe dans La table ; éteint, la barre et La table
+   * sont celles d'avant, et la base refuse de jouer. Aucune garde de version :
+   * rien de natif n'est nécessaire. Faux sur une base d'avant la migration.
+   */
+  quizEnabled: boolean;
 };
 
 /**
@@ -119,7 +127,7 @@ const CONFIG_COLUMNS =
 
 /**
  * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
- * du chantier 35, du 43, du 44, du 45, du 47, puis du 54.
+ * du chantier 35, du 43, du 44, du 45, du 47, du 54, puis du 58.
  */
 const LATER_COLUMNS = [
   'guest_claims_enabled',
@@ -128,6 +136,7 @@ const LATER_COLUMNS = [
   'codes_enabled',
   'trades_enabled',
   'likers_enabled',
+  'quiz_enabled',
 ] as const;
 
 export async function fetchAppConfig(): Promise<AppConfig | null> {
@@ -137,11 +146,12 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
   // Les interrupteurs récents d'abord. Sur une base d'avant leur migration,
   // une colonne manque et toute la lecture échouerait (`42703`) : la
   // maintenance et la mise à jour forcée ne se liraient plus. On relit alors
-  // sans la plus récente, puis sans la suivante.
+  // sans celle que la base nomme, et elle seule : les migrations ne se jouent
+  // pas toujours dans l'ordre (celle du 58 passe en production avant le 54).
   let later: readonly string[] = LATER_COLUMNS;
   let result = await withTimeout(fetcher([CONFIG_COLUMNS, ...later].join(', ')), FETCH_TIMEOUT_MS, null);
   while (result?.error?.code === '42703' && later.length > 0) {
-    later = later.slice(0, -1);
+    later = withoutMissingColumn(later, result.error.message);
     result = await withTimeout(fetcher([CONFIG_COLUMNS, ...later].join(', ')), FETCH_TIMEOUT_MS, null);
   }
   if (!result || result.error || !result.data) return null;
@@ -167,6 +177,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     codesEnabled: r.codes_enabled ?? false,
     tradesEnabled: r.trades_enabled ?? false,
     likersEnabled: r.likers_enabled ?? false,
+    quizEnabled: r.quiz_enabled ?? false,
   };
 }
 

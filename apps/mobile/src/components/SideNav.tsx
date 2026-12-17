@@ -8,6 +8,7 @@ import {
 } from '@/components/notifications/use-notifications';
 import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
+import { useQuizEnabled } from '@/components/quiz/use-quiz';
 import {
   Avatar,
   Badge,
@@ -26,7 +27,7 @@ import { TABS } from '@/design/structure/tab-items';
 import { NAV_ICONS_WIDTH, NAV_NAMES_WIDTH } from '@/design/structure/wide-rules';
 import { capsuleDotLabel } from '@/lib/capsules';
 import { notificationsLabel } from '@/lib/notifications';
-import { TAB_HREFS, TAB_ROUTES, originTab, tabOfRoute } from '@/lib/tab-routes';
+import { TAB_HREFS, TAB_ROUTES, originTab, tabOfPage, tabOfRoute } from '@/lib/tab-routes';
 import { useOfflineInset } from '@/lib/use-offline-inset';
 import { useDraft } from '@/state/draft';
 import { useSession } from '@/state/session';
@@ -46,6 +47,7 @@ export function SideNav({ names }: { names: boolean }) {
   const root = useRootNavigationState();
   const notifsOn = useNotificationsEnabled();
   const collectionOn = useCollectionEnabled();
+  const quizOn = useQuizEnabled();
   const notifications = useNotificationBadge();
   const capsules = useWaitingCapsules();
   const profile = useSession((s) => s.profile);
@@ -54,7 +56,7 @@ export function SideNav({ names }: { names: boolean }) {
   const onSettings = segments[0] === 'settings';
   // Le dernier onglet vu : l'état de la navigation ne le dit pas toujours quand
   // l'app s'est ouverte sur lui.
-  const here = onTabs ? tabOfRoute(segments[1]) : undefined;
+  const here = onTabs ? tabOfRoute(segments[1]) : tabOfPage(segments[0]);
   const [last, setLast] = useState(here);
   if (here && here !== last) setLast(here);
   const active = here ?? (onSettings ? undefined : (originTab(root) ?? last));
@@ -68,7 +70,8 @@ export function SideNav({ names }: { names: boolean }) {
     else router.dismissTo(TAB_HREFS[tab]);
   };
 
-  const tabs = visibleTabs(notifsOn, collectionOn);
+  // Trouver et Quiz côte à côte : la place ne manque pas (chantier 58, D18).
+  const tabs = visibleTabs(notifsOn, collectionOn, quizOn, true);
   return (
     <View
       role="navigation"

@@ -52,12 +52,16 @@ export function removeAsk(queue: readonly QueuedAsk[], id: number): QueuedAsk[] 
  *
  * Les écrans de l'échange (47) de même : en vrai, chacun a deux minutes, et
  * l'autre attend en face.
+ *
+ * Les quiz (58) : une demande n'a pas à couper une partie ; elle se pose au retour sur
+ * l'onglet.
  */
 export const ASK_BLOCKING_ROUTES: ReadonlySet<string> = new Set([
   'search-modal',
   'vignette',
   'trades',
   'echange',
+  'quiz',
 ]);
 
 /**

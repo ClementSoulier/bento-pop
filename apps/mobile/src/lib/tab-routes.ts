@@ -9,6 +9,7 @@ import type { TabKey } from '@/design/structure/tab-items';
 export const TAB_ROUTES = {
   table: 'table',
   trouver: 'search',
+  quiz: 'quiz',
   compose: 'compose',
   notifs: 'notifications',
   collection: 'collection',
@@ -19,6 +20,7 @@ export const TAB_ROUTES = {
 export const TAB_HREFS = {
   table: '/(tabs)/table',
   trouver: '/(tabs)/search',
+  quiz: '/(tabs)/quiz',
   compose: '/(tabs)/compose',
   notifs: '/(tabs)/notifications',
   collection: '/(tabs)/collection',
@@ -28,8 +30,9 @@ export const TAB_HREFS = {
 /**
  * Les routes poussées qui portent la barre d'onglets elles-mêmes : la page d'un
  * compte (D22 du 33), l'article (D34 du 37), l'écran « Succès » (b10 du 42),
- * « Quoi de neuf ? » ouvert par la cloche (n04-25 du 43) et l'album : une
- * série, une vignette, la collection d'un autre (lot 5 du 43).
+ * « Quoi de neuf ? » ouvert par la cloche (n04-25 du 43), l'album : une
+ * série, une vignette, la collection d'un autre (lot 5 du 43), et Trouver ouvert
+ * par la loupe (D17 du 58).
  */
 const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set([
   'u',
@@ -37,6 +40,7 @@ const ROUTES_WITH_TAB_BAR: ReadonlySet<string> = new Set([
   'achievements',
   'whats-new',
   'album',
+  'find',
 ]);
 
 /**
@@ -53,6 +57,16 @@ export function showsTabBar(firstSegment: string | undefined): boolean {
 export function tabOfRoute(name: string | undefined): TabKey | undefined {
   if (!name) return undefined;
   return (Object.keys(TAB_ROUTES) as TabKey[]).find((tab) => TAB_ROUTES[tab] === name);
+}
+
+/**
+ * L'onglet qu'une page dit elle-même, d'après son premier segment : les pages des
+ * quiz, et Trouver ouvert par la loupe. La colonne d'ordinateur le garde allumé
+ * quand la page s'est ouverte par son adresse, sans onglet sous elle (chantier 58).
+ */
+export function tabOfPage(firstSegment: string | undefined): TabKey | undefined {
+  if (firstSegment === 'quiz') return 'quiz';
+  return firstSegment === 'find' ? 'trouver' : undefined;
 }
 
 /** Ce que la barre lit de l'état de navigation : des routes nommées, chacune son état. */

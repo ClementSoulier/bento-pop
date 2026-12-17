@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, View, findNodeHandle } from 'react-native';
+import { Platform, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from '@/components/primitives';
-import { Text, useTheme } from '@/design';
+import { Text, readFrom, useTheme } from '@/design';
 import { useScreenWidth } from '@/design/structure/column';
 import { episodeBadgeLabel, episodeImageUrl, type FeedEpisode } from '@/lib/episodes';
 import { selectionFeedback } from '@/lib/haptics';
@@ -123,8 +123,7 @@ export function PodcastPlayer({
 
   const showChapters = () => {
     scroll.current?.scrollTo({ y: sceneHeight + head + chaptersTop.current, animated: true });
-    const node = chaptersHeader.current ? findNodeHandle(chaptersHeader.current) : null;
-    if (node) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(node), 400);
+    setTimeout(() => readFrom(chaptersHeader), 400);
   };
 
   return (

@@ -20,6 +20,7 @@ import {
 } from '@/components/notifications/use-notifications';
 import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
+import { useQuizEnabled } from '@/components/quiz/use-quiz';
 import { UpdateNotice } from '@/components/UpdateNotice';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
 import { webOr } from '@/lib/on-web';
@@ -34,6 +35,8 @@ import { useSession } from '@/state/session';
  * - La collection allumée (chantier 43, A1), Collection prend la place de
  *   Notifs, dont la cloche monte dans l'en-tête de La table ; éteinte, la
  *   barre est exactement celle de la 2.0.0.
+ * - Les quiz allumés (chantier 58, D17), Quiz prend la place de Trouver, qui
+ *   s'ouvre par la loupe de La table ; éteints, rien ne change (D19).
  * - L'app ouvre toujours Compose, et le retour d'Android y ramène (D1).
  * - La zone de notifications coupée depuis le back-office, Notifs sort de la
  *   barre et Compose devient le troisième de quatre onglets (D2).
@@ -51,6 +54,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const notifsOn = useNotificationsEnabled();
   const collectionOn = useCollectionEnabled();
+  const quizOn = useQuizEnabled();
   const refreshBadge = useBadgeRefresh();
   return (
     <View style={{ flex: 1 }}>
@@ -68,10 +72,13 @@ export default function TabsLayout() {
           }}
           // Chaque changement d'onglet relit le nombre, s'il date (D9 du 24).
           screenListeners={{ focus: refreshBadge }}
-          tabBar={(props) => <AppTabBar {...props} tabs={visibleTabs(notifsOn, collectionOn)} />}
+          tabBar={(props) => (
+            <AppTabBar {...props} tabs={visibleTabs(notifsOn, collectionOn, quizOn)} />
+          )}
         >
           <Tabs.Screen name="table" options={{ title: 'La table' }} />
           <Tabs.Screen name="search" options={{ title: 'Trouver' }} />
+          <Tabs.Screen name="quiz" options={{ title: 'Quiz', href: quizOn ? undefined : null }} />
           <Tabs.Screen name="compose" options={{ title: 'Compose' }} />
           <Tabs.Screen
             name="notifications"

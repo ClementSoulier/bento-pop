@@ -54,6 +54,11 @@ const PAGES: { href: Href; title: string; detail: string }[] = [
     detail:
       'Vignette (planche v09 et photo pleine, taille S, case vide, verso, dos), RarityPill (chantier 43)',
   },
+  {
+    href: '/dev/catalogue/quiz',
+    title: 'Quiz',
+    detail: 'La carte du jour, les thèmes, les piments et le chemin des étapes (chantier 58)',
+  },
 ];
 
 /**

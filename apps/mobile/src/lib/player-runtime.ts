@@ -1,20 +1,20 @@
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { requireOptionalNativeModule } from 'expo';
 import type { AudioMetadata, AudioPlayer, AudioStatus } from 'expo-audio';
+import { expoAudio, soundDesk } from '@/lib/audio-runtime';
 import {
   SKIP_BACK_SECONDS,
   SKIP_FORWARD_SECONDS,
   parseProgress,
   type PlayableEpisode,
 } from '@/lib/player-rules';
-import { ON_WEB } from '@/lib/on-web';
 import { configurePlayer, usePlayer, type EngineStatus, type PlayerEngine } from '@/state/player';
 import { useToast } from '@/state/toast';
 
 /**
- * Le lecteur natif des podcasts (chantier 37) : le seul endroit qui touche
- * `expo-audio`, branché sur le magasin `state/player.ts`.
+ * Le lecteur natif des podcasts (chantier 37), branché sur le magasin
+ * `state/player.ts`. Le réglage du son, qu'il partage avec le quiz, lui vient de
+ * `audio-runtime.ts` (D23 du 58).
  *
  * Un seul `AudioPlayer` sert tous les épisodes, jusqu'à la croix. Il garde
  * l'écran verrouillé tant qu'un épisode est chargé : sur Android, c'est le
@@ -32,25 +32,6 @@ const EXACT = 0;
 
 type ExpoAudio = typeof import('expo-audio');
 
-let audio: ExpoAudio | null | undefined;
-
-/**
- * `expo-audio`, ou `null` : les builds d'avant lui (15 à 19) ont le même
- * runtime 2.0.0, et l'importer les ferait planter au lancement (D32).
- */
-function expoAudio(): ExpoAudio | null {
-  if (audio === undefined) {
-    // Dans un navigateur, il n'y a pas de module natif à chercher : le paquet
-    // y joue avec l'élément audio de la page (chantier 51).
-    const present = ON_WEB || requireOptionalNativeModule('ExpoAudio');
-    audio = present
-      ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-        (require('expo-audio') as ExpoAudio)
-      : null;
-  }
-  return audio;
-}
-
 /** L'app sait-elle lire un podcast ? Sinon, la carte garde son lien (D10). */
 export function canPlayPodcasts(): boolean {
   return expoAudio() !== null;
@@ -58,9 +39,10 @@ export function canPlayPodcasts(): boolean {
 
 let player: AudioPlayer | null = null;
 let subscription: { remove: () => void } | null = null;
-let audioMode: Promise<void> | null = null;
 /** Change à chaque chargement et à la croix : un chargement dépassé ne crée rien. */
 let loading = 0;
+/** Change à chaque ordre : une lecture qui attendait son réglage ne part plus après une pause. */
+let orders = 0;
 let volume = 1;
 
 function toStatus(status: AudioStatus): EngineStatus {
@@ -76,23 +58,6 @@ function toStatus(status: AudioStatus): EngineStatus {
     speed: status.playbackRate,
     error: status.error ?? null,
   };
-}
-
-function setAudioMode(api: ExpoAudio): Promise<void> {
-  audioMode ??= api
-    .setAudioModeAsync({
-      playsInSilentMode: true,
-      shouldPlayInBackground: true,
-      allowsRecording: false,
-      // Android : la musique d'une autre app s'arrête, au lieu de repartir
-      // seule à chaque pause. iOS fait de même par `keepAudioSessionActive`.
-      interruptionMode: Platform.OS === 'android' ? 'doNotMixPersistent' : 'doNotMix',
-    })
-    .catch((e: unknown) => {
-      audioMode = null;
-      console.warn('[lecteur] mode audio', e);
-    });
-  return audioMode;
 }
 
 function metadata(episode: PlayableEpisode): AudioMetadata {
@@ -117,7 +82,9 @@ function open(api: ExpoAudio, episode: PlayableEpisode): void {
   player = created;
   created.volume = volume;
   subscription = created.addListener('playbackStatusUpdate', (status) => {
-    if (player === created) usePlayer.getState().onStatus(toStatus(status));
+    if (player !== created) return;
+    usePlayer.getState().onStatus(toStatus(status));
+    if (status.playing) reclaim(created);
   });
   created.setActiveForLockScreen(true, metadata(episode), {
     showSeekBackward: true,
@@ -127,12 +94,25 @@ function open(api: ExpoAudio, episode: PlayableEpisode): void {
   });
 }
 
+/**
+ * Il joue avec le réglage du quiz : l'ordre est venu d'un casque ou du système, sans
+ * passer par l'app. Il reprend le sien, et rejoue avec.
+ */
+function reclaim(playing: AudioPlayer): void {
+  if (soundDesk.owner() !== 'quiz') return;
+  const order = orders;
+  void soundDesk.take().then(() => {
+    if (order === orders && player === playing && usePlayer.getState().playing) playing.play();
+  });
+}
+
 const engine: PlayerEngine = {
   load: (episode) => {
     const api = expoAudio();
     if (!api) return;
     const token = ++loading;
-    void setAudioMode(api).then(() => {
+    orders += 1;
+    void soundDesk.take().then(() => {
       if (token !== loading) return;
       try {
         open(api, episode);
@@ -143,16 +123,31 @@ const engine: PlayerEngine = {
     });
   },
   play: (speed) => {
-    player?.setPlaybackRate(speed, 'medium');
-    player?.play();
+    const order = ++orders;
+    const go = () => {
+      player?.setPlaybackRate(speed, 'medium');
+      player?.play();
+    };
+    if (soundDesk.ready('podcast')) {
+      go();
+      return;
+    }
+    // Le quiz avait emprunté le réglage du son : le sien d'abord (D23 du 58).
+    void soundDesk.take().then(() => {
+      if (order === orders) go();
+    });
   },
-  pause: () => player?.pause(),
+  pause: () => {
+    orders += 1;
+    player?.pause();
+  },
   seekTo: async (seconds) => {
     await player?.seekTo(seconds, EXACT, EXACT);
   },
   setSpeed: (speed) => player?.setPlaybackRate(speed, 'medium'),
   unload: () => {
     loading += 1;
+    orders += 1;
     const gone = player;
     player = null;
     subscription?.remove();

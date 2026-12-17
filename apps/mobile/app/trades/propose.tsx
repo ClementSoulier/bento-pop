@@ -24,13 +24,13 @@ import {
   useTradeOffers,
   useTradePartners,
 } from '@/components/collection/use-trades';
+import { useOpenFind } from '@/components/search/use-open-find';
 import { TradeFooter, useTradeSide } from '@/components/trades/TradeFooter';
 import { useTradeRefusal } from '@/components/trades/TradeRefusalSheet';
 import { GiveStep, LoadError, Wait, inPlay } from '@/components/trades/steps';
 import { spareItem, tradeSide } from '@/components/trades/trade-items';
 import { leaveTrades, useTradesGuard } from '@/components/trades/trade-nav';
 import { selectionFeedback, successFeedback } from '@/lib/haptics';
-import { TAB_HREFS } from '@/lib/tab-routes';
 import {
   filterPartners,
   partnerLine,
@@ -307,6 +307,7 @@ function PartnerStep({
   giveName: string | null;
   onSelect: (partner: TradePartner) => void;
 }) {
+  const openFind = useOpenFind();
   if (!partners) {
     return isError ? <LoadError what="tes abonnés" onRetry={refetch} /> : <Wait />;
   }
@@ -319,7 +320,7 @@ function PartnerStep({
           message="À distance, on échange entre gens qui se suivent l’un l’autre, avec un compte gardé."
           action="Trouver des gens"
           actionVariant="secondary"
-          onAction={() => router.dismissTo(TAB_HREFS.trouver)}
+          onAction={() => openFind(true)}
         />
       </View>
     );

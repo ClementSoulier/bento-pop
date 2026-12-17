@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { router, useSegments } from 'expo-router';
+import { useSegments } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { popyKeyFor, type CaseMeta } from '@bento-pop/supabase-mobile/bento';
 import {
@@ -16,6 +16,7 @@ import {
   onSheet,
   useTheme,
 } from '@/design';
+import { useOpenFind } from '@/components/search/use-open-find';
 import { selectionFeedback } from '@/lib/haptics';
 import { itemBentosQueryOptions, otherBentos, type ItemBento } from '@/lib/item-bentos';
 import {
@@ -32,7 +33,6 @@ import {
 } from '@/lib/item-sheet';
 import type { PublicBento, PublicTile } from '@/lib/public-bento';
 import { sharedItemQuery } from '@/lib/search';
-import { TAB_HREFS } from '@/lib/tab-routes';
 import { whyLines, type WhyLine } from '@/lib/whys';
 import { useAppStatus } from '@/state/app-status';
 import { useBlocked } from '@/state/blocked';
@@ -102,14 +102,14 @@ export function ItemSheet({
   // Trouver s'ouvre une fois la feuille redescendue : en s'ouvrant, il referme la
   // page qui la porte, et la feuille disparaîtrait d'un coup.
   const search = useRef<string | null>(null);
+  const openFind = useOpenFind();
   const inTabs = useSegments()[0] === '(tabs)';
   const onHidden = () => {
     const q = search.current;
     search.current = null;
     if (!q) return;
     useSearchRequest.getState().request(q);
-    if (inTabs) router.navigate(TAB_HREFS.trouver);
-    else router.dismissTo(TAB_HREFS.trouver);
+    openFind(!inTabs);
   };
 
   return (

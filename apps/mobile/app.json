@@ -47,6 +47,11 @@
               "scheme": "https",
               "host": "bento-pop.com",
               "pathPrefix": "/echange/"
+            },
+            {
+              "scheme": "https",
+              "host": "bento-pop.com",
+              "pathPrefix": "/quiz"
             }
           ],
           "category": [

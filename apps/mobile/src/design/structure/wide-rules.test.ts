@@ -115,6 +115,7 @@ describe('la mise en page d’ordinateur (chantier 51, D12)', () => {
       ['capsule', '[id]'],
       ['echange', '[token]'],
       ['trades', 'live'],
+      ['quiz', 'play'],
       ['+not-found'],
     ])
       assert.equal(showsNav(segments), false, segments.join('/'));
@@ -124,6 +125,7 @@ describe('la mise en page d’ordinateur (chantier 51, D12)', () => {
       ['settings'],
       ['trades'],
       ['trades', '[tradeId]'],
+      ['quiz', 'theme', '[key]'],
       ['comments', '[bentoId]'],
     ])
       assert.equal(showsNav(segments), true, segments.join('/'));

@@ -17,8 +17,9 @@ import {
   useTableAside,
 } from '@/components/feed';
 import { useFollowSummary, useFollowsEnabled, useViewer } from '@/components/follows/use-follows';
-import { BellCoachmark, useTableBell } from '@/components/notifications/TableBell';
+import { TableBubble, useTableBell } from '@/components/notifications/TableBell';
 import { PollBanner } from '@/components/poll/PollBanner';
+import { useOpenFind } from '@/components/search/use-open-find';
 import { EmptyState, Screen, Skeleton, Spinner, Tabs, Text, TopBar, useTheme } from '@/design';
 import { useScreenWidth } from '@/design/structure/column';
 import { FlatList } from '@/design/structure/scroll';
@@ -186,7 +187,7 @@ export default function TableTab() {
   }, []);
 
   // Chantier 43 (A1) : la collection allumée, la cloche des notifications et
-  // sa bulle, une fois.
+  // sa bulle, une fois. Chantier 58 (D17) : les quiz allumés, la loupe de même.
   const bell = useTableBell();
 
   // Chantier 51 (planche 1) : sur un ordinateur, le sondage passe dans la seconde
@@ -201,7 +202,7 @@ export default function TableTab() {
           La table
         </Text>
       ) : null}
-      {/* Un conteneur qui commence avec la barre : la bulle de la cloche s'y
+      {/* Un conteneur qui commence avec la barre : la bulle d'un bouton s'y
           pose par-dessus le fil, et y reçoit ses touchers. */}
       <View style={{ flex: 1 }}>
         {/* Hors de la liste : la barre de marque et les onglets restent en haut au
@@ -289,7 +290,13 @@ export default function TableTab() {
           // notre cas.
           removeClippedSubviews={Platform.OS === 'android'}
         />
-        {bell.coachmark ? <BellCoachmark onDismiss={bell.dismiss} /> : null}
+        {bell.coachmark ? (
+          <TableBubble
+            which={bell.coachmark}
+            beside={bell.coachmark === 'loupe' ? (bell.actions?.length ?? 1) - 1 : 0}
+            onDismiss={bell.dismiss}
+          />
+        ) : null}
       </View>
     </Screen>
   );
@@ -336,13 +343,14 @@ function Loading() {
  * y mène ; ou les comptes suivis n'ont encore rien publié.
  */
 function FollowingEmpty({ followsSomeone }: { followsSomeone: boolean }) {
+  const openFind = useOpenFind();
   return followsSomeone ? (
     <EmptyState title="Les comptes que tu suis n’ont encore rien publié." />
   ) : (
     <EmptyState
       title="Tu ne suis encore personne."
       action="Trouver des comptes"
-      onAction={() => router.navigate('/(tabs)/search')}
+      onAction={() => openFind()}
     />
   );
 }

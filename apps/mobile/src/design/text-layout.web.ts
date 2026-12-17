@@ -7,9 +7,9 @@ import { mergeLines, sameLines, type MeasuredLine } from './text-lines';
  * l'ignore, et tout ce qui se règle sur la largeur d'un mot, un titre qui
  * rapetisse ou deux boutons qui s'empilent, ne se réglait sur rien.
  *
- * Les lignes sont relues après chaque rendu et quand le texte change de taille, et
- * ne sont rendues que si elles ont changé : un relevé ne peut pas tourner en
- * boucle. Un texte caché, un onglet qu'on ne regarde pas, ne mesure rien ; il se
+ * Les lignes sont relues après chaque rendu, quand le texte change de taille et quand
+ * une police arrive, et ne sont rendues que si elles ont changé : un relevé ne peut
+ * pas tourner en boucle. Un texte caché, un onglet qu'on ne regarde pas, ne mesure rien ; il se
  * mesure en reparaissant.
  */
 export function useTextLayout(onTextLayout: TextLayoutHandler | undefined) {
@@ -32,7 +32,13 @@ export function useTextLayout(onTextLayout: TextLayoutHandler | undefined) {
     if (!measures || !node.current) return;
     const observer = new ResizeObserver(read);
     observer.observe(node.current);
-    return () => observer.disconnect();
+    // Firefox n'a pas toujours fini de charger la police au premier rendu : la copie
+    // invisible garde alors sa taille, et seule la police dit qu'il faut remesurer.
+    document.fonts.addEventListener('loadingdone', read);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener('loadingdone', read);
+    };
   }, [measures, read]);
 
   return measures ? { ref: node as never } : undefined;
