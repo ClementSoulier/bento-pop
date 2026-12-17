@@ -286,8 +286,8 @@ export default function ConfidentialitePage() {
             viennent (capsule, code, échange, cadeau de l&apos;équipe), leur date, et
             si elles ont été vues ; les capsules reçues, ce qui les a données
             (une semaine où il a publié, retouché un bento, commenté ou
-            proposé un item, un succès, une édition, un cadeau de
-            l&apos;équipe et son motif) et leur date d&apos;ouverture ; les codes de vignette utilisés et leur date.
+            proposé un item, sa série de jours, un succès, une édition, un
+            cadeau de l&apos;équipe et son motif) et leur date d&apos;ouverture ; les codes de vignette utilisés et leur date.
             Un code saisi sans avoir gardé son compte est mis de côté pour
             lui jusqu&apos;à ce qu&apos;il le garde. Les essais de code
             erronés sont notés (identifiant du compte et date), contre les
@@ -323,6 +323,16 @@ export default function ConfidentialitePage() {
             publié sans l&apos;utilisateur.
           </li>
           <li>
+            <strong>Série de jours</strong> (à partir de la version 2.5) : les
+            jours où un compte qui a un pseudo a fini un quiz ou publié
+            l&apos;édition de la semaine, et lequel des deux a compté.
+            L&apos;app en déduit sa série, son record et ses jokers. Les
+            autres voient sur sa page, dans l&apos;app, son nombre de jours et
+            son record, jamais les dates ; le réglage « Afficher ma série »
+            les masque. L&apos;équipe en lit des totaux et, pour un compte,
+            les capsules que sa série lui a données.
+          </li>
+          <li>
             <strong>Notifications</strong> : l&apos;onglet « Notifs » de
             l&apos;app montre à chacun les j&apos;aime, commentaires et abonnés
             de ses bentos, les bentos des comptes qu&apos;il suit, les
@@ -343,9 +353,9 @@ export default function ConfidentialitePage() {
           <li>
             <strong>Notifications push</strong> (facultatives) : si
             l&apos;utilisateur les autorise, le jeton de notification de son
-            appareil, sa plateforme, ses six réglages (« Mes items », « Les
-            éditions », « Abonnés », « J&apos;aime », « Commentaires » et
-            « Comptes suivis ») et la date de sa dernière ouverture, pour le
+            appareil, sa plateforme, ses réglages, un par sorte de
+            notification (« Mes items », « Les éditions », « Abonnés »,
+            « Ma série »…), et la date de sa dernière ouverture, pour le
             prévenir quand l&apos;équipe décide de ses items, quand son bento
             est publié, s&apos;il l&apos;a accepté, quand une édition sort,
             et, selon ses réglages, quand quelqu&apos;un le suit ou demande à
@@ -353,7 +363,11 @@ export default function ConfidentialitePage() {
             qu&apos;il suit publie un bento. Pour ces dernières, un journal
             garde la sorte de notification, son destinataire, l&apos;auteur du
             geste, le bento ou le commentaire concerné et leurs dates, pour ne
-            jamais prévenir deux fois du même geste. Le jeton passe par Expo,
+            jamais prévenir deux fois du même geste. À partir de la version
+            2.5, un rappel du soir, vers 19&nbsp;h, part si
+            l&apos;utilisateur l&apos;a demandé et n&apos;a pas encore joué ;
+            la date du dernier et le nombre de ceux restés sans suite sont
+            gardés, pour s&apos;arrêter après deux. Le jeton passe par Expo,
             puis par Apple ou Google, qui livrent la notification (§5).
           </li>
           <li>
@@ -532,6 +546,12 @@ export default function ConfidentialitePage() {
             (intérêt légitime).
           </li>
           <li>
+            <strong>Série de jours</strong> : compter les jours joués, donner
+            les jokers et les capsules qui vont avec, montrer la série sur sa
+            page (exécution du service) ; rappeler le quiz du soir
+            (consentement, donné dans l&apos;app et retiré dans ses réglages).
+          </li>
+          <li>
             <strong>Signalements et modération</strong> : modération des
             contenus utilisateurs (intérêt légitime, et obligations de la règle
             1.2 de l&apos;App Store et du règlement européen sur les services
@@ -629,6 +649,11 @@ export default function ConfidentialitePage() {
             <strong>Quiz joués, réponses et questions signalées</strong> : tant
             que l&apos;utilisateur ne supprime pas son compte. Restent ensuite
             les totaux de chaque question, qui ne désignent personne.
+          </li>
+          <li>
+            <strong>Jours de série</strong> : tant que l&apos;utilisateur ne
+            supprime pas son compte. La date du dernier rappel s&apos;efface
+            avec eux.
           </li>
           <li>
             <strong>Jeton de notification</strong> : tant que l&apos;appareil
