@@ -1,4 +1,11 @@
-import { HEAT_LABELS, quizMonthDay, type QuizHeat, type QuizLevel, type QuizTheme } from './quiz';
+import {
+  HEAT_LABELS,
+  onQuizDay,
+  quizMonthDay,
+  type QuizHeat,
+  type QuizLevel,
+  type QuizTheme,
+} from './quiz';
 
 /**
  * Une partie de quiz, chantier 58 (§3.3 de `docs/UX-58-LES-QUIZ.md`) : où l'on en
@@ -34,6 +41,8 @@ export type QuizRun = {
   theme: string | null;
   level: QuizHeat | null;
   step: number | null;
+  /** Le nom de l'étape, quand elle en a un (65). */
+  name: string | null;
   finished: boolean;
   score: number | null;
   questions: QuizQuestion[];
@@ -115,6 +124,7 @@ export function parseQuizRun(raw: unknown): QuizRun | null {
     theme: text(run.theme),
     level: level === 1 || level === 2 || level === 3 ? level : null,
     step: whole(run.step),
+    name: text(run.name),
     finished: run.finished === true,
     score: whole(run.score),
     questions: questions as QuizQuestion[],
@@ -372,25 +382,27 @@ export function shareMessage(run: QuizRun): string | null {
 }
 
 export type StepEnd = {
-  /** « Cinéma, doux. L'étape 5 est ouverte. » */
+  /** « Cinéma, doux. L'étape 5 est ouverte. » Une étape nommée dit son nom à la place. */
   message: string;
   /** L'étape à enchaîner, au même piment ou au suivant ; rien quand tout est fini. */
   next: { label: string; level: QuizHeat; step: number } | null;
 };
 
 /**
- * La fin d'une étape : ce qu'elle ouvre. L'avancée lue avant la partie ne la
- * compte pas encore, d'où `step`, qu'on vient de finir.
+ * La fin d'une étape : ce qu'elle ouvre, ou le jour où la suite arrive (65-D4).
+ * L'avancée lue avant la partie ne la compte pas encore, d'où `step`, qu'on vient
+ * de finir.
  */
 export function stepEnd(
   theme: Pick<QuizTheme, 'label' | 'levels'>,
-  heat: QuizHeat,
-  step: number,
+  { level: heat, step, name }: { level: QuizHeat; step: number; name: string | null },
   score: number,
 ): StepEnd {
   const doneOf = (l: QuizLevel) => (l.level === heat ? Math.max(l.done, step) : l.done);
   const here = theme.levels.find((l) => l.level === heat);
-  const where = `${theme.label}, ${HEAT_LABELS[heat].toLowerCase()}.`;
+  const place = name ?? `${theme.label}, ${HEAT_LABELS[heat].toLowerCase()}`;
+  // Un nom peut finir par « ! » : pas de point de plus.
+  const where = /[.!?…]$/.test(place) ? place : `${place}.`;
   if (!here) return { message: where, next: null };
   const open = doneOf(here) + 1;
   // Une étape rejouée : le meilleur score reste (D5).
@@ -405,9 +417,12 @@ export function stepEnd(
       next: { label: `Étape ${open}`, level: heat, step: open },
     };
   }
+  const last = here.soon
+    ? `La suite arrive ${onQuizDay(here.soon.day)}.`
+    : 'Toutes les étapes sont finies.';
   const hotter = theme.levels.find((l) => l.level > heat && l.done < l.steps);
   return {
-    message: `${where} ${kept ?? 'Toutes les étapes sont finies.'}`,
+    message: `${where} ${kept ?? last}`,
     next: hotter
       ? {
           label: `Passer au niveau ${HEAT_LABELS[hotter.level].toLowerCase()}`,

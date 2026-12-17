@@ -104,6 +104,14 @@ export type AuditAction =
   | 'quiz.theme_ouvert'
   | 'quiz.theme_ferme'
   | 'quiz.themes_ranges'
+  // Chantier 65 : les étapes, leurs dates, l'ouverture d'un thème à une date
+  | 'quiz.theme_programme'
+  | 'quiz.etape_creee'
+  | 'quiz.etape_questions'
+  | 'quiz.etape_nommee'
+  | 'quiz.etape_programmee'
+  | 'quiz.etape_supprimee'
+  | 'quiz.sorties_decalees'
   // Chantier 59 : une journée protégée, sans effet sur les séries
   | 'quiz.journee_protegee'
   // Réglages

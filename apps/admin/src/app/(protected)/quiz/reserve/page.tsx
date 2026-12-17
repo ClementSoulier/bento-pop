@@ -19,12 +19,13 @@ import { Peppers } from '../Marks';
 import { QuizShell, QuizUnavailable } from '../QuizShell';
 import { LevelGaps } from './LevelGaps';
 import { ReserveFilters } from './ReserveFilters';
+import { Works } from './Works';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Toutes les questions : chercher, filtrer, ouvrir, en écrire une. Chantier 57, §4.1 ;
- * en tête, les niveaux qui ne collent pas aux réponses (58, §6).
+ * en tête, les niveaux qui ne collent pas aux réponses (58, §6) ; à la fin, les œuvres.
  */
 export default async function ReservePage({
   searchParams,
@@ -126,6 +127,8 @@ export default async function ReservePage({
             </PageLink>
           </nav>
         ) : null}
+        {/* Sous une recherche, elles n'auraient rien à voir avec ce qu'on lit. */}
+        {hasFilters(filters) || filters.page > 1 ? null : <Works works={figures.works} />}
       </div>
     </QuizShell>
   );

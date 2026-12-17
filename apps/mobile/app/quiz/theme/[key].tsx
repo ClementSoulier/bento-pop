@@ -95,7 +95,9 @@ function ThemePath({
   const here = useQuizHeat((s) => s.byTheme[theme.key]);
   const last = useQuizHeat((s) => s.last);
   const choose = useQuizHeat((s) => s.choose);
-  const level = openingLevel(theme, here, last ?? undefined);
+  // L'étape qui vient de sortir passe avant le piment laissé la dernière fois (65).
+  const [news, setNews] = useState(() => theme.levels.find((l) => l.fresh)?.level);
+  const level = openingLevel(theme, news ?? here, last ?? undefined);
   const reveal = useReveal();
   const halfName = HALF_NAME * useFontScale();
   const [nameGone, setNameGone] = useState(false);
@@ -135,7 +137,10 @@ function ThemePath({
                   accessibilityLabel: levelLabel(l),
                 }))}
                 value={level.level}
-                onChange={(heat) => choose(theme.key, heat)}
+                onChange={(heat) => {
+                  setNews(undefined);
+                  choose(theme.key, heat);
+                }}
               />
             </View>
             <View onLayout={reveal.onPath} style={{ paddingLeft: side + 6, paddingRight: side }}>

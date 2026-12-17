@@ -24,6 +24,7 @@ import {
   QUIZ_SHELVES,
   levelLabel,
   levelProgress,
+  nextThemeMessage,
   quizSteps,
   quizThemeIcon,
   type QuizHeat,
@@ -41,9 +42,23 @@ const level = (heat: QuizHeat, steps: number, done: number): QuizLevel => ({
   done,
   best: Array.from({ length: done }, (_, i) => ({ score: 8 - (i % 3), total: 8 })),
   started: [],
+  names: [],
+  soon: null,
+  fresh: false,
 });
 
 const LEVELS = [level(1, 10, 7), level(2, 10, 1), level(3, 4, 0)];
+/** Des étapes nommées, et la prochaine au bout du chemin (chantier 65). */
+const NAMED: QuizLevel = {
+  ...level(1, 3, 1),
+  names: ['Le riz d’abord', 'La boîte à trois étages', null],
+  soon: { step: 4, name: 'Le dernier sushi', day: '2027-01-07' },
+};
+/** Tout est fini, la suite arrive. */
+const WAITING: QuizLevel = {
+  ...level(2, 2, 2),
+  soon: { step: 3, name: null, day: '2027-02-04' },
+};
 
 /** Les sept rayons, dans leurs teintes, puis un angle, en noir. */
 const THEMES: QuizTheme[] = [
@@ -56,6 +71,8 @@ const THEMES: QuizTheme[] = [
   lastAt: null,
   lastLevel: null,
   levels: LEVELS,
+  // Sur une teinte, et sur l'angle noir.
+  fresh: t.key === 'cinema' || t.kind === 'angle',
 }));
 
 /** Des questions inventées : celles de la réserve n'entrent pas dans le dépôt (57-D18). */
@@ -138,7 +155,7 @@ export default function CatalogueQuiz() {
         <QuizNextTheme
           label="Années 80 et 90"
           icon="cassette-tape"
-          message="Le prochain thème ouvre bientôt."
+          message={nextThemeMessage({ day: '2027-01-14' })}
         />
       </Specimen>
       <Specimen name="QuizBanner" bleed>
@@ -167,7 +184,8 @@ export default function CatalogueQuiz() {
       </Specimen>
       <Specimen name="QuizPath">
         {shown ? <QuizPath steps={quizSteps(shown)} tint="ume" onPlay={nothing} /> : null}
-        <QuizPath steps={quizSteps(level(1, 3, 1))} tint={null} onPlay={nothing} />
+        <QuizPath steps={quizSteps(NAMED)} tint={null} onPlay={nothing} />
+        <QuizPath steps={quizSteps(WAITING)} tint="sakura" onPlay={nothing} />
       </Specimen>
       <Specimen name="Piments" style={{ flexDirection: 'row', gap: 20 }}>
         {HEATS.map((h) => (

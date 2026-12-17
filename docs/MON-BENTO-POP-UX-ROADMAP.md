@@ -37,6 +37,9 @@ plan, étape par étape, est dans
   est dans [`UX-62-REPONDRE-AUX-COMMENTAIRES.md`](./UX-62-REPONDRE-AUX-COMMENTAIRES.md) ;
 - **les quiz** ([58](./UX-58-LES-QUIZ.md)) et **la série par jour**
   ([59](./UX-59-LA-SERIE.md)), en service éteints, allumés par Clément ;
+- **les étapes des quiz** ([65](./UX-65-LES-ETAPES-DES-QUIZ.md)), construites et
+  programmées au back-office : écrites et recettées en local le 17 décembre, à mettre en
+  service **avant d'allumer les quiz** ;
 - **les notifications demandées une bonne fois**
   ([63](./UX-63-DEMANDER-LES-NOTIFICATIONS.md)), dès le premier bento complet ;
 - **noter l'app sur les stores** ([64](./UX-64-NOTER-L-APP.md)), à la première série

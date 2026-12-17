@@ -1,23 +1,18 @@
 /**
- * Le quiz du jour et les thèmes, vus du back-office : les mots et les règles
- * pures. Chantier 58, §6 de `docs/UX-58-LES-QUIZ.md`. La base compose, compte les
- * étapes et revérifie tout (`20261218100000_les_quiz.sql`).
+ * Le quiz du jour et l'ordre des thèmes, vus du back-office : les mots et les
+ * règles pures. Chantier 58, §6 de `docs/UX-58-LES-QUIZ.md`. La base compose et
+ * revérifie tout (`20261218100000_les_quiz.sql`). Les étapes : `quiz-steps.ts`.
  */
 import type {
   QuizDayChoicesJson,
   QuizDayJson,
   QuizLevelGapJson,
-  QuizThemeJson,
 } from '@bento-pop/supabase-mobile/types';
 
-export type { QuizDayJson, QuizLevelGapJson, QuizThemeJson };
+export type { QuizDayJson, QuizLevelGapJson };
 export type QuizDayQuestion = QuizDayJson['questions'][number];
 export type QuizDayChoices = QuizDayChoicesJson;
 export type QuizDayChoice = QuizDayChoicesJson['questions'][number];
-
-/** Un niveau a une étape par huit questions, et un thème s'ouvre à trois étapes (D6). */
-export const STEP_SIZE = 8;
-export const MIN_STEPS = 3;
 
 // ─── Les jours ───────────────────────────────────────────────────────────
 

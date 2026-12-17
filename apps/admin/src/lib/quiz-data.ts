@@ -19,7 +19,8 @@ import {
   type ReserveFilters,
   type SearchableWork,
 } from './quiz';
-import type { QuizDayJson, QuizLevelGapJson, QuizThemeJson } from './quiz-days';
+import type { QuizDayJson, QuizLevelGapJson } from './quiz-days';
+import type { QuizBoardJson, QuizStepJson, QuizThemeJson } from './quiz-steps';
 
 /**
  * Le back-office est déployé avant ses deux migrations,
@@ -284,7 +285,7 @@ export async function loadReserve(
   return { questions: data.map(questionOf), total: count ?? 0 };
 }
 
-// ─── Les jours, les thèmes, le vrai niveau, l'interrupteur (58) ──────────
+// ─── Les jours, le vrai niveau, l'interrupteur (58), les thèmes (65) ─────
 
 /** Aujourd'hui et les six jours qui viennent ; la base compose ce qui manque. */
 export async function loadDays(db: MobileClient): Promise<QuizDayJson[]> {
@@ -293,10 +294,30 @@ export async function loadDays(db: MobileClient): Promise<QuizDayJson[]> {
   return data;
 }
 
-export async function loadThemes(db: MobileClient): Promise<QuizThemeJson[]> {
-  const { data, error } = await db.rpc('admin_quiz_themes', {});
+/** Les thèmes et ce qui arrive ; la base répare les étapes au passage. */
+export async function loadBoard(db: MobileClient): Promise<QuizBoardJson> {
+  const { data, error } = await db.rpc('admin_quiz_board', {});
   if (error) fail('Lecture des thèmes', error);
   return data;
+}
+
+export async function loadTheme(db: MobileClient, key: string): Promise<QuizThemeJson | null> {
+  const { data, error } = await db.rpc('admin_quiz_theme', { p_key: key });
+  if (error) fail('Lecture du thème', error);
+  return data;
+}
+
+export async function loadStep(db: MobileClient, id: string): Promise<QuizStepJson | null> {
+  const { data, error } = await db.rpc('admin_quiz_step', { p_id: id });
+  if (error) fail('Lecture de l’étape', error);
+  return data;
+}
+
+/** Les étapes à qui il manque une question ; aucune avant le chantier 65. */
+export async function loadMissingSteps(db: MobileClient): Promise<number> {
+  const { data, error } = await db.rpc('admin_quiz_board', {});
+  if (error && !isMissing(error)) fail('Lecture des étapes', error);
+  return (data?.themes ?? []).reduce((sum, t) => sum + t.missing, 0);
 }
 
 /** Les niveaux qui ne collent pas aux réponses. Aucun tant que personne ne joue. */

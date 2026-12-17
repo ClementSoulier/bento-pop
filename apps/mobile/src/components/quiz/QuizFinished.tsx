@@ -191,7 +191,7 @@ function dailyOnward(themes: readonly QuizTheme[], onClose: () => void) {
   };
 }
 
-/** Après une étape : celle qu'elle ouvre, et le retour au thème. */
+/** Après une étape : celle qu'elle ouvre, ou le jour de la suite, et le retour au thème. */
 function stepScene(run: QuizRun, theme: QuizTheme | undefined, score: number, onClose: () => void) {
   const back = {
     label: 'Retour au thème',
@@ -202,8 +202,9 @@ function stepScene(run: QuizRun, theme: QuizTheme | undefined, score: number, on
       } else router.replace(TAB_HREFS.quiz);
     },
   };
-  if (!theme || !run.level || !run.step) return { message: '', action: back, secondary: undefined };
-  const { message, next } = stepEnd(theme, run.level, run.step, score);
+  const { level, step, name } = run;
+  if (!theme || !level || !step) return { message: '', action: back, secondary: undefined };
+  const { message, next } = stepEnd(theme, { level, step, name }, score);
   if (!next) return { message, action: back, secondary: undefined };
   return {
     message,
