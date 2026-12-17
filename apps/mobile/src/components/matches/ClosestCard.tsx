@@ -7,7 +7,6 @@ import { ActionSheet, Avatar, Button, GuestStamp, Text, popyTint, useTheme } fro
 import { STAMP_GAP } from '@/design/brand/guest-stamp-rules';
 import {
   bentoMatchesQueryOptions,
-  closestAccounts,
   inCommonLabel,
   matchAccessibilityLabel,
   visibleMatches,
@@ -38,7 +37,7 @@ export function ClosestCard() {
   });
   const blocked = useBlocked((s) => s.index);
   const viewer = useViewerAccount();
-  const closest = data ? closestAccounts(visibleMatches(data, blocked, viewer), SHOWN) : [];
+  const closest = data ? visibleMatches(data, blocked, viewer).slice(0, SHOWN) : [];
   if (closest.length === 0) return null;
   return (
     <View

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  closestAccounts,
   matchAccessibilityLabel,
   matchReasonLabel,
   matchesPillAccessibilityLabel,
@@ -90,18 +89,6 @@ describe('parseMatchRow', () => {
   });
 });
 
-describe('closestAccounts', () => {
-  it('garde un compte une fois, par son bento le plus proche, et s’arrête à la limite', () => {
-    const of = (bentoId: string, userId: string) => match({ bento_id: bentoId, user_id: userId });
-    const all = [of('b1', 'u1'), of('b2', 'u2'), of('b3', 'u1'), of('b4', 'u3'), of('b5', 'u4')];
-    assert.deepEqual(
-      closestAccounts(all, 3).map((m) => m.bentoId),
-      ['b1', 'b2', 'b4'],
-    );
-    assert.deepEqual(closestAccounts([], 3), []);
-  });
-});
-
 describe('libellés', () => {
   const items = (n: number) =>
     ['Dune', 'Arcane', 'Severance', 'Joyca', 'Angers']
@@ -170,11 +157,8 @@ describe('libellés', () => {
 
   it('écrit la pastille, et la dit selon qu’on regarde son propre bento', () => {
     assert.equal(matchesPillLabel(3), 'Mêmes goûts · 3');
-    assert.equal(
-      matchesPillAccessibilityLabel(3, false),
-      '3 bentos ont les mêmes goûts que celui-ci',
-    );
-    assert.equal(matchesPillAccessibilityLabel(1, true), '1 bento a les mêmes goûts que toi');
+    assert.equal(matchesPillAccessibilityLabel(3, false), '3 personnes ont les mêmes goûts');
+    assert.equal(matchesPillAccessibilityLabel(1, true), '1 personne a les mêmes goûts que toi');
   });
 });
 
@@ -243,6 +227,22 @@ describe('à l’écran', () => {
         pseudo: 'moi',
       }).map((m) => m.pseudo),
       ['bob'],
+    );
+  });
+
+  it('montre une personne une fois, par son bento le plus proche', () => {
+    const of = (bento_id: string, user_id: string | null, pseudo: string) =>
+      match({ bento_id, user_id, pseudo });
+    const list: BentoMatch[] = [
+      of('b1', 'u-alice', 'alice'),
+      of('b2', 'u-bob', 'bob'),
+      of('b3', 'u-alice', 'alice'),
+      of('b4', null, 'carole'),
+      of('b5', null, 'carole'),
+    ];
+    assert.deepEqual(
+      visibleMatches(list, NO_BLOCKED_ACCOUNTS, NO_VIEWER).map((m) => m.bentoId),
+      ['b1', 'b2', 'b4'],
     );
   });
 

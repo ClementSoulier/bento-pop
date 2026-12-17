@@ -19,6 +19,12 @@
 > l'éditeur SQL du projet « My Bento Pop », et contrôlée le même jour, en
 > lecture seule, dans la base et par l'API (§9). La DoD est à 11 sur 11 (§10).
 >
+> **Retouché le 17 décembre 2026**, deux retours de Clément, dans l'app seulement : une
+> personne ne paraît plus qu'une fois, par son bento le plus proche, et le nombre compte des
+> personnes (22 listes sur 99 en répétaient une) ; après une case changée, la liste se relit
+> au lieu de garder cinq minutes les goûts d'avant. La lecture passe de 20 à 50 bentos, le
+> plafond de la base : 5 listes étaient coupées, la plus longue en a 29 (remplace D11).
+>
 > Cf. [la roadmap](./MON-BENTO-POP-UX-ROADMAP.md) chantiers 20 et 26,
 > [le chantier 6](./UX-06-TROUVER.md) pour `search_bentos` et
 > [le chantier 8](./UX-08-SIGNAUX-DE-RETOUR.md) pour le modèle du réglage

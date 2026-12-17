@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { withAbortTimeout } from './abort-timeout';
 import { ACHIEVEMENTS_QUERY_ROOT } from './achievement-actions';
 import { FEED_QUERY_KEY } from './feed';
+import { BENTO_MATCHES_QUERY_ROOT } from './matches';
 import {
   loadPublicAccount,
   pickPublicBento,
@@ -95,7 +96,8 @@ export function publicBentoQueryOptions(
  * publiques sont **remises à zéro** : une réponse périmée y dirait « rien en
  * ligne » juste après la publication, ou l'ancien film juste après un
  * changement de case. `invalidateQueries` sert l'ancienne réponse au premier
- * rendu, `resetQueries` rend le squelette ; les tests le vérifient.
+ * rendu, `resetQueries` rend le squelette ; les tests le vérifient. Les mêmes goûts
+ * aussi : ils suivent les cases, et gardaient ceux d'avant cinq minutes.
  *
  * Le préfixe entier, parce que `bento-actions.ts` ne connaît que l'`id` de
  * l'utilisateur, pas son pseudo, et que le cache ne tient que quelques
@@ -104,6 +106,7 @@ export function publicBentoQueryOptions(
 export function refreshPublicViews(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: FEED_QUERY_KEY });
   void queryClient.resetQueries({ queryKey: [PUBLIC_BENTO_QUERY_ROOT] });
+  void queryClient.resetQueries({ queryKey: [BENTO_MATCHES_QUERY_ROOT] });
   // Publier pose un succès (chantier 27, D10) : sa page le montre aussitôt.
   void queryClient.invalidateQueries({ queryKey: [ACHIEVEMENTS_QUERY_ROOT] });
 }
