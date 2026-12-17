@@ -26,7 +26,7 @@ deux à ouvrir.
 
 ### 1. Sortir la 2.5 (chantier 49)
 
-**Envoi visé : le vendredi 18 décembre au plus tard**, sinon le 4 janvier. Le
+**Envoi visé : le vendredi 18 décembre, ou le lundi 21**, sinon le 4 janvier. Le
 plan, étape par étape, est dans
 [`UX-49-SORTIE-2-5.md`](./UX-49-SORTIE-2-5.md) (§7). Elle allume ou apporte :
 
@@ -35,6 +35,12 @@ plan, étape par étape, est dans
 - **le thème sombre** sur les téléphones (55), déjà en ligne sur la version web ;
 - **répondre à un commentaire** (62), demandé sur Discord le 16 décembre : le plan
   est dans [`UX-62-REPONDRE-AUX-COMMENTAIRES.md`](./UX-62-REPONDRE-AUX-COMMENTAIRES.md) ;
+- **les quiz** ([58](./UX-58-LES-QUIZ.md)) et **la série par jour**
+  ([59](./UX-59-LA-SERIE.md)), en service éteints, allumés par Clément ;
+- **les notifications demandées une bonne fois**
+  ([63](./UX-63-DEMANDER-LES-NOTIFICATIONS.md)), dès le premier bento complet ;
+- **noter l'app sur les stores** ([64](./UX-64-NOTER-L-APP.md)), à la première série
+  complétée et dans les Réglages ;
 - **qui a aimé son bento** (54), allumé une fois la 2.5 dans les stores ;
 - les liens d'une vignette et d'un échange qui ouvrent l'app.
 
