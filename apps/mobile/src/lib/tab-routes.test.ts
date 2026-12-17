@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { TAB_HREFS, TAB_ROUTES, originTab, showsTabBar, tabOfRoute } from './tab-routes';
+import { TAB_HREFS, TAB_ROUTES, originTab, showsTabBar, tabOfPage, tabOfRoute } from './tab-routes';
 
 describe('showsTabBar', () => {
   it('voit la barre sous un onglet, un compte, un article, « Succès » et « Quoi de neuf ? » poussé', () => {
@@ -10,6 +10,7 @@ describe('showsTabBar', () => {
     assert.equal(showsTabBar('achievements'), true);
     assert.equal(showsTabBar('whats-new'), true);
     assert.equal(showsTabBar('album'), true);
+    assert.equal(showsTabBar('find'), true);
   });
 
   it('ne la voit pas ailleurs', () => {
@@ -20,6 +21,8 @@ describe('showsTabBar', () => {
       'report',
       'comments',
       'podcast',
+      // Les pages des quiz : un thème et « Les thèmes » n'ont que leur retour.
+      'quiz',
       undefined,
     ]) {
       assert.equal(showsTabBar(segment), false, String(segment));
@@ -36,6 +39,16 @@ describe('tabOfRoute', () => {
     assert.equal(tabOfRoute('u/[pseudo]'), undefined);
     assert.equal(tabOfRoute('settings'), undefined);
     assert.equal(tabOfRoute(undefined), undefined);
+  });
+});
+
+describe('tabOfPage', () => {
+  it('rend l’onglet des pages qui le disent elles-mêmes', () => {
+    assert.equal(tabOfPage('quiz'), 'quiz');
+    assert.equal(tabOfPage('find'), 'trouver');
+    for (const other of ['(tabs)', 'u', 'settings', undefined]) {
+      assert.equal(tabOfPage(other), undefined, String(other));
+    }
   });
 });
 

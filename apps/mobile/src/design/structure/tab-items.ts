@@ -3,17 +3,19 @@ import { notificationsTabLabel } from '@/lib/notifications';
 import type { IconName } from '../icons';
 import { border, size } from '../tokens';
 
-export type TabKey = 'table' | 'trouver' | 'compose' | 'notifs' | 'collection' | 'profil';
+export type TabKey = 'table' | 'trouver' | 'quiz' | 'compose' | 'notifs' | 'collection' | 'profil';
 
 /**
  * Les onglets du design, dans leur ordre (chantier 31) : La table, Trouver,
  * Compose au centre, Notifs, Profil. Compose et Profil n'ont pas d'icône : la
  * pastille jaune pour l'un, l'avatar de la personne pour l'autre. Collection
- * (chantier 43, A1) prend la place de Notifs quand la collection est allumée.
+ * (chantier 43, A1) prend la place de Notifs quand la collection est allumée, et
+ * Quiz (chantier 58, D17) celle de Trouver quand les quiz le sont.
  */
 export const TABS: readonly { key: TabKey; label: string; icon?: IconName }[] = [
   { key: 'table', label: 'La table', icon: 'bowl-steam' },
   { key: 'trouver', label: 'Trouver', icon: 'magnifying-glass' },
+  { key: 'quiz', label: 'Quiz', icon: 'lightbulb' },
   { key: 'compose', label: 'Compose' },
   { key: 'notifs', label: 'Notifs', icon: 'bell' },
   { key: 'collection', label: 'Collection', icon: 'sticker' },
@@ -26,9 +28,20 @@ export const TABS: readonly { key: TabKey; label: string; icon?: IconName }[] = 
  * troisième (D2 du 31). La collection allumée (chantier 43, A1), Collection
  * prend la place de Notifs, dont la cloche monte dans l'en-tête de La table :
  * la barre garde ses cinq onglets, Notifs coupé ou non.
+ *
+ * Les quiz allumés (chantier 58), Quiz prend la place de Trouver, qui s'ouvre par
+ * une loupe dans La table (D17). `roomy`, la colonne d'ordinateur, garde les deux :
+ * la place n'y manque pas (D18).
  */
-export function visibleTabs(notificationsOn: boolean, collectionOn = false): TabKey[] {
+export function visibleTabs(
+  notificationsOn: boolean,
+  collectionOn = false,
+  quizOn = false,
+  roomy = false,
+): TabKey[] {
   return TABS.map((tab) => tab.key).filter((key) => {
+    if (key === 'quiz') return quizOn;
+    if (key === 'trouver') return roomy || !quizOn;
     if (key === 'collection') return collectionOn;
     if (key === 'notifs') return notificationsOn && !collectionOn;
     return true;

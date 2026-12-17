@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth';
 import { createServerClient } from '@/lib/supabase/server';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { loadReportedComments } from '@/lib/moderation/comments';
+import { countToDecide } from '@/lib/quiz-data';
 import { NavDrawerProvider } from '@/components/AppShell/NavDrawer';
 import { Sidebar } from '@/components/AppShell/Sidebar';
 
@@ -13,7 +14,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
   const supabase = await createServerClient();
   const mobile = createMobileClient();
 
-  const [eventsRes, pollsRes, showDraftsRes, podcastDraftsRes, blogDraftsRes, catalogueRes, shopOrdersRes, withdrawalsRes, reportsRes, commentReportsRes] = await Promise.all([
+  const [eventsRes, pollsRes, showDraftsRes, podcastDraftsRes, blogDraftsRes, catalogueRes, shopOrdersRes, withdrawalsRes, reportsRes, commentReportsRes, quizToDecide] = await Promise.all([
     supabase.from('landing_events').select('id', { count: 'exact', head: true }).eq('status', 'soon'),
     supabase.from('landing_vote_weeks').select('id', { count: 'exact', head: true }).eq('is_current', true),
     supabase.from('landing_show_episodes').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
@@ -30,6 +31,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
     mobile
       ? loadReportedComments(mobile).catch(() => new Map<string, string[]>())
       : Promise.resolve(new Map<string, string[]>()),
+    mobile ? countToDecide(mobile) : Promise.resolve(0),
   ]);
 
   return (
@@ -50,6 +52,8 @@ export default async function ProtectedLayout({ children }: { children: React.Re
             // Signalements en attente, et commentaires qu'ils visent.
             reports: reportsRes.count ?? 0,
             comments: commentReportsRes.size,
+            // Les questions de quiz où Claude hésite, et celles que des membres signalent.
+            quiz: quizToDecide,
           }}
         />
         <div className="flex min-w-0 flex-col">{children}</div>

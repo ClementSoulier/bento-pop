@@ -104,6 +104,33 @@ export async function shareContent(
   }
 }
 
+/**
+ * Le score du quiz du jour (chantier 58, D11) : un texte seul, qui finit par
+ * l'adresse. Un navigateur sans feuille de partage le copie en entier.
+ */
+export async function shareText(message: string): Promise<ShareOutcome> {
+  if (Platform.OS !== 'web') {
+    try {
+      const res = await Share.share({ message });
+      return res.action === Share.dismissedAction ? 'cancelled' : 'shared';
+    } catch {
+      return 'unsupported';
+    }
+  }
+  const nav = typeof navigator !== 'undefined' ? navigator : null;
+  if (nav?.share) {
+    try {
+      await nav.share({ text: message });
+      return 'shared';
+    } catch {
+      return 'cancelled';
+    }
+  }
+  if (!nav?.clipboard?.writeText) return 'unsupported';
+  await nav.clipboard.writeText(message);
+  return 'copied';
+}
+
 async function shareLink(title: string, message: string, url: string): Promise<ShareOutcome> {
   if (Platform.OS === 'web') {
     const nav = typeof navigator !== 'undefined' ? navigator : null;

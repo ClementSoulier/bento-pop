@@ -83,3 +83,7 @@ apps/mobile/android/
 *.jks
 google-service-account*.json
 **/service-account*.json
+
+# Les données de travail de l'équipe, jamais dans ce dépôt public : la base de
+# quiz reprise, les questions et leurs réponses (chantier 57, D18).
+.context/

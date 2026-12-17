@@ -130,7 +130,7 @@ export function floatingFrame(
 
 /**
  * Les écrans sans navigation : l'entrée, un parcours de compte, l'ouverture
- * d'une capsule, un échange en vrai, une adresse inconnue. Partout ailleurs, elle
+ * d'une capsule, une partie de quiz, un échange en vrai, une adresse inconnue. Partout ailleurs, elle
  * reste là.
  */
 const WITHOUT_NAV: ReadonlySet<string> = new Set([
@@ -144,5 +144,7 @@ const WITHOUT_NAV: ReadonlySet<string> = new Set([
 export function showsNav(segments: readonly string[]): boolean {
   const [first, second] = segments;
   if (!first || WITHOUT_NAV.has(first)) return false;
+  // Une partie de quiz (chantier 58) ; la page Quiz et ses thèmes la gardent.
+  if (first === 'quiz' && second === 'play') return false;
   return !(first === 'trades' && second === 'live');
 }

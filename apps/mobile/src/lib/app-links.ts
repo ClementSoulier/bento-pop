@@ -6,6 +6,9 @@
  * - `/u/` : la page d'un compte ;
  * - `/vignette/` : le code d'une vignette (chantier 45) ;
  * - `/echange/` : l'échange en vrai (chantier 47), déclaré d'avance pour que
- *   ses écrans arrivent à distance, sans build.
+ *   ses écrans arrivent à distance, sans build ;
+ * - `/quiz` : l'adresse d'un score partagé (chantier 58). Pas encore dans le fichier
+ *   du site : une app d'avant les quiz l'ouvrirait sans savoir y jouer, quand le
+ *   navigateur, lui, sait.
  */
-export const APP_LINK_PREFIXES = ['/u/', '/vignette/', '/echange/'] as const;
+export const APP_LINK_PREFIXES = ['/u/', '/vignette/', '/echange/', '/quiz'] as const;

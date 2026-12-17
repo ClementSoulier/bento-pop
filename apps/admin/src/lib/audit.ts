@@ -92,6 +92,18 @@ export type AuditAction =
   | 'collection.echange_annule'
   | 'collection.echange_coupe'
   | 'collection.echange_rendu'
+  // Chantier 57 : la réserve de questions des quiz, sans leurs réponses
+  | 'quiz.question_creee'
+  | 'quiz.question_modifiee'
+  | 'quiz.question_tranchee'
+  | 'quiz.question_ecartee'
+  // Chantier 58 : les quiz du jour, les thèmes, les niveaux
+  | 'quiz.niveau_change'
+  | 'quiz.jour_choisi'
+  | 'quiz.jour_recompose'
+  | 'quiz.theme_ouvert'
+  | 'quiz.theme_ferme'
+  | 'quiz.themes_ranges'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'

@@ -1377,6 +1377,17 @@ describe('la collection dans les pages légales', () => {
     );
   });
 
+  it('la confidentialité dit les quiz joués, qui les voit, et qu’ils partent (chantier 58)', async () => {
+    const text = await words('/confidentialite');
+    assert.ok(text.includes('sa première réponse à chaque question'), 'ce qui est gardé');
+    assert.ok(text.includes("Personne d'autre ne les voit"), 'qui les voit');
+    assert.ok(text.includes('corriger les questions et leur niveau'), 'la finalité');
+    assert.ok(text.includes('Quiz joués, réponses et questions signalées'), 'la durée');
+    const deletion = await words('/suppression-compte');
+    assert.ok(deletion.includes('tes quiz, tes réponses'), 'la suppression les emporte');
+    assert.ok(deletion.includes('dans les totaux de chaque question'), 'et dit ce qui reste');
+  });
+
   it('les mentions disent que rien ne s’achète, la suppression que tout part', async () => {
     assert.ok((await words('/mentions-legales')).includes("Rien ne s'achète"));
     const deletion = await words('/suppression-compte');

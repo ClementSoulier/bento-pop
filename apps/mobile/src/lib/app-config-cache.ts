@@ -10,6 +10,22 @@ import type { AppConfig } from './app-config';
  * la mise à jour forcée ne se décident jamais sur une valeur gardée.
  */
 
+/**
+ * Les colonnes à redemander quand la base refuse la lecture faute d'en connaître
+ * une (`42703`, « column app_config.likers_enabled does not exist ») : toutes,
+ * sauf celle qu'elle nomme. Message pas reconnu : sans la plus récente, pour que
+ * la relecture finisse toujours par aboutir.
+ */
+export function withoutMissingColumn(
+  columns: readonly string[],
+  message: string,
+): readonly string[] {
+  const missing = /column (?:\w+\.)?"?(\w+)"? does not exist/.exec(message)?.[1];
+  return missing && columns.includes(missing)
+    ? columns.filter((column) => column !== missing)
+    : columns.slice(0, -1);
+}
+
 export const APP_CONFIG_CACHE_KEY = 'bp_app_config_last';
 
 /**
@@ -37,6 +53,7 @@ const DEFAULTS: AppConfig = {
   codesEnabled: false,
   tradesEnabled: false,
   likersEnabled: false,
+  quizEnabled: false,
 };
 
 export function serializeAppConfig(config: AppConfig): string {

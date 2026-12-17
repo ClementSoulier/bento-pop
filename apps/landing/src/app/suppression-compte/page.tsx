@@ -14,7 +14,7 @@ export default function SuppressionComptePage() {
     <LegalPage
       eyebrow="Compte utilisateur"
       title={'Supprimer\nmon compte.'}
-      updatedAt="14/12/2026"
+      updatedAt="17/12/2026"
     >
       <section>
         <h2>1. Depuis l’app mobile (recommandé)</h2>
@@ -84,7 +84,8 @@ export default function SuppressionComptePage() {
             Tout ce que tu as écrit ou fait dans l’app : tes pourquoi, tes
             commentaires, tes j’aime, tes abonnements et tes abonnés, tes
             réseaux, tes succès, ta collection de vignettes, tes capsules et
-            tes échanges, tes blocages, tes anciens pseudos, tes appareils de notification,
+            tes échanges, tes quiz, tes réponses et les questions que tu as signalées,
+            tes blocages, tes anciens pseudos, tes appareils de notification,
             les données techniques de tes lancements et les jours où tu as ouvert
             l’app.
           </li>
@@ -101,7 +102,9 @@ export default function SuppressionComptePage() {
           compte gardent ton pseudo et une copie du texte signalé jusqu’à un
           an après leur traitement. Les items que tu as proposés restent au
           catalogue, sans auteur. Une vignette que tu as échangée reste à la
-          personne qui l’a reçue, et ton pseudo quitte son histoire.
+          personne qui l’a reçue, et ton pseudo quitte son histoire. Tes
+          réponses aux quiz restent comptées dans les totaux de chaque question,
+          sans rien qui te désigne.
         </p>
       </section>
 

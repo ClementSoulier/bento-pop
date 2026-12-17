@@ -581,6 +581,164 @@ export type MemberStreakRow = {
   best_days: number;
 };
 
+/** Où en est une question de la réserve, chantier 57 (D12). */
+export type QuizStatus = 'to_check' | 'doubt' | 'ready' | 'discarded';
+
+/** Pourquoi une question va à l'équipe, chantier 57 (D14). */
+export type QuizDoubtReason =
+  | 'two_answers'
+  | 'not_found'
+  | 'sources_disagree'
+  | 'may_change'
+  | 'sensitive'
+  | 'reported';
+
+export type QuizLevel = 1 | 2 | 3;
+
+/**
+ * Le contenu d'une question, `p_content` de `admin_quiz_save` : tout, d'un bloc.
+ * Une clé absente vaut vide.
+ */
+export type QuizContentJson = {
+  prompt: string;
+  emojis?: string | null;
+  good?: string | null;
+  wrong?: string[];
+  note?: string | null;
+  level?: QuizLevel | null;
+  sources?: string[];
+  /** Les clés de `quiz_tags`. */
+  tags?: string[];
+  /** Les fiches du catalogue. */
+  items?: string[];
+  doubt_reason?: QuizDoubtReason | null;
+  doubt_note?: string | null;
+  proposal?: Record<string, unknown> | null;
+  origin?: 'apc' | 'pass' | 'team';
+  origin_ref?: string | null;
+  /** Le compte du back-office qui l'enregistre prête : elle compte comme relue. */
+  reviewed_by?: string | null;
+};
+
+/** Les totaux de la page « Quiz », `admin_quiz_figures`, chantier 57 (§4.1). */
+export type QuizFiguresJson = {
+  statuses: Record<QuizStatus, number>;
+  /** Les questions prêtes que personne de l'équipe n'a encore relues. */
+  to_review: number;
+  /** Les questions prêtes de chaque niveau. */
+  levels: Record<'1' | '2' | '3', number>;
+  /** Les sept rayons dans l'ordre, puis les sept angles. */
+  tags: Array<{
+    key: string;
+    kind: 'shelf' | 'angle';
+    label: string;
+    tint: AchievementTint | null;
+    position: number;
+    ready: number;
+    waiting: number;
+    to_review: number;
+  }>;
+  /** Les œuvres qui ont une question, et les plus mises dans les bentos. */
+  works: Array<{
+    id: string;
+    title: string;
+    subtitle: string | null;
+    /** « Série », « Jeu vidéo ». */
+    type_label: string;
+    status: ItemStatus;
+    /** Les membres qui l'ont dans un bento. */
+    members: number;
+    ready: number;
+    waiting: number;
+  }>;
+};
+
+/** Le quiz d'un jour, vu du back-office, `admin_quiz_days`, chantier 58 (§6). */
+export type QuizDayJson = {
+  /** « 2026-12-17 », un jour de Paris. */
+  day: string;
+  /** Qui l'a choisi au back-office ; `null` : composé tout seul. */
+  composed_by: string | null;
+  revision: number;
+  is_today: boolean;
+  questions: Array<{
+    id: string;
+    prompt: string;
+    emojis: string | null;
+    good: string;
+    level: QuizLevel;
+    status: QuizStatus;
+    /** Le rayon sous lequel le quiz la montre. */
+    shelf: string;
+    /** La dernière fois qu'elle est sortie avant ce jour-là. */
+    last_day: string | null;
+  }>;
+  started: number;
+  finished: number;
+  /** Sur huit ; `null` tant que personne n'a fini. */
+  average: number | null;
+};
+
+/** De quoi remplacer une question d'un jour, `admin_quiz_day_search`, chantier 58. */
+export type QuizDayChoicesJson = {
+  total: number;
+  /** Vingt au plus, celles que la composition prendrait d'abord. */
+  questions: Array<{
+    id: string;
+    prompt: string;
+    emojis: string | null;
+    good: string;
+    level: QuizLevel;
+    last_day: string | null;
+    next_day: string | null;
+    /** Sortie ou prévue à moins de 60 jours de là. */
+    recent: boolean;
+    /** Même réponse ou même œuvre qu'une autre question de ce jour. */
+    twin: boolean;
+  }>;
+};
+
+/** Un thème et ce que la réserve lui permet, `admin_quiz_themes`, chantier 58. */
+export type QuizThemeJson = {
+  key: string;
+  kind: 'shelf' | 'angle';
+  label: string;
+  tint: AchievementTint | null;
+  open: boolean;
+  /** La première ouverture. */
+  opened_at: string | null;
+  position: number;
+  steps: number;
+  levels: Array<{ level: QuizLevel; questions: number; steps: number }>;
+};
+
+/** Pourquoi un membre signale une question, chantier 58 (D14). */
+export type QuizReportReason = 'wrong_answer' | 'two_answers' | 'unclear' | 'other';
+
+/** Les signalements d'une question qui attendent, sans aucun nom, `admin_quiz_reports`. */
+export type QuizReportsJson = {
+  question_id: string;
+  /** Prête au premier signalement, à trancher au deuxième. */
+  status: 'ready' | 'doubt';
+  count: number;
+  first_at: string;
+  reasons: Partial<Record<QuizReportReason, number>>;
+  notes: string[];
+};
+
+/** Une question dont le niveau ne colle pas aux réponses, `admin_quiz_levels`. */
+export type QuizLevelGapJson = {
+  id: string;
+  revision: number;
+  prompt: string;
+  good: string;
+  level: QuizLevel;
+  /** Les premières réponses, et combien étaient justes. */
+  asked: number;
+  got_right: number;
+  suggested: QuizLevel;
+};
+
 /** Un exemplaire vivant du compte connecté, `my_collection`, chantier 43. */
 export type MyCollectionRow = {
   copy_id: string;
@@ -1534,6 +1692,11 @@ export type Database = {
            * liste. Chantier 54, D13.
            */
           likers_enabled: boolean;
+          /**
+           * Les quiz, éteints par défaut : la barre et La table restent celles
+           * d'avant, et la base refuse de jouer. Chantier 58, D19.
+           */
+          quiz_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -1557,6 +1720,7 @@ export type Database = {
           codes_enabled?: boolean;
           trades_enabled?: boolean;
           likers_enabled?: boolean;
+          quiz_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -2327,6 +2491,41 @@ export type Database = {
           is_active?: boolean;
         };
         Update: Partial<Omit<Database['public']['Tables']['item_types']['Insert'], 'key'>>;
+        Relationships: [];
+      };
+      /**
+       * La réserve de questions des quiz, chantier 57. Fermée à l'app : la bonne
+       * réponse y est en clair. S'écrit par `admin_quiz_save`, jamais ici.
+       */
+      quiz_questions: {
+        Row: {
+          id: string;
+          prompt: string;
+          emojis: string | null;
+          good: string | null;
+          wrong: string[];
+          note: string | null;
+          level: QuizLevel | null;
+          status: QuizStatus;
+          doubt_reason: QuizDoubtReason | null;
+          doubt_note: string | null;
+          /** La version que propose la vérification ; `null`, elle propose d'écarter. */
+          proposal: Record<string, unknown> | null;
+          sources: string[];
+          checked_at: string | null;
+          /** Quand et par quel compte du back-office elle a été relue. */
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          origin: 'apc' | 'pass' | 'team';
+          origin_ref: string | null;
+          revision: number;
+          created_at: string;
+          updated_at: string;
+          /** Question, bonne réponse et emojis, sans casse ni accents. */
+          search: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
         Relationships: [];
       };
     };
@@ -3203,6 +3402,175 @@ export type Database = {
       admin_set_member_counted: {
         Args: { p_user: string; p_counted: boolean };
         Returns: boolean;
+      };
+      /**
+       * Chantier 58 (§5.2) : la page Quiz, le quiz du jour et les thèmes avec
+       * son avancée. Répond même sans compte ; `{ open: false }` quiz éteints.
+       * Lue par `parseQuizHome` de l'app.
+       */
+      quiz_home: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      /**
+       * Chantier 58 (§5.2) : une partie neuve, ou celle qu'on avait commencée.
+       * `p_kind` : `daily`, ou `theme` avec le thème, le niveau et l'étape. Jamais une
+       * bonne réponse. Rend un refus en clair, `{ error: 'quiz_…' }`. Lue par
+       * `parseQuizRun` de l'app.
+       */
+      quiz_start: {
+        Args: {
+          p_kind: 'daily' | 'theme';
+          p_theme?: string | null;
+          p_level?: QuizLevel | null;
+          p_step?: number | null;
+        };
+        Returns: unknown;
+      };
+      /**
+       * Chantier 58 (D12) : corrige une réponse. La même envoyée deux fois rend le
+       * même verdict et ne compte qu'une fois. `{ changed: true, run }` quand la
+       * question a changé entre-temps. Lue par `parseQuizVerdict` de l'app.
+       */
+      quiz_answer: {
+        Args: { p_run: string; p_question: string; p_answer: string };
+        Returns: unknown;
+      };
+      /** Chantier 58 : une de ses parties, avec les réponses des questions déjà faites. */
+      quiz_review: {
+        Args: { p_run: string };
+        Returns: unknown;
+      };
+      /** Chantier 58 (D14) : signale une question à laquelle on a répondu. */
+      quiz_report: {
+        Args: { p_question: string; p_reason: QuizReportReason; p_note?: string | null };
+        Returns: unknown;
+      };
+      /**
+       * Chantier 58 (§7) : les quiz du compte connecté, pour « Exporter mes données » :
+       * ses parties, ses premières réponses, ses signalements. Jamais une bonne réponse.
+       */
+      my_quiz_export: {
+        Args: Record<string, never>;
+        Returns: {
+          runs: Array<{
+            kind: 'daily' | 'theme';
+            day: string | null;
+            theme: string | null;
+            level: QuizLevel | null;
+            step: number | null;
+            started_at: string;
+            finished_at: string | null;
+            score: number | null;
+            total: number;
+            answers: Array<{ question: string; answer: string | null; right: boolean }>;
+          }>;
+          reports: Array<{
+            question: string;
+            reason: QuizReportReason;
+            note: string | null;
+            created_at: string;
+          }>;
+        };
+      };
+      /**
+       * Chantier 57 : créer, corriger, trancher ou écarter une question. Lève
+       * `quiz_question_changed` si elle a bougé depuis `p_revision`, et les
+       * contraintes `quiz_…` de la table. Service-role seulement.
+       */
+      admin_quiz_save: {
+        Args: {
+          p_id: string | null;
+          p_revision: number | null;
+          p_status: QuizStatus;
+          /** `null` : l'état seul change. */
+          p_content?: QuizContentJson | null;
+        };
+        Returns: { id: string; revision: number; status: QuizStatus };
+      };
+      /**
+       * Chantier 57 : noter qui a relu une question prête, sans la changer.
+       * Sans `p_reviewer`, elle redevient à relire. Service-role seulement.
+       */
+      admin_quiz_review: {
+        Args: { p_id: string; p_revision: number; p_reviewer?: string | null };
+        Returns: { id: string; revision: number; status: QuizStatus };
+      };
+      /** Chantier 57 : la reprise, rejouable. Rend le nombre de questions ajoutées. */
+      admin_quiz_import: {
+        Args: { p_questions: QuizContentJson[] };
+        Returns: number;
+      };
+      /** Chantier 57 : les totaux de la page « Quiz ». Service-role seulement. */
+      admin_quiz_figures: {
+        Args: Record<string, never>;
+        Returns: QuizFiguresJson;
+      };
+      /** Chantier 58 : aujourd'hui et les six jours suivants, composés au besoin. */
+      admin_quiz_days: {
+        Args: Record<string, never>;
+        Returns: QuizDayJson[];
+      };
+      /**
+       * Chantier 58 : choisir les huit questions d'un jour, ou le recomposer
+       * (`p_questions` nul). Lève `quiz_day_started`, `quiz_day_changed` ou
+       * `quiz_day_needs_eight`.
+       */
+      admin_quiz_day_save: {
+        Args: {
+          p_day: string;
+          p_revision: number | null;
+          p_questions: string[] | null;
+          p_by: string;
+        };
+        Returns: QuizDayJson;
+      };
+      /** Chantier 58 : de quoi remplacer `p_out` dans le quiz d'un jour. */
+      admin_quiz_day_search: {
+        Args: {
+          p_day: string;
+          p_out: string;
+          p_tag?: string | null;
+          p_level?: QuizLevel | null;
+          /** Déjà échappé pour `like`, contre `quiz_questions.search`. */
+          p_pattern?: string | null;
+        };
+        Returns: QuizDayChoicesJson;
+      };
+      /** Chantier 58 : les quatorze thèmes dans leur ordre. */
+      admin_quiz_themes: {
+        Args: Record<string, never>;
+        Returns: QuizThemeJson[];
+      };
+      /** Chantier 58 : ouvrir ou fermer. Lève `quiz_theme_too_short` sous trois étapes. */
+      admin_quiz_theme_save: {
+        Args: { p_key: string; p_open: boolean };
+        Returns: null;
+      };
+      /** Chantier 58 : toutes les clés, dans le nouvel ordre. */
+      admin_quiz_themes_sort: {
+        Args: { p_keys: string[] };
+        Returns: null;
+      };
+      /** Chantier 58 : les questions signalées qui attendent une décision. */
+      admin_quiz_reports: {
+        Args: Record<string, never>;
+        Returns: QuizReportsJson[];
+      };
+      /** Chantier 58 : « Annuler », les derniers signalements réglés attendent de nouveau. */
+      admin_quiz_reports_reopen: {
+        Args: { p_question: string };
+        Returns: number;
+      };
+      /** Chantier 58 : les questions dont le niveau ne colle pas, après trente réponses. */
+      admin_quiz_levels: {
+        Args: Record<string, never>;
+        Returns: QuizLevelGapJson[];
+      };
+      /** Chantier 58 : le niveau seul. Lève `quiz_question_changed`. */
+      admin_quiz_set_level: {
+        Args: { p_id: string; p_revision: number; p_level: QuizLevel };
+        Returns: { id: string; revision: number; status: QuizStatus };
       };
       purge_user_deletions: {
         Args: Record<string, never>;

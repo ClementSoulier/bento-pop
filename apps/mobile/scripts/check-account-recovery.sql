@@ -30,6 +30,9 @@ with tranchees(cle, sort) as (
     ('reports.reporter_id', 'portée'),
     ('vignette_code_claims.user_id', 'portée'),
     ('vignette_event_receipts.user_id', 'portée'),
+    ('quiz_runs.user_id', 'portée'),
+    ('quiz_memory.user_id', 'portée'),
+    ('quiz_reports.user_id', 'portée'),
     -- Perdues avec l'ancien compte, exprès : ses appareils, ses rythmes
     -- d'écriture, ses essais ratés.
     ('push_tokens.user_id', 'perdue'),
@@ -85,6 +88,7 @@ select
         'account_blocks.blocker_id', 'account_blocks.blocked_id', 'bento_likes.user_id',
         'items.submitted_by', 'reports.reporter_id', 'vignette_code_claims.user_id',
         'vignette_event_receipts.user_id',
+        'quiz_runs.user_id', 'quiz_memory.user_id', 'quiz_reports.user_id',
         'push_tokens.user_id', 'account_follow_writes.user_id', 'bento_why_writes.user_id',
         'guest_claim_attempts.user_id')
   )                                                                           as cles_compte_connues,

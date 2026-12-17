@@ -14,6 +14,7 @@ const OK: Record<string, Answer> = {
     data: { vignettes: [{ id: 'v1' }], capsules: [], codes: [], trades: [] },
     error: null,
   },
+  my_quiz_export: { data: { runs: [{ kind: 'daily', score: 7 }], reports: [] }, error: null },
 };
 const OFFLINE: Answer = { data: null, error: { message: 'TypeError: Network request failed' } };
 
@@ -49,6 +50,7 @@ describe('loadExportPayload', () => {
     assert.equal(payload.bentos.length, 2);
     assert.deepEqual(payload.pseudo_history, ['lea.old']);
     assert.equal(payload.comments.length, 1);
+    assert.equal(payload.quiz.runs[0]?.score, 7);
     assert.equal(payload.exported_at, '1970-01-01T00:00:00.000Z');
   });
 
@@ -69,6 +71,15 @@ describe('loadExportPayload', () => {
     const { client, asked } = fakeClient({ ...OK, users: OFFLINE });
     await assert.rejects(loadExportPayload(client, 'u1', { email: null }));
     assert.deepEqual(asked, ['users']);
+  });
+
+  it('une base sans les quiz exporte le reste', async () => {
+    const payload = await run({
+      ...OK,
+      my_quiz_export: { data: null, error: { message: 'introuvable', code: 'PGRST202' } },
+    });
+    assert.deepEqual(payload.quiz, { runs: [], reports: [] });
+    assert.equal(payload.collection.vignettes.length, 1);
   });
 
   it('une base sans la collection exporte le reste', async () => {

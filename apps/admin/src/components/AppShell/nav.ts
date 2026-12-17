@@ -26,6 +26,7 @@ export type NavId =
   | 'reports'
   | 'editions'
   | 'catalogue'
+  | 'quiz'
   | 'collection'
   | 'config-app'
   | 'accounts'
@@ -73,6 +74,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: 'reports', href: '/reports', label: 'Modération' },
       { id: 'editions', href: '/editions', label: 'Éditions' },
       { id: 'catalogue', href: '/catalogue', label: 'Catalogue' },
+      { id: 'quiz', href: '/quiz', label: 'Quiz' },
       { id: 'collection', href: '/collection', label: 'Collection' },
       { id: 'config-app', href: '/config/mobile', label: 'Configuration' },
     ],

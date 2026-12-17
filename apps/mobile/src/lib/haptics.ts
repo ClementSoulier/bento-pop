@@ -57,12 +57,20 @@ export function tickFeedback() {
   safely(() => Haptics.selectionAsync());
 }
 
-/** Une capsule s'ouvre : le dessus saute, le tissu tombe, le film part (chantier 44, k05). */
+/**
+ * Une capsule s'ouvre : le dessus saute, le tissu tombe, le film part (chantier 44, k05).
+ * Un quiz se finit (58).
+ */
 export function openFeedback() {
   safely(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
 }
 
-/** Un bento publié, un code validé. */
+/** Une réponse ratée au quiz : douce, elle ne punit pas (chantier 58). */
+export function softFeedback() {
+  safely(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft));
+}
+
+/** Un bento publié, un code validé, une bonne réponse au quiz. */
 export function successFeedback() {
   safely(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
 }

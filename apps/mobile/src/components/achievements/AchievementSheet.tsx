@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import {
@@ -21,6 +22,7 @@ import {
   type AchievementGesture,
   type AchievementView,
 } from '@/lib/achievements';
+import { useFindIsPage, useOpenFind } from '@/components/search/use-open-find';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useAchievementLookup } from './use-achievements';
 
@@ -80,8 +82,21 @@ export function AchievementSheet({
   const progress = view ? achievementProgress(view) : null;
   const progressText = view ? achievementProgressText(view) : null;
 
+  // Trouver en page s'ouvre une fois la feuille redescendue : une route poussée
+  // pendant qu'une modale se ferme se perd sous iOS (chantier 58).
+  const findIsPage = useFindIsPage();
+  const openFind = useOpenFind();
+  const findNext = useRef(false);
+  const onHidden = () => {
+    if (!findNext.current) return;
+    findNext.current = false;
+    openFind();
+  };
+
   const go = (kind: AchievementGesture) => {
+    findNext.current = kind === 'propose' && findIsPage;
     onClose();
+    if (findNext.current) return;
     if (kind === 'share') onShare?.();
     else
       router.navigate(
@@ -93,6 +108,7 @@ export function AchievementSheet({
     <Sheet
       visible={visible && view !== null}
       onClose={onClose}
+      onHidden={onHidden}
       footer={
         action ? (
           <SheetFooter>

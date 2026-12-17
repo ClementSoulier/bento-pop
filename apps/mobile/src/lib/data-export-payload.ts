@@ -72,6 +72,11 @@ export async function loadExportPayload(
   const collection =
     collectionAnswer.error?.code === MISSING_FUNCTION ? null : read(collectionAnswer);
 
+  // 6. Ses quiz, chantier 58 : ses parties, ses réponses et ses signalements,
+  // même quiz éteints. Rien non plus d'une base pas encore migrée.
+  const quizAnswer = await client.rpc('my_quiz_export');
+  const quiz = quizAnswer.error?.code === MISSING_FUNCTION ? null : read(quizAnswer);
+
   return {
     exported_at: now.toISOString(),
     // 2 : la clé `bento`, scalaire, devient `bentos`, un tableau. Un lecteur
@@ -80,8 +85,8 @@ export async function loadExportPayload(
     // ni `comments`, `likes` et `blocked_accounts`, au chantier 22, ni
     // `whys`, au chantier 12, ni `follows`, au chantier 23, ni
     // `notifications`, au chantier 24, ni `social_links`, au chantier 25, ni
-    // `achievements`, au chantier 27, ni `collection`, au chantier 47, ne
-    // changent rien pour lui.
+    // `achievements`, au chantier 27, ni `collection`, au chantier 47, ni
+    // `quiz`, au chantier 58, ne changent rien pour lui.
     schema_version: 2,
     profile,
     account,
@@ -96,5 +101,6 @@ export async function loadExportPayload(
     social_links: social?.social_links ?? { instagram: null, tiktok: null, visible: null },
     achievements: social?.achievements ?? [],
     collection: collection ?? { vignettes: [], capsules: [], codes: [], trades: [] },
+    quiz: quiz ?? { runs: [], reports: [] },
   };
 }

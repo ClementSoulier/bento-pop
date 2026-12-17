@@ -14,7 +14,8 @@
     "catalog:audit": "node scripts/catalog-audit.mjs",
     "catalog:merge": "node scripts/catalog-merge.mjs",
     "catalog:images": "node scripts/catalog-images.mjs",
-    "catalog:about": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalog-about.mjs"
+    "catalog:about": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalog-about.mjs",
+    "quiz:questions": "tsx scripts/quiz-questions.ts"
   },
   "dependencies": {
     "@bento-pop/brand": "workspace:*",

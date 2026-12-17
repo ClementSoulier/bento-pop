@@ -243,6 +243,19 @@ const EXPECTED: Expected[] = [
     fn: 'restoreTradesAction',
     action: 'collection.echange_rendu',
   },
+  // Chantier 57 : la réserve de questions, un seul geste et quatre actions
+  { file: 'quiz/actions.ts', fn: 'saveQuestionAction', action: 'quiz.question_creee' },
+  { file: 'quiz/actions.ts', fn: 'saveQuestionAction', action: 'quiz.question_modifiee' },
+  { file: 'quiz/actions.ts', fn: 'saveQuestionAction', action: 'quiz.question_tranchee' },
+  { file: 'quiz/actions.ts', fn: 'saveQuestionAction', action: 'quiz.question_ecartee' },
+  // Chantier 58 : les quiz du jour, les thèmes, les niveaux, l'interrupteur
+  { file: 'quiz/actions.ts', fn: 'setQuestionLevelAction', action: 'quiz.niveau_change' },
+  { file: 'quiz/jour/actions.ts', fn: 'saveDayAction', action: 'quiz.jour_choisi' },
+  { file: 'quiz/jour/actions.ts', fn: 'saveDayAction', action: 'quiz.jour_recompose' },
+  { file: 'quiz/themes/actions.ts', fn: 'setThemeOpenAction', action: 'quiz.theme_ouvert' },
+  { file: 'quiz/themes/actions.ts', fn: 'setThemeOpenAction', action: 'quiz.theme_ferme' },
+  { file: 'quiz/themes/actions.ts', fn: 'sortThemesAction', action: 'quiz.themes_ranges' },
+  { file: 'config/mobile/actions.ts', fn: 'setQuizSwitchAction', action: 'reglages.app' },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
   { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
@@ -301,7 +314,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 84);
+  assert.equal(EXPECTED.length, 95);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];
