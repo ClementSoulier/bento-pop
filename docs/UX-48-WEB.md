@@ -168,6 +168,9 @@ autres bentos, mais pas encore sa collection : c'est le premier écran du
   puis l'étagère. Pas de bouton. La phrase de « Compose le tien » :
   « Garde ton compte, et tu gagnes aussi des vignettes : une capsule par
   semaine, les codes de l'émission, les éditions et les salons. »
+  Depuis le 17 décembre 2026 : « … une capsule par semaine, et une de plus à
+  chaque succès. » Les codes, les salons et les vignettes d'édition ne sont pas
+  ouverts au lancement : la phrase ne promet que ce qui se gagne dès le premier jour.
 - **w03** : aux couleurs du site, même en-tête et même pied de page ; le
   dos de la vignette, « Une vignette t'attend », trois étapes (installer,
   garder son compte, saisir le code), le code en grand avec « Copier le

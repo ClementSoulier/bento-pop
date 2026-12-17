@@ -6,7 +6,8 @@
 > sont prises à l'option recommandée, **à relire**.
 >
 > **Écrit et recetté en local le jour même** : la base, le remplissage, le back-office et
-> l'app (§7). Pas encore en production.
+> l'app (§7). **En service le 17 décembre 2026 à 16 h 05, quiz éteints** : PR #219 fusionnée,
+> migration jouée avec 103 étapes, 61 en ligne, 40 programmées et 2 brouillons.
 >
 > Suite du [58](./UX-58-LES-QUIZ.md), dont les décisions s'écrivent ici « 58-D1 » à « 58-D23 ».
 > Les quiz ne sont pas encore allumés en production : personne n'a joué, rien n'est à convertir.

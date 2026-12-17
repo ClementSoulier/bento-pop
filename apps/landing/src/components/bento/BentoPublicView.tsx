@@ -43,9 +43,12 @@ export const CALL_TO_ACTION_BLURB =
  * La phrase que « Compose le tien » gagne quand la collection est allumée
  * (chantier 48, w01, D4) : avant la 2.5, elle promettrait ce que l'app ne
  * montre pas encore.
+ *
+ * Elle ne cite que ce qui donne une vignette à coup sûr : les codes, les salons
+ * et les vignettes d'édition s'ouvrent plus tard, chacun à son heure.
  */
 export const COLLECTION_BLURB =
-  'Garde ton compte, et tu gagnes aussi des vignettes : une capsule par semaine, les codes de l’émission, les éditions et les salons.';
+  'Garde ton compte, et tu gagnes aussi des vignettes : une capsule par semaine, et une de plus à chaque succès.';
 
 /** Le compte existe, son bento n'est pas en ligne. */
 export function BentoUnpublishedView({
