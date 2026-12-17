@@ -5,6 +5,7 @@ import { AskSheet, Confetti, type Mood } from '@/design';
 import { successFeedback } from '@/lib/haptics';
 import { answerAsk, useAsk, type AskAnswer } from '@/state/ask';
 import { ASK_BLOCKING_ROUTES, ASK_SETTLE_MS, askVisible } from '@/state/ask-rules';
+import { NotificationPreviews } from './notifications/NotificationPreviews';
 import { ToastHost } from './ToastHost';
 
 /** L'écart entre la feuille et le toast qu'elle suit (D12 du 32). */
@@ -84,6 +85,7 @@ export function AskHost() {
           visible={answered?.id !== current.id}
           mood={(current.mood ?? 'content') as Mood}
           icon={current.icon}
+          lead={current.previews && <NotificationPreviews previews={current.previews} />}
           title={current.title}
           message={current.message}
           primary={current.primary}

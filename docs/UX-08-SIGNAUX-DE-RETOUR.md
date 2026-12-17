@@ -1,5 +1,8 @@
 # Chantier 8 · Signaux de retour : les visites et le rappel
 
+> **Les demandes ont changé au chantier 63**, le 17 décembre 2026 : une seule, qui allume tout,
+> à la place de celles de D5 et du lien de D10. Cf. [`UX-63`](./UX-63-DEMANDER-LES-NOTIFICATIONS.md).
+
 > Spécification écrite le 23 octobre 2026, à partir du code de `main`
 > (`6f0c93a`) et de lectures sur la production, en lecture seule. Aucune
 > écriture en production.

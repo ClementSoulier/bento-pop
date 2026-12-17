@@ -5,6 +5,7 @@ import { AbortTimeoutError } from './abort-timeout';
 import { FEED_QUERY_KEY } from './feed';
 import type { PublicBentoClient, PublicBentoResult, PublicBentoRow } from './public-bento';
 import { MAIN_CASES } from '@bento-pop/supabase-mobile/bento';
+import { bentoMatchesQueryKey } from './matches';
 import {
   PUBLIC_BENTO_QUERY_ROOT,
   PUBLIC_BENTO_STALE_TIME_MS,
@@ -263,6 +264,15 @@ describe('refreshPublicViews', () => {
     );
     assert.equal(first.status, 'pending');
     assert.equal(first.data, undefined);
+  });
+
+  it('remet à zéro les mêmes goûts, qui suivent les cases', () => {
+    const client = newQueryClient();
+    client.setQueryData(bentoMatchesQueryKey('b-principal'), [{ pseudo: 'alice' }]);
+
+    refreshPublicViews(client);
+
+    assert.equal(client.getQueryData(bentoMatchesQueryKey('b-principal')), undefined);
   });
 
   it('invalide le fil sans le vider', () => {

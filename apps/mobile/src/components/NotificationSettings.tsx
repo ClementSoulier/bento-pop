@@ -12,8 +12,9 @@ import {
   type NotificationSection,
   notificationSection,
 } from '@/lib/push';
+import { notificationPromise } from '@/lib/notification-ask';
 import {
-  enablePushFromProfile,
+  enableNotifications,
   openNotificationSettings,
   readChannelBlocks,
   readDeviceSettings,
@@ -109,7 +110,7 @@ export function NotificationSettings() {
   const enable = async () => {
     setBusy(true);
     try {
-      await enablePushFromProfile();
+      await enableNotifications();
       await load();
     } finally {
       setBusy(false);
@@ -151,7 +152,10 @@ export function NotificationSettings() {
 
   if (section.state === 'ask') {
     return (
-      <List header="Notifications" footer="Les notifications sont éteintes sur ce téléphone.">
+      <List
+        header="Notifications"
+        footer={`${notificationPromise(streakOpen)} Tu coupes ensuite ce que tu veux.`}
+      >
         <ListRow
           icon="bell"
           title={busy ? 'Un instant…' : 'Activer les notifications'}

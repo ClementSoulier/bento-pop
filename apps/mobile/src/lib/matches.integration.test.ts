@@ -56,7 +56,7 @@ describe('loadMatches', () => {
     const [request] = stub.requests;
     assert.equal(request?.method, 'POST');
     assert.equal(request?.path, '/rest/v1/rpc/bento_matches');
-    assert.deepEqual(JSON.parse(request?.body ?? '{}'), { p_bento: BENTO, lim: 20 });
+    assert.deepEqual(JSON.parse(request?.body ?? '{}'), { p_bento: BENTO, lim: 50 });
   });
 
   it('rend une liste vide pour un bento sans match', async () => {

@@ -365,15 +365,16 @@ export default function ConfidentialitePage() {
             geste, le bento ou le commentaire concerné et leurs dates, pour ne
             jamais prévenir deux fois du même geste. À partir de la version
             2.5, un rappel du soir, vers 19&nbsp;h, part si
-            l&apos;utilisateur l&apos;a demandé et n&apos;a pas encore joué ;
+            l&apos;utilisateur l&apos;a accepté et n&apos;a pas encore joué ;
             la date du dernier et le nombre de ceux restés sans suite sont
             gardés, pour s&apos;arrêter après deux. Le jeton passe par Expo,
             puis par Apple ou Google, qui livrent la notification (§5).
           </li>
           <li>
-            <strong>Rappel de publication</strong> : une notification
-            qu&apos;un utilisateur accepte pour un bento prêt, programmée sur
-            son appareil, qu&apos;elle ne quitte pas.
+            <strong>Rappel de publication</strong> : si l&apos;utilisateur
+            autorise les notifications, une seule pour un bento prêt et pas
+            encore publié, programmée sur son appareil, qu&apos;elle ne quitte
+            pas.
           </li>
           <li>
             <strong>Données techniques de l&apos;app</strong> : à chaque

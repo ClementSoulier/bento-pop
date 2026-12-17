@@ -10,6 +10,7 @@
  */
 
 import type { IconName } from '@/design/icons';
+import type { NotificationPreview } from '@/lib/notification-ask';
 
 /** Ce qu'on a répondu : l'action principale, la secondaire, ou la feuille fermée sans choisir. */
 export type AskAnswer = 'primary' | 'secondary' | 'dismissed';
@@ -21,6 +22,8 @@ export type AskOptions = {
   mood?: string;
   /** Un pictogramme à la place de la Popy : le ticket d'un joker (chantier 59). */
   icon?: IconName;
+  /** Des exemples de notifications à la place de la Popy (chantier 63). */
+  previews?: readonly NotificationPreview[];
   title: string;
   message?: string;
   primary: string;

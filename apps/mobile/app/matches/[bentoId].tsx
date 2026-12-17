@@ -18,11 +18,11 @@ import { useViewerAccount } from '@/state/session';
 import { publicSupabase } from '@/supabase/client';
 
 /**
- * « Ils ont les mêmes goûts », chantier 20 (D11) : les bentos qui ressemblent le
- * plus à un bento publié, chacun avec ce qu'ils ont en commun.
+ * « Ils ont les mêmes goûts », chantier 20 (D11) : les personnes dont un bento
+ * ressemble le plus à un bento publié, chacune avec ce qu'ils ont en commun.
  *
  * Même requête que le nombre de la page du bento, `bentoMatchesQueryOptions`,
- * donc déjà en cache quand on arrive par lui. Vingt lignes au plus : un
+ * donc déjà en cache quand on arrive par lui. Cinquante lignes au plus : un
  * `ScrollView` suffit.
  *
  * `pseudo` et `own` viennent de la page : ils disent à qui l'on compare, « que

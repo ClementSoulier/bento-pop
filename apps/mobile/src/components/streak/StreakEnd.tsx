@@ -13,20 +13,18 @@ import {
   TopBar,
   readFrom,
 } from '@/design';
+import { NotificationPreviews } from '@/components/notifications/NotificationPreviews';
 import { useQuizKeys } from '@/components/quiz/use-quiz-keys';
 import { ringQuizSound } from '@/components/quiz/use-quiz-sounds';
-import { ON_WEB } from '@/lib/on-web';
-import {
-  acceptStreakReminder,
-  rememberStreakReminderAnswer,
-  streakReminderAskable,
-} from '@/lib/push-runtime';
+import type { NotificationAsk } from '@/lib/notification-ask';
+import { answerNotificationOffer, notificationOffer } from '@/lib/push-runtime';
 import { prepareQuizSounds } from '@/lib/quiz-sound-player';
 import { streakSound } from '@/lib/quiz-sounds';
+import { offerStoreReview } from '@/lib/store-review';
 import { BOX, keepGains, streakBox, streakStory, type Streak } from '@/lib/streak';
 import { TAB_HREFS } from '@/lib/tab-routes';
+import type { AskAnswer } from '@/state/ask';
 import { useQuizSound } from '@/state/quiz-sound';
-import { useToast } from '@/state/toast';
 import { keepForStreak, settleRewards } from './streak-moments';
 import { useStreakGifts } from './use-streak';
 
@@ -37,14 +35,13 @@ const CAPSULE_MS = 1_100;
 /** Le temps de voir sa boîte, avant qu'une feuille monte. */
 const ASK_MS = 1_500;
 
-const REMINDER_FAILED = 'Le rappel n’a pas pu s’activer. Réessaie dans les réglages.';
-
 type Action = { label: string; onPress: () => void };
 
 /**
  * L'écran « Ta série », après le quiz qui vient de gagner la journée (chantier 59, §4.2) :
- * la bouchée tombe dans sa case, ce qu'elle rapporte, puis la suite. Au 2e jour, le rappel
- * se propose, une fois ; au 3e, garder son compte (D1). Jamais les deux.
+ * la bouchée tombe dans sa case, ce qu'elle rapporte, puis la suite. Au 3e jour, garder
+ * son compte (D1) ; un jour sans récompense, les notifications (chantier 63). Jamais les
+ * deux.
  */
 export function StreakEnd({
   streak,
@@ -61,7 +58,10 @@ export function StreakEnd({
   const days = streak.streak;
   const story = streakStory(streak, gifts);
   const titleRef = useRef<View>(null);
-  const [sheet, setSheet] = useState<'keep' | 'reminder' | null>(null);
+  const [keeping, setKeeping] = useState(false);
+  // La feuille garde sa demande le temps de redescendre.
+  const [offer, setOffer] = useState<NotificationAsk | null>(null);
+  const [offering, setOffering] = useState(false);
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
@@ -88,23 +88,30 @@ export function StreakEnd({
     return () => clearTimeout(timer);
   }, [story.capsule, won]);
 
-  // Refermer la feuille sans choisir, c'est non : la question ne revient pas (D12).
-  const declineReminder = () => {
-    setSheet(null);
-    rememberStreakReminderAnswer();
+  const answerOffer = (answer: AskAnswer) => {
+    setOffering(false);
+    void answerNotificationOffer(answer);
   };
 
   const { waiting } = streak;
-  // Un jour sans récompense : le rappel ne vient pas couvrir une capsule.
-  const quiet = days > 1 && days % BOX !== 0 && story.gains.length === 0 && !waiting;
+  // La boîte pleine : la note de l'app, au retour sur un onglet (chantier 64).
+  const full = days > 0 && days % BOX === 0;
+  useEffect(() => {
+    if (full) void offerStoreReview();
+  }, [full]);
+
+  // Un jour sans récompense : la demande ne vient pas couvrir une capsule.
+  const quiet = !full && story.gains.length === 0 && !waiting;
   useEffect(() => {
     if (!waiting && !quiet) return;
     let live = true;
     const timer = setTimeout(() => {
-      if (waiting) setSheet('keep');
+      if (waiting) setKeeping(true);
       else {
-        void streakReminderAskable().then((askable) => {
-          if (live && askable) setSheet('reminder');
+        void notificationOffer('streak').then((next) => {
+          if (!live || !next) return;
+          setOffer(next);
+          setOffering(true);
         });
       }
     }, ASK_MS);
@@ -132,7 +139,7 @@ export function StreakEnd({
       ? { label: 'Plus tard', onPress: onClose }
       : { label: 'Retour aux quiz', onPress: () => router.dismissTo(TAB_HREFS.quiz) };
   useQuizKeys({
-    active: sheet === null,
+    active: !keeping && !offering,
     onAnswer: () => undefined,
     onNext: action.onPress,
   });
@@ -152,26 +159,20 @@ export function StreakEnd({
       >
         {story.gains.length > 0 ? <StreakGains gains={story.gains} /> : null}
       </StreakScene>
-      <KeepSheet visible={sheet === 'keep'} capsules={capsules} onClose={() => setSheet(null)} />
-      {ON_WEB ? null : (
+      <KeepSheet visible={keeping} capsules={capsules} onClose={() => setKeeping(false)} />
+      {offer ? (
         <AskSheet
-          visible={sheet === 'reminder'}
-          title={'On te fait signe le soir ?'}
-          message={'Un seul message, vers 19 h, et seulement si tu n’as pas encore joué.'}
-          primary="Me le rappeler"
-          onPrimary={() => {
-            setSheet(null);
-            void acceptStreakReminder().then((answer) => {
-              const { show } = useToast.getState();
-              if (answer === 'on') show('Rappel du soir activé', { variant: 'success' });
-              if (answer === 'failed') show(REMINDER_FAILED, { variant: 'danger' });
-            });
-          }}
-          secondary="Non merci"
-          onSecondary={declineReminder}
-          onClose={declineReminder}
+          visible={offering}
+          lead={<NotificationPreviews previews={offer.previews} />}
+          title={offer.title}
+          message={offer.message}
+          primary={offer.primary}
+          onPrimary={() => answerOffer('primary')}
+          secondary={offer.secondary}
+          onSecondary={() => answerOffer('secondary')}
+          onClose={() => answerOffer('dismissed')}
         />
-      )}
+      ) : null}
     </Screen>
   );
 }

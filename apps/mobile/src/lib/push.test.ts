@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
-  EDITORIAL_ASK_MESSAGE,
   LINE_SETTING,
   LINE_TEXT,
   NOTIFICATION_LINES,
@@ -17,15 +16,12 @@ import {
   isSocialTarget,
   notificationSection,
   parsePushOfferSnooze,
-  shouldOfferPushCard,
   socialPushRoute,
   planItemTarget,
   publishedBentoPage,
-  pushAskTitle,
+  pushCard,
   pushTargetFromData,
   refreshPushRegistration,
-  shouldOfferEditorialAsk,
-  shouldOfferPushAsk,
   type PushPermission,
   type PushRegistrationDeps,
   type PushRegistrationMemory,
@@ -37,38 +33,6 @@ import {
  * Chantier 17, lot 2. Ce qui décide de la demande d'autorisation et de
  * l'enregistrement d'un appareil, sans module natif.
  */
-describe('shouldOfferPushAsk', () => {
-  it("propose la phrase quand l'autorisation manque et que le système peut encore demander", () => {
-    assert.equal(shouldOfferPushAsk({ granted: false, canAskAgain: true }), true);
-  });
-
-  it('ne propose rien après un refus définitif : le « Oui » n’ouvrirait aucune boîte', () => {
-    assert.equal(shouldOfferPushAsk({ granted: false, canAskAgain: false }), false);
-  });
-
-  it('ne propose rien quand tout est déjà accordé', () => {
-    assert.equal(shouldOfferPushAsk({ granted: true, canAskAgain: true }), false);
-    assert.equal(shouldOfferPushAsk({ granted: true, canAskAgain: false }), false);
-  });
-});
-
-describe('pushAskTitle', () => {
-  it("nomme l'item proposé", () => {
-    assert.equal(
-      pushAskTitle('Interstellar'),
-      'On te prévient quand «\u00a0Interstellar\u00a0» est validé\u00a0?',
-    );
-  });
-
-  it('ôte les espaces autour du titre', () => {
-    assert.equal(pushAskTitle('  Dune  '), 'On te prévient quand «\u00a0Dune\u00a0» est validé\u00a0?');
-  });
-
-  it('se passe du titre quand il est vide', () => {
-    assert.equal(pushAskTitle('   '), 'On te prévient quand ton item est validé\u00a0?');
-  });
-});
-
 describe('refreshPushRegistration', () => {
   type Calls = { permission: number; token: number; register: [string, string][] };
 
@@ -856,49 +820,47 @@ describe('les lignes des réglages (chantiers 40, 42, 47 et 59)', () => {
     assert.ok(LINE_TEXT.editions.help.includes('18\u00a0h'));
   });
 
-  it('le jour des éditions, le même dans les réglages et dans la demande', () => {
+  it('le jour et l’heure des éditions', () => {
     assert.ok(LINE_TEXT.editions.help.endsWith('le lundi à 18\u00a0h.'));
-    assert.ok(EDITORIAL_ASK_MESSAGE.endsWith('le lundi à 18\u00a0h.'));
   });
 });
 
-describe('shouldOfferPushCard (chantier 40, D14)', () => {
+describe('pushCard (chantier 40, D14, et chantier 63)', () => {
   const jamais = { granted: false, canAskAgain: true };
   const now = Date.UTC(2026, 11, 2, 12);
   const jour = 24 * 60 * 60 * 1000;
+  const card = (over: Partial<Parameters<typeof pushCard>[0]> = {}) =>
+    pushCard({ permission: jamais, hasProfile: true, dismissedAt: null, now, ...over });
 
   it('un compte avec un profil, jamais sollicité, sans croix : la carte', () => {
-    assert.equal(shouldOfferPushCard({ permission: jamais, hasProfile: true, dismissedAt: null, now }), true);
+    assert.equal(card(), 'ask');
   });
 
   it('pas sans profil : rien ne peut lui arriver', () => {
-    assert.equal(shouldOfferPushCard({ permission: jamais, hasProfile: false, dismissedAt: null, now }), false);
+    assert.equal(card({ hasProfile: false }), null);
   });
 
-  it('pas quand c’est accordé, ni quand le système ne peut plus demander', () => {
-    for (const permission of [
-      { granted: true, canAskAgain: true },
-      { granted: true, canAskAgain: false },
-      { granted: false, canAskAgain: false },
-    ]) {
-      assert.equal(
-        shouldOfferPushCard({ permission, hasProfile: true, dismissedAt: null, now }),
-        false,
-        JSON.stringify(permission),
-      );
-    }
+  it('pas quand c’est accordé', () => {
+    assert.equal(card({ permission: { granted: true, canAskAgain: true } }), null);
+    assert.equal(card({ permission: { granted: true, canAskAgain: false } }), null);
+  });
+
+  it('refusée pour de bon : elle mène aux réglages du téléphone', () => {
+    const permission = { granted: false, canAskAgain: false };
+    assert.equal(card({ permission }), 'blocked');
+    assert.equal(card({ permission, dismissedAt: now - jour }), null);
   });
 
   it('rangée 30 jours par la croix ou un refus, puis elle revient', () => {
-    const at = (days: number) => shouldOfferPushCard({ permission: jamais, hasProfile: true, dismissedAt: now - days * jour, now });
-    assert.equal(at(0), false);
-    assert.equal(at(29), false);
+    const at = (days: number) => card({ dismissedAt: now - days * jour });
+    assert.equal(at(0), null);
+    assert.equal(at(29), null);
     assert.equal(PUSH_OFFER_SNOOZE_MS, 30 * jour);
-    assert.equal(at(30), true);
+    assert.equal(at(30), 'ask');
   });
 
   it('une croix datée dans le futur, l’horloge reculée, ne retient rien', () => {
-    assert.equal(shouldOfferPushCard({ permission: jamais, hasProfile: true, dismissedAt: now + jour, now }), true);
+    assert.equal(card({ dismissedAt: now + jour }), 'ask');
   });
 
   it('la date rangée se relit, ou ne retient rien', () => {
@@ -908,36 +870,6 @@ describe('shouldOfferPushCard (chantier 40, D14)', () => {
 
   it('aucun canal coupé par défaut', () => {
     assert.ok(NOTIFICATION_LINES.every((line) => NO_CHANNEL_BLOCKS[line] === false));
-  });
-});
-
-describe('shouldOfferEditorialAsk', () => {
-  const peutDemander = { granted: false, canAskAgain: true };
-
-  it('la première fois, autorisation accordée ou encore demandable', () => {
-    assert.equal(
-      shouldOfferEditorialAsk({ permission: { granted: true, canAskAgain: false }, editorialOn: false, alreadyAnswered: false }),
-      true,
-    );
-    assert.equal(shouldOfferEditorialAsk({ permission: peutDemander, editorialOn: false, alreadyAnswered: false }), true);
-  });
-
-  it('jamais deux fois : après un oui comme après un non, le profil décide', () => {
-    assert.equal(shouldOfferEditorialAsk({ permission: peutDemander, editorialOn: false, alreadyAnswered: true }), false);
-  });
-
-  it('pas quand les éditions sont déjà allumées', () => {
-    assert.equal(
-      shouldOfferEditorialAsk({ permission: { granted: true, canAskAgain: true }, editorialOn: true, alreadyAnswered: false }),
-      false,
-    );
-  });
-
-  it('pas quand le système ne peut plus demander : le oui n’ouvrirait rien', () => {
-    assert.equal(
-      shouldOfferEditorialAsk({ permission: { granted: false, canAskAgain: false }, editorialOn: false, alreadyAnswered: false }),
-      false,
-    );
   });
 });
 

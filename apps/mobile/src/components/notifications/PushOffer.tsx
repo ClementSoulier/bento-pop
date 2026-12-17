@@ -4,29 +4,32 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
 import { Banner } from '@/design';
 import { useViewer } from '@/components/follows/use-follows';
+import { useStreakEnabled } from '@/components/streak/use-streak';
+import { NOTIFICATIONS_OFF_SWITCH, notificationPromise } from '@/lib/notification-ask';
+import { ON_WEB } from '@/lib/on-web';
 import {
   PUSH_OFFER,
   PUSH_OFFER_SNOOZE_KEY,
   parsePushOfferSnooze,
-  shouldOfferPushCard,
+  pushCard,
   type PushPermission,
 } from '@/lib/push';
-import { enablePushFromProfile, readPermission } from '@/lib/push-runtime';
+import { enableNotifications, openNotificationSettings, readPermission } from '@/lib/push-runtime';
 
 /**
  * La carte « Sois prévenu tout de suite », en tête de l'onglet Notifs
- * (chantier 40, D14).
+ * (chantier 40, D14), et tout ce qui reste quand la demande du 63 a été repoussée trois
+ * fois.
  *
- * Sans elle, un compte qui ne propose jamais d'item n'est jamais invité à
- * autoriser les notifications, et aucun push d'abonné, de j'aime ou de
- * commentaire ne lui arrive. Elle ne paraît que pour un compte qui a un
- * profil, quand le système peut encore demander. Rien ne s'ouvre tout seul :
- * la boîte du système ne part que sur « Activer ». Sa croix, ou un refus dans
- * la boîte, la range 30 jours sur ce téléphone, comme le bandeau de la
- * newsletter. Accordée, elle s'en va : il n'y a plus rien à demander.
+ * Elle ne paraît que pour un compte qui a un profil. Rien ne s'ouvre tout seul : la
+ * boîte du système ne part que sur « Activer ». Refusée là, elle dit où rallumer les
+ * notifications (chantier 63). Sa croix, ou un refus dans la boîte, la range 30 jours
+ * sur ce téléphone, comme le bandeau de la newsletter. Accordée, elle s'en va : il n'y a
+ * plus rien à demander.
  */
 export function PushOffer() {
   const { hasProfile } = useViewer();
+  const streakOpen = useStreakEnabled();
   // `null` tant que l'autorisation n'est pas lue, `undefined` pour la date de
   // la croix : rien ne paraît avant les deux.
   const [permission, setPermission] = useState<PushPermission | null>(null);
@@ -75,7 +78,7 @@ export function PushOffer() {
   const activate = useCallback(async () => {
     setBusy(true);
     try {
-      const granted = await enablePushFromProfile();
+      const granted = await enableNotifications();
       if (!granted) snooze();
       await load();
     } finally {
@@ -83,18 +86,28 @@ export function PushOffer() {
     }
   }, [load, snooze]);
 
-  const visible =
-    permission !== null &&
-    dismissedAt !== undefined &&
-    shouldOfferPushCard({ permission, hasProfile, dismissedAt, now: Date.now() });
-  if (!visible) return null;
+  const card =
+    ON_WEB || permission === null || dismissedAt === undefined
+      ? null
+      : pushCard({ permission, hasProfile, dismissedAt, now: Date.now() });
+  if (!card) return null;
 
+  if (card === 'blocked') {
+    return (
+      <Banner
+        tone="info"
+        {...PUSH_OFFER.blocked}
+        onAction={openNotificationSettings}
+        onClose={snooze}
+      />
+    );
+  }
   return (
     <Banner
       tone="info"
-      title={PUSH_OFFER.title}
-      message={PUSH_OFFER.message}
-      action={busy ? PUSH_OFFER.busy : PUSH_OFFER.action}
+      title={PUSH_OFFER.ask.title}
+      message={`${notificationPromise(streakOpen)} ${NOTIFICATIONS_OFF_SWITCH}`}
+      action={busy ? PUSH_OFFER.busy : PUSH_OFFER.ask.action}
       onAction={busy ? undefined : () => void activate()}
       onClose={busy ? undefined : snooze}
     />

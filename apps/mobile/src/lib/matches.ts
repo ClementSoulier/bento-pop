@@ -45,13 +45,13 @@ export type BentoMatch = {
 
 export const BENTO_MATCHES_QUERY_ROOT = 'bento-matches';
 
-/** Au plus 20 bentos (D11) : le plus fourni en avait 9 au 23 octobre 2026. */
-export const BENTO_MATCHES_LIMIT = 20;
+/** Le plafond de la base : le bento le plus fourni en avait 29 au 17 décembre 2026. */
+export const BENTO_MATCHES_LIMIT = 50;
 
 /** 5 s, comme le compteur de visites : au-delà, la pastille ne s'affiche pas. */
 export const BENTO_MATCHES_TIMEOUT_MS = 5000;
 
-/** Les matchs valent 5 minutes : ils ne bougent qu'à la publication d'un bento. */
+/** Les matchs valent 5 minutes, sauf après un geste sur un de ses bentos, cf. `refreshPublicViews`. */
 export const BENTO_MATCHES_STALE_MS = 5 * 60 * 1000;
 
 export function bentoMatchesQueryKey(bentoId: string) {
@@ -147,32 +147,24 @@ export function bentoMatchesQueryOptions(
  * compte du bento comparé, pas celui du lecteur, qu'il ne connaît pas, la
  * réponse étant la même pour tous ; sur la page d'un autre, « Ils ont les
  * mêmes goûts » le comptait.
+ *
+ * Un compte une seule fois, par son bento le plus proche, dans l'ordre de la base
+ * (retour de Clément, 17 décembre 2026) : le même goût dans plusieurs éditions
+ * répétait la même personne.
  */
 export function visibleMatches(
   matches: readonly BentoMatch[],
   blocked: BlockedAccounts,
   viewer: ViewerAccount,
 ): BentoMatch[] {
-  return matches.filter(
-    (match) => !isBlockedAccount(blocked, match) && !isViewerAccount(viewer, match),
-  );
-}
-
-/**
- * Les comptes les plus proches, pour la carte « Mêmes goûts que toi » de La table
- * (chantier 51) : un compte une fois, par son bento le plus proche, dans l'ordre de
- * la base.
- */
-export function closestAccounts(matches: readonly BentoMatch[], limit: number): BentoMatch[] {
   const seen = new Set<string>();
-  return matches
-    .filter((match) => {
-      const account = match.userId ?? match.pseudo;
-      if (seen.has(account)) return false;
-      seen.add(account);
-      return true;
-    })
-    .slice(0, limit);
+  return matches.filter((match) => {
+    if (isBlockedAccount(blocked, match) || isViewerAccount(viewer, match)) return false;
+    const account = match.userId ?? match.pseudo;
+    if (seen.has(account)) return false;
+    seen.add(account);
+    return true;
+  });
 }
 
 /** « Dune », « Dune et Arcane », « Dune, Arcane et Severance ». */
@@ -220,10 +212,10 @@ export function matchesPillLabel(count: number): string {
 }
 
 /**
- * Son libellé accessible : « 3 bentos ont les mêmes goûts que toi », sur son
- * propre bento (D12), « que celui-ci » sinon.
+ * Son libellé accessible : « 3 personnes ont les mêmes goûts que toi », sur son
+ * propre bento (D12).
  */
 export function matchesPillAccessibilityLabel(count: number, isOwn: boolean): string {
-  const who = count > 1 ? `${count} bentos ont` : '1 bento a';
-  return `${who} les mêmes goûts que ${isOwn ? 'toi' : 'celui-ci'}`;
+  const who = count > 1 ? `${count} personnes ont` : '1 personne a';
+  return `${who} les mêmes goûts${isOwn ? ' que toi' : ''}`;
 }

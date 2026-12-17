@@ -16,6 +16,7 @@ import {
 import { StreakEnd } from '@/components/streak/StreakEnd';
 import { noteStreakAchievements, openCompose } from '@/components/streak/streak-moments';
 import { useStreak, useStreakGifts } from '@/components/streak/use-streak';
+import { offerNotifications } from '@/lib/push-runtime';
 import { homeThemes, type QuizTheme } from '@/lib/quiz';
 import { quizRunKey, type QuizRunReply } from '@/lib/quiz-actions';
 import { quizResult, shareMessage, stepEnd, type QuizRun } from '@/lib/quiz-game';
@@ -86,6 +87,17 @@ export function QuizFinished({
     return () => clearTimeout(timer);
   }, []);
   const [showStreak, setShowStreak] = useState(false);
+  // Les notifications se proposent au retour sur l'onglet (chantier 63). « Ta série » a sa
+  // propre demande, et qui part composer l'aura à sa dernière case.
+  const composing = useRef(false);
+  const asks = useRef(false);
+  asks.current = fresh && !showStreak;
+  useEffect(
+    () => () => {
+      if (asks.current && !composing.current) void offerNotifications('quiz');
+    },
+    [],
+  );
   const won = fresh && isStreakRun(reply, run.id);
   const gifts = useStreakGifts();
   const told = won && streak ? streakStory(streak, gifts).achievements.join() : '';
@@ -104,7 +116,13 @@ export function QuizFinished({
   const action = won
     ? { label: 'Voir ma série', onPress: () => setShowStreak(true) }
     : invited
-      ? { label: 'Composer mon bento', onPress: openCompose }
+      ? {
+          label: 'Composer mon bento',
+          onPress: () => {
+            composing.current = true;
+            openCompose();
+          },
+        }
       : { ...onward, loading: waiting };
   useQuizKeys({
     active: !showStreak && !waiting,

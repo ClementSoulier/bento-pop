@@ -22,6 +22,7 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { ForceUpdateScreen, MaintenanceScreen } from '@/components/AppBlocker';
 import { AskHost } from '@/components/AskHost';
 import { InAppNoticeHost } from '@/components/InAppNoticeHost';
+import { StoreReviewHost } from '@/components/StoreReviewHost';
 import { ToastHost } from '@/components/ToastHost';
 import { pagesOverSheets } from '@/components/pages-over-sheets';
 import { WideFrame } from '@/components/WideFrame';
@@ -301,6 +302,8 @@ function RootScreens() {
             {/* Chantier 32 (D10) : les demandes, une à la fois, et la célébration
                 de la publication. « Garde ton bento » n'est plus une route. */}
             <AskHost />
+            {/* Chantier 64 : la fenêtre de note du store, à la première série complétée. */}
+            <StoreReviewHost />
             {/* Chantier 35 (D8) : la feuille du tampon d'invité, une pour toute l'app. */}
             <GuestStampHost />
             {/* La case du captcha, quand Cloudflare la demande (`lib/captcha.ts`). */}

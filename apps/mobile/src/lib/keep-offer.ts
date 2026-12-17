@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { ask, celebrate } from '@/state/ask';
 import { ON_WEB, webOr } from './on-web';
-import { offerEditorialConsent } from './push-runtime';
 
 /**
  * La feuille « Garde ton bento », chantier 28 (D4, D11), une demande de la file
@@ -12,11 +11,6 @@ import { offerEditorialConsent } from './push-runtime';
  * Elle se propose une fois par compte : juste après la première publication,
  * et, pour un compte qui a publié avant la nouvelle version, à son premier
  * passage sur le composer. Jamais pour un compte déjà gardé.
- *
- * Juste après la publication, l'accord des éditions du chantier 17 (D20 du
- * 17) attendait aussi : deux questions d'un coup. La feuille passe d'abord,
- * l'accord suit quand on la quitte, ou quand on quitte l'écran « Garde ton
- * compte » qu'elle ouvre.
  */
 
 const offeredKey = (userId: string) => `bp_keep_offered:${userId}`;
@@ -54,17 +48,14 @@ export function postponeKeepOffer(): void {
 
 /** Une proposition à la fois : la publication et le composer peuvent y arriver ensemble. */
 let offering = false;
-let editorialAfter = false;
 
 export async function offerKeepAccount({
   userId,
   kept,
-  thenEditorial,
   celebration = false,
 }: {
   userId: string;
   kept: boolean;
-  thenEditorial: boolean;
   /**
    * La publication vient d'avoir lieu (D13) : les confettis tombent sur la
    * feuille, ou sur l'écran quand elle ne se propose pas.
@@ -73,7 +64,6 @@ export async function offerKeepAccount({
 }): Promise<void> {
   const fallback = () => {
     if (celebration) celebrate();
-    if (thenEditorial) void offerEditorialConsent();
   };
   if (kept || offering || postponed) return fallback();
   offering = true;
@@ -84,7 +74,6 @@ export async function offerKeepAccount({
   } finally {
     offering = false;
   }
-  editorialAfter = thenEditorial;
   const answer = await ask({
     key: 'keep',
     mood: 'bisou',
@@ -94,18 +83,5 @@ export async function offerKeepAccount({
     secondary: KEEP_ASK_LATER,
     confetti: celebration,
   });
-  // « Garder mon compte » ouvre l'écran du même nom, qui prend le relais de
-  // l'accord des éditions à sa fermeture (D11) ; sinon l'accord suit tout de suite.
   if (answer === 'primary') router.push('/account/keep');
-  else releaseEditorialOffer();
-}
-
-/**
- * La feuille ou l'écran « Garde ton compte » qu'elle a ouvert se ferme :
- * l'accord des éditions, s'il attendait.
- */
-export function releaseEditorialOffer(): void {
-  if (!editorialAfter) return;
-  editorialAfter = false;
-  void offerEditorialConsent();
 }

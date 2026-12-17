@@ -9,11 +9,9 @@ import type { ComposeCta } from './compose-cta';
  * bento en base l'est tant que sa date de première publication est vide. Un
  * bento dépublié ne l'est jamais : son auteur l'a retiré.
  *
- * Le rappel se propose une seule fois par bento (D5) : en quittant le
- * composer pour un autre onglet, en revenant de l'écran du pseudo sans avoir
- * publié, ou par le lien « Me le rappeler demain » (D10). Accepté, c'est une
- * notification locale, programmée par le téléphone (D11) : le premier 18 h
- * qui tombe au moins 12 heures plus tard.
+ * Depuis le chantier 63 (R6), il ne se propose plus : les notifications permises, le
+ * téléphone programme une notification locale, une seule par bento (D5), au premier 18 h
+ * qui tombe au moins 12 heures plus tard (D11).
  *
  * N'importe rien d'autre qu'un type : chargeable sous `node:test`.
  * Cf. `docs/UX-08-SIGNAUX-DE-RETOUR.md` §5.3.
@@ -57,24 +55,6 @@ export function readyReminderKey(input: ReadyInput): string | null {
   return input.current.id;
 }
 
-/** Ce que le système permet, lu par `getPermissionsAsync`. */
-export type ReminderPermission = { granted: boolean; canAskAgain: boolean };
-
-/**
- * La question au départ, et le lien : seulement pour un bento prêt, pas
- * encore répondu, et un système qui accorde ou peut encore demander. Après
- * un refus sur iOS, ou le second sur Android, plus rien ne s'affiche :
- * proposer un rappel qui ne pourrait pas arriver serait mentir.
- */
-export function shouldOfferReminder(input: {
-  readyKey: string | null;
-  answered: boolean;
-  permission: ReminderPermission | null;
-}): boolean {
-  if (input.readyKey === null || input.answered || input.permission === null) return false;
-  return input.permission.granted || input.permission.canAskAgain;
-}
-
 const HOUR_MS = 60 * 60 * 1000;
 /** 18 h, l'heure où l'on rouvre son téléphone, comme les éditions du lundi (D20 du 17). */
 export const REMINDER_HOUR = 18;
@@ -95,15 +75,6 @@ export function nextReminderDate(now: Date): Date {
   return candidate;
 }
 
-/** « demain à 18 h », ou « aujourd'hui à 18 h » quand on part en pleine nuit. */
-export function reminderWhenLabel(now: Date, date: Date): string {
-  const sameDay =
-    now.getFullYear() === date.getFullYear() &&
-    now.getMonth() === date.getMonth() &&
-    now.getDate() === date.getDate();
-  return `${sameDay ? "aujourd'hui" : 'demain'} à ${REMINDER_HOUR} h`;
-}
-
 /** Le titre de la notification : 18 caractères, sous les 28 qu'un titre montre (D24 du 17). */
 export const REMINDER_TITLE = 'Ton bento est prêt';
 
@@ -116,14 +87,6 @@ export function reminderBody(bento: { isPrimary: boolean; name: string } | null)
   if (!bento || bento.isPrimary) return "Publie-le pour qu'il rejoigne La table.";
   return `« ${bento.name} » n'attend plus que toi : publie-le pour qu'il rejoigne La table.`;
 }
-
-/** La question au départ, une alerte native comme celles du chantier 17. */
-export const REMINDER_ASK_TITLE = 'Ton bento est prêt';
-export const REMINDER_ASK_MESSAGE = "On te le rappelle demain s'il n'est pas publié\u00a0?";
-export const REMINDER_ASK_ACCEPT = 'Oui, rappelle-moi';
-export const REMINDER_ASK_DECLINE = 'Non merci';
-/** Le lien sous « Publier mon bento », pour un départ que rien n'intercepte (D10). */
-export const REMINDER_LINK_LABEL = 'Me le rappeler demain';
 
 /**
  * Les rappels programmés qui n'ont plus lieu d'être, à annuler au lancement

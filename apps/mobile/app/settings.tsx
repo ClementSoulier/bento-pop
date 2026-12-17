@@ -17,6 +17,7 @@ import { exportUserData } from '@/lib/data-export';
 import { warningFeedback } from '@/lib/haptics';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-urls';
 import { ON_WEB, webOr } from '@/lib/on-web';
+import { openStoreReview } from '@/lib/open-store';
 import { bentoName } from '@/lib/own-bento';
 import { userErrorMessage } from '@/lib/user-error-message';
 import { deleteAccountAndRestart, signOutAccount } from '@/state/account-flow';
@@ -204,6 +205,10 @@ export default function SettingsScreen() {
           <AppearanceSettings />
 
           <List header="À propos">
+            {/* Chantier 64 : la fiche du store ; un navigateur n'a pas d'app à noter. */}
+            {ON_WEB ? null : (
+              <ListRow icon="star" title="Noter l’app" link onPress={openStoreReview} />
+            )}
             <ListRow
               icon="sparkle"
               title="Crédits & attributions"
