@@ -13,6 +13,7 @@ import {
   itemModeratedText,
   socialData,
   socialText,
+  streakReminderText,
 } from './content';
 import {
   type PushTokenRow,
@@ -24,6 +25,7 @@ import {
 import {
   type PushReceipt,
   type PushTicket,
+  maybeSent,
   REQUEST_FAILED,
   type TicketToCheck,
   type TicketsReading,
@@ -35,7 +37,7 @@ import {
  * Les parcours de l'envoi, sans réseau ni base : ceux-ci passent par
  * `PushStore` et `PushSender`, que `store.ts` et `sender.ts` branchent sur
  * Supabase et Expo, et que les tests simulent. Chantier 17, §6.1 ; les push
- * sociaux, chantier 40, §7.
+ * sociaux, chantier 40, §7 ; le rappel du soir, chantier 59, §4.3.
  */
 
 /** Expo conseille de relire un accusé 15 minutes après l'envoi… */
@@ -139,7 +141,17 @@ export type PushStore = {
   releaseSeries(id: string): Promise<void>;
   /** La dernière version de l'app vue pour chaque compte, `user_telemetry.app_version`. */
   appVersions(userIds: string[]): Promise<Map<string, string | null>>;
+  /**
+   * Chantier 59 : qui prévenir ce soir, et leur série. La base applique les
+   * règles et le note : vide hors de 19 h à 21 h, et une fois par soir au plus.
+   */
+  takeStreakReminders(): Promise<StreakReminder[]>;
+  /** Expo injoignable : ils se préviennent au battement suivant. */
+  releaseStreakReminders(userIds: string[]): Promise<void>;
 };
+
+/** Celui qui n'a pas encore joué ce soir, et ses jours d'affilée jusqu'à hier. */
+export type StreakReminder = { userId: string; streak: number };
 
 export type PushSender = {
   /** Un ticket par message, dans l'ordre. Ne lève pas : un lot échoué rend des tickets `RequestFailed`. */
@@ -179,7 +191,7 @@ async function deliver(
     const failed: PushTicket = {
       status: 'error',
       message: errorMessage(error),
-      details: { error: REQUEST_FAILED },
+      details: { error: REQUEST_FAILED, maybeSent: maybeSent(error) },
     };
     tickets = messages.map(() => failed);
   }
@@ -529,6 +541,95 @@ export async function sendDueSocial(deps: PushDeps, now: Date): Promise<SocialOu
   return deliverSocial(deps, now, pushes);
 }
 
+// ─── Le rappel du soir de la série de jours, chantier 59 ─────────────────
+
+/** Le message ne vaut que pour ce soir : parti avant 21 h, il meurt avant minuit. */
+export const STREAK_REMINDER_TTL_S = 3 * 60 * 60;
+
+export type StreakReminderOutcome = {
+  /** Ceux que la base a rendus. */
+  people: number;
+  /** Les messages envoyés, un par appareil. */
+  devices: number;
+  accepted: number;
+  revoked: number;
+  /** Vrai quand des rappels n'ont pas pu partir : le battement suivant réessaie. */
+  released: boolean;
+  errors: string[];
+};
+
+/**
+ * Au battement, entre 19 h et 21 h : un seul message à qui l'a accepté et n'a
+ * pas encore joué. La base choisit et le note ; sans appareil à prévenir, on
+ * ne rend rien, le soir est passé pour ce compte. On ne réessaie que pour ceux
+ * à qui rien n'est parti, c'est sûr : mieux vaut un rappel perdu que deux.
+ */
+export async function sendStreakReminders(
+  deps: PushDeps,
+  now: Date,
+): Promise<StreakReminderOutcome> {
+  const outcome: StreakReminderOutcome = {
+    people: 0,
+    devices: 0,
+    accepted: 0,
+    revoked: 0,
+    released: false,
+    errors: [],
+  };
+  const reminders = await deps.store.takeStreakReminders();
+  outcome.people = reminders.length;
+  if (reminders.length === 0) return outcome;
+
+  const users = reminders.map((r) => r.userId);
+  let tokens: PushTokenRow[];
+  try {
+    tokens = await deps.store.tokensOfUsers(users, staleCutoff(now));
+  } catch (error) {
+    await deps.store.releaseStreakReminders(users).catch(() => undefined);
+    throw error;
+  }
+
+  const sent = reminders.flatMap(({ userId, streak }) =>
+    selectRecipients({ kind: 'streak_reminder', userId }, tokens, now).map((token) => ({
+      token,
+      userId,
+      streak,
+    })),
+  );
+  if (sent.length === 0) return outcome;
+
+  const messages = sent.map(({ token, streak }) =>
+    buildMessage(
+      token.token,
+      'streak_reminder',
+      streakReminderText(streak),
+      {},
+      STREAK_REMINDER_TTL_S,
+    ),
+  );
+  const reading = await deliver(
+    deps,
+    now,
+    'streak_reminder',
+    sent.map((s) => s.token),
+    messages,
+    {},
+  );
+
+  const notSent = new Set(reading.notSent);
+  const reached = new Set(sent.filter((s) => !notSent.has(s.token.id)).map((s) => s.userId));
+  const waiting = [...new Set(sent.map((s) => s.userId))].filter((id) => !reached.has(id));
+  if (waiting.length > 0) {
+    await deps.store.releaseStreakReminders(waiting);
+    outcome.released = true;
+  }
+  outcome.devices = sent.length;
+  outcome.accepted = reading.accepted.length;
+  outcome.revoked = reading.revoke.length;
+  outcome.errors = reading.errors;
+  return outcome;
+}
+
 // ─── Le battement : annoncer, puis relire ───────────────────────────────
 
 export type AnnounceOutcome = {
@@ -611,13 +712,14 @@ export async function checkReceipts(deps: PushDeps, now: Date): Promise<Receipts
 export type TickOutcome = {
   announce: AnnounceOutcome | { error: string };
   social: SocialOutcome | { error: string };
+  streak: StreakReminderOutcome | { error: string };
   receipts: ReceiptsOutcome | { error: string };
 };
 
 /**
  * Ce que fait chaque battement, après que la route l'a noté : l'annonce des
- * éditions, les push sociaux qui attendent (chantier 40), puis la relecture
- * des accusés. Une panne de l'un n'empêche pas les autres.
+ * éditions, les push sociaux qui attendent (chantier 40), les rappels du soir
+ * (chantier 59), puis la relecture des accusés. Une panne de l'un n'empêche pas les autres.
  */
 export async function runTick(deps: PushDeps): Promise<TickOutcome> {
   const now = deps.now();
@@ -635,6 +737,7 @@ export async function runTick(deps: PushDeps): Promise<TickOutcome> {
   return {
     announce: await guard(() => announceEdition(deps, now)),
     social: await guard(() => sendDueSocial(deps, now)),
+    streak: await guard(() => sendStreakReminders(deps, now)),
     receipts: await guard(() => checkReceipts(deps, now)),
   };
 }

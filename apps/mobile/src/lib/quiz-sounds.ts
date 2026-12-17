@@ -9,6 +9,7 @@ import { nextStep, type QuizGame, type QuizRun } from '@/lib/quiz-game';
 /** Les marches : chaque bonne réponse d'affilée part plus haut, la huitième se répète. */
 const TOP_STEP = 8;
 type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type BoxDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type QuizSound =
   | 'touche'
@@ -18,7 +19,10 @@ export type QuizSound =
   | 'suivante'
   | 'rattrape'
   | 'fini'
-  | 'sansfaute';
+  | 'sansfaute'
+  /** La bouchée du jour tombe dans sa case ; la septième remplit la boîte (chantier 59). */
+  | `serie-${BoxDay}`
+  | 'capsule';
 
 /** Les retours de `haptics.ts`, du plus léger au plus marqué. */
 export type QuizFeel = 'tap' | 'light' | 'soft' | 'medium' | 'success';
@@ -36,6 +40,12 @@ export function quizFeel(sound: QuizSound): QuizFeel {
     case 'rate':
       return 'soft';
     case 'fini':
+    case 'serie-1':
+    case 'serie-2':
+    case 'serie-3':
+    case 'serie-4':
+    case 'serie-5':
+    case 'serie-6':
       return 'medium';
     default:
       return 'success';
@@ -43,7 +53,18 @@ export function quizFeel(sound: QuizSound): QuizFeel {
 }
 
 /** Les sons qui durent : le suivant les fait taire, au lieu de se poser dessus. */
-export const LONG_QUIZ_SOUNDS: readonly QuizSound[] = ['depart', 'rattrape', 'fini', 'sansfaute'];
+export const LONG_QUIZ_SOUNDS: readonly QuizSound[] = [
+  'depart',
+  'rattrape',
+  'fini',
+  'sansfaute',
+  'capsule',
+];
+
+/** La note de la bouchée du jour : une de plus à chaque case, la boîte pleine à la septième. */
+export function streakSound(days: number): QuizSound {
+  return `serie-${(((Math.max(days, 1) - 1) % 7) + 1) as BoxDay}`;
+}
 
 /** Où en est la partie à l'oreille : `streak`, les bonnes réponses d'affilée. */
 export type QuizMoment = { game: QuizGame; streak: number };

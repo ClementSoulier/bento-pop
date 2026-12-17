@@ -41,6 +41,7 @@ import {
 import { markCelebrated, wasCelebrated } from './achievement-celebrated-store';
 import { isCollectionNativeVersion } from './collection';
 import { selectDeviceSettings } from './push-settings';
+import { withTimeout } from './with-timeout';
 import {
   DRAFT_REMINDER_KEY,
   REMINDER_ASK_ACCEPT,
@@ -133,6 +134,19 @@ async function ensureAndroidChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
     name: 'Rappels',
     description: 'Quand tu as demandé qu’on te rappelle un bento prêt à publier.',
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
+}
+
+/**
+ * Le canal du rappel de la série (chantier 59), créé quand on l'accepte : avant, les
+ * réglages d'Android montreraient une ligne que rien n'explique.
+ */
+async function ensureStreakChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('streak', {
+    name: LINE_TEXT.streak.title,
+    description: LINE_TEXT.streak.help,
     importance: Notifications.AndroidImportance.DEFAULT,
   });
 }
@@ -273,12 +287,17 @@ async function acceptPush(): Promise<void> {
 
 /** La boîte du système, puis l'enregistrement de l'appareil si elle accorde. */
 async function requestPermissionAndRegister(): Promise<boolean> {
+  const granted = await requestPermission();
+  if (granted) await refreshPush(true);
+  return granted;
+}
+
+async function requestPermission(): Promise<boolean> {
   await ensureAndroidChannels();
   const { granted } = await Notifications.requestPermissionsAsync({
     // Pas de pastille sur l'icône : aucune notification ne la tiendrait à jour.
     ios: { allowAlert: true, allowSound: true, allowBadge: false },
   });
-  if (granted) await refreshPush(true);
   return granted;
 }
 
@@ -442,8 +461,8 @@ export async function readDeviceSettings(): Promise<DeviceSettings | null> {
 
 /**
  * Règle un type sur cet appareil. La base ne laisse écrire que ces colonnes,
- * six depuis le 40, sept depuis le 42, huit depuis le 47, et seulement sur ses
- * propres appareils.
+ * six depuis le 40, sept depuis le 42, huit depuis le 47, neuf depuis le 59, et
+ * seulement sur ses propres appareils.
  */
 export async function writeDeviceSetting(
   setting: keyof DeviceSettings,
@@ -451,6 +470,7 @@ export async function writeDeviceSetting(
 ): Promise<void> {
   const token = memory?.token;
   if (!token) throw new Error('Cet appareil n’est pas enregistré.');
+  if (setting === 'streak' && on) await ensureStreakChannel();
   const patch: Partial<Record<keyof DeviceSettings, boolean>> = { [setting]: on };
   const { data, error } = await supabase
     .from('push_tokens')
@@ -716,5 +736,61 @@ export async function forgetReadyReminders(): Promise<void> {
     if (answered.length > 0) await AsyncStorage.multiRemove(answered);
   } catch (err) {
     console.warn('[rappel] oubli', err);
+  }
+}
+
+// ─── Chantier 59 : le rappel du soir de la série ─────────────────────────
+
+/** Posée à la réponse, oui comme non : une seule question par compte (D12). */
+const streakAnsweredKey = (userId: string) => `bp_streak_reminder_answered:${userId}`;
+
+/**
+ * Proposer le rappel du soir ? Une fois par compte, si le système peut l'accorder, et si
+ * ce téléphone ne l'a pas déjà. Ne lève jamais : sans réponse, rien ne se demande.
+ */
+export async function streakReminderAskable(): Promise<boolean> {
+  const userId = useSession.getState().user?.id;
+  if (Platform.OS === 'web' || !userId) return false;
+  try {
+    if ((await AsyncStorage.getItem(streakAnsweredKey(userId))) !== null) return false;
+    const permission = await readPermission();
+    if (!permission.granted) return permission.canAskAgain;
+    return (await readDeviceSettings())?.streak === false;
+  } catch {
+    return false;
+  }
+}
+
+/** La réponse est retenue : le rappel ne se propose plus, les réglages décident. */
+export function rememberStreakReminderAnswer(): void {
+  const userId = useSession.getState().user?.id;
+  if (!userId) return;
+  AsyncStorage.setItem(streakAnsweredKey(userId), new Date().toISOString()).catch(() => {});
+}
+
+/** Au-delà, un réseau qui ne répond pas est une panne : on le dit. */
+const REMINDER_TIMEOUT_MS = 10_000;
+
+/**
+ * « Me le rappeler ». Une panne ne retient pas la réponse : la question reviendra. Ne
+ * lève jamais.
+ */
+export async function acceptStreakReminder(): Promise<'on' | 'refused' | 'failed'> {
+  try {
+    const { granted } = await readPermission();
+    if (!granted && !(await requestPermission())) {
+      rememberStreakReminderAnswer();
+      return 'refused';
+    }
+    const register = async () => {
+      if (!granted || !memory) await refreshPush(true);
+      await writeDeviceSetting('streak', true);
+      rememberStreakReminderAnswer();
+      return true;
+    };
+    return (await withTimeout(register(), REMINDER_TIMEOUT_MS, false)) ? 'on' : 'failed';
+  } catch (err) {
+    console.warn('[serie] rappel', err);
+    return 'failed';
   }
 }

@@ -7,11 +7,10 @@ import type { DeviceSettings } from './push';
  * pour être testée : `push-runtime.ts` l'appelle avec le jeton de ce
  * téléphone.
  *
- * Depuis le chantier 42 (D2), « Succès » s'y ajoute. Une base pas encore
- * migrée n'a pas la colonne : PostgREST répond `42703` (relevé sur la pile
- * locale le 7 décembre 2026), et l'app relit les six du 40, la ligne
- * « Succès » cachée (D12). Depuis le 47 (T9), « Échanges » de même : sans sa
- * colonne, les sept du 42.
+ * Trois colonnes sont venues après le 40 : « Succès » (42, D2), « Échanges »
+ * (47, T9), « Ma série » (59, D12). Une base pas encore migrée ne les a pas :
+ * PostgREST répond `42703` (relevé sur la pile locale le 7 décembre 2026), et
+ * l'app relit sans la dernière venue, sa ligne cachée (D12 du 42).
  */
 
 export type PushSettingsClient = SupabaseClient<Database>;
@@ -19,32 +18,30 @@ export type PushSettingsClient = SupabaseClient<Database>;
 /** La colonne n'existe pas. */
 const UNDEFINED_COLUMN = '42703';
 
-export async function selectDeviceSettings(client: PushSettingsClient, token: string): Promise<DeviceSettings | null> {
-  const withTrades = await client
-    .from('push_tokens')
-    .select(
-      'transactional, editorial, social_followers, social_likes, social_comments, social_following, achievements, trades',
-    )
-    .eq('token', token)
-    .maybeSingle();
-  if (!withTrades.error) return withTrades.data ?? null;
-  if (withTrades.error.code !== UNDEFINED_COLUMN) throw withTrades.error;
+const COLUMNS = [
+  'transactional',
+  'editorial',
+  'social_followers',
+  'social_likes',
+  'social_comments',
+  'social_following',
+];
+/** Dans l'ordre où les migrations les ont posées. */
+const LATER = ['achievements', 'trades', 'streak'];
+const NOT_YET = { achievements: null, trades: null, streak: null };
 
-  const withAchievements = await client
-    .from('push_tokens')
-    .select(
-      'transactional, editorial, social_followers, social_likes, social_comments, social_following, achievements',
-    )
-    .eq('token', token)
-    .maybeSingle();
-  if (!withAchievements.error) return withAchievements.data ? { ...withAchievements.data, trades: null } : null;
-  if (withAchievements.error.code !== UNDEFINED_COLUMN) throw withAchievements.error;
-
-  const { data, error } = await client
-    .from('push_tokens')
-    .select('transactional, editorial, social_followers, social_likes, social_comments, social_following')
-    .eq('token', token)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? { ...data, achievements: null, trades: null } : null;
+export async function selectDeviceSettings(
+  client: PushSettingsClient,
+  token: string,
+): Promise<DeviceSettings | null> {
+  for (let known = LATER.length; ; known -= 1) {
+    const { data, error } = await client
+      .from('push_tokens')
+      // `*` pour le typage seulement : seules les colonnes nommées se lisent.
+      .select([...COLUMNS, ...LATER.slice(0, known)].join(', ') as '*')
+      .eq('token', token)
+      .maybeSingle();
+    if (!error) return data ? { ...NOT_YET, ...data } : null;
+    if (error.code !== UNDEFINED_COLUMN || known === 0) throw error;
+  }
 }

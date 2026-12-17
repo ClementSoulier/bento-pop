@@ -11,8 +11,8 @@
 > maquettes](https://claude.ai/artifact/CgNGyfPij9o2vuMDSRySaP). Premier chantier
 > spécifié et écrit : [le 57](./UX-57-RESERVE-DE-QUESTIONS.md). Deuxième, écrit et
 > recetté le 17 décembre : [le 58](./UX-58-LES-QUIZ.md). Clément a décidé le 17 de
-> faire partir les quiz avec la 2.5, sans attendre la série (58, §11.1), après un essai
-> sur de vrais téléphones.
+> faire partir les quiz avec la 2.5 (58, §11.1), puis d'y embarquer aussi la série.
+> Troisième, spécifié, codé et essayé en local le 17 : [le 59](./UX-59-LA-SERIE.md).
 >
 > Suite du [chantier 56](./UX-56-MESURER-LE-RETOUR.md), qui donne l'« avant », et
 > sœur de la [roadmap de la collection](./ROADMAP-2-5-COLLECTION.md), dont elle
@@ -365,5 +365,6 @@ huit inscrits par semaine, une personne déplace une ligne.
 
 ## 11. Ce qui reste à trancher
 
-Rien pour les quiz. Les décisions prises à l'option recommandée dans le plan du
-[58](./UX-58-LES-QUIZ.md) §3 restent à relire. Le 59 sera planifié après lui.
+Rien pour les quiz ni pour la série. Les décisions prises à l'option recommandée dans
+les plans du [58](./UX-58-LES-QUIZ.md) §3 et du [59](./UX-59-LA-SERIE.md) §3.2 restent à
+relire.

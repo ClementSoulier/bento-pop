@@ -1027,10 +1027,10 @@ export function achievementLabel(key: AchievementKey): string {
 // ─── Chantier 42 : les succès en base ────────────────────────────────────
 
 /**
- * Les dix compteurs, dans l'ordre où le back-office les propose (§6.2 de la
+ * Les onze compteurs, dans l'ordre où le back-office les propose (§6.2 de la
  * spécification ; les deux de la collection au 43, §6.6 ; celui des échanges
- * au 47). La liste est tenue
- * par la base : un compteur neuf demande une migration et du code.
+ * au 47, celui de la série au 59). La liste est tenue par la base : un compteur neuf
+ * demande une migration et du code.
  */
 export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'bentos_published',
@@ -1043,6 +1043,7 @@ export const ACHIEVEMENT_COUNTERS: readonly AchievementCounter[] = [
   'distinct_vignettes',
   'complete_boxes',
   'trades',
+  'streak_days',
 ];
 
 export type AchievementCounterMeta = {
@@ -1101,6 +1102,12 @@ export const ACHIEVEMENT_COUNTER_META: Readonly<Record<AchievementCounter, Achie
     action: null,
   },
   trades: { label: 'Échanges de vignettes réussis (collection)', one: 'échange', many: 'échanges', action: null },
+  streak_days: {
+    label: 'Jours de la plus longue série (quiz)',
+    one: 'jour de série',
+    many: 'jours de série',
+    action: 'Jouer aux quiz',
+  },
 };
 
 /** Les neuf Popys d'une médaille, les fichiers `popy-<nom>.png` de la marque. */
@@ -1962,7 +1969,7 @@ export const CAPSULE_REPORT: Readonly<Record<CapsuleRarity, readonly CapsuleRari
 };
 
 /** Les provenances d'une capsule. */
-export const CAPSULE_ORIGINS: readonly CapsuleOrigin[] = ['week', 'achievement', 'edition', 'gift'];
+export const CAPSULE_ORIGINS: readonly CapsuleOrigin[] = ['week', 'streak', 'achievement', 'edition', 'gift'];
 
 /**
  * La part de chaque rareté une fois le report fait, d'après le nombre de
@@ -2035,6 +2042,8 @@ export type MyCapsule = {
   editionTitle: string | null;
   /** La vignette que donnera la capsule d'une édition, sans hasard. */
   editionVignetteId: string | null;
+  /** Chantier 59 : la boîte de la série qui l'a donnée ; 0 pour celle du 3e jour. */
+  streakBox: number | null;
 };
 
 const isCapsuleOrigin = (value: unknown): value is CapsuleOrigin =>
@@ -2074,6 +2083,7 @@ export function parseMyCapsules(data: unknown): MyCapsule[] {
       editionId: typeof editionId === 'number' && Number.isInteger(editionId) ? editionId : null,
       editionTitle: optionalText(r.edition_title),
       editionVignetteId: optionalText(r.edition_vignette_id),
+      streakBox: typeof r.streak_box === 'number' ? r.streak_box : null,
     });
   }
   return out;

@@ -5,8 +5,8 @@ import { toDecide, type QuizFigures } from '@/lib/quiz';
 import { QuizTabs, type QuizTab } from './QuizTabs';
 
 /**
- * Le cadre des pages « Quiz », chantiers 57 (§4) et 58 (§6) : le fil, le titre, et
- * les cinq onglets en haut à droite. Sans `'use client'` : les deux files s'en servent
+ * Le cadre des pages « Quiz », chantiers 57 (§4), 58 et 59 (§6) : le fil, le titre, et
+ * les six onglets en haut à droite. Sans `'use client'` : les deux files s'en servent
  * aussi, pour que leur compteur baisse au même rythme qu'elles.
  */
 export function QuizShell({

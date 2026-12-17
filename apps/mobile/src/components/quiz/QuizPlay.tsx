@@ -58,6 +58,9 @@ const close = () => (router.canGoBack() ? router.back() : router.replace(TAB_HRE
 export function QuizPlay({ wanted }: { wanted: QuizWanted }) {
   const { status, start, answer, next, resend } = useQuizGame(wanted);
   const { touch } = useQuizSounds(status.kind === 'playing' ? status.game : null);
+  // Une partie finie sous ses yeux se fête ; rouverte, elle se relit (D7 du 59).
+  const played = useRef(false);
+  if (status.kind === 'playing' && status.game.stage !== 'done') played.current = true;
   const left = status.kind === 'left';
   useEffect(() => {
     if (left) close();
@@ -65,7 +68,9 @@ export function QuizPlay({ wanted }: { wanted: QuizWanted }) {
 
   if (status.kind === 'playing') {
     const { game, sending } = status;
-    if (game.stage === 'done') return <QuizFinished run={game.run} onClose={close} />;
+    if (game.stage === 'done') {
+      return <QuizFinished run={game.run} fresh={played.current} onClose={close} />;
+    }
     if (game.stage === 'again') return <CatchUp game={game} onNext={() => void next()} />;
     return (
       <Question

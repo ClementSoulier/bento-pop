@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { everyParisMidnight } from '@/lib/paris-time';
 import { QUIZ_QUERY_ROOT, fetchQuizHome, quizHomeKey } from '@/lib/quiz-actions';
 import { useAppStatus } from '@/state/app-status';
 import { useSession } from '@/state/session';
@@ -21,7 +22,7 @@ export function useQuizEnabled(): boolean {
   return useAppStatus((s) => s.config?.quizEnabled ?? false);
 }
 
-/** Un seul écouteur pour toute l'app : le quiz du jour change à minuit, app en fond. */
+/** Un seul écouteur pour toute l'app : le quiz du jour change à minuit, app ouverte ou en fond. */
 let listening: QueryClient | null = null;
 
 function refreshOnForeground(client: QueryClient): void {
@@ -30,6 +31,7 @@ function refreshOnForeground(client: QueryClient): void {
   AppState.addEventListener('change', (next) => {
     if (next === 'active') void client.invalidateQueries({ queryKey: [QUIZ_QUERY_ROOT] });
   });
+  everyParisMidnight(() => void client.invalidateQueries({ queryKey: [QUIZ_QUERY_ROOT, 'home'] }));
 }
 
 /**

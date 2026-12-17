@@ -22,6 +22,8 @@ export type TabBarProps = {
   notifs?: number;
   /** Les capsules qui attendent (chantier 44) : un point sur Collection. */
   capsules?: number;
+  /** La boîte de la série attend sa bouchée (chantier 59) : un point sur Quiz. */
+  quizWaits?: boolean;
   /** La Popy et la teinte de la personne, pour l'onglet Profil. */
   mood?: Mood;
   color?: PantryColor;
@@ -43,6 +45,7 @@ export function TabBar({
   tabs = visibleTabs(true),
   notifs = 0,
   capsules = 0,
+  quizWaits = false,
   mood = 'content',
   color = 'yolk',
   onSelect,
@@ -62,7 +65,14 @@ export function TabBar({
     >
       {shown.map((tab, index) => {
         const on = tab.key === active;
-        const label = tabAccessibilityLabel(tab.key, index + 1, shown.length, notifs, capsules);
+        const label = tabAccessibilityLabel(
+          tab.key,
+          index + 1,
+          shown.length,
+          notifs,
+          capsules,
+          quizWaits,
+        );
         return (
           <Pressable
             key={tab.key}
@@ -94,7 +104,7 @@ export function TabBar({
               {tab.key === 'notifs' && notifs > 0 ? (
                 <Badge count={notifs} style={{ position: 'absolute', top: -5, left: 12 }} />
               ) : null}
-              {tab.key === 'collection' && capsules > 0 ? (
+              {(tab.key === 'collection' && capsules > 0) || (tab.key === 'quiz' && quizWaits) ? (
                 <Badge dot style={{ position: 'absolute', top: -4, left: 16 }} />
               ) : null}
             </View>

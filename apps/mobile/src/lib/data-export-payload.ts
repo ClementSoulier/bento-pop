@@ -72,8 +72,8 @@ export async function loadExportPayload(
   const collection =
     collectionAnswer.error?.code === MISSING_FUNCTION ? null : read(collectionAnswer);
 
-  // 6. Ses quiz, chantier 58 : ses parties, ses réponses et ses signalements,
-  // même quiz éteints. Rien non plus d'une base pas encore migrée.
+  // 6. Ses quiz, chantier 58 : ses parties, ses réponses et ses signalements, et
+  // sa série, chantier 59 (ses jours, son record, ses jokers), même éteints. Rien non plus d'une base pas encore migrée.
   const quizAnswer = await client.rpc('my_quiz_export');
   const quiz = quizAnswer.error?.code === MISSING_FUNCTION ? null : read(quizAnswer);
 

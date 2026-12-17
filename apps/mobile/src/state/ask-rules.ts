@@ -9,6 +9,8 @@
  * montre à la fois, dans l'ordre d'arrivée.
  */
 
+import type { IconName } from '@/design/icons';
+
 /** Ce qu'on a répondu : l'action principale, la secondaire, ou la feuille fermée sans choisir. */
 export type AskAnswer = 'primary' | 'secondary' | 'dismissed';
 
@@ -17,6 +19,8 @@ export type AskOptions = {
   key?: string;
   /** L'humeur de Popy, `content` par défaut. */
   mood?: string;
+  /** Un pictogramme à la place de la Popy : le ticket d'un joker (chantier 59). */
+  icon?: IconName;
   title: string;
   message?: string;
   primary: string;

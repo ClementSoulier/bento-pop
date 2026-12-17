@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { celebrateNewAchievements } from '@/components/achievements/celebrate';
 import { announceNewCapsules } from '@/components/collection/use-capsules';
+import { announceStreak } from '@/components/streak/streak-moments';
 import { keptEmail } from '@/lib/account';
 import { publishFirstBento } from '@/lib/bento-actions';
 import { offerKeepAccount, postponeKeepOffer } from '@/lib/keep-offer';
@@ -72,5 +73,6 @@ export async function publishFirst(
   void offerKeepAccount({ userId: accountId, kept, thenEditorial: true, celebration: true });
   // Chantier 42 (D13) : Premier bento, fêté une fois les feuilles parties ;
   // puis sa capsule, pour un compte gardé (chantier 44).
-  void celebrateNewAchievements().then(announceNewCapsules);
+  // Chantier 59 (D6) : le quiz fini avant le pseudo devient le premier jour de la série.
+  void announceStreak(null).then(celebrateNewAchievements).then(announceNewCapsules);
 }

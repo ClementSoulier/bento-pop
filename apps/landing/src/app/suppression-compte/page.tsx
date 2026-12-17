@@ -85,7 +85,7 @@ export default function SuppressionComptePage() {
             commentaires, tes j’aime, tes abonnements et tes abonnés, tes
             réseaux, tes succès, ta collection de vignettes, tes capsules et
             tes échanges, tes quiz, tes réponses et les questions que tu as signalées,
-            tes blocages, tes anciens pseudos, tes appareils de notification,
+            ta série de jours et ton record, tes blocages, tes anciens pseudos, tes appareils de notification,
             les données techniques de tes lancements et les jours où tu as ouvert
             l’app.
           </li>

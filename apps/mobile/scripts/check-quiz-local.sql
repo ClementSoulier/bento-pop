@@ -916,7 +916,8 @@ begin
   perform pg_temp.expect('l''export ne montre pas les questions pas encore répondues',
     v::text not like '%' || (select prompt from public.quiz_questions where id = (pg_temp.ids(v_run))[2]) || '%');
   perform pg_temp.as_member(v_new);
-  perform pg_temp.expect('l''export d''un autre est vide', public.my_quiz_export() = '{"runs": [], "reports": []}');
+  perform pg_temp.expect('l''export d''un autre est vide', public.my_quiz_export() @> '{"runs": [], "reports": []}'
+    and jsonb_array_length(public.my_quiz_export() -> 'runs') + jsonb_array_length(public.my_quiz_export() -> 'reports') = 0);
   perform pg_temp.expect('et ses thèmes sont à zéro',
     (select bool_and((t ->> 'done')::int = 0 and t ->> 'last_at' is null)
      from jsonb_array_elements(public.quiz_home() -> 'themes') t));

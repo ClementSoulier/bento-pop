@@ -103,6 +103,12 @@ export type AppConfig = {
    * rien de natif n'est nécessaire. Faux sur une base d'avant la migration.
    */
   quizEnabled: boolean;
+  /**
+   * Chantier 59 (R31) : allumé, et les quiz aussi, l'app montre la série ;
+   * éteint, aucun écran n'en parle et aucune journée ne se perd. Faux sur une
+   * base d'avant la migration.
+   */
+  streakEnabled: boolean;
 };
 
 /**
@@ -127,7 +133,7 @@ const CONFIG_COLUMNS =
 
 /**
  * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
- * du chantier 35, du 43, du 44, du 45, du 47, du 54, puis du 58.
+ * du chantier 35, du 43, du 44, du 45, du 47, du 54, du 58, puis du 59.
  */
 const LATER_COLUMNS = [
   'guest_claims_enabled',
@@ -137,6 +143,7 @@ const LATER_COLUMNS = [
   'trades_enabled',
   'likers_enabled',
   'quiz_enabled',
+  'streak_enabled',
 ] as const;
 
 export async function fetchAppConfig(): Promise<AppConfig | null> {
@@ -178,6 +185,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     tradesEnabled: r.trades_enabled ?? false,
     likersEnabled: r.likers_enabled ?? false,
     quizEnabled: r.quiz_enabled ?? false,
+    streakEnabled: r.streak_enabled ?? false,
   };
 }
 

@@ -17,6 +17,7 @@ import {
   quizFeel,
   soundsAhead,
   stillRinging,
+  streakSound,
   type QuizMoment,
   type QuizSound,
 } from './quiz-sounds';
@@ -158,10 +159,25 @@ describe('les sons du quiz (§3.5)', () => {
   });
 });
 
+describe('streakSound', () => {
+  it('monte d’une note par case, et recommence avec la boîte suivante', () => {
+    assert.equal(streakSound(1), 'serie-1');
+    assert.equal(streakSound(7), 'serie-7');
+    assert.equal(streakSound(8), 'serie-1');
+    assert.equal(streakSound(100), 'serie-2');
+  });
+
+  it('la boîte pleine et la capsule vibrent plus fort qu’une bouchée', () => {
+    assert.equal(quizFeel(streakSound(4)), 'medium');
+    assert.equal(quizFeel(streakSound(14)), 'success');
+    assert.equal(quizFeel('capsule'), 'success');
+  });
+});
+
 describe('les fichiers des sons', () => {
   const dir = join(__dirname, '..', '..', 'assets', 'sounds', 'quiz');
 
-  it('les quinze du 58, et pas plus de 300 Ko en tout (D21)', () => {
+  it('les quinze du 58, les huit du 59, et pas plus de 480 Ko en tout (D21)', () => {
     const files = readdirSync(dir).filter((file) => file.endsWith('.m4a'));
     const expected: QuizSound[] = [
       'touche',
@@ -179,10 +195,18 @@ describe('les fichiers des sons', () => {
       'rattrape',
       'fini',
       'sansfaute',
+      'serie-1',
+      'serie-2',
+      'serie-3',
+      'serie-4',
+      'serie-5',
+      'serie-6',
+      'serie-7',
+      'capsule',
     ];
     assert.deepEqual(files.sort(), expected.map((name) => `${name}.m4a`).sort());
     const weight = files.reduce((sum, file) => sum + statSync(join(dir, file)).size, 0);
-    assert.ok(weight < 300_000, `${weight} octets`);
+    assert.ok(weight < 480_000, `${weight} octets`);
   });
 });
 

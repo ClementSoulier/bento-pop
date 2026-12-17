@@ -12,12 +12,14 @@ import {
   type PushSender,
   type PushStore,
   type SeriesForPush,
+  type StreakReminder,
   announceSeries,
   checkReceipts,
   notifyAchievement,
   notifyItemModerated,
   notifySocial,
   runTick,
+  sendStreakReminders,
 } from './pipeline';
 import type { PushTokenRow } from './recipients';
 import type { PushReceipt, PushTicket } from './tickets';
@@ -49,6 +51,8 @@ function fausseBase(seed: {
   /** Chantier 44 : les séries, et la dernière version de l'app de chaque compte. */
   series?: SeriesForPush[];
   appVersions?: Record<string, string>;
+  /** Chantier 59 : ce que la base rendrait au battement du soir, une seule fois. */
+  reminders?: StreakReminder[];
 }) {
   const state = {
     items: seed.items ?? [],
@@ -61,6 +65,8 @@ function fausseBase(seed: {
     achievements: seed.achievements ?? [],
     series: seed.series ?? [],
     appVersions: seed.appVersions ?? {},
+    reminders: seed.reminders ?? [],
+    remindersReleased: [] as string[][],
     taken: [] as string[][],
     skipped: [] as { ids: string[]; reason: string }[],
     released: [] as string[][],
@@ -169,6 +175,10 @@ function fausseBase(seed: {
     },
     appVersions: async (userIds) =>
       new Map(userIds.map((u) => [u, state.appVersions[u] ?? null] as const)),
+    takeStreakReminders: async () => state.reminders.splice(0),
+    releaseStreakReminders: async (ids) => {
+      state.remindersReleased.push(ids);
+    },
   };
   return { state, store };
 }
@@ -206,6 +216,7 @@ const appareil = (id: string, over: Partial<PushTokenRow> = {}): PushTokenRow =>
   social_following: true,
   achievements: true,
   trades: true,
+  streak: false,
   last_seen_at: hier,
   revoked_at: null,
   ...over,
@@ -1097,5 +1108,128 @@ describe('l’annonce d’une série, depuis le back-office (chantier 44, §6.9)
     const outcome = await announceSeries('serie-1', deps(concurrent, sender));
     assert.deepEqual(outcome, { state: 'refused', reason: 'already-announced' });
     assert.equal(calls.sent.length, 0);
+  });
+});
+
+describe('le rappel du soir, chantier 59', () => {
+  const appareils = [
+    appareil('tel-a', { user_id: 'a', streak: true }),
+    appareil('tablette-a', { user_id: 'a', streak: false }),
+    appareil('tel-b', { user_id: 'b', streak: true }),
+    appareil('tel-c', { user_id: 'c', streak: false }),
+  ];
+
+  it('un message par appareil qui l’a accepté, avec la bouchée qui manque', async () => {
+    const { state, store } = fausseBase({
+      tokens: appareils,
+      reminders: [
+        { userId: 'a', streak: 4 },
+        { userId: 'b', streak: 14 },
+        { userId: 'c', streak: 3 },
+      ],
+    });
+    const { calls, sender } = fauxExpo();
+    const premier = await runTick(deps(store, sender));
+    assert.deepEqual(premier.streak, {
+      people: 3,
+      devices: 2,
+      accepted: 2,
+      revoked: 0,
+      released: false,
+      errors: [],
+    });
+    assert.deepEqual(calls.sent, [
+      [
+        {
+          to: 'ExponentPushToken[tel-a]',
+          title: 'Ta boîte attend sa 5e bouchée',
+          body: 'Le quiz du jour prend deux minutes.',
+          data: { type: 'streak_reminder' },
+          channelId: 'streak',
+          sound: 'default',
+          priority: 'default',
+          ttl: 3 * 3600,
+        },
+        {
+          to: 'ExponentPushToken[tel-b]',
+          title: "Une nouvelle boîte t'attend",
+          body: 'Le quiz du jour prend deux minutes.',
+          data: { type: 'streak_reminder' },
+          channelId: 'streak',
+          sound: 'default',
+          priority: 'default',
+          ttl: 3 * 3600,
+        },
+      ],
+    ]);
+    assert.deepEqual(state.tickets.map((t) => t.kind), ['streak_reminder', 'streak_reminder']);
+    assert.deepEqual(state.remindersReleased, []);
+
+    await runTick(deps(store, sender));
+    assert.equal(calls.sent.length, 1, 'le battement suivant ne prévient personne de plus');
+  });
+
+  it('Expo injoignable : ils se préviennent au battement suivant', async () => {
+    const { state, store } = fausseBase({
+      tokens: appareils,
+      reminders: [
+        { userId: 'a', streak: 4 },
+        { userId: 'b', streak: 2 },
+      ],
+    });
+    const { sender } = fauxExpo({
+      ticket: () => ({
+        status: 'error',
+        message: 'fetch failed',
+        details: { error: 'RequestFailed' },
+      }),
+    });
+    const outcome = await sendStreakReminders(deps(store, sender), maintenant);
+    assert.equal(outcome.released, true);
+    assert.deepEqual(state.remindersReleased, [['a', 'b']]);
+  });
+
+  it('un envoi dans le doute ne se refait pas, un lot sûrement raté si', async () => {
+    const { state, store } = fausseBase({
+      tokens: appareils,
+      reminders: [
+        { userId: 'a', streak: 4 },
+        { userId: 'b', streak: 2 },
+      ],
+    });
+    const { sender } = fauxExpo({
+      ticket: (message) => ({
+        status: 'error',
+        message: 'fetch failed',
+        details: { error: 'RequestFailed', maybeSent: message.to.includes('tel-a') },
+      }),
+    });
+    const outcome = await sendStreakReminders(deps(store, sender), maintenant);
+    assert.equal(outcome.released, true);
+    assert.deepEqual(state.remindersReleased, [['b']]);
+  });
+
+  it('les appareils illisibles : les rappels sont rendus, le reste du battement passe', async () => {
+    const { state, store } = fausseBase({ reminders: [{ userId: 'a', streak: 4 }] });
+    store.tokensOfUsers = async () => {
+      throw new Error('lecture impossible');
+    };
+    const { sender } = fauxExpo();
+    const outcome = await runTick(deps(store, sender));
+    assert.deepEqual(outcome.streak, { error: 'TickFailed : lecture impossible' });
+    assert.deepEqual(state.remindersReleased, [['a']]);
+    assert.ok('checked' in outcome.receipts);
+  });
+
+  it('aucun appareil : rien ne part, et rien n’est rendu', async () => {
+    const { state, store } = fausseBase({
+      tokens: appareils,
+      reminders: [{ userId: 'c', streak: 3 }],
+    });
+    const { calls, sender } = fauxExpo();
+    const outcome = await sendStreakReminders(deps(store, sender), maintenant);
+    assert.deepEqual([outcome.people, outcome.devices], [1, 0]);
+    assert.equal(calls.sent.length, 0);
+    assert.deepEqual(state.remindersReleased, []);
   });
 });

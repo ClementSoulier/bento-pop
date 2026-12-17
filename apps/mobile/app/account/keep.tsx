@@ -8,6 +8,7 @@ import {
   AccountSecondary,
 } from '@/components/account/AccountScreen';
 import { deliverSetAsideCodes } from '@/components/collection/code-claims';
+import { refreshStreak } from '@/components/streak/streak-moments';
 import { collectionEnabledNow } from '@/components/collection/use-collection';
 import {
   CODE_LENGTH,
@@ -102,6 +103,8 @@ export default function KeepAccountScreen() {
       await confirmKeepCode(supabase, sentTo, value);
       formMemory.clearWait('keep');
       showToast('Compte gardé', { variant: 'success' });
+      // Chantier 59 (D1) : la série qui attendait à trois jours repart.
+      refreshStreak();
       // Chantier 45 (D15) : un code mis de côté arrive maintenant, son toast après celui-ci.
       if (collectionEnabledNow()) void deliverSetAsideCodes();
       if (router.canGoBack()) router.back();

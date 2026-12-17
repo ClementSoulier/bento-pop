@@ -179,7 +179,7 @@ describe('le suivi des capsules (§7.1)', () => {
         // Il y a trois semaines : hors du tableau.
         { origin: 'achievement', grantedAt: '2026-11-16T08:00:00Z', openedAt: null },
       ],
-      { week: 0, achievement: 1, edition: 0, gift: 1 },
+      { week: 0, streak: 2, achievement: 1, edition: 0, gift: 1 },
       maintenant,
     );
     assert.equal(activity.thisWeek, '2026-12-06T23:00:00.000Z');
@@ -215,6 +215,7 @@ describe('d’où vient une capsule, en clair (§7.4)', () => {
     editionId: null,
     editionTitle: null,
     giftReason: null,
+    streakBox: null,
     gave: null,
     ...over,
   });
@@ -244,6 +245,11 @@ describe('d’où vient une capsule, en clair (§7.4)', () => {
       capsuleReason(capsule({ origin: 'gift', giftReason: 'Support, un souci réparé' })),
       'Support, un souci réparé',
     );
+    assert.equal(
+      capsuleReason(capsule({ origin: 'streak', streakBox: 0 })),
+      'Trois jours d’affilée',
+    );
+    assert.equal(capsuleReason(capsule({ origin: 'streak', streakBox: 2 })), 'Boîte pleine n° 2');
   });
 });
 

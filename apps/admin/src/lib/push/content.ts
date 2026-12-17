@@ -15,14 +15,16 @@ import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
 
 /**
  * Ce que retiennent les tickets et le contrôle de santé. `achievement` :
- * chantier 42 ; `collection_series`, l'annonce d'une série : chantier 44.
+ * chantier 42 ; `collection_series`, l'annonce d'une série : chantier 44 ;
+ * `streak_reminder`, le rappel du soir de la série de jours : chantier 59.
  */
 export type PushKind =
   | 'item_moderated'
   | 'edition_released'
   | 'social'
   | 'achievement'
-  | 'collection_series';
+  | 'collection_series'
+  | 'streak_reminder';
 /** Les sortes à un seul canal : les deux du chantier 17, et l'annonce d'une série. */
 export type PlainPushKind = Exclude<PushKind, 'social' | 'achievement'>;
 export type ModerationStatus = 'validated' | 'merged' | 'rejected';
@@ -39,6 +41,8 @@ export const PUSH_CHANNEL: Record<PlainPushKind, string> = {
   // Chantier 44 (§6.9) : l'annonce d'une série suit le réglage des nouveautés,
   // celui des éditions, et prend leur canal, qui existe sur toutes les apps.
   collection_series: 'editions',
+  // Chantier 59 : l'app crée ce canal quand on accepte le rappel du soir.
+  streak_reminder: 'streak',
 };
 
 /**
@@ -160,6 +164,21 @@ export function collectionSeriesText(name: string, inCapsules: boolean): PushTex
     body: title
       ? `${title} arrive dans ta collection. ${next}`
       : `Une série arrive dans ta collection. ${next}`,
+  };
+}
+
+/** Les cases de la boîte de la série de jours (chantier 59). */
+const STREAK_BOX = 7;
+
+/**
+ * Le rappel du soir (chantier 59, §4.3) : la bouchée qui manque à la boîte, jamais
+ * ce qu'on perdrait. Boîte finie la veille : une neuve commence.
+ */
+export function streakReminderText(streak: number): PushText {
+  const next = (Math.max(0, Math.trunc(streak)) % STREAK_BOX) + 1;
+  return {
+    title: next === 1 ? "Une nouvelle boîte t'attend" : `Ta boîte attend sa ${next}e bouchée`,
+    body: 'Le quiz du jour prend deux minutes.',
   };
 }
 

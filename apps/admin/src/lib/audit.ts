@@ -104,6 +104,8 @@ export type AuditAction =
   | 'quiz.theme_ouvert'
   | 'quiz.theme_ferme'
   | 'quiz.themes_ranges'
+  // Chantier 59 : une journée protégée, sans effet sur les séries
+  | 'quiz.journee_protegee'
   // Réglages
   | 'reglages.site'
   | 'reglages.app'

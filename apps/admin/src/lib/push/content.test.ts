@@ -15,6 +15,7 @@ import {
   shorten,
   socialData,
   socialText,
+  streakReminderText,
 } from './content';
 
 describe('ce que dit la notification d’un item modéré', () => {
@@ -241,6 +242,7 @@ describe('le message Expo d’un appareil', () => {
       item_moderated: 'items',
       edition_released: 'editions',
       collection_series: 'editions',
+      streak_reminder: 'streak',
     });
   });
 });
@@ -488,5 +490,30 @@ describe('ce que porte un push social pour son tap (D15)', () => {
       trade_refused: 'trades',
       trade_expired: 'trades',
     });
+  });
+});
+
+describe('le rappel du soir, chantier 59', () => {
+  it('nomme la bouchée qui manque, dans la boîte en cours', () => {
+    assert.deepEqual(streakReminderText(4), {
+      title: 'Ta boîte attend sa 5e bouchée',
+      body: 'Le quiz du jour prend deux minutes.',
+    });
+    assert.equal(streakReminderText(6).title, 'Ta boîte attend sa 7e bouchée');
+    assert.equal(streakReminderText(8).title, 'Ta boîte attend sa 2e bouchée');
+  });
+
+  it('la boîte pleine hier : une neuve commence', () => {
+    for (const streak of [7, 14, 364]) {
+      assert.equal(streakReminderText(streak).title, "Une nouvelle boîte t'attend");
+    }
+  });
+
+  it('tient sur la ligne du titre, et ne menace jamais', () => {
+    for (let streak = 2; streak <= 30; streak += 1) {
+      const { title, body } = streakReminderText(streak);
+      assert.ok(Array.from(title).length <= 29, title);
+      assert.doesNotMatch(`${title} ${body}`, /perd|attention|dernière chance/i);
+    }
   });
 });

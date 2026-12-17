@@ -2,8 +2,10 @@ import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { MobileConfigClient, type MobileConfigRow } from './MobileConfigClient';
 import { QuizSwitch } from './QuizSwitch';
+import { StreakSwitch } from './StreakSwitch';
 import { requireAdmin } from '@/lib/auth';
 import { QuizNotMigrated, loadQuizEnabled, loadThemes } from '@/lib/quiz-data';
+import { loadStreakEnabled } from '@/lib/streaks';
 import type { MobileClient } from '@/lib/collection';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +37,7 @@ export default async function MobileConfigPage() {
     );
   }
 
-  const quiz = await loadQuizSwitch(mobile);
+  const [quiz, streak] = await Promise.all([loadQuizSwitch(mobile), loadStreakEnabled(mobile)]);
   const { data } = await mobile
     .from('app_config')
     .select(
@@ -63,6 +65,7 @@ export default async function MobileConfigPage() {
     >
       <div className="flex flex-col gap-6">
         <QuizSwitch enabled={quiz.enabled} openThemes={quiz.openThemes} />
+        <StreakSwitch enabled={streak} quizEnabled={quiz.enabled === true} />
         <MobileConfigClient config={config} />
       </div>
     </PageShell>

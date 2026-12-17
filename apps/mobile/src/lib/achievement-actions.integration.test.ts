@@ -151,35 +151,54 @@ describe('les réglages de l’appareil, avec « Succès » (D2)', () => {
     social_following: true,
   };
 
-  it('lit les huit colonnes de son jeton', async () => {
-    stub.enqueue([{ ...SIX, achievements: false, trades: true }]);
+  const missing = (column: string) =>
+    stub.enqueue(
+      { code: '42703', details: null, hint: null, message: `column push_tokens.${column} does not exist` },
+      400,
+    );
+  const query = (index: number) => decodeURIComponent(stub.requests[index]?.query ?? '');
+
+  it('lit les neuf colonnes de son jeton', async () => {
+    stub.enqueue([{ ...SIX, achievements: false, trades: true, streak: false }]);
     assert.deepEqual(await selectDeviceSettings(client, 'ExponentPushToken[x]'), {
       ...SIX,
       achievements: false,
       trades: true,
+      streak: false,
     });
     assert.equal(stub.requests.length, 1);
     assert.equal(stub.requests[0]?.path, '/rest/v1/push_tokens');
-    assert.match(stub.requests[0]?.query ?? '', /achievements/);
-    assert.match(stub.requests[0]?.query ?? '', /trades/);
-    assert.match(stub.requests[0]?.query ?? '', /token=eq\.ExponentPushToken\[x\]/);
+    assert.match(query(0), /achievements,trades,streak/);
+    assert.match(query(0), /token=eq\.ExponentPushToken\[x\]/);
   });
 
-  it('sans la colonne des échanges (47) : les sept du 42, « Échanges » à `null`', async () => {
-    stub.enqueue({ code: '42703', details: null, hint: null, message: 'column push_tokens.trades does not exist' }, 400);
-    stub.enqueue([{ ...SIX, achievements: true }]);
-    assert.deepEqual(await selectDeviceSettings(client, 'tok'), { ...SIX, achievements: true, trades: null });
+  it('sans la colonne de la série (59) : les huit du 47, « Ma série » à `null`', async () => {
+    missing('streak');
+    stub.enqueue([{ ...SIX, achievements: true, trades: true }]);
+    assert.deepEqual(await selectDeviceSettings(client, 'tok'), {
+      ...SIX,
+      achievements: true,
+      trades: true,
+      streak: null,
+    });
     assert.equal(stub.requests.length, 2);
-    assert.doesNotMatch(stub.requests[1]?.query ?? '', /trades/);
+    assert.doesNotMatch(query(1), /streak/);
+    assert.match(query(1), /trades/);
   });
 
-  it('sans la colonne, base pas migrée : les six, « Succès » à `null` (D12)', async () => {
-    stub.enqueue({ code: '42703', details: null, hint: null, message: 'column push_tokens.trades does not exist' }, 400);
-    stub.enqueue({ code: '42703', details: null, hint: null, message: 'column push_tokens.achievements does not exist' }, 400);
+  it('une base bien plus ancienne : les six du 40, le reste à `null` (D12)', async () => {
+    missing('streak');
+    missing('trades');
+    missing('achievements');
     stub.enqueue([SIX]);
-    assert.deepEqual(await selectDeviceSettings(client, 'tok'), { ...SIX, achievements: null, trades: null });
-    assert.equal(stub.requests.length, 3);
-    assert.doesNotMatch(stub.requests[2]?.query ?? '', /achievements/);
+    assert.deepEqual(await selectDeviceSettings(client, 'tok'), {
+      ...SIX,
+      achievements: null,
+      trades: null,
+      streak: null,
+    });
+    assert.equal(stub.requests.length, 4);
+    assert.doesNotMatch(query(3), /achievements/);
   });
 
   it('un appareil inconnu : rien ; une autre erreur remonte', async () => {

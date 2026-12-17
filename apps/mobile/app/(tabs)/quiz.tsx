@@ -9,6 +9,8 @@ import { QuizFailed, QuizLoading, QuizPaused } from '@/components/quiz/QuizState
 import { playDailyQuiz } from '@/components/quiz/open-quiz';
 import { themeCards } from '@/components/quiz/theme-cards';
 import { useQuizEnabled, useQuizHome } from '@/components/quiz/use-quiz';
+import { StreakHead } from '@/components/streak/StreakHead';
+import { refreshStreak } from '@/components/streak/streak-moments';
 import {
   QUIZ_SHELVES,
   dailyCard,
@@ -41,7 +43,10 @@ export default function QuizTab() {
   const enabled = useQuizEnabled();
   const focused = useIsFocused();
   const { home, isLoading, isError, refetch } = useQuizHome();
-  const pull = usePulledRefresh(refetch);
+  const pull = usePulledRefresh(() => {
+    refreshStreak();
+    return refetch();
+  });
 
   useEffect(() => {
     if (focused && !enabled) router.navigate(TAB_HREFS.table);
@@ -63,6 +68,7 @@ export default function QuizTab() {
         <TopBar variant="large" title="Quiz" />
         {home?.open ? (
           <View style={{ paddingTop: 4, paddingHorizontal: side, gap: 24 }}>
+            <StreakHead finishedToday={home.daily.finished} />
             <DayCard daily={home.daily} />
             {home.themes.length > 0 ? (
               <Themes themes={home.themes} more={home.next !== null} width={width - 2 * side} />

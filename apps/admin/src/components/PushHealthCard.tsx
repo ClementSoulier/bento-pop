@@ -26,6 +26,7 @@ const KIND_LABEL = {
   social: 'push social',
   achievement: 'succès',
   collection_series: 'série annoncée',
+  streak_reminder: 'rappel du soir',
 } as const;
 
 export async function PushHealthCard() {

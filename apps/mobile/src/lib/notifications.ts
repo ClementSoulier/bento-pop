@@ -290,6 +290,8 @@ export function notificationParts(
             : [plain("La capsule d'une édition t'attend")];
         case 'gift':
           return [plain("L'équipe t'a offert une capsule")];
+        case 'streak':
+          return [plain("Une capsule t'attend : "), { text: 'celle de ta série', strong: true }];
         default:
           return [plain("Une capsule t'attend")];
       }

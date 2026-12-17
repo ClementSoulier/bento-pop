@@ -49,6 +49,12 @@ describe('les onglets de la barre', () => {
     ]);
     assert.deepEqual(visibleTabs(false, false, true), ['table', 'quiz', 'compose', 'profil']);
     assert.equal(tabAccessibilityLabel('quiz', 2, 5), 'Quiz, onglet 2 sur 5');
+    // Le point de la série (chantier 59, R33), et seulement sur Quiz.
+    assert.equal(
+      tabAccessibilityLabel('quiz', 2, 5, 0, 0, true),
+      'Quiz, ta boîte attend sa bouchée, onglet 2 sur 5',
+    );
+    assert.equal(tabAccessibilityLabel('table', 1, 5, 0, 0, true), 'La table, onglet 1 sur 5');
   });
 
   it('les quiz éteints, restent exactement ceux d’avant, sur téléphone comme sur ordinateur (D19)', () => {

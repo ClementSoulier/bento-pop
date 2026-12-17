@@ -28,10 +28,10 @@ import { calendarDayLabel, parisDayMonth, parisDayNumber, parisWeekday } from '.
 // ─── La provenance ──────────────────────────────────────────────────────
 
 /** Le pictogramme de l'autocollant d'une provenance. */
-export type CapsulePicto = 'calendar' | 'trophy' | 'star' | 'gift';
+export type CapsulePicto = 'calendar' | 'trophy' | 'star' | 'gift' | 'onigiri';
 
 /** La teinte de la coque, qui redit la provenance sans jamais la dire seule. */
-export type CapsuleTint = 'ramune' | 'wasabi' | 'sakura' | 'shiso';
+export type CapsuleTint = 'ramune' | 'wasabi' | 'sakura' | 'shiso' | 'thon';
 
 export type CapsuleLook = {
   /** Le mot de l'autocollant, « Semaine ». */
@@ -43,15 +43,16 @@ export type CapsuleLook = {
 };
 
 /**
- * Les quatre provenances (§5, LISEZMOI du 44) : la semaine en ramune, un
- * succès en wasabi, une édition en sakura. La capsule offerte (D16) dit
- * OFFERTE, sur le shiso, avec un cadeau : à valider avec les emballages.
+ * Les provenances (§5, LISEZMOI du 44) : la semaine en ramune, un succès en
+ * wasabi, une édition en sakura. La capsule offerte (D16) dit OFFERTE, sur le
+ * shiso, avec un cadeau. Celle de la série (chantier 59, D10), en thon.
  */
 export const CAPSULE_LOOKS: Readonly<Record<CapsuleOrigin, CapsuleLook>> = {
   week: { sticker: 'Semaine', title: 'Capsule de la semaine', picto: 'calendar', tint: 'ramune' },
   achievement: { sticker: 'Succès', title: 'Capsule d’un succès', picto: 'trophy', tint: 'wasabi' },
   edition: { sticker: 'Édition', title: 'Capsule de l’édition', picto: 'star', tint: 'sakura' },
   gift: { sticker: 'Offerte', title: 'Capsule offerte', picto: 'gift', tint: 'shiso' },
+  streak: { sticker: 'Série', title: 'Capsule de ta série', picto: 'onigiri', tint: 'thon' },
 };
 
 /** Une capsule tirée au hasard montre ses chances ; celle d'une édition dit ce qu'elle contient. */
@@ -113,6 +114,10 @@ export function capsuleReason(capsule: MyCapsule, now: number = Date.now()): str
         : 'Contient la vignette de l’édition';
     case 'gift':
       return 'L’équipe te l’a offerte';
+    case 'streak':
+      return capsule.streakBox === 0
+        ? 'Pour tes trois premiers jours de série'
+        : 'Pour ta boîte pleine';
   }
 }
 
@@ -154,7 +159,7 @@ function joinFr(parts: readonly string[]): string {
 
 /**
  * Les capsules qui attendent dans l'ordre de k02 et de leur résumé : la
- * semaine, puis les succès, les éditions, les cadeaux ; à provenance égale,
+ * semaine, la série, puis les succès, les éditions, les cadeaux ; à provenance égale,
  * la plus ancienne d'abord. La carte de l'album montre la première.
  */
 export function orderCapsules(capsules: readonly MyCapsule[]): MyCapsule[] {
@@ -170,8 +175,8 @@ export function orderCapsules(capsules: readonly MyCapsule[]): MyCapsule[] {
 
 /**
  * D'où viennent plusieurs capsules (k02) : « De la semaine, d’un succès et
- * du Bento du Nouvel An. », toujours dans cet ordre : semaine, succès,
- * édition, cadeau.
+ * du Bento du Nouvel An. », toujours dans cet ordre : semaine, série,
+ * succès, édition, cadeau.
  */
 export function capsulesSummary(capsules: readonly MyCapsule[]): string {
   const counts = new Map<CapsuleOrigin, number>();
@@ -191,6 +196,8 @@ export function capsulesSummary(capsules: readonly MyCapsule[]): string {
       }
       case 'gift':
         return n > 1 ? `de ${COUNT.format(n)} cadeaux de l’équipe` : 'd’un cadeau de l’équipe';
+      case 'streak':
+        return 'de ta série';
     }
   });
   const text = joinFr(parts);
@@ -490,12 +497,22 @@ export function drawSentence(catalogue: readonly CatalogueSeries[] | null): stri
   return `La capsule tire d’abord la rareté, puis une vignette de cette rareté parmi ${among}.`;
 }
 
-/** D'où viennent les capsules (k08, v02), une ligne par provenance. */
-export const CAPSULE_SOURCES: readonly {
+/** D'où vient une capsule, dite en deux lignes. */
+export type CapsuleSource = {
   origin: Exclude<CapsuleOrigin, 'gift'>;
   title: string;
   detail: string;
-}[] = [
+};
+
+/** Celle de la série, quand elle est allumée (chantier 59, R10). */
+export const STREAK_SOURCE: CapsuleSource = {
+  origin: 'streak',
+  title: 'Une par boîte pleine',
+  detail: 'Au 3e jour de ta série, puis tous les sept jours joués d’affilée.',
+};
+
+/** D'où viennent les capsules (k08, v02), une ligne par provenance. */
+export const CAPSULE_SOURCES: readonly CapsuleSource[] = [
   {
     origin: 'week',
     title: 'Une par semaine',
@@ -515,11 +532,7 @@ export const CAPSULE_SOURCES: readonly {
 ];
 
 /** Les premières vignettes (v02) : comment elles viennent, sans les codes (45). */
-export const FIRST_VIGNETTES: readonly {
-  origin: Exclude<CapsuleOrigin, 'gift'>;
-  title: string;
-  detail: string;
-}[] = [
+export const FIRST_VIGNETTES: readonly CapsuleSource[] = [
   {
     origin: 'week',
     title: 'Une capsule par semaine',
@@ -590,7 +603,9 @@ export function parseCapsuleNotification(
   const bar = detail.indexOf('|');
   const origin = bar < 0 ? detail : detail.slice(0, bar);
   const rest = bar < 0 ? '' : detail.slice(bar + 1).trim();
-  if (origin !== 'week' && origin !== 'edition' && origin !== 'gift') return null;
+  if (origin !== 'week' && origin !== 'edition' && origin !== 'gift' && origin !== 'streak') {
+    return null;
+  }
   return { origin, editionTitle: origin === 'edition' && rest ? rest : null };
 }
 
@@ -684,6 +699,12 @@ export function openingHeading(
       };
     case 'gift':
       return { eyebrow: 'Offerte', title: 'L’équipe te l’a offerte', contains: null };
+    case 'streak':
+      return {
+        eyebrow: 'Ta série',
+        title: capsule.streakBox === 0 ? 'Tes trois premiers jours' : 'Ta boîte est pleine',
+        contains: null,
+      };
   }
 }
 

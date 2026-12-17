@@ -2,7 +2,7 @@ import 'server-only';
 import { Expo } from 'expo-server-sdk';
 import type { PushMessage } from './content';
 import type { PushSender } from './pipeline';
-import { type PushReceipt, type PushTicket, REQUEST_FAILED } from './tickets';
+import { maybeSent, type PushReceipt, type PushTicket, REQUEST_FAILED } from './tickets';
 
 /**
  * `PushSender` sur le SDK d'Expo, qui découpe par 100 messages et 1 000
@@ -27,9 +27,8 @@ export function createExpoSender(accessToken?: string): PushSender {
           tickets.push(...(await expo.sendPushNotificationsAsync(chunk)));
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          tickets.push(
-            ...chunk.map((): PushTicket => ({ status: 'error', message, details: { error: REQUEST_FAILED } })),
-          );
+          const details = { error: REQUEST_FAILED, maybeSent: maybeSent(error) };
+          tickets.push(...chunk.map((): PushTicket => ({ status: 'error', message, details })));
         }
       }
       return tickets;

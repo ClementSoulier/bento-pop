@@ -4,11 +4,13 @@ import { List, ListRow } from '@/design';
 import { useFollowsEnabled, useFollowsRefresh } from '@/components/follows/use-follows';
 import { useLikersEnabled } from '@/components/social/use-bento-actions';
 import { useSocialLinksEnabled } from '@/components/social-links/use-social-links';
+import { useStreakEnabled } from '@/components/streak/use-streak';
 import { writeFollowApproval } from '@/lib/follow-actions';
 import { BENTO_MATCHES_QUERY_ROOT } from '@/lib/matches';
 import { writeSearchable } from '@/lib/search';
 import { writeSocialSetting } from '@/lib/social-actions';
 import { SOCIAL_LINKS_ROOT, writeSocialVisible } from '@/lib/social-link-actions';
+import { STREAK_QUERY_ROOT, writeStreakVisible } from '@/lib/streak-actions';
 import { writeShowVisits } from '@/lib/visits';
 import { useSession } from '@/state/session';
 import { useSocial } from '@/state/social';
@@ -21,7 +23,8 @@ type Setting =
   | 'accept_comments'
   | 'accept_likes'
   | 'follow_approval'
-  | 'social_visible';
+  | 'social_visible'
+  | 'streak_visible';
 
 /**
  * La section Confidentialité du profil : « Afficher mes visites » (chantier 8,
@@ -30,8 +33,8 @@ type Setting =
  * et ils se retrouvent tous ici (chantier 20, D9) : un écran à part viendra
  * quand les chantiers 22, 23 et 25 ajouteront les leurs. Le 22 y ajoute
  * « Accepter les commentaires » et « Afficher les j'aime » (D14), le 23
- * « Valider mes abonnés » (D3), le 25 « Afficher mes réseaux » (D3) : six
- * interrupteurs, qui referment le chantier 26 (D18 du 25).
+ * « Valider mes abonnés » (D3), le 25 « Afficher mes réseaux » (D3), le 59
+ * « Afficher ma série » (R11).
  *
  * Rien sans profil : sans pseudo, aucun bento n'est en ligne, et il n'y a
  * rien à masquer ni à retirer de la recherche.
@@ -50,6 +53,7 @@ export function PrivacySettings() {
   const refreshFollows = useFollowsRefresh();
   const socialOn = useSocialLinksEnabled();
   const likersOn = useLikersEnabled();
+  const streakOn = useStreakEnabled();
 
   if (!profile) return null;
 
@@ -75,6 +79,9 @@ export function PrivacySettings() {
       } else if (setting === 'social_visible') {
         await writeSocialVisible(supabase, profile.id, on);
         void queryClient.invalidateQueries({ queryKey: [SOCIAL_LINKS_ROOT] });
+      } else if (setting === 'streak_visible') {
+        await writeStreakVisible(supabase, profile.id, on);
+        void queryClient.invalidateQueries({ queryKey: [STREAK_QUERY_ROOT] });
       } else {
         await writeSearchable(supabase, profile.id, on);
         // Les matchs en cache, valables 5 minutes, le montreraient encore sur
@@ -175,6 +182,18 @@ export function PrivacySettings() {
           trailing="switch"
           checked={profile.social_visible}
           onValueChange={(on) => void toggle('social_visible', on)}
+          disabled={busy}
+        />
+      ) : null}
+      {streakOn ? (
+        <ListRow
+          icon="bowl-steam"
+          title="Afficher ma série"
+          subtitle="Tes jours de série et ton record, sur ton profil."
+          note={profile.streak_visible === false ? 'Masquée : toi seul la vois.' : undefined}
+          trailing="switch"
+          checked={profile.streak_visible !== false}
+          onValueChange={(on) => void toggle('streak_visible', on)}
           disabled={busy}
         />
       ) : null}
