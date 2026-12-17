@@ -17,8 +17,8 @@
 > **Codé à partir du 15 décembre 2026**, sur « Code ». **Lot 1 fait** : la base
 > (§6, §9.1). **Lot 2 fait** : le back-office (§7, §9.2). **Lot 3 fait** : la
 > politique de confidentialité, la documentation et la répétition de la mise en
-> service (§8, §9.3). Reste la mise en service elle-même (§12), après l'envoi de la
-> 2.5. Rien n'est en production.
+> service (§8, §9.3). Reste la mise en service elle-même (§12), avancée avant l'envoi de
+> la 2.5 le 17 décembre, parce que les quiz en dépendent ([58](./UX-58-LES-QUIZ.md), §11.1).
 >
 > Cf. [le récap Discord](./RECAP-DISCORD.md), [le chantier 35](./UX-35-RECLAMER-UN-PROFIL-INVITE.md)
 > et [le 50](./UX-50-RECUPERER-UN-COMPTE.md) pour les comptes qui changent
@@ -452,8 +452,8 @@ deux lots.
 
 ## 12. Mise en service
 
-Après l'envoi de la 2.5 aux stores, pour ne rien bouger en base avant. Attendre ne
-fait rien perdre : le passé est repris.
+Prévue après l'envoi de la 2.5 aux stores, pour ne rien bouger en base avant. Avancée le
+17 décembre 2026 : les quiz partent avec la 2.5, et leur migration a besoin de celle-ci.
 
 1. **Mettre la date du jour** en tête de la politique de confidentialité
    (`updatedAt`), puis **fusionner**. La politique part en ligne avec la landing. Le
