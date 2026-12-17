@@ -7,15 +7,14 @@ import { Icon } from '@/design/Icon';
 import type { IconName } from '@/design/icons';
 import {
   CAPSULE_LOOKS,
-  CAPSULE_SOURCES,
-  FIRST_VIGNETTES,
-  STREAK_SOURCE,
   capsuleCardModel,
   capsuleOdds,
   capsuleReason,
   capsuleReportNotes,
   capsuleRowLabel,
+  capsuleSources,
   drawSentence,
+  firstVignettes,
   isRandomCapsule,
   ODDS_LINK,
   type CapsuleOdd,
@@ -93,7 +92,7 @@ export function CapsuleSection({ album }: { album: Album }) {
   if (model.kind === 'first') {
     return (
       <View style={{ gap: 20 }}>
-        <FirstVignettesCard />
+        <FirstVignettesCard catalogue={catalogue} />
         <Button
           variant="primary"
           block
@@ -247,7 +246,7 @@ export function CapsuleOddsSheet({
           <Text variant="title-3" accessibilityRole="header">
             D’où viennent les capsules
           </Text>
-          <SourceList items={streakOn ? [...CAPSULE_SOURCES, STREAK_SOURCE] : CAPSULE_SOURCES} />
+          <SourceList items={capsuleSources(catalogue, streakOn)} />
         </View>
       </ScrollView>
     </Sheet>
@@ -255,9 +254,10 @@ export function CapsuleOddsSheet({
 }
 
 /** v02 : comment viennent les premières vignettes ; les codes ouverts, avec eux (chantier 45). */
-function FirstVignettesCard() {
+function FirstVignettesCard({ catalogue }: { catalogue: readonly CatalogueSeries[] }) {
   const { colors } = useTheme();
   const codesOpen = useCodesOpen();
+  const items = firstVignettes(catalogue);
   return (
     <View
       style={{
@@ -272,7 +272,7 @@ function FirstVignettesCard() {
       <Text variant="title-3" accessibilityRole="header">
         Tes premières vignettes
       </Text>
-      <SourceList items={codesOpen ? [...FIRST_VIGNETTES, CODES_SOURCE] : FIRST_VIGNETTES} />
+      <SourceList items={codesOpen ? [...items, CODES_SOURCE] : items} />
     </View>
   );
 }
