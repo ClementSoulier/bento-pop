@@ -79,6 +79,18 @@ export function QuizzesSoon() {
   );
 }
 
+/** Les quiz sont en service, mais pas encore leurs étapes (65). */
+export function StepsSoon() {
+  return (
+    <p className="admin-card p-6 text-[14px] text-admin-muted">
+      Pas encore en service : la base de l’app n’a pas encore les étapes. L’onglet s’ouvre dès que
+      la migration{' '}
+      <code className="break-words font-mono">20261220100000_les_etapes_des_quiz.sql</code> est
+      jouée.
+    </p>
+  );
+}
+
 /** Rappelle que rien n'est encore visible dans l'app, et où l'allumer. */
 export function QuizzesOff() {
   return (

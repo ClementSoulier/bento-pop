@@ -121,12 +121,22 @@ const DRAWINGS: Readonly<Record<string, React.ReactNode>> = {
 type Mark = Pick<QuizTag, 'key' | 'tint'>;
 
 /** La pastille d'un thème : sa couleur pour un rayon, sans couleur pour un angle. */
-export function ThemeMark({ tag, className }: { tag: Mark; className?: string }) {
+export function ThemeMark({
+  tag,
+  large,
+  className,
+}: {
+  tag: Mark;
+  /** En tête de page. */
+  large?: boolean;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden
       className={clsx(
-        'grid h-8 w-8 shrink-0 place-items-center rounded-full border-[1.5px] border-admin-ink',
+        'grid shrink-0 place-items-center rounded-full border-[1.5px] border-admin-ink',
+        large ? 'h-12 w-12' : 'h-8 w-8',
         className,
       )}
       style={tag.tint ? { background: ACHIEVEMENT_TINT_HEX[tag.tint] } : undefined}
@@ -138,7 +148,7 @@ export function ThemeMark({ tag, className }: { tag: Mark; className?: string })
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="h-[17px] w-[17px]"
+        className={large ? 'h-6 w-6' : 'h-[17px] w-[17px]'}
       >
         {DRAWINGS[tag.key] ?? <circle cx="12" cy="12" r="3" />}
       </svg>

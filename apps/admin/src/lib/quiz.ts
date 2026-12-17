@@ -391,9 +391,24 @@ const REFUSALS: readonly [string, string][] = [
   ],
   ['quiz_day_started', 'Ce quiz est commencé : il ne se change plus.'],
   ['quiz_day_needs_eight', 'Une de ces questions n’est plus prête. Choisis-en une autre.'],
-  ['quiz_theme_too_short', 'Il faut trois étapes pour ouvrir un thème. Il n’en a plus assez.'],
+  [
+    'quiz_theme_too_short',
+    'Il faut trois étapes programmées au plus tard ce jour-là pour ouvrir un thème.',
+  ],
+  ['quiz_theme_past', 'Cette date est passée. Choisis-en une à venir, ou « Maintenant ».'],
   ['quiz_theme_unknown', 'Ce thème n’existe plus. Recharge la page.'],
   ['quiz_themes_incomplete', 'La liste des thèmes a changé. Recharge la page.'],
+  [
+    'quiz_step_changed',
+    'Cette étape vient de changer. La voici telle qu’elle est, rien n’a été écrasé.',
+  ],
+  ['quiz_step_unknown', 'Cette étape n’existe plus.'],
+  ['quiz_step_played', 'Quelqu’un a déjà joué cette étape : elle garde sa place.'],
+  ['quiz_step_needs_eight', 'Une étape sort avec huit questions prêtes.'],
+  ['quiz_step_past', 'Une étape ne sort pas dans le passé : choisis une date à venir.'],
+  ['quiz_step_question_off', 'Une de ces questions n’est plus prête, ou plus de ce thème.'],
+  ['quiz_question_online', 'Cette question est déjà en ligne dans une autre étape.'],
+  ['quiz_step_name', 'Le nom tient en 40 signes.'],
 ];
 
 export function quizRefusal(error: { code?: string; message: string }): QuizRefusal {

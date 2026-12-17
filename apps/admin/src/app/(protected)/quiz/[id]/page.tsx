@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Une question de la réserve. Les filtres de la liste suivent dans l'adresse, pour
- * y revenir ; `?jour=`, depuis le quiz d'un jour.
+ * y revenir ; `?jour=`, depuis le quiz d'un jour ; `?etape=`, depuis une étape.
  */
 export default async function QuestionPage({
   params,
@@ -48,10 +48,12 @@ export default async function QuestionPage({
         back={
           isDay(query.jour)
             ? { href: `/quiz/jour?jour=${query.jour}`, label: 'Retour au quiz du jour' }
-            : {
-                href: `/quiz/reserve${reserveQuery(parseReserve(query))}`,
-                label: 'Retour à la réserve',
-              }
+            : typeof query.etape === 'string' && isUuid(query.etape)
+              ? { href: `/quiz/etapes/${query.etape}`, label: 'Retour à l’étape' }
+              : {
+                  href: `/quiz/reserve${reserveQuery(parseReserve(query))}`,
+                  label: 'Retour à la réserve',
+                }
         }
       />
     </QuizShell>

@@ -256,6 +256,15 @@ const EXPECTED: Expected[] = [
   { file: 'quiz/themes/actions.ts', fn: 'setThemeOpenAction', action: 'quiz.theme_ferme' },
   { file: 'quiz/themes/actions.ts', fn: 'sortThemesAction', action: 'quiz.themes_ranges' },
   { file: 'config/mobile/actions.ts', fn: 'setQuizSwitchAction', action: 'reglages.app' },
+  // Chantier 65 : les étapes et leurs dates
+  { file: 'quiz/themes/actions.ts', fn: 'setThemeOpenAction', action: 'quiz.theme_programme' },
+  { file: 'quiz/themes/actions.ts', fn: 'shiftReleasesAction', action: 'quiz.sorties_decalees' },
+  { file: 'quiz/etapes/actions.ts', fn: 'createStepAction', action: 'quiz.etape_creee' },
+  { file: 'quiz/etapes/actions.ts', fn: 'saveStepQuestionsAction', action: 'quiz.etape_questions' },
+  { file: 'quiz/etapes/actions.ts', fn: 'fillStepAction', action: 'quiz.etape_questions' },
+  { file: 'quiz/etapes/actions.ts', fn: 'nameStepAction', action: 'quiz.etape_nommee' },
+  { file: 'quiz/etapes/actions.ts', fn: 'releaseStepAction', action: 'quiz.etape_programmee' },
+  { file: 'quiz/etapes/actions.ts', fn: 'deleteStepAction', action: 'quiz.etape_supprimee' },
   // Chantier 59 : les journées protégées et l'interrupteur de la série
   { file: 'quiz/series/actions.ts', fn: 'protectDayAction', action: 'quiz.journee_protegee' },
   { file: 'config/mobile/actions.ts', fn: 'setStreakSwitchAction', action: 'reglages.app' },
@@ -317,7 +326,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 97);
+  assert.equal(EXPECTED.length, 105);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];
