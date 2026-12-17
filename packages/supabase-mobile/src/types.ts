@@ -733,18 +733,143 @@ export type QuizDayChoicesJson = {
   }>;
 };
 
-/** Un thème et ce que la réserve lui permet, `admin_quiz_themes`, chantier 58. */
-export type QuizThemeJson = {
+/** Un thème tel que le back-office le nomme, chantier 65. */
+export type QuizThemeTag = {
   key: string;
   kind: 'shelf' | 'angle';
   label: string;
   tint: AchievementTint | null;
+};
+
+/**
+ * Où en est une étape : un brouillon ; programmée ; prête, mais son thème est
+ * fermé ; en ligne.
+ */
+export type QuizStepState = 'draft' | 'planned' | 'opening' | 'online';
+
+/** Tous les thèmes et ce qui arrive, `admin_quiz_board`, chantier 65. */
+export type QuizBoardJson = {
+  themes: Array<
+    QuizThemeTag & {
+      position: number;
+      /** Vide : fermé. Passée : ouvert. À venir : programmé. */
+      opens_at: string | null;
+      open: boolean;
+      online: number;
+      planned: number;
+      opening: number;
+      drafts: number;
+      /** Les étapes à huit questions prêtes, datées ou non. */
+      complete: number;
+      next_at: string | null;
+      /** Les étapes datées à qui il manque une question. */
+      missing: number;
+    }
+  >;
+  /** Par date. Une étape, ou un thème qui s'ouvre avec `steps` étapes. */
+  releases: Array<{
+    theme: QuizThemeTag;
+    at: string;
+    id: string | null;
+    level: QuizLevel | null;
+    step: number | null;
+    name: string | null;
+    missing: number | null;
+    steps: number | null;
+  }>;
+};
+
+type QuizStepRow = {
+  id: string;
+  /** Son numéro, qui suit la date ; vide pour un brouillon. */
+  step: number | null;
+  name: string | null;
+  state: QuizStepState;
+  released_at: string | null;
+  /** Quand on y joue pour la première fois ; vide si son thème est fermé. */
+  at: string | null;
+  /** Une question y a été remplacée toute seule depuis la dernière relecture. */
+  repaired_at: string | null;
+  /** Quelqu'un l'a commencée : elle garde sa place. */
+  played: boolean;
+  /** Combien l'ont finie, et leur premier score en moyenne, sur huit. */
+  players: number;
+  average: number | null;
+};
+
+/** Un thème et ses étapes, `admin_quiz_theme`, chantier 65. */
+export type QuizThemeJson = QuizThemeTag & {
+  opens_at: string | null;
   open: boolean;
-  /** La première ouverture. */
-  opened_at: string | null;
-  position: number;
-  steps: number;
-  levels: Array<{ level: QuizLevel; questions: number; steps: number }>;
+  levels: Array<{
+    level: QuizLevel;
+    /** Les questions prêtes qui ne sont dans aucune étape. */
+    free: number;
+    steps: Array<QuizStepRow & { questions: number; ready: number }>;
+  }>;
+};
+
+/** Une étape et ses questions, `admin_quiz_step`, chantier 65. */
+export type QuizStepJson = QuizStepRow & {
+  revision: number;
+  level: QuizLevel;
+  theme: QuizThemeTag & { opens_at: string | null; open: boolean };
+  /** Les sorties des autres étapes du même niveau. */
+  others: string[];
+  questions: Array<{
+    id: string;
+    prompt: string;
+    emojis: string | null;
+    good: string;
+    level: QuizLevel;
+    status: QuizStatus;
+    /** Faux : l'étiquette du thème lui a été retirée depuis. */
+    on_theme: boolean;
+  }>;
+};
+
+/** De quoi remplir une place d'une étape, `admin_quiz_step_search`, chantier 65. */
+export type QuizStepChoicesJson = {
+  total: number;
+  /** Trente au plus : les libres, celles d'une étape à venir, puis celles déjà en ligne. */
+  questions: Array<{
+    id: string;
+    prompt: string;
+    emojis: string | null;
+    good: string;
+    level: QuizLevel;
+    /** Le prochain quiz du jour où elle sort. */
+    daily: string | null;
+    /** Même réponse qu'une autre question de l'étape. */
+    twin: boolean;
+    /** L'étape où elle est déjà ; `null` : libre. */
+    place: null | {
+      theme: string;
+      level: QuizLevel;
+      step: number | null;
+      name: string | null;
+      state: QuizStepState;
+      at: string | null;
+      /**
+       * Ce que la prendre y change : un échange, une question libre à sa place, un
+       * retour en brouillon, ou rien. `null` : on ne peut pas la prendre.
+       */
+      effect: 'swap' | 'refill' | 'undate' | 'leave' | null;
+    };
+  }>;
+};
+
+/** Ce qu'un changement a bougé dans une autre étape, `admin_quiz_step_questions`. */
+export type QuizStepMove = {
+  id: string;
+  theme: string;
+  level: QuizLevel;
+  step: number | null;
+  name: string | null;
+  /** Celle qui a pris la place ; `null` : la place est vide. */
+  question: string | null;
+  /** L'étape est redevenue un brouillon. */
+  undated: boolean;
 };
 
 /** Pourquoi un membre signale une question, chantier 58 (D14). */
@@ -1905,8 +2030,18 @@ export type Database = {
       };
       /** Chantier 25 (D7) : les pseudos Instagram et TikTok, sans accès client. */
       account_links: {
-        Row: { user_id: string; instagram: string | null; tiktok: string | null; updated_at: string };
-        Insert: { user_id: string; instagram?: string | null; tiktok?: string | null; updated_at?: string };
+        Row: {
+          user_id: string;
+          instagram: string | null;
+          tiktok: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          instagram?: string | null;
+          tiktok?: string | null;
+          updated_at?: string;
+        };
         Update: Partial<Database['public']['Tables']['account_links']['Insert']>;
         Relationships: [];
       };
@@ -2902,7 +3037,12 @@ export type Database = {
       };
       /** Chantier 22 (D10) : rend l'identifiant du signalement. */
       submit_report: {
-        Args: { p_target_kind: ReportTargetKind; p_target: string; p_reason: ReportReason; p_details?: string | null };
+        Args: {
+          p_target_kind: ReportTargetKind;
+          p_target: string;
+          p_reason: ReportReason;
+          p_details?: string | null;
+        };
         Returns: string;
       };
       /** Chantier 22 (D9). */
@@ -2939,7 +3079,11 @@ export type Database = {
           /** La date de lecture de sa zone, vide si elle n'a jamais été lue. */
           notifications: { seen_at: string | null };
           /** Ses pseudos Instagram et TikTok, et son réglage. */
-          social_links: { instagram: string | null; tiktok: string | null; visible: boolean | null };
+          social_links: {
+            instagram: string | null;
+            tiktok: string | null;
+            visible: boolean | null;
+          };
           /** Ses succès, du plus ancien au plus récent. */
           achievements: AchievementRow[];
         };
@@ -3471,7 +3615,8 @@ export type Database = {
       /**
        * Chantier 58 (§5.2) : la page Quiz, le quiz du jour et les thèmes avec
        * son avancée. Répond même sans compte ; `{ open: false }` quiz éteints.
-       * Lue par `parseQuizHome` de l'app.
+       * Depuis le 65 : le nom des étapes, la prochaine et son jour, ce qui vient
+       * de sortir. Lue par `parseQuizHome` de l'app.
        */
       quiz_home: {
         Args: Record<string, never>;
@@ -3659,15 +3804,86 @@ export type Database = {
         };
         Returns: QuizDayChoicesJson;
       };
-      /** Chantier 58 : les quatorze thèmes dans leur ordre. */
-      admin_quiz_themes: {
+      /** Chantier 65 : les quatorze thèmes dans leur ordre, et toutes les sorties. */
+      admin_quiz_board: {
         Args: Record<string, never>;
-        Returns: QuizThemeJson[];
+        Returns: QuizBoardJson;
       };
-      /** Chantier 58 : ouvrir ou fermer. Lève `quiz_theme_too_short` sous trois étapes. */
-      admin_quiz_theme_save: {
-        Args: { p_key: string; p_open: boolean };
+      /** Chantier 65 : `null` si la clé n'existe pas. */
+      admin_quiz_theme: {
+        Args: { p_key: string };
+        Returns: QuizThemeJson | null;
+      };
+      /**
+       * Chantier 65 : ouvrir, programmer ou fermer. Lève `quiz_theme_too_short` sous
+       * trois étapes sorties ce jour-là, `quiz_theme_past`.
+       */
+      admin_quiz_theme_open: {
+        Args: { p_key: string; p_when: 'closed' | 'now' | 'date'; p_at: string | null };
         Returns: null;
+      };
+      /** Chantier 65 : `null` si elle n'existe plus. */
+      admin_quiz_step: {
+        Args: { p_id: string };
+        Returns: QuizStepJson | null;
+      };
+      /** Chantier 65 : de quoi remplir une place, ou remplacer `p_out`. */
+      admin_quiz_step_search: {
+        Args: {
+          p_id: string;
+          p_out?: string | null;
+          p_level?: QuizLevel | null;
+          /** Déjà échappé pour `like` : énoncé, réponse ou œuvre. */
+          p_pattern?: string | null;
+        };
+        Returns: QuizStepChoicesJson;
+      };
+      /** Chantier 65 : un brouillon vide. */
+      admin_quiz_step_create: {
+        Args: { p_theme: string; p_level: QuizLevel; p_by: string };
+        Returns: QuizStepJson;
+      };
+      /**
+       * Chantier 65 : les questions, dans leur ordre. Lève `quiz_step_changed`,
+       * `quiz_step_needs_eight`, `quiz_step_question_off` ou `quiz_question_online`.
+       */
+      admin_quiz_step_questions: {
+        Args: { p_id: string; p_revision: number; p_questions: string[]; p_by: string };
+        Returns: { step: QuizStepJson; moved: QuizStepMove[] };
+      };
+      /** Chantier 65 : remplir les places vides. */
+      admin_quiz_step_fill: {
+        Args: { p_id: string; p_revision: number; p_by: string };
+        Returns: { step: QuizStepJson; filled: number };
+      };
+      /** Chantier 65 : quarante signes au plus ; vide, elle n'a plus de nom. */
+      admin_quiz_step_name: {
+        Args: { p_id: string; p_revision: number; p_name: string; p_by: string };
+        Returns: QuizStepJson;
+      };
+      /**
+       * Chantier 65 : la sortie. Lève `quiz_step_needs_eight`, `quiz_step_past` ou
+       * `quiz_step_played`.
+       */
+      admin_quiz_step_release: {
+        Args: {
+          p_id: string;
+          p_revision: number;
+          p_when: 'draft' | 'now' | 'date';
+          p_at: string | null;
+          p_by: string;
+        };
+        Returns: QuizStepJson;
+      };
+      /** Chantier 65 : lève `quiz_step_played`. */
+      admin_quiz_step_delete: {
+        Args: { p_id: string; p_revision: number; p_by: string };
+        Returns: null;
+      };
+      /** Chantier 65 : décaler tout ce qui n'est pas sorti. Rend combien de sorties. */
+      admin_quiz_releases_shift: {
+        Args: { p_weeks: number; p_by: string };
+        Returns: number;
       };
       /** Chantier 58 : toutes les clés, dans le nouvel ordre. */
       admin_quiz_themes_sort: {

@@ -1,4 +1,4 @@
--- Contrôles « les quiz », chantier 58, lot 1.
+-- Contrôles « les quiz », chantier 58, et leurs étapes, chantier 65.
 --
 -- À rejouer sur le Supabase LOCAL après avoir appliqué les migrations du
 -- dépôt. Tout se passe dans une transaction annulée à la fin : le script ne
@@ -18,7 +18,8 @@
 --
 --   1. le quiz du jour : un par rayon et un d'un angle, du doux à l'épicé,
 --      jamais de jour vide, rien qui se répète trop tôt (D7, D8) ;
---   2. les thèmes : leurs étapes, l'ordre, le tirage de chaque membre (D1 à D6) ;
+--   2. les thèmes : leurs étapes, l'ordre, les mêmes questions pour tous ; puis
+--      construire une étape, la dater, la réparer, y piocher (65-D1 à D16) ;
 --   3. jouer : la bonne réponse ne sort qu'après avoir répondu, une réponse ne
 --      compte qu'une fois, on reprend où on en était (D9, D12, D13, D16) ;
 --   4. une question corrigée ou retirée pendant une partie (D10) ;
@@ -158,7 +159,8 @@ end $$;
 select pg_temp.retire(array(select id from public.quiz_questions)) \g /dev/null
 delete from public.quiz_days;
 delete from public.quiz_runs;
-update public.quiz_themes set is_open = position <= 8, opened_at = now();
+delete from public.quiz_steps;
+update public.quiz_themes set opens_at = null;
 update public.app_config set quiz_enabled = false where id = 1;
 
 -- Un item du catalogue, pour relier deux questions à la même œuvre.
@@ -168,16 +170,57 @@ create function pg_temp.item(p_title text) returns uuid language sql as $$
   returning id;
 $$;
 
--- La réserve d'essai. Cinéma : dix étapes douces et pas une de plus, trois
+-- La réserve d'essai, puis ses étapes. Cinéma : onze étapes douces, trois
 -- relevées, aucune épicée, faute de huit questions. Les autres rayons : deux
--- étapes douces, deux relevées, une épicée.
-select pg_temp.seed(array['cinema'], 1, 70), pg_temp.seed(array['cinema'], 2, 26), pg_temp.seed(array['cinema'], 3, 7),
+-- étapes douces, deux relevées, une épicée, et quelques questions libres.
+select pg_temp.seed(array['cinema'], 1, 94), pg_temp.seed(array['cinema'], 2, 26), pg_temp.seed(array['cinema'], 3, 7),
        pg_temp.seed(array['cinema', 'emojis'], 1, 24), pg_temp.seed(array['musique', 'annees_80_90'], 1, 40),
        pg_temp.seed(array['series_tele', 'frissons'], 1, 24), pg_temp.seed(array['manga_anime', 'voix_francaises'], 2, 16) \g /dev/null
 select pg_temp.seed(array[k], 1, 20), pg_temp.seed(array[k], 2, 20), pg_temp.seed(array[k], 3, 8)
 from unnest(array['jeux_video', 'series_tele', 'manga_anime', 'musique', 'livres_bd', 'internet']) k \g /dev/null
 
 select pg_temp.at('2027-03-10 12:00') \g /dev/null
+
+-- Les étapes par les vraies portes du back-office : créer, compléter, sortir.
+create function pg_temp.rev(p_step uuid) returns int language sql as $$
+  select s.revision from public.quiz_steps s where s.id = p_step;
+$$;
+create function pg_temp.step_ids(p_step uuid) returns uuid[] language sql as $$
+  select s.question_ids from public.quiz_steps s where s.id = p_step;
+$$;
+create function pg_temp.step(p_theme text, p_level int) returns uuid language plpgsql as $$
+declare v_id uuid := (public.admin_quiz_step_create(p_theme, p_level, gen_random_uuid()) ->> 'id')::uuid;
+begin
+  perform public.admin_quiz_step_fill(v_id, 1, gen_random_uuid());
+  return v_id;
+end $$;
+-- 'passe', ou le refus.
+create function pg_temp.release(p_step uuid, p_when text, p_at text default null) returns text language sql as $$
+  select pg_temp.attempt(format('select public.admin_quiz_step_release(%L, %s, %L, %L, %L)', p_step, pg_temp.rev(p_step),
+    p_when, p_at::timestamp at time zone 'Europe/Paris', gen_random_uuid()));
+$$;
+create function pg_temp.put(p_step uuid, p_ids uuid[]) returns jsonb language sql as $$
+  select public.admin_quiz_step_questions(p_step, pg_temp.rev(p_step), p_ids, gen_random_uuid());
+$$;
+create function pg_temp.put_error(p_step uuid, p_ids uuid[]) returns text language sql as $$
+  select pg_temp.attempt(format('select pg_temp.put(%L, %L)', p_step, p_ids));
+$$;
+-- Les étapes d'un niveau dans l'ordre de leur numéro.
+create function pg_temp.numbers(p_theme text, p_level int) returns uuid[] language sql as $$
+  select array_agg(s.id order by s.step) from public.quiz_steps_ranked() s
+  where s.theme = p_theme and s.level = p_level and s.step is not null;
+$$;
+-- Un thème tel que l'app le reçoit ; vide s'il n'y est pas.
+create function pg_temp.theme(p_key text) returns jsonb language sql as $$
+  select t from jsonb_array_elements(public.quiz_home() -> 'themes') t where t ->> 'key' = p_key;
+$$;
+
+select pg_temp.release(pg_temp.step(x.theme, x.level), 'now')
+from (values ('emojis', 1, 3), ('cinema', 1, 11), ('cinema', 2, 3)) as x(theme, level, n), generate_series(1, x.n) \g /dev/null
+select pg_temp.release(pg_temp.step(k, l), 'now')
+from unnest(array['jeux_video', 'series_tele', 'manga_anime', 'musique', 'livres_bd', 'internet']) k,
+     unnest(array[1, 1, 2, 2, 3]) l \g /dev/null
+select public.admin_quiz_theme_open(t.tag_key, 'now', null) from public.quiz_themes t where t.position <= 8 \g /dev/null
 
 -- ─── 1. Le quiz du jour ──────────────────────────────────────────────────
 
@@ -292,7 +335,7 @@ begin
   perform pg_temp.expect('huit questions prêtes, quelles qu''elles soient : un quiz', cardinality(v_ids) = 8);
 end $$;
 
--- ─── 2. Les thèmes et le tirage ──────────────────────────────────────────
+-- ─── 2. Les thèmes et leurs étapes ───────────────────────────────────────
 
 do $$
 declare
@@ -302,15 +345,8 @@ declare
   v_run  jsonb;
   v_one  uuid[];
   v_two  uuid[];
-  v_q    uuid[];
-  v_got  uuid[];
   v_x    text;
-  v_item uuid;
 begin
-  perform pg_temp.expect('cinéma : dix étapes douces au plus, trois relevées, aucune épicée',
-    (select array_agg(s.steps order by s.level) from public.quiz_theme_steps() s where s.tag_key = 'cinema')
-      = array[10, 3, 0]);
-
   -- Éteint.
   perform pg_temp.as_member(v_ana);
   perform pg_temp.expect('éteint : l''onglet le sait, et rien d''autre', public.quiz_home() = '{"open": false}');
@@ -322,10 +358,11 @@ begin
     (select array_agg(t ->> 'key' order by o) from jsonb_array_elements(v -> 'themes') with ordinality x(t, o))
       = array['cinema', 'series_tele', 'jeux_video', 'manga_anime', 'musique', 'livres_bd', 'internet', 'emojis'],
     (v -> 'themes')::text);
-  perform pg_temp.expect('un niveau sans huit questions ne se montre pas',
+  perform pg_temp.expect('un niveau sans étape ne se montre pas',
     (select array_agg((l ->> 'level')::int) from jsonb_array_elements(v -> 'themes' -> 0 -> 'levels') l) = array[1, 2]);
-  perform pg_temp.expect('le prochain thème : le premier fermé qui a trois étapes', v -> 'next' ->> 'key' = 'annees_80_90',
-    (v -> 'next')::text);
+  perform pg_temp.expect('cinéma : onze étapes douces, sans plafond, et trois relevées',
+    (select array_agg((l ->> 'steps')::int) from jsonb_array_elements(v -> 'themes' -> 0 -> 'levels') l) = array[11, 3]);
+  perform pg_temp.expect('aucun thème programmé : pas de prochain', v -> 'next' = 'null');
   perform pg_temp.expect('le quiz du jour, pas encore commencé',
     v -> 'daily' @> '{"day": "2027-03-10", "answered": 0, "total": 8, "finished": false, "run": null}', (v -> 'daily')::text);
 
@@ -346,76 +383,474 @@ begin
   -- Une étape, puis la suivante.
   v_run := pg_temp.start('theme', 'cinema', 1, 1) -> 'run';
   v_one := pg_temp.ids(v_run);
-  perform pg_temp.expect('une étape : huit questions douces du thème, toutes différentes',
-    cardinality(v_one) = 8 and public.quiz_ids_ok(v_one)
-    and (select bool_and(q.level = 1 and q.status = 'ready'
-                and exists (select 1 from public.quiz_question_tags t where t.question_id = q.id and t.tag_key = 'cinema'))
-         from public.quiz_questions q where q.id = any (v_one)));
-  perform pg_temp.expect('aucune n''est dans un quiz du jour qui arrive',
-    not exists (select 1 from public.quiz_days d where d.day >= public.quiz_today() and d.question_ids && v_one));
+  perform pg_temp.expect('une étape : les huit questions de l''équipe, dans l''ordre de l''équipe',
+    v_one = (select s.question_ids from public.quiz_steps_ranked() s where s.theme = 'cinema' and s.level = 1 and s.step = 1)
+    and cardinality(v_one) = 8);
+  perform pg_temp.as_member(v_bob);
+  perform pg_temp.expect('les mêmes pour un autre membre', pg_temp.ids(pg_temp.start('theme', 'cinema', 1, 1) -> 'run') = v_one);
+  perform pg_temp.as_member(v_ana);
   perform pg_temp.expect('l''étape 2 reste fermée tant que la 1 n''est pas finie',
     pg_temp.start('theme', 'cinema', 1, 2) ->> 'error' = 'quiz_step_locked');
   perform pg_temp.play(v_run);
-  v_run := pg_temp.start('theme', 'cinema', 1, 2) -> 'run';
-  v_two := pg_temp.ids(v_run);
+  v_two := pg_temp.ids(pg_temp.start('theme', 'cinema', 1, 2) -> 'run');
   perform pg_temp.expect('finir l''étape 1 ouvre la 2, avec d''autres questions', cardinality(v_two) = 8 and not v_two && v_one);
   perform pg_temp.expect('mais pas la 3', pg_temp.start('theme', 'cinema', 1, 3) ->> 'error' = 'quiz_step_locked');
-  v_run := pg_temp.start('theme', 'cinema', 1, 1) -> 'run';
-  perform pg_temp.expect('rejouer l''étape 1 : ni les mêmes, ni celles de l''étape commencée',
-    not pg_temp.ids(v_run) && (v_one || v_two) and (v_run ->> 'finished') = 'false');
+  v := pg_temp.start('theme', 'cinema', 1, 1) -> 'run';
+  perform pg_temp.expect('rejouer l''étape 1 : une partie neuve, les mêmes questions',
+    pg_temp.ids(v) = v_one and v ->> 'id' <> v_run ->> 'id' and v ->> 'finished' = 'false');
+end $$;
 
-  -- Le tirage, sur douze questions choisies. Le thème est fermé : aucun quiz du
-  -- jour n'y touche.
-  v_q := pg_temp.seed(array['cosplay'], 1, 12);
-  insert into public.quiz_memory (user_id, question_id, last_right, last_at) values
-    (v_ana, v_q[4], false, public.quiz_now() - interval '4 days'),
-    (v_ana, v_q[5], false, public.quiz_now() - interval '3 days'),
-    (v_ana, v_q[6], true, public.quiz_now() - interval '60 days'),
-    (v_ana, v_q[7], true, public.quiz_now() - interval '61 days'),
-    (v_ana, v_q[8], true, public.quiz_now() - interval '59 days'),
-    (v_ana, v_q[9], true, public.quiz_now() - interval '30 days'),
-    (v_ana, v_q[10], true, public.quiz_now() - interval '10 days'),
-    (v_ana, v_q[11], false, public.quiz_now() - interval '2 days'),
-    (v_ana, v_q[12], false, public.quiz_now() - interval '1 day');
-  v_got := public.quiz_draw(v_ana, 'cosplay', 1, 3, '{}');
-  perform pg_temp.expect('d''abord les questions jamais vues', v_got <@ v_q[1:3] and cardinality(v_got) = 3);
-  v_got := public.quiz_draw(v_ana, 'cosplay', 1, 5, '{}');
-  perform pg_temp.expect('puis les ratées d''au moins trois jours', v_got <@ v_q[1:5] and cardinality(v_got) = 5);
-  v_got := public.quiz_draw(v_ana, 'cosplay', 1, 7, '{}');
-  perform pg_temp.expect('puis celles d''il y a longtemps', v_got <@ v_q[1:7] and cardinality(v_got) = 7);
-  v_got := public.quiz_draw(v_ana, 'cosplay', 1, 9, '{}');
-  perform pg_temp.expect('puis les suivantes, et les dernières vues en dernier', v_got <@ v_q[1:9] and cardinality(v_got) = 9);
-  perform pg_temp.expect('pour un autre membre, tout est neuf',
-    (select count(distinct (public.quiz_draw(v_bob, 'cosplay', 1, 1, array[]::uuid[]))[1]) from generate_series(1, 60)) > 6);
-  v_got := public.quiz_draw(v_ana, 'cosplay', 1, 3, v_q[1:1]);
-  perform pg_temp.expect('une question déjà dans la partie n''est pas tirée', not v_q[1] = any (v_got));
+-- ─── 2 bis. Construire une étape, la dater, la jouer (chantier 65) ───────
 
-  insert into public.quiz_days (day, question_ids)
-  select date '2027-06-01', array_agg(id) from (select v_q[1] as id
-    union all (select q.id from public.quiz_questions q where q.status = 'discarded' limit 7)) z;
-  v_got := public.quiz_draw(v_ana, 'cosplay', 1, 11, '{}');
-  perform pg_temp.expect('celle d''un quiz du jour qui arrive passe en dernier', not v_q[1] = any (v_got));
-  perform pg_temp.expect('mais sort plutôt que de laisser un trou', cardinality(public.quiz_draw(v_ana, 'cosplay', 1, 12, '{}')) = 12);
-  update public.quiz_days set day = public.quiz_today() - 1 where day = '2027-06-01';
-  perform pg_temp.expect('une fois le jour passé, elle redevient libre', v_q[1] = any (public.quiz_draw(v_ana, 'cosplay', 1, 3, '{}')));
-  delete from public.quiz_days where day = public.quiz_today() - 1;
+do $$
+declare
+  v_by   uuid := gen_random_uuid();
+  v_ana  uuid := pg_temp.account();
+  v_bob  uuid := pg_temp.account();
+  v_pool uuid[];
+  v_off  uuid;
+  v      jsonb;
+  v_a    uuid;
+  v_b    uuid;
+  v_c    uuid;
+  v_d    uuid;
+  v_e    uuid;
+  v_ids  uuid[];
+  v_new  uuid[];
+  v_was  uuid[];
+  v_run  jsonb;
+  v_x    text;
+  v_n    int;
+  v_rev  int;
+begin
+  -- Cosplay, fermé : quarante-huit questions à lui, aucune étape.
+  v_pool := pg_temp.seed(array['cosplay'], 1, 48);
+  v_off := (pg_temp.seed(array['qui_a_dit'], 1, 1))[1];
 
-  v_item := pg_temp.item('Contrôle 58 deux');
-  perform pg_temp.retire(v_q);
-  v_q := pg_temp.seed(array['cosplay'], 1, 10);
-  insert into public.quiz_question_items (question_id, item_id) select unnest(v_q[1:6]), v_item;
-  v_got := public.quiz_draw(v_bob, 'cosplay', 1, 6, '{}');
-  perform pg_temp.expect('deux questions au plus sur la même œuvre',
-    cardinality(array(select unnest(v_got) intersect select unnest(v_q[1:6]))) = 2);
-  perform pg_temp.expect('mais deux se peuvent, même quand il en reste d''autres',
-    (select max(cardinality(array(select unnest(d.ids) intersect select unnest(v_q[1:6])))) = 2
-     from (select public.quiz_draw(v_bob, 'cosplay', 1, 5, '{}') as ids from generate_series(1, 30)) d));
-  delete from public.quiz_question_items where item_id = v_item;
-  update public.quiz_questions set good = 'La même' where id = any (v_q[1:6]);
-  v_got := public.quiz_draw(v_bob, 'cosplay', 1, 5, '{}');
-  perform pg_temp.expect('une seule fois la même réponse',
-    cardinality(array(select unnest(v_got) intersect select unnest(v_q[1:6]))) = 1);
-  perform pg_temp.retire(v_q);
+  v := public.admin_quiz_step_create('cosplay', 1, v_by);
+  v_a := (v ->> 'id')::uuid;
+  perform pg_temp.expect('une étape neuve : un brouillon vide, sans numéro',
+    v @> '{"state": "draft", "step": null, "name": null, "questions": [], "released_at": null, "played": false}', v::text);
+  v_x := pg_temp.attempt('select public.admin_quiz_step_create(''inconnu'', 1, gen_random_uuid())')
+    || ',' || pg_temp.attempt('select public.admin_quiz_step_create(''cosplay'', 1, null)')
+    || ',' || pg_temp.attempt('select public.admin_quiz_step_create(''cosplay'', 4, gen_random_uuid())');
+  perform pg_temp.expect('ni thème inventé, ni étape sans auteur, ni quatrième piment',
+    v_x = 'quiz_theme_unknown,quiz_step_needs_author,quiz_steps_level_check', v_x);
+  v_x := pg_temp.release(v_a, 'now');
+  perform pg_temp.expect('vide, elle ne sort pas', v_x = 'quiz_step_needs_eight', v_x);
+
+  v := public.admin_quiz_step_fill(v_a, pg_temp.rev(v_a), v_by);
+  v_ids := pg_temp.step_ids(v_a);
+  perform pg_temp.expect('compléter : huit questions prêtes du thème et du niveau, toutes différentes',
+    (v ->> 'filled')::int = 8 and cardinality(v_ids) = 8 and public.quiz_ids_ok(v_ids) and v_ids <@ v_pool, v::text);
+  perform pg_temp.expect('complète, il n''y a plus rien à ajouter',
+    (public.admin_quiz_step_fill(v_a, pg_temp.rev(v_a), v_by) ->> 'filled')::int = 0 and pg_temp.step_ids(v_a) = v_ids);
+
+  -- Le nom.
+  perform public.admin_quiz_step_name(v_a, pg_temp.rev(v_a), '  Les capes  ', v_by);
+  perform pg_temp.expect('un nom, sans les espaces autour', (public.admin_quiz_step(v_a) ->> 'name') = 'Les capes');
+  v_x := pg_temp.attempt(format('select public.admin_quiz_step_name(%L, %s, %L, %L)', v_a, pg_temp.rev(v_a), repeat('x', 41), v_by));
+  perform pg_temp.expect('quarante signes au plus', v_x = 'quiz_step_name', v_x);
+  perform public.admin_quiz_step_name(v_a, pg_temp.rev(v_a), ' ', v_by);
+  perform pg_temp.expect('effacé, l''étape redevient sans nom', public.admin_quiz_step(v_a) -> 'name' = 'null');
+
+  -- Deux personnes en même temps.
+  v_rev := pg_temp.rev(v_a);
+  perform public.admin_quiz_step_name(v_a, v_rev, 'Les masques', v_by);
+  select string_agg(pg_temp.attempt(s), ',') into v_x from unnest(array[
+    format('select public.admin_quiz_step_name(%L, %s, ''x'', %L)', v_a, v_rev, v_by),
+    format('select public.admin_quiz_step_fill(%L, %s, %L)', v_a, v_rev, v_by),
+    format('select public.admin_quiz_step_questions(%L, %s, %L, %L)', v_a, v_rev, v_ids, v_by),
+    format('select public.admin_quiz_step_release(%L, %s, ''now'', null, %L)', v_a, v_rev, v_by),
+    format('select public.admin_quiz_step_delete(%L, %s, %L)', v_a, v_rev, v_by)]) s;
+  perform pg_temp.expect('écrire par-dessus ce qu''on n''a pas vu : refusé partout',
+    v_x = 'quiz_step_changed,quiz_step_changed,quiz_step_changed,quiz_step_changed,quiz_step_changed', v_x);
+  v_x := pg_temp.attempt(format('select public.admin_quiz_step_name(%L, %s, ''x'', null)', v_a, pg_temp.rev(v_a)))
+    || ',' || pg_temp.attempt(format('select public.admin_quiz_step_name(%L, 1, ''x'', %L)', gen_random_uuid(), v_by));
+  perform pg_temp.expect('ni sans auteur, ni une étape inventée', v_x = 'quiz_step_needs_author,quiz_step_unknown', v_x);
+
+  -- Ses questions.
+  v_new := array(select x.id from unnest(v_ids) with ordinality x(id, o) order by o desc);
+  perform pg_temp.put(v_a, v_new);
+  perform pg_temp.expect('l''ordre est celui qu''on lui donne', pg_temp.step_ids(v_a) = v_new);
+  perform pg_temp.put(v_a, v_new[1:3]);
+  perform pg_temp.expect('un brouillon peut avoir des places vides', pg_temp.step_ids(v_a) = v_new[1:3]);
+  perform pg_temp.expect('trois questions ne sortent pas', pg_temp.release(v_a, 'now') = 'quiz_step_needs_eight');
+  v_x := pg_temp.put_error(v_a, v_new[1:3] || v_new[1]) || ',' || pg_temp.put_error(v_a, v_new[1:3] || v_off);
+  perform pg_temp.expect('ni deux fois la même, ni une question d''un autre thème',
+    v_x = 'quiz_step_questions_bad,quiz_step_question_off', v_x);
+  v_was := array(select x from unnest(v_pool) x where x <> all (v_new) limit 1);
+  perform pg_temp.retire(v_was);
+  v_x := pg_temp.put_error(v_a, v_new[1:3] || v_was);
+  perform pg_temp.expect('ni une question écartée', v_x = 'quiz_step_question_off', v_x);
+  perform pg_temp.put(v_a, v_new);
+
+  -- La date et l'ordre : b, créée après a, sort avant elle.
+  v_b := pg_temp.step('cosplay', 1);
+  v_c := pg_temp.step('cosplay', 1);
+  perform pg_temp.expect('remplies l''une après l''autre : jamais deux fois la même question',
+    (select count(distinct q) = 24 from public.quiz_steps s, unnest(s.question_ids) q where s.theme = 'cosplay'));
+  v_x := pg_temp.release(v_a, 'date', '2027-03-10 11:59') || ',' || pg_temp.release(v_a, 'date')
+    || ',' || pg_temp.release(v_a, 'bientot');
+  perform pg_temp.expect('ni dans le passé, ni sans date, ni un mot inventé',
+    v_x = 'quiz_step_past,quiz_step_past,quiz_step_when_unknown', v_x);
+  perform pg_temp.release(v_a, 'date', '2027-04-08 18:00');
+  perform pg_temp.release(v_b, 'date', '2027-03-25 18:00');
+  perform pg_temp.release(v_c, 'date', '2027-04-08 18:00');
+  perform pg_temp.expect('le numéro suit la date, puis l''ordre de création',
+    pg_temp.numbers('cosplay', 1) = array[v_b, v_a, v_c]);
+  perform pg_temp.expect('thème fermé : l''étape n''a pas encore de date pour l''app',
+    public.admin_quiz_step(v_b) @> '{"state": "planned", "at": null, "step": 1}', public.admin_quiz_step(v_b)::text);
+  perform pg_temp.expect('datée, elle garde ses huit questions',
+    pg_temp.put_error(v_a, (pg_temp.step_ids(v_a))[1:7]) = 'quiz_step_needs_eight');
+
+  -- Le thème.
+  v_x := pg_temp.attempt('select public.admin_quiz_theme_open(''cosplay'', ''now'', null)')
+    || ',' || pg_temp.attempt('select public.admin_quiz_theme_open(''cosplay'', ''date'', ''2027-04-08 17:59 Europe/Paris'')')
+    || ',' || pg_temp.attempt('select public.admin_quiz_theme_open(''cosplay'', ''date'', ''2027-03-10 11:59 Europe/Paris'')')
+    || ',' || pg_temp.attempt('select public.admin_quiz_theme_open(''cosplay'', ''demain'', null)')
+    || ',' || pg_temp.attempt('select public.admin_quiz_theme_open(''inconnu'', ''closed'', null)');
+  perform pg_temp.expect('un thème s''ouvre avec trois étapes sorties ce jour-là, jamais dans le passé',
+    v_x = 'quiz_theme_too_short,quiz_theme_too_short,quiz_theme_past,quiz_theme_when_unknown,quiz_theme_unknown', v_x);
+  perform pg_temp.release(v_c, 'date', '2027-04-15 18:00');
+  v_x := pg_temp.attempt('select public.admin_quiz_theme_open(''cosplay'', ''date'', ''2027-04-08 18:00 Europe/Paris'')');
+  perform pg_temp.expect('deux ne suffisent pas', v_x = 'quiz_theme_too_short', v_x);
+  perform pg_temp.release(v_c, 'date', '2027-04-08 18:00');
+  perform public.admin_quiz_theme_open('cosplay', 'date', '2027-04-08 18:00 Europe/Paris');
+  perform pg_temp.as_member(v_ana);
+  v := public.quiz_home();
+  perform pg_temp.expect('programmé : l''app annonce le thème et son jour, sans l''ouvrir',
+    v -> 'next' @> '{"key": "cosplay", "day": "2027-04-08"}' and not v -> 'themes' @> '[{"key": "cosplay"}]', (v -> 'next')::text);
+  perform pg_temp.expect('et n''y laisse pas jouer', pg_temp.start('theme', 'cosplay', 1, 1) ->> 'error' = 'quiz_theme_closed');
+  -- « Résumé », rangé après lui, ouvre avant.
+  update public.quiz_themes set opens_at = '2027-04-01 18:00 Europe/Paris' where tag_key = 'resume';
+  insert into public.quiz_steps (theme, level, question_ids, released_at, changed_by)
+  values ('resume', 1, pg_temp.step_ids(v_a), '2027-04-02 18:00 Europe/Paris', v_by) returning id into v_e;
+  perform pg_temp.expect('un thème sans étape sortie à son ouverture ne s''annonce pas', public.quiz_home() -> 'next' ->> 'key' = 'cosplay');
+  update public.quiz_steps set released_at = '2027-04-01 18:00 Europe/Paris' where id = v_e;
+  perform pg_temp.expect('de deux thèmes programmés, l''app annonce le premier à ouvrir', public.quiz_home() -> 'next' ->> 'key' = 'resume');
+  delete from public.quiz_steps where id = v_e;
+  update public.quiz_themes set opens_at = null where tag_key = 'resume';
+  v := public.admin_quiz_board();
+  perform pg_temp.expect('ce qui arrive : le thème, avec ses trois étapes',
+    (select count(*) = 1 and bool_and(r @> '{"at": "2027-04-08T16:00:00+00:00", "id": null, "steps": 3}')
+     from jsonb_array_elements(v -> 'releases') r where r -> 'theme' ->> 'key' = 'cosplay'), (v -> 'releases')::text);
+  perform pg_temp.expect('et dans la liste, trois programmées, aucune en ligne',
+    v -> 'themes' @> '[{"key": "cosplay", "open": false, "online": 0, "planned": 3, "drafts": 0, "missing": 0}]');
+
+  -- Tout décaler : 18 h reste 18 h, de l'heure d'hiver à l'heure d'été.
+  v_x := pg_temp.attempt(format('select public.admin_quiz_releases_shift(-3, %L)', v_by))
+    || ',' || pg_temp.attempt(format('select public.admin_quiz_releases_shift(0, %L)', v_by))
+    || ',' || pg_temp.attempt('select public.admin_quiz_releases_shift(1, null)');
+  perform pg_temp.expect('décaler dans le passé, de rien, ou sans auteur : refusé',
+    v_x = 'quiz_step_past,quiz_shift_bad,quiz_step_needs_author', v_x);
+  v_n := public.admin_quiz_releases_shift(1, v_by);
+  perform pg_temp.expect('tout décaler d''une semaine : les trois étapes et le thème, toujours à 18 h',
+    v_n = 4
+    and (select array_agg(s.released_at at time zone 'Europe/Paris' order by s.released_at, s.created_at)
+         from public.quiz_steps s where s.theme = 'cosplay')
+        = array['2027-04-01 18:00', '2027-04-15 18:00', '2027-04-15 18:00']::timestamp[]
+    and (select t.opens_at at time zone 'Europe/Paris' from public.quiz_themes t where t.tag_key = 'cosplay') = '2027-04-15 18:00',
+    v_n::text);
+  perform pg_temp.expect('celles qui sont en ligne n''ont pas bougé',
+    not exists (select 1 from public.quiz_steps s where s.theme = 'cinema' and s.released_at <> public.quiz_now()));
+  perform public.admin_quiz_releases_shift(-1, v_by);
+  perform pg_temp.at('2027-03-26 12:00');
+  perform pg_temp.expect('une étape sortie avant son thème attend le jour du thème',
+    public.admin_quiz_step(v_b) @> '{"state": "planned", "at": "2027-04-08T16:00:00+00:00"}', public.admin_quiz_step(v_b)::text);
+
+  -- Le jour venu.
+  perform public.admin_quiz_step_name(v_b, pg_temp.rev(v_b), 'Les perruques', v_by);
+  perform pg_temp.at('2027-04-08 17:59');
+  perform pg_temp.expect('une minute avant : fermé', pg_temp.start('theme', 'cosplay', 1, 1) ->> 'error' = 'quiz_theme_closed');
+  perform pg_temp.at('2027-04-08 18:00');
+  v := pg_temp.theme('cosplay');
+  perform pg_temp.expect('à l''heure dite, il s''ouvre avec ses trois étapes',
+    v @> '{"steps": 3, "done": 0, "fresh": false}' and v -> 'levels' -> 0 -> 'soon' = 'null'
+    and v -> 'levels' -> 0 -> 'names' = '["Les perruques", "Les masques", null]', v::text);
+  perform pg_temp.expect('et la place de prochain thème se libère', public.quiz_home() -> 'next' = 'null');
+
+  -- Une étape qui arrive.
+  v_d := pg_temp.step('cosplay', 1);
+  perform public.admin_quiz_step_name(v_d, pg_temp.rev(v_d), 'Les épées', v_by);
+  perform pg_temp.expect('un brouillon ne s''annonce pas', pg_temp.theme('cosplay') -> 'levels' -> 0 -> 'soon' = 'null');
+  perform pg_temp.release(v_d, 'date', '2027-04-22 18:00');
+  v_e := pg_temp.step('cosplay', 1);
+  perform pg_temp.expect('deux étapes à venir', pg_temp.release(v_e, 'date', '2027-05-06 18:00') = 'passe');
+  v := pg_temp.theme('cosplay');
+  perform pg_temp.expect('datée : l''app en dit le numéro, le nom et le jour, rien de plus',
+    v -> 'levels' -> 0 -> 'soon' = '{"step": 4, "name": "Les épées", "day": "2027-04-22"}' and (v ->> 'steps')::int = 3, v::text);
+  perform public.admin_quiz_step_delete(v_e, pg_temp.rev(v_e), v_by);
+  for v_n in 1..3 loop
+    v_run := pg_temp.start('theme', 'cosplay', 1, v_n) -> 'run';
+    perform pg_temp.play(v_run, 1);
+  end loop;
+  perform pg_temp.expect('la partie porte le nom de son étape',
+    pg_temp.start('theme', 'cosplay', 1, 2) -> 'run' ->> 'name' = 'Les masques' and v_run -> 'name' = 'null');
+  perform pg_temp.expect('pas sortie : elle ne se joue pas, même la précédente finie',
+    pg_temp.start('theme', 'cosplay', 1, 4) ->> 'error' = 'quiz_step_locked');
+  perform pg_temp.at('2027-04-22 18:00');
+  v := pg_temp.theme('cosplay');
+  perform pg_temp.expect('le jour venu : quatre étapes, « Nouvelle étape », plus rien en attente',
+    v @> '{"steps": 4, "done": 3, "fresh": true}' and v -> 'levels' -> 0 -> 'soon' = 'null', v::text);
+  perform pg_temp.expect('elle s''ouvre à lui : son niveau le dit', (v -> 'levels' -> 0 ->> 'fresh')::boolean, v::text);
+  perform pg_temp.expect('« Nouvelle étape » sur ce seul thème',
+    (select count(*) = 1 from jsonb_array_elements(public.quiz_home() -> 'themes') t where (t ->> 'fresh')::boolean));
+  perform pg_temp.at('2027-04-29 17:59');
+  perform pg_temp.expect('encore à la fin des sept jours', (pg_temp.theme('cosplay') ->> 'fresh')::boolean);
+  perform pg_temp.at('2027-04-29 18:00');
+  perform pg_temp.expect('puis plus', not (pg_temp.theme('cosplay') ->> 'fresh')::boolean);
+  perform pg_temp.at('2027-04-23 12:00');
+  perform pg_temp.start('theme', 'cosplay', 1, 4);
+  perform pg_temp.expect('commencée : elle n''est plus nouvelle', not (pg_temp.theme('cosplay') ->> 'fresh')::boolean);
+  perform pg_temp.as_member(v_bob);
+  v := pg_temp.theme('cosplay');
+  perform pg_temp.expect('mais le reste pour un autre', (v ->> 'fresh')::boolean);
+  perform pg_temp.expect('qui n''y est pas encore : son niveau ne le dit pas', not (v -> 'levels' -> 0 ->> 'fresh')::boolean, v::text);
+  perform pg_temp.seed(array['cosplay'], 2, 8);
+  v_e := pg_temp.step('cosplay', 2);
+  perform pg_temp.expect('un autre niveau s''ouvre', pg_temp.release(v_e, 'now') = 'passe');
+  v := pg_temp.theme('cosplay') -> 'levels';
+  perform pg_temp.expect('et le dit sans y mêler le premier',
+    (v -> 1 ->> 'fresh')::boolean and not (v -> 0 ->> 'fresh')::boolean, v::text);
+  perform public.admin_quiz_step_delete(v_e, pg_temp.rev(v_e), v_by);
+
+  -- Jouée : elle garde sa place, ses questions se corrigent.
+  v_x := pg_temp.release(v_b, 'draft') || ',' || pg_temp.release(v_b, 'now')
+    || ',' || pg_temp.attempt(format('select public.admin_quiz_step_delete(%L, %s, %L)', v_b, pg_temp.rev(v_b), v_by));
+  perform pg_temp.expect('une étape jouée ne se retire ni ne se déplace',
+    v_x = 'quiz_step_played,quiz_step_played,quiz_step_played', v_x);
+  perform pg_temp.as_member(pg_temp.account());
+  perform pg_temp.start('theme', 'cosplay', 1, 1);
+  v := public.admin_quiz_theme('cosplay');
+  perform pg_temp.expect('ce qu''on en sait : combien l''ont finie, et le premier score',
+    v -> 'levels' -> 0 -> 'steps' -> 0 @> '{"state": "online", "step": 1, "played": true, "players": 1, "average": 7.0}', v::text);
+  perform pg_temp.as_member(v_ana);
+  perform pg_temp.play(pg_temp.start('theme', 'cosplay', 1, 1) -> 'run');
+  perform pg_temp.expect('rejouer n''y change rien',
+    public.admin_quiz_step(v_b) @> '{"players": 1, "average": 7.0}', public.admin_quiz_step(v_b)::text);
+
+  -- Une question sort de la réserve (D10). Il reste une question libre.
+  v_ids := pg_temp.step_ids(v_b);
+  v_rev := pg_temp.rev(v_b);
+  v_new := array(select q.id from public.quiz_questions q where q.id = any (v_pool) and q.status = 'ready'
+                 and not exists (select 1 from public.quiz_steps s where q.id = any (s.question_ids)));
+  perform pg_temp.retire(v_new[2:]);
+  perform pg_temp.retire(v_ids[3:3]);
+  perform pg_temp.as_member(v_bob);
+  v_run := pg_temp.start('theme', 'cosplay', 1, 1) -> 'run';
+  perform pg_temp.expect('écartée : une question libre prend sa place, pour tout le monde',
+    pg_temp.ids(v_run) = v_ids[1:2] || v_new[1] || v_ids[4:8] and pg_temp.step_ids(v_b) = pg_temp.ids(v_run));
+  perform pg_temp.expect('et le back-office le dit',
+    (select s.repaired_at = public.quiz_now() and s.revision = v_rev + 1 from public.quiz_steps s where s.id = v_b));
+  v_ids := pg_temp.step_ids(v_b);
+  perform pg_temp.retire(v_ids[5:5]);
+  v := pg_temp.start('theme', 'cosplay', 1, 1) -> 'run';
+  perform pg_temp.expect('plus aucune libre : l''étape se joue à sept',
+    (v ->> 'total')::int = 7 and pg_temp.ids(v) = v_ids[1:4] || v_ids[6:8], v ->> 'total');
+  perform pg_temp.as_member(pg_temp.account());
+  perform pg_temp.expect('à sept aussi pour qui la commence', (pg_temp.start('theme', 'cosplay', 1, 1) -> 'run' ->> 'total')::int = 7);
+  perform pg_temp.expect('et manque à l''appel au back-office',
+    public.admin_quiz_board() -> 'themes' @> '[{"key": "cosplay", "missing": 1, "complete": 3}]'
+    and public.admin_quiz_theme('cosplay') -> 'levels' -> 0 -> 'steps' -> 0 @> '{"questions": 8, "ready": 7}');
+  update public.quiz_questions set status = 'ready' where id = v_ids[5];
+  perform pg_temp.as_member(pg_temp.account());
+  perform pg_temp.expect('revenue : l''étape se rejoue à huit', pg_temp.ids(pg_temp.start('theme', 'cosplay', 1, 1) -> 'run') = v_ids);
+  perform pg_temp.put(v_b, array(select x.id from unnest(v_ids) with ordinality x(id, o) order by o desc));
+  perform pg_temp.expect('corriger une étape jouée : oui', pg_temp.step_ids(v_b) <> v_ids
+    and (select s.repaired_at is null from public.quiz_steps s where s.id = v_b));
+
+  -- Changée par l'équipe pendant une partie : la remplaçante est la première
+  -- question de l'étape que cette partie n'a pas.
+  v_new := pg_temp.seed(array['cosplay'], 1, 3);
+  perform pg_temp.as_member(pg_temp.account());
+  v_run := pg_temp.start('theme', 'cosplay', 1, 1) -> 'run';
+  v_ids := pg_temp.ids(v_run);
+  perform pg_temp.put(v_b, v_ids[1:1] || v_new[1] || v_ids[3:4] || v_new[2] || v_ids[6:8]);
+  perform pg_temp.expect('une partie commencée garde ses questions', pg_temp.ids(pg_temp.start('theme', 'cosplay', 1, 1) -> 'run') = v_ids);
+  perform pg_temp.retire(v_ids[5:5]);
+  perform pg_temp.expect('l''une est écartée : la première de l''étape qu''elle n''a pas la remplace',
+    pg_temp.ids(pg_temp.start('theme', 'cosplay', 1, 1) -> 'run') = v_ids[1:4] || v_new[1] || v_ids[6:8]);
+
+  -- Sans attendre un joueur : ouvrir le back-office répare les étapes datées, et
+  -- laisse leur trou aux brouillons.
+  v_d := (public.admin_quiz_step_create('cosplay', 1, v_by) ->> 'id')::uuid;
+  perform pg_temp.put(v_d, v_new[3:3] || v_ids[2]);
+  perform pg_temp.retire(v_new[3:3]);
+  v_was := pg_temp.seed(array['cosplay'], 1, 2);
+  perform pg_temp.retire(v_ids[8:8]);
+  perform public.admin_quiz_board();
+  perform pg_temp.expect('une étape datée se répare sans attendre un joueur', (pg_temp.step_ids(v_b))[8] = any (v_was));
+  perform pg_temp.expect('un brouillon garde son trou, que l''équipe voit', pg_temp.step_ids(v_d) = v_new[3:3] || v_ids[2]);
+  perform pg_temp.expect('et n''est pas compté parmi les étapes à compléter',
+    public.admin_quiz_board() -> 'themes' @> '[{"key": "cosplay", "drafts": 1, "missing": 0}]');
+  perform public.admin_quiz_step_delete(v_d, pg_temp.rev(v_d), v_by);
+
+  -- Fermé, puis rouvert.
+  perform public.admin_quiz_theme_open('cosplay', 'closed', null);
+  perform pg_temp.expect('refermé : ses étapes attendent, sans perdre leur place',
+    pg_temp.theme('cosplay') is null
+    and public.admin_quiz_theme('cosplay') -> 'levels' -> 0 -> 'steps' -> 0 @> '{"state": "opening", "step": 1, "at": null}');
+  v_x := pg_temp.put_error((public.admin_quiz_step_create('cosplay', 1, v_by) ->> 'id')::uuid, (pg_temp.step_ids(v_b))[1:1]);
+  perform pg_temp.expect('une étape jouée garde ses questions, même thème fermé', v_x = 'quiz_question_online', v_x);
+  perform public.admin_quiz_theme_open('cosplay', 'now', null);
+  perform pg_temp.expect('rouvert, sans rien de neuf', pg_temp.theme('cosplay') @> '{"steps": 4, "fresh": false}');
+  perform public.admin_quiz_theme_open('cosplay', 'closed', null);
+  perform pg_temp.at('2027-03-10 12:00');
+end $$;
+
+-- Piocher dans une autre étape (D16). Deux étiquettes partagent leurs questions.
+do $$
+declare
+  v_by    uuid := gen_random_uuid();
+  v_both  uuid[] := pg_temp.seed(array['resume', 'qui_a_dit'], 1, 24);
+  v_alone uuid[] := pg_temp.seed(array['resume'], 1, 1);
+  v_a     uuid;
+  v_b     uuid;
+  v_c     uuid;
+  v       jsonb;
+  v_take  uuid;
+  v_out   uuid;
+  v_ids   uuid[];
+  v_free  uuid[];
+  v_item  uuid;
+  v_works int[] := '{}';
+  v_goods int[] := '{}';
+begin
+  perform pg_temp.retire(array(select q.id from public.quiz_questions q
+    join public.quiz_question_tags t on t.question_id = q.id and t.tag_key in ('resume', 'qui_a_dit')
+    where q.status = 'ready' and q.id <> all (v_both || v_alone)));
+  v_a := (public.admin_quiz_step_create('resume', 1, v_by) ->> 'id')::uuid;
+  v_b := (public.admin_quiz_step_create('qui_a_dit', 1, v_by) ->> 'id')::uuid;
+  perform pg_temp.put(v_a, v_both[1:7] || v_alone);
+  perform pg_temp.put(v_b, v_both[9:16]);
+  perform pg_temp.release(v_a, 'date', '2027-03-18 18:00');
+  perform pg_temp.release(v_b, 'date', '2027-03-18 18:00');
+
+  -- L'échange : celle qui part convient à l'autre étape.
+  v := public.admin_quiz_step_search(v_a, v_both[1]);
+  perform pg_temp.expect('les libres d''abord, puis celles d''une étape à venir, avec ce que ça y change',
+    (v ->> 'total')::int = 17
+    and (select bool_and((q -> 'place' = 'null') = (o <= 9)) from jsonb_array_elements(v -> 'questions') with ordinality x(q, o))
+    and (select bool_and(q -> 'place' @> '{"theme": "Qui a dit ?", "step": 1, "state": "planned", "effect": "swap"}')
+         from jsonb_array_elements(v -> 'questions') q where q -> 'place' <> 'null'), v::text);
+  v := pg_temp.put(v_a, v_both[9:9] || v_both[2:7] || v_alone);
+  perform pg_temp.expect('prise dans une étape à venir : les deux questions s''échangent',
+    pg_temp.step_ids(v_b) = v_both[1:1] || v_both[10:16]
+    and v -> 'moved' -> 0 @> jsonb_build_object('id', v_b, 'question', v_both[1], 'undated', false), v -> 'moved' ->> 0);
+
+  -- La remplaçante libre : celle qui part n'est pas du thème de l'autre.
+  v := public.admin_quiz_step_search(v_a, v_alone[1]);
+  perform pg_temp.expect('celle qui part ne convient pas à l''autre : une libre la remplacera',
+    (select bool_and(q -> 'place' ->> 'effect' = 'refill') from jsonb_array_elements(v -> 'questions') q
+     where q -> 'place' <> 'null'), v::text);
+  v := pg_temp.put(v_a, v_both[9:9] || v_both[2:7] || v_both[10]);
+  v_ids := pg_temp.step_ids(v_b);
+  perform pg_temp.expect('et c''est fait : une libre, à la même place',
+    v_ids[1] = v_both[1] and v_ids[3:8] = v_both[11:16]
+    and v_ids[2] = any (v_both[8:8] || v_both[17:24]) and (v -> 'moved' -> 0 ->> 'undated') = 'false');
+
+  -- Plus rien pour la remplacer.
+  v_free := array(select x from unnest(v_both) x
+                  where not exists (select 1 from public.quiz_steps s where x = any (s.question_ids)));
+  perform pg_temp.retire(v_free);
+  perform pg_temp.put(v_a, pg_temp.step_ids(v_a)); -- sans effet : elle garde ses huit
+  perform pg_temp.expect('rien n''a bougé', pg_temp.step_ids(v_b) = v_ids);
+  v_c := (public.admin_quiz_step_create('resume', 1, v_by) ->> 'id')::uuid;
+  v := public.admin_quiz_step_search(v_c);
+  perform pg_temp.expect('une place vide, plus aucune libre : l''autre étape redeviendra un brouillon',
+    (select bool_and(q -> 'place' ->> 'effect' = 'undate') from jsonb_array_elements(v -> 'questions') q
+     where q ->> 'id' = any (v_ids::text[])), v::text);
+  v := pg_temp.put(v_c, v_ids[4:4]);
+  perform pg_temp.expect('et le redevient, avec une place vide',
+    pg_temp.step_ids(v_b) = v_ids[1:3] || v_ids[5:8]
+    and public.admin_quiz_step(v_b) @> '{"state": "draft", "released_at": null}'
+    and v -> 'moved' -> 0 @> '{"question": null, "undated": true}', v::text);
+  perform pg_temp.expect('dans un brouillon : elle le quitte, sans remplaçante',
+    (select q -> 'place' ->> 'effect' = 'leave' from jsonb_array_elements(public.admin_quiz_step_search(v_c) -> 'questions') q
+     where q ->> 'id' = v_ids[1]::text));
+  v := pg_temp.put(v_c, array[v_ids[4], v_ids[1]]);
+  perform pg_temp.expect('elle l''a quitté', cardinality(pg_temp.step_ids(v_b)) = 6
+    and v -> 'moved' -> 0 @> '{"question": null, "undated": false}');
+
+  -- En ligne : on n'y touche pas.
+  v_take := (pg_temp.step_ids(v_a))[1];
+  update public.quiz_themes set opens_at = public.quiz_now() where tag_key = 'resume';
+  update public.quiz_steps set released_at = public.quiz_now() where id = v_a;
+  perform pg_temp.expect('en ligne : elle se montre en dernier, sans pouvoir se prendre',
+    (select q -> 'place' -> 'effect' = 'null' and q -> 'place' ->> 'state' = 'online'
+     from jsonb_array_elements(public.admin_quiz_step_search(v_c) -> 'questions') with ordinality x(q, o)
+     order by o desc limit 1));
+  perform pg_temp.expect('et la base la refuse', pg_temp.put_error(v_c, array[v_ids[4], v_take]) = 'quiz_question_online');
+
+  -- Retirée sans avoir été jouée : ses questions redeviennent libres.
+  perform public.admin_quiz_step_delete(v_a, pg_temp.rev(v_a), v_by);
+  perform pg_temp.expect('une étape que personne n''a jouée se retire, ses questions redeviennent libres',
+    (select (q -> 'place') = 'null' from jsonb_array_elements(public.admin_quiz_step_search(v_c) -> 'questions') q
+     where q ->> 'id' = v_take::text));
+  update public.quiz_themes set opens_at = null where tag_key = 'resume';
+
+  -- Ce qu'on évite en complétant : la même réponse, trois fois la même œuvre.
+  perform pg_temp.retire(v_both || v_alone);
+  delete from public.quiz_steps where theme in ('resume', 'qui_a_dit');
+  v_both := pg_temp.seed(array['resume'], 1, 12);
+  v_item := pg_temp.item('Contrôle 65');
+  insert into public.quiz_question_items (question_id, item_id) select unnest(v_both[1:4]), v_item;
+  update public.quiz_questions set good = 'La même' where id = any (v_both[5:6]);
+  for i in 1..20 loop
+    v_c := pg_temp.step('resume', 1);
+    v_ids := pg_temp.step_ids(v_c);
+    v_works := v_works || (select count(*)::int from unnest(v_ids) x where x = any (v_both[1:4]));
+    v_goods := v_goods || (select count(*)::int from unnest(v_ids) x where x = any (v_both[5:6]));
+    exit when i = 20;
+    perform public.admin_quiz_step_delete(v_c, pg_temp.rev(v_c), v_by);
+  end loop;
+  perform pg_temp.expect('compléter : jamais deux fois la même réponse, la même œuvre deux fois au plus',
+    (select max(n) = 2 from unnest(v_works) n) and (select max(n) = 1 from unnest(v_goods) n), v_works::text || v_goods::text);
+  v_ids := pg_temp.step_ids(pg_temp.step('resume', 1));
+  perform pg_temp.expect('sauf s''il n''y a plus que ça : les quatre dernières sont prises', cardinality(v_ids) = 4);
+  perform pg_temp.retire(v_both);
+  delete from public.quiz_steps where theme = 'resume';
+
+  -- Celles qui ne serviraient à aucun autre thème passent d'abord.
+  v_both := pg_temp.seed(array['resume', 'qui_a_dit'], 1, 8);
+  v_alone := pg_temp.seed(array['resume'], 1, 8);
+  perform pg_temp.expect('compléter laisse aux autres thèmes les questions qu''ils partagent',
+    pg_temp.step_ids(pg_temp.step('resume', 1)) <@ v_alone);
+  delete from public.quiz_steps where theme = 'resume';
+  v_a := (public.admin_quiz_step_create('resume', 1, v_by) ->> 'id')::uuid;
+  v_c := (public.admin_quiz_step_create('resume', 1, v_by) ->> 'id')::uuid;
+  perform pg_temp.put(v_a, v_alone[1:3]);
+  perform pg_temp.put(v_c, v_alone[2:2]);
+  perform pg_temp.expect('quitter un brouillon y laisse une place vide, même s''il reste des questions libres',
+    pg_temp.step_ids(v_a) = array[v_alone[1], v_alone[3]]);
+  perform pg_temp.retire(v_both || v_alone);
+  delete from public.quiz_steps where theme = 'resume';
+end $$;
+
+-- Le quiz du jour évite les étapes (D15).
+do $$
+declare
+  v_pool uuid[] := pg_temp.seed(array['resume'], 1, 9);
+  v_step uuid;
+begin
+  v_step := (public.admin_quiz_step_create('resume', 1, gen_random_uuid()) ->> 'id')::uuid;
+  perform pg_temp.put(v_step, v_pool[1:8]);
+  perform pg_temp.release(v_step, 'date', '2027-06-25 18:00');
+  perform pg_temp.expect('thème fermé : ses étapes ne gênent pas le quiz du jour',
+    (select count(distinct public.quiz_pick('resume', 1, '2027-06-20', '{}')) > 1 from generate_series(1, 40)));
+  update public.quiz_themes set opens_at = public.quiz_now() where tag_key = 'resume';
+  perform pg_temp.expect('une étape qui sort dans les quinze jours : le quiz du jour l''évite',
+    (select bool_and(public.quiz_pick('resume', 1, '2027-06-10', '{}') = v_pool[9]) from generate_series(1, 20)));
+  perform pg_temp.expect('seize jours avant, pas encore',
+    (select count(distinct public.quiz_pick('resume', 1, '2027-06-09', '{}')) > 1 from generate_series(1, 40)));
+  perform pg_temp.expect('en ligne, toujours',
+    (select bool_and(public.quiz_pick('resume', 1, '2027-12-01', '{}') = v_pool[9]) from generate_series(1, 20)));
+  perform pg_temp.expect('mais plutôt une question d''étape qu''un autre niveau',
+    public.quiz_pick('resume', 1, '2027-12-01', v_pool[9:9]) = any (v_pool[1:8]));
+  update public.quiz_themes set opens_at = null where tag_key = 'resume';
+  delete from public.quiz_steps where id = v_step;
+  perform pg_temp.retire(v_pool);
 end $$;
 
 -- ─── 3. Jouer ────────────────────────────────────────────────────────────
@@ -455,7 +890,7 @@ begin
   perform pg_temp.expect('quatre réponses à chaque question',
     (select bool_and(jsonb_array_length(q -> 'choices') = 4) from jsonb_array_elements(v_run -> 'questions') q));
   perform pg_temp.expect('rien dans la partie ne nomme ce que la base sait', (
-    select bool_and(k in ('id', 'kind', 'day', 'theme', 'level', 'step', 'total', 'finished', 'score', 'questions'))
+    select bool_and(k in ('id', 'kind', 'day', 'theme', 'level', 'step', 'total', 'finished', 'score', 'questions', 'name'))
     from jsonb_object_keys(v_run) k));
   perform pg_temp.expect('redemander rend la même partie, dans le même ordre', pg_temp.start('daily') = v_start);
 
@@ -1115,25 +1550,13 @@ begin
   delete from public.quiz_days where day >= date '2028-01-01';
   perform pg_temp.retire(v_ids);
 
-  -- Les thèmes.
-  v_t := pg_temp.attempt('select public.admin_quiz_theme_save(''voix_francaises'', true)');
-  perform pg_temp.expect('deux étapes : un thème ne s''ouvre pas', v_t = 'quiz_theme_too_short', v_t);
-  v_t := pg_temp.attempt('select public.admin_quiz_theme_save(''inconnu'', false)');
-  perform pg_temp.expect('un thème inventé : refusé', v_t = 'quiz_theme_unknown', v_t);
-  perform public.admin_quiz_theme_save('annees_80_90', true);
-  perform pg_temp.expect('trois étapes : il s''ouvre, et l''app le montre',
-    exists (select 1 from jsonb_array_elements(public.quiz_home() -> 'themes') t where t ->> 'key' = 'annees_80_90'));
-  perform public.admin_quiz_theme_save('annees_80_90', false);
-  perform pg_temp.expect('refermé : l''app ne le montre plus',
-    not exists (select 1 from jsonb_array_elements(public.quiz_home() -> 'themes') t where t ->> 'key' = 'annees_80_90'));
-  v := public.admin_quiz_themes();
+  -- L'ordre des thèmes.
+  v := public.admin_quiz_board() -> 'themes';
   v_keys := array(select t ->> 'key' from jsonb_array_elements(v) with ordinality x(t, o) order by o desc);
   perform public.admin_quiz_themes_sort(v_keys);
   perform pg_temp.expect('ranger les thèmes',
-    array(select t ->> 'key' from jsonb_array_elements(public.admin_quiz_themes()) with ordinality x(t, o) order by o) = v_keys
+    array(select t ->> 'key' from jsonb_array_elements(public.admin_quiz_board() -> 'themes') with ordinality x(t, o) order by o) = v_keys
     and public.quiz_home() -> 'themes' -> 0 ->> 'key' = 'emojis');
-  perform pg_temp.expect('le prochain thème saute ceux qui sont trop courts',
-    public.quiz_home() -> 'next' ->> 'key' in ('frissons', 'annees_80_90'), (public.quiz_home() -> 'next')::text);
   v_t := pg_temp.attempt(format('select public.admin_quiz_themes_sort(%L)', v_keys[2:]));
   perform pg_temp.expect('une liste incomplète : refusée', v_t = 'quiz_themes_incomplete', v_t);
 
@@ -1163,11 +1586,14 @@ do $$
 declare
   v_text text;
   v_open text[] := array['quiz_home', 'quiz_start', 'quiz_answer', 'quiz_review', 'quiz_report', 'my_quiz_export'];
-  v_team text[] := array['admin_quiz_days', 'admin_quiz_day_save', 'admin_quiz_themes', 'admin_quiz_theme_save',
-                         'admin_quiz_themes_sort', 'admin_quiz_reports', 'admin_quiz_levels', 'admin_quiz_set_level',
-                         'admin_quiz_day_search', 'admin_quiz_reports_reopen'];
+  v_team text[] := array['admin_quiz_days', 'admin_quiz_day_save', 'admin_quiz_themes_sort', 'admin_quiz_reports',
+                         'admin_quiz_levels', 'admin_quiz_set_level', 'admin_quiz_day_search', 'admin_quiz_reports_reopen',
+                         'admin_quiz_board', 'admin_quiz_theme', 'admin_quiz_step', 'admin_quiz_step_search',
+                         'admin_quiz_step_create', 'admin_quiz_step_questions', 'admin_quiz_step_fill', 'admin_quiz_step_name',
+                         'admin_quiz_step_release', 'admin_quiz_step_delete', 'admin_quiz_theme_open', 'admin_quiz_releases_shift'];
   v_in   text[] := array['quiz_open', 'quiz_now', 'quiz_today', 'quiz_ids_ok', 'quiz_shelves', 'quiz_pick', 'quiz_day_compose',
-                         'quiz_day_ready', 'quiz_days_prepare', 'quiz_theme_steps', 'quiz_draw', 'quiz_run_save',
+                         'quiz_day_ready', 'quiz_days_prepare', 'quiz_run_save', 'quiz_steps_ranked', 'quiz_step_fixed',
+                         'quiz_step_pick', 'quiz_step_ready', 'quiz_steps_repair', 'quiz_step_figures', 'quiz_step_json', 'quiz_step_lock',
                          'quiz_member_day', 'quiz_run_refresh', 'quiz_run_json', 'quiz_player_day', 'quiz_question_decided',
                          'quiz_carry', 'daily_recap_quiz_counts', 'admin_quiz_day_json', 'carry_account_rows',
                          'daily_recap_figures', 'daily_recap_text'];
@@ -1193,9 +1619,9 @@ begin
   select string_agg(format('%s %s', r, c.relname), ', ') into v_text
   from pg_class c cross join unnest(array['anon', 'authenticated', 'service_role']) r
   where c.relnamespace = 'public'::regnamespace
-    and c.relname in ('quiz_days', 'quiz_themes', 'quiz_runs', 'quiz_memory', 'quiz_tallies', 'quiz_reports')
+    and c.relname in ('quiz_days', 'quiz_themes', 'quiz_steps', 'quiz_runs', 'quiz_memory', 'quiz_tallies', 'quiz_reports')
     and (has_table_privilege(r, c.oid, 'select,insert,update,delete') or not c.relrowsecurity);
-  perform pg_temp.expect('les six tables : fermées à tous, back-office compris', v_text is null, v_text);
+  perform pg_temp.expect('les sept tables : fermées à tous, back-office compris', v_text is null, v_text);
 
   perform pg_temp.expect('deux parties du même jour pour un compte : impossible', pg_temp.attempt(
     'insert into public.quiz_runs (user_id, kind, day, question_ids, picked, rights, fixed)
