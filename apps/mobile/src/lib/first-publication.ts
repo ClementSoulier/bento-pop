@@ -55,7 +55,7 @@ export async function publishFirst(
     );
     // Chantier 28, D4 : un bento qui attend sa validation, c'est déjà
     // quelque chose à perdre. La feuille « Garde ton bento », une fois.
-    void offerKeepAccount({ userId: accountId, kept, thenEditorial: false });
+    void offerKeepAccount({ userId: accountId, kept });
     return;
   }
   router.replace(`/u/${pseudo}` as const);
@@ -65,12 +65,10 @@ export async function publishFirst(
       durationMs: 6000,
     });
   }
-  // Chantier 17, D20 : juste après la première publication, l'accord pour
-  // les éditions. Une seule fois par téléphone, et jamais bloquant.
-  // Chantier 28, D11 : derrière la feuille « Garde ton bento », qui passe
-  // d'abord ; l'accord suit sa fermeture. Chantier 32, D13 : la publication
-  // célèbre, sur la feuille (`u02`), ou sur la page quand elle ne se propose pas.
-  void offerKeepAccount({ userId: accountId, kept, thenEditorial: true, celebration: true });
+  // Chantier 32, D13 : la publication célèbre, sur la feuille « Garde ton bento »
+  // (`u02`), ou sur la page quand elle ne se propose pas. Les notifications, elles, se
+  // sont demandées au bento complet (chantier 63) : une question par étape.
+  void offerKeepAccount({ userId: accountId, kept, celebration: true });
   // Chantier 42 (D13) : Premier bento, fêté une fois les feuilles parties ;
   // puis sa capsule, pour un compte gardé (chantier 44).
   // Chantier 59 (D6) : le quiz fini avant le pseudo devient le premier jour de la série.

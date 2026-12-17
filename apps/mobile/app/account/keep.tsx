@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { Button, CodeField, Popy, Text, TextField } from '@/design';
@@ -21,7 +21,6 @@ import {
   normalizeEmail,
 } from '@/lib/account';
 import { confirmKeepCode, sendKeepCode } from '@/lib/account-actions';
-import { releaseEditorialOffer } from '@/lib/keep-offer';
 import { webOr } from '@/lib/on-web';
 import { useFocusSoon, useResendCountdown } from '@/lib/use-resend-countdown';
 import { formMemory } from '@/state/form-memory';
@@ -65,10 +64,6 @@ export default function KeepAccountScreen() {
   const wait = useResendCountdown(sentAt);
   const codeInput = useRef<TextInput>(null);
   useFocusSoon(codeInput, sentTo !== null);
-
-  // D11 du 28 : quitter cet écran, gardé ou non, laisse passer l'accord des
-  // éditions qui attendait derrière la feuille.
-  useEffect(() => releaseEditorialOffer, []);
 
   const send = async (target: string) => {
     const normalized = normalizeEmail(target);

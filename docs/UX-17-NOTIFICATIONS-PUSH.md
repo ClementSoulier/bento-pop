@@ -1,5 +1,8 @@
 # Chantier 17 · Notifications push
 
+> **Les demandes ont changé au chantier 63**, le 17 décembre 2026 : une seule, qui allume tout,
+> à la place de celles de D14 et de D20. Cf. [`UX-63`](./UX-63-DEMANDER-LES-NOTIFICATIONS.md).
+
 > Spécification écrite le 17 septembre 2026, à partir du code de `main`
 > (`76adba2`), de lectures sur la production avec la clé anonyme **et** la clé
 > de service en lecture seule, et de la documentation d'Expo et d'Apple

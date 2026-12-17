@@ -21,33 +21,6 @@ export type PushPermission = {
 };
 
 /**
- * Proposer la phrase qui précède la boîte du système (D14) ?
- *
- * Seulement si l'autorisation manque et que le système peut encore la
- * demander. Après un refus, iOS ne montre plus jamais sa boîte : une phrase
- * dont le « Oui » n'ouvrirait rien serait pire que rien.
- */
-export function shouldOfferPushAsk(permission: PushPermission): boolean {
-  return !permission.granted && permission.canAskAgain;
-}
-
-/**
- * La phrase, qui nomme l'item plutôt que l'action (§5.1) : « Interstellar »
- * dit quelque chose, « ton item » presque rien.
- */
-export function pushAskTitle(itemTitle: string): string {
-  const title = itemTitle.trim();
-  return title
-    ? `On te prévient quand «\u00a0${title}\u00a0» est validé\u00a0?`
-    : 'On te prévient quand ton item est validé\u00a0?';
-}
-
-export const PUSH_ASK_MESSAGE =
-  "L'équipe relit chaque proposition. Une notification te préviendra dès qu'elle aura répondu.";
-export const PUSH_ASK_ACCEPT = 'Oui, préviens-moi';
-export const PUSH_ASK_LATER = 'Plus tard';
-
-/**
  * Un enregistrement récent n'a pas à être refait à chaque retour au premier
  * plan. Une heure suffit largement à tenir `last_seen_at`, dont la péremption
  * est de 60 jours (D7).
@@ -658,9 +631,13 @@ export function notificationSection(input: {
 // ─── Chantier 40 : la carte « Sois prévenu tout de suite » (D14) ─────────
 
 export const PUSH_OFFER = {
-  title: 'Sois prévenu tout de suite',
-  message: 'Quand quelqu’un te suit, aime ou commente ton bento.',
-  action: 'Activer',
+  ask: { title: 'Sois prévenu tout de suite', action: 'Activer' },
+  // Refusées dans la boîte du système, elles ne se rallument plus que là-bas (chantier 63).
+  blocked: {
+    title: 'Tes notifications sont coupées',
+    message: 'Rallume-les dans les réglages de ton téléphone.',
+    action: 'Ouvrir les réglages',
+  },
   busy: 'Un instant…',
 } as const;
 
@@ -678,43 +655,21 @@ export function parsePushOfferSnooze(raw: string | null): number | null {
 }
 
 /**
- * Montrer la carte en tête de Notifs (D14) ? Pour un compte qui a un profil,
- * puisque rien ne peut arriver sans lui ; si le système peut encore demander,
- * sinon « Activer » n'ouvrirait rien ; et pas dans les 30 jours d'une croix ou
- * d'un refus. Une date à venir, l'horloge reculée, ne retient rien.
+ * La carte en tête de Notifs (D14) : « Activer » si le système peut encore demander,
+ * sinon le chemin de ses réglages (chantier 63). Pour un compte qui a un profil, puisque
+ * rien ne peut arriver sans lui, et pas dans les 30 jours d'une croix ou d'un refus. Une
+ * date à venir, l'horloge reculée, ne retient rien.
  */
-export function shouldOfferPushCard(input: {
+export function pushCard(input: {
   permission: PushPermission;
   hasProfile: boolean;
   dismissedAt: number | null;
   now: number;
-}): boolean {
-  if (!input.hasProfile || !shouldOfferPushAsk(input.permission)) return false;
-  if (input.dismissedAt === null) return true;
-  const elapsed = input.now - input.dismissedAt;
-  return !(elapsed >= 0 && elapsed < PUSH_OFFER_SNOOZE_MS);
+}): 'ask' | 'blocked' | null {
+  if (!input.hasProfile || input.permission.granted) return null;
+  if (input.dismissedAt !== null) {
+    const elapsed = input.now - input.dismissedAt;
+    if (elapsed >= 0 && elapsed < PUSH_OFFER_SNOOZE_MS) return null;
+  }
+  return input.permission.canAskAgain ? 'ask' : 'blocked';
 }
-
-// ─── Lot 4 : l'accord éditorial ──────────────────────────────────────────
-
-/**
- * Proposer la phrase de l'accord éditorial (D20) ?
- *
- * Une seule fois par téléphone : après une réponse, oui comme non, seul
- * l'interrupteur du profil décide. Pas si « Les éditions » est déjà allumé.
- * Et pas si le système ne peut plus demander : le « Oui » n'ouvrirait rien.
- */
-export function shouldOfferEditorialAsk(input: {
-  permission: PushPermission;
-  editorialOn: boolean;
-  alreadyAnswered: boolean;
-}): boolean {
-  if (input.alreadyAnswered || input.editorialOn) return false;
-  return input.permission.granted || input.permission.canAskAgain;
-}
-
-export const EDITORIAL_ASK_TITLE = 'On te prévient quand une édition sort\u00a0?';
-// Insécables : « 18 h » et « ? » ne finissent jamais seuls sur leur ligne (chantier 32).
-export const EDITORIAL_ASK_MESSAGE = 'Une notification par semaine, le lundi à 18\u00a0h.';
-export const EDITORIAL_ASK_ACCEPT = 'Oui';
-export const EDITORIAL_ASK_DECLINE = 'Non merci';

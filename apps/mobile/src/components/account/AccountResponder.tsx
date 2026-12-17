@@ -36,7 +36,7 @@ export function AccountResponder() {
 
   useEffect(() => {
     if (!navigationReady || !profile || !user || pathname !== '/compose') return;
-    void offerKeepAccount({ userId: user.id, kept: keptEmail(user) !== null, thenEditorial: false });
+    void offerKeepAccount({ userId: user.id, kept: keptEmail(user) !== null });
   }, [navigationReady, profile, user, pathname]);
 
   return null;

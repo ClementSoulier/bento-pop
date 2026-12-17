@@ -3,17 +3,13 @@ import { describe, it } from 'node:test';
 import type { ComposeCta } from './compose-cta';
 import {
   DRAFT_REMINDER_KEY,
-  REMINDER_ASK_MESSAGE,
-  REMINDER_LINK_LABEL,
   REMINDER_TITLE,
   nextReminderDate,
   readyReminderKey,
   reminderBody,
   reminderIdentifier,
   reminderKeyFromIdentifier,
-  reminderWhenLabel,
   remindersToCancel,
-  shouldOfferReminder,
 } from './ready-reminder';
 
 // L'heure du téléphone : celle de Paris, comme l'équipe et presque tous les
@@ -63,42 +59,6 @@ describe('readyReminderKey', () => {
   });
 });
 
-describe('shouldOfferReminder', () => {
-  const peut = { granted: false, canAskAgain: true };
-
-  it('propose pour un bento prêt, pas encore répondu, quand le système peut demander', () => {
-    assert.equal(shouldOfferReminder({ readyKey: BENTO, answered: false, permission: peut }), true);
-    assert.equal(
-      shouldOfferReminder({
-        readyKey: BENTO,
-        answered: false,
-        permission: { granted: true, canAskAgain: false },
-      }),
-      true,
-    );
-  });
-
-  it('ne propose qu’une fois par bento', () => {
-    assert.equal(shouldOfferReminder({ readyKey: BENTO, answered: true, permission: peut }), false);
-  });
-
-  it('ne propose rien que le système ne laisserait pas arriver', () => {
-    assert.equal(
-      shouldOfferReminder({
-        readyKey: BENTO,
-        answered: false,
-        permission: { granted: false, canAskAgain: false },
-      }),
-      false,
-    );
-    assert.equal(
-      shouldOfferReminder({ readyKey: BENTO, answered: false, permission: null }),
-      false,
-    );
-    assert.equal(shouldOfferReminder({ readyKey: null, answered: false, permission: peut }), false);
-  });
-});
-
 describe('nextReminderDate', () => {
   const at = (iso: string) => nextReminderDate(new Date(iso));
   const local = (d: Date) =>
@@ -130,13 +90,6 @@ describe('nextReminderDate', () => {
 });
 
 describe('les textes', () => {
-  it('dit quand le rappel tombera', () => {
-    const now = new Date('2026-10-20T10:00:00+02:00');
-    assert.equal(reminderWhenLabel(now, nextReminderDate(now)), 'demain à 18 h');
-    const nuit = new Date('2026-10-21T03:00:00+02:00');
-    assert.equal(reminderWhenLabel(nuit, nextReminderDate(nuit)), "aujourd'hui à 18 h");
-  });
-
   it('tient le titre sous les 28 caractères qu’une notification montre', () => {
     assert.ok(REMINDER_TITLE.length <= 28, `${REMINDER_TITLE.length} caractères`);
   });
@@ -154,12 +107,7 @@ describe('les textes', () => {
   });
 
   it('n’écrit aucun tiret cadratin', () => {
-    for (const text of [
-      REMINDER_TITLE,
-      REMINDER_ASK_MESSAGE,
-      REMINDER_LINK_LABEL,
-      reminderBody(null),
-    ]) {
+    for (const text of [REMINDER_TITLE, reminderBody(null)]) {
       assert.ok(!text.includes('\u2014'), text);
     }
   });

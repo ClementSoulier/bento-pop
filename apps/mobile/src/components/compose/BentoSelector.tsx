@@ -7,7 +7,7 @@ import { listOwnBentos, switchBento } from '@/lib/bento-actions';
 import { type Edition, createEditionBento } from '@/lib/editions';
 import { selectionFeedback } from '@/lib/haptics';
 import { type OwnBento, bentoName } from '@/lib/own-bento';
-import { offerEditorialConsent } from '@/lib/push-runtime';
+import { offerNotifications } from '@/lib/push-runtime';
 import { useBento } from '@/state/bento';
 import { usePushTarget } from '@/state/push-target';
 import { useSession } from '@/state/session';
@@ -71,9 +71,7 @@ export function BentoSelector({
       const userId = useSession.getState().user?.id;
       if (userId) useBento.getState().setOwn(await listOwnBentos(userId), bentoId);
       await switchBento(bentoId);
-      // L'autre moment de l'accord éditorial (D20 du 17) : rejoindre une édition.
-      // La phrase ne vient qu'une fois par téléphone, cf. `offerEditorialConsent`.
-      void offerEditorialConsent();
+      void offerNotifications('edition');
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'L’édition n’a pas pu s’ouvrir.', {
         variant: 'danger',

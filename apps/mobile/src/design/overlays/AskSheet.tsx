@@ -23,6 +23,8 @@ export type AskSheetProps = {
    * vignettes Popy (chantier 47, x08).
    */
   icon?: IconName;
+  /** À la place de la Popy : les exemples de la demande de notifications (chantier 63). */
+  lead?: ReactNode;
   /** La question. */
   title: string;
   /** Une phrase. */
@@ -63,6 +65,7 @@ export function AskSheet({
   onClose,
   mood = 'content',
   icon,
+  lead,
   title,
   message,
   primary,
@@ -103,7 +106,7 @@ export function AskSheet({
           paddingBottom: 8,
         }}
       >
-        {icon ? <AskIcon name={icon} /> : <Popy mood={mood} size={112} wiggle />}
+        {lead ?? (icon ? <AskIcon name={icon} /> : <Popy mood={mood} size={112} wiggle />)}
         <Text
           variant="title-2"
           accessibilityRole="header"

@@ -3,6 +3,8 @@ import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { CATEGORY_META } from '@bento-pop/supabase-mobile/bento';
 import { ItemSheetView } from '@/components/bento/ItemSheet';
 import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
+import { NotificationPreviews } from '@/components/notifications/NotificationPreviews';
+import { notificationAsk } from '@/lib/notification-ask';
 import { useToast } from '@/state/toast';
 import {
   ActionSheet,
@@ -46,6 +48,8 @@ const OTHERS = ['lea.cine', 'theo.pixel', 'nori'].map((pseudo) => ({
   pseudo,
   avatar: null,
 }));
+
+const NOTIFICATIONS = notificationAsk({ moment: 'bento', streakOpen: true, granted: false });
 
 /** Les textes de la confirmation de l'aperçu, insécables comme le veut le français. */
 const DELETE_TITLE = 'Supprimer mon compte ?';
@@ -193,13 +197,12 @@ export default function Calques() {
           <AskSheet
             visible={ask}
             onClose={() => setAsk(false)}
-            mood="content"
-            confetti
-            title={'On te prévient quand une édition sort ?'}
-            message={'Une notification par semaine, le lundi à 18 h.'}
-            primary="Oui"
+            lead={<NotificationPreviews previews={NOTIFICATIONS.previews} />}
+            title={NOTIFICATIONS.title}
+            message={NOTIFICATIONS.message}
+            primary={NOTIFICATIONS.primary}
             onPrimary={() => setAsk(false)}
-            secondary="Non merci"
+            secondary={NOTIFICATIONS.secondary}
           />
         </Specimen>
         <Specimen name="ActionSheet" bleed>

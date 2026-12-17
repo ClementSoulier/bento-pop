@@ -75,7 +75,7 @@ laisse tout ce qu'elle a rapporté. Elle se raconte en nourriture, jamais en men
 | **D9**  | **Trois succès** : Sept d'affilée, Trente d'affilée, Cent d'affilée. Cachés tant que la série est éteinte                                                                                                                                |
 | **D10** | Une capsule de la série dit « Série » sur son autocollant, comme les autres disent Semaine, Succès ou Édition                                                                                                                            |
 | **D11** | Collection éteinte : la série marche et ne parle pas de capsule. Celles gagnées arrivent quand la collection s'allume, comme les autres (44-D1)                                                                                          |
-| **D12** | Le rappel a son propre réglage, par téléphone, **éteint tant qu'on ne l'a pas accepté**. Rien pour un compte qui attend à trois jours : sa boîte ne peut pas avancer                                                                     |
+| **D12** | (La demande : remplacée par le chantier 63.) Le rappel a son propre réglage, par téléphone, **éteint tant qu'on ne l'a pas accepté**. Rien pour un compte qui attend à trois jours : sa boîte ne peut pas avancer                        |
 | **D13** | Pas de page publique sur le site, pas de classement, pas de série partagée : le classement et les défis sont dans leur session                                                                                                           |
 
 **Pourquoi D2.** Tenir des compteurs (« série : 12, jokers : 1 ») oblige à ne jamais se
@@ -109,17 +109,18 @@ ouvre « Ma série ».
 Le bilan du 58 garde sa place ; son bouton devient **« Voir ma série »**. Puis l'écran
 « Ta série » : le nombre, la boîte, la bouchée qui tombe dans sa case, sa note.
 
-| Jour            | Ce qui suit                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1               | « Première bouchée ! Reviens demain pour la deuxième. »                                                                                    |
-| 2               | La feuille du rappel, une seule fois : « On te fait signe le soir ? Un seul message, vers 19 h, et seulement si tu n'as pas encore joué. » |
-| 3, compte gardé | « Ta première capsule » et « Un joker », puis « Ouvrir ma capsule »                                                                        |
-| 3, pas gardé    | La feuille « Garde ta série », puis l'écran qui existe déjà (`account/keep`). Au retour, les deux récompenses                              |
-| 7, 14, 21…      | « Boîte pleine ! » et « Ouvrir ma capsule ». Au 7e, le succès est dit dans la même phrase, sans seconde annonce                            |
-| 15, 30, 45…     | « Un joker de plus ». Déjà trois en réserve : on ne l'annonce pas                                                                          |
-| Les autres      | « Plus que deux jours avant ta capsule. », puis « Continuer avec Cinéma »                                                                  |
+| Jour            | Ce qui suit                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| 1               | « Première bouchée ! Reviens demain pour la deuxième. »                                                         |
+| 2               | Un jour sans récompense : la demande de notifications, « On te fait signe le soir ? » (chantier 63)             |
+| 3, compte gardé | « Ta première capsule » et « Un joker », puis « Ouvrir ma capsule »                                             |
+| 3, pas gardé    | La feuille « Garde ta série », puis l'écran qui existe déjà (`account/keep`). Au retour, les deux récompenses   |
+| 7, 14, 21…      | « Boîte pleine ! » et « Ouvrir ma capsule ». Au 7e, le succès est dit dans la même phrase, sans seconde annonce |
+| 15, 30, 45…     | « Un joker de plus ». Déjà trois en réserve : on ne l'annonce pas                                               |
+| Les autres      | « Plus que deux jours avant ta capsule. », puis « Continuer avec Cinéma »                                       |
 
-Deux feuilles ne se suivent jamais : le rappel au 2e jour, le compte au 3e.
+Deux feuilles ne se suivent jamais : les notifications un jour sans récompense, le compte au
+3e.
 
 **Une édition publiée** compte aussi. Elle a déjà sa fête : la série ne fait qu'un message
 court, « 5 jours de série ».

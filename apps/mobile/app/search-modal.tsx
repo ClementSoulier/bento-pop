@@ -42,7 +42,7 @@ import { useCaseSearch } from '@/lib/case-search';
 import { nextEmptyCase } from '@/lib/compose-cta';
 import { fillsBento } from '@/lib/compose-slots';
 import { ItemQuotaError, searchItems, submitItem, type ItemSearchResult } from '@/lib/items';
-import { offerPushAfterProposal } from '@/lib/push-runtime';
+import { offerNotifications } from '@/lib/push-runtime';
 import { clearBentoSlot, editableBentoId, setBentoSlot } from '@/lib/bento-actions';
 import { announceNewCapsules } from '@/components/collection/use-capsules';
 
@@ -518,7 +518,7 @@ export default function SearchModal() {
       });
       // Chantier 17 (D5, D14) : c'est le moment où « on te prévient quand il
       // sera validé » a un sens. Ne bloque rien, ne lève pas.
-      void offerPushAfterProposal(title);
+      void offerNotifications('item', title);
       // Chantier 44 (k01) : proposer un item donne la capsule de la semaine.
       void announceNewCapsules();
     } catch (e) {

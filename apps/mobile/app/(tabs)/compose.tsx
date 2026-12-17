@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHasGuestBadge } from '@/components/guest/use-guest-badges';
 import { AppState, View, useWindowDimensions } from 'react-native';
-import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { TilePulse } from '@/components/bento/TilePulse';
 import { BentoSelector } from '@/components/compose/BentoSelector';
 import { useToast } from '@/components/primitives';
@@ -42,16 +42,13 @@ import { editableBentoId, markPublishOnValidation, publishBento } from '@/lib/be
 import { followPushTarget } from '@/lib/push-navigation';
 import { isSocialTarget } from '@/lib/push';
 import {
-  acceptReadyReminder,
   cancelReadyReminder,
-  offerEditorialConsent,
-  offerReadyReminder,
+  offerNotifications,
   onItemModeratedReceived,
-  readyReminderOffered,
   reconcileReadyReminders,
   type ReminderTarget,
 } from '@/lib/push-runtime';
-import { REMINDER_LINK_LABEL, readyReminderKey, reminderWhenLabel } from '@/lib/ready-reminder';
+import { readyReminderKey } from '@/lib/ready-reminder';
 import { bentoRoute } from '@/lib/bento-address';
 import { useCaseSearch } from '@/lib/case-search';
 import { type Edition, loadReleasedEditions } from '@/lib/editions';
@@ -71,6 +68,9 @@ import {
  * composer, pas derrière la feuille qui descend.
  */
 const CELEBRATION_DELAY_MS = 350;
+
+/** Le temps de voir son bento complet, et ses confettis, avant une question. */
+const ASK_DELAY_MS = 1_500;
 
 /**
  * Le composer, écran principal de l'app (chantier 32, `c01`, `c06`, `c07`, `c08`,
@@ -285,91 +285,31 @@ export default function ComposeTab() {
           profile && current ? { isPrimary: current.isPrimary, name: bentoName(current) } : null,
       }
     : null;
-  // Lu au moment du départ, que les écouteurs ci-dessous voient après coup.
   const reminderRef = useRef(reminderTarget);
   reminderRef.current = reminderTarget;
 
-  // Le lien « Me le rappeler demain » (D10) : seulement pour un bento prêt,
-  // pas encore répondu, et un système qui peut encore demander. Relu à chaque
-  // retour sur l'onglet, l'autorisation ayant pu changer entre-temps.
-  const [reminderOffered, setReminderOffered] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      let vivant = true;
-      void readyReminderOffered(readyKey).then((offert) => {
-        if (vivant) setReminderOffered(offert);
-      });
-      return () => {
-        vivant = false;
-      };
-    }, [readyKey]),
-  );
-
-  // Les rappels qui n'ont plus lieu d'être s'annulent : le bento publié, une
-  // case vidée, un item remplacé par une proposition, le bento supprimé. La
-  // signature résume ce qui compte de la liste, qui change d'identité à chaque
-  // lecture sans que rien n'ait bougé ; l'effet relit la liste elle-même.
+  // Le bento prêt prend son rappel du lendemain, et les rappels qui n'ont plus
+  // lieu d'être s'annulent : le bento publié, une case vidée, un item remplacé par
+  // une proposition, le bento supprimé. La signature résume ce qui compte de la
+  // liste, qui change d'identité à chaque lecture sans que rien n'ait bougé ;
+  // l'effet relit la liste elle-même.
   const hasProfile = profile != null;
   const editedId = current?.id ?? null;
   const ownSignature = own
     .map((b) => `${b.id}:${b.publishedAt ?? ''}:${b.firstPublishedAt ?? ''}`)
     .join('|');
-  useEffect(() => {
+  const keepReminders = useCallback(() => {
     if (!hydrated) return;
     void reconcileReadyReminders({
       hasProfile,
       ownKnown: hasProfile,
       own: useBento.getState().own,
       editedKey: hasProfile ? editedId : null,
-      readyKey,
+      ready: reminderRef.current,
     });
-  }, [hydrated, hasProfile, editedId, readyKey, ownSignature]);
-
-  // Première porte : on quitte le composer pour un autre onglet, bento prêt.
-  // `blur` part aussi quand une modale s'ouvre par-dessus le composer : seul
-  // un onglet affiché qui n'est plus le composer dit qu'on est parti.
-  const navigation = useNavigation();
-  useEffect(
-    () =>
-      navigation.addListener('blur', () => {
-        const state = navigation.getState();
-        const shown = state ? state.routes[state.index ?? 0]?.name : undefined;
-        const target = reminderRef.current;
-        if (shown && shown !== 'compose' && target) {
-          void offerReadyReminder(target, () => setReminderOffered(false));
-        }
-      }),
-    [navigation],
-  );
-
-  // Deuxième porte : on revient de l'écran du pseudo sans avoir publié.
-  const publishFlowStarted = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (!publishFlowStarted.current) return;
-      publishFlowStarted.current = false;
-      const target = reminderRef.current;
-      if (target) void offerReadyReminder(target, () => setReminderOffered(false));
-    }, []),
-  );
-
-  // Troisième porte, le lien : il vaut accord, sans question de plus.
-  const onRemindMe = async () => {
-    if (!reminderTarget) return;
-    setReminderOffered(false);
-    const date = await acceptReadyReminder(reminderTarget);
-    showToast(
-      date
-        ? `On te le rappelle ${reminderWhenLabel(new Date(), date)}.`
-        : 'Sans les notifications, le rappel ne peut pas arriver.',
-      // La cloche de la maquette `c08` (chantier 31).
-      {
-        variant: date ? 'success' : 'neutral',
-        icon: date ? 'bell-ringing' : undefined,
-        durationMs: 3500,
-      },
-    );
-  };
+  }, [hydrated, hasProfile, editedId]);
+  // Au retour sur l'onglet aussi : l'autorisation a pu changer.
+  useEffect(keepReminders, [keepReminders, readyKey, ownSignature, focused]);
 
   // Le tap d'un rappel fait pulser le bouton (D11). `null` au départ : rien
   // ne pulse tant qu'aucun rappel n'a été tapé.
@@ -410,8 +350,6 @@ export default function ComposeTab() {
     // Exiger une session avant d'y aller rendait le bouton muet : relevé le
     // 2 décembre 2026 sur la build 17, sur tous les téléphones neufs.
     if (!profile) {
-      // Chantier 8 : revenir de cet écran sans avoir publié propose le rappel.
-      publishFlowStarted.current = true;
       leaveFor('/onboarding/pseudo');
       return;
     }
@@ -437,11 +375,9 @@ export default function ComposeTab() {
         durationMs: 3500,
       });
       celebrate();
-      // Le premier des deux moments de l'accord éditorial (D20) : on est
-      // désormais dans le fil, l'édition de lundi a un sens.
-      void offerEditorialConsent();
+      void offerNotifications('publish');
       // Chantier 42 (D13) : publier pose Premier bento, Trois bentos… Leur
-      // toast suit celui de la publication, et la feuille de l'accord. Chantier
+      // toast suit celui de la publication, et la feuille des notifications. Chantier
       // 44 (k01) : puis celui d'une capsule, de la semaine, d'un succès ou de
       // l'édition.
       // Chantier 59 : l'édition en cours fait avancer la série, un message court avant eux.
@@ -488,6 +424,24 @@ export default function ComposeTab() {
     }, CELEBRATION_DELAY_MS);
     return () => clearTimeout(timer);
   }, [focused, celebration]);
+
+  // Chantier 63 : les notifications se demandent dès la dernière case remplie, avant
+  // « Publier » ; et à l'ouverture de l'app, à qui a déjà son bento. Accordées, le bento
+  // prêt prend son rappel.
+  const askedFor = useRef(celebration);
+  const visited = useRef(false);
+  const hasBento = complet || own.some((bento) => bento.publishedAt !== null);
+  useEffect(() => {
+    if (!focused || !hydrated || !hasBento) return;
+    const timer = setTimeout(() => {
+      const moment = celebration === askedFor.current ? 'visit' : 'bento';
+      if (moment === 'visit' && visited.current) return;
+      visited.current = true;
+      askedFor.current = celebration;
+      void offerNotifications(moment).then(keepReminders);
+    }, ASK_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [focused, hydrated, hasBento, celebration, keepReminders]);
 
   // Ce que le plateau peut garder (D8) : la place de l'écran, moins tout le reste,
   // tel qu'il se mesure. À 130 % de texte et au-delà, les cases gardent leur
@@ -602,19 +556,6 @@ export default function ComposeTab() {
               />
             </View>
           </TilePulse>
-
-          {/* Chantier 8, D10 : pour un départ que rien n'intercepte, l'app passée en
-              arrière-plan. */}
-          {readyKey && reminderOffered ? (
-            <Button
-              variant="tertiary"
-              size="md"
-              label={REMINDER_LINK_LABEL}
-              accessibilityHint="Une notification demain à 18 h, si ton bento n'est pas publié."
-              onPress={() => void onRemindMe()}
-              style={{ alignSelf: 'center', marginTop: -8 }}
-            />
-          ) : null}
         </View>
       </ScrollView>
       {rain > 0 ? <Confetti key={rain} onDone={() => setRain(0)} /> : null}
