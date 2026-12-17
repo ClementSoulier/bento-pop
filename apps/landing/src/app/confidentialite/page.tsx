@@ -14,7 +14,7 @@ export default function ConfidentialitePage() {
     <LegalPage
       eyebrow="Données personnelles"
       title="Politique de confidentialité"
-      updatedAt="15/12/2026"
+      updatedAt="17/12/2026"
     >
       <section>
         <h2>1. Responsable du traitement</h2>
@@ -310,6 +310,19 @@ export default function ConfidentialitePage() {
             son motif.
           </li>
           <li>
+            <strong>Quiz</strong> (à partir de la version 2.5) : les
+            quiz qu&apos;un compte joue, avec ou sans pseudo : lesquels, quand,
+            sa première réponse à chaque question et son score, pour reprendre
+            une partie, revoir ses réponses et ne pas reposer aussitôt les
+            mêmes questions. Personne d&apos;autre ne les voit. Une question
+            signalée garde le compte, le motif et le détail éventuel ;
+            l&apos;équipe lit le motif et le détail, jamais le compte. Elle
+            voit aussi, pour chaque question, combien de comptes l&apos;ont vue
+            et combien ont eu juste, sans savoir qui. « Partager mon
+            score » prépare un message sur l&apos;appareil : rien n&apos;est
+            publié sans l&apos;utilisateur.
+          </li>
+          <li>
             <strong>Notifications</strong> : l&apos;onglet « Notifs » de
             l&apos;app montre à chacun les j&apos;aime, commentaires et abonnés
             de ses bentos, les bentos des comptes qu&apos;il suit, les
@@ -371,8 +384,10 @@ export default function ConfidentialitePage() {
             <strong>Sur l&apos;appareil</strong> : la session, le brouillon
             d&apos;un bento avant sa publication, la liste des comptes bloqués,
             les réponses aux questions de l&apos;app, la position d&apos;écoute
-            des podcasts, les sondages masqués et une copie de sa collection,
-            pour la montrer hors connexion, restent dans le stockage de
+            des podcasts, les sondages masqués, les réglages des quiz et une
+            réponse de quiz que le réseau n&apos;a pas encore laissé partir,
+            et une copie de sa collection, pour la montrer hors connexion,
+            restent dans le stockage de
             l&apos;app, jusqu&apos;à la déconnexion, la suppression
             du compte ou la désinstallation.
           </li>
@@ -512,6 +527,11 @@ export default function ConfidentialitePage() {
             abusifs (intérêt légitime).
           </li>
           <li>
+            <strong>Quiz</strong> : jouer, reprendre, revoir ses réponses
+            (exécution du service) ; corriger les questions et leur niveau
+            (intérêt légitime).
+          </li>
+          <li>
             <strong>Signalements et modération</strong> : modération des
             contenus utilisateurs (intérêt légitime, et obligations de la règle
             1.2 de l&apos;App Store et du règlement européen sur les services
@@ -604,6 +624,11 @@ export default function ConfidentialitePage() {
             l&apos;histoire des vignettes qu&apos;il a données : elle dit « un
             autre compte ». Un code d&apos;échange montré et jamais lu
             s&apos;efface après un jour.
+          </li>
+          <li>
+            <strong>Quiz joués, réponses et questions signalées</strong> : tant
+            que l&apos;utilisateur ne supprime pas son compte. Restent ensuite
+            les totaux de chaque question, qui ne désignent personne.
           </li>
           <li>
             <strong>Jeton de notification</strong> : tant que l&apos;appareil
