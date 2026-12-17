@@ -505,14 +505,14 @@ export type CapsuleSource = {
 };
 
 /** Celle de la série, quand elle est allumée (chantier 59, R10). */
-export const STREAK_SOURCE: CapsuleSource = {
+const STREAK_SOURCE: CapsuleSource = {
   origin: 'streak',
   title: 'Une par boîte pleine',
   detail: 'Au 3e jour de ta série, puis tous les sept jours joués d’affilée.',
 };
 
 /** D'où viennent les capsules (k08, v02), une ligne par provenance. */
-export const CAPSULE_SOURCES: readonly CapsuleSource[] = [
+const CAPSULE_SOURCES: readonly CapsuleSource[] = [
   {
     origin: 'week',
     title: 'Une par semaine',
@@ -532,7 +532,7 @@ export const CAPSULE_SOURCES: readonly CapsuleSource[] = [
 ];
 
 /** Les premières vignettes (v02) : comment elles viennent, sans les codes (45). */
-export const FIRST_VIGNETTES: readonly CapsuleSource[] = [
+const FIRST_VIGNETTES: readonly CapsuleSource[] = [
   {
     origin: 'week',
     title: 'Une capsule par semaine',
@@ -549,6 +549,35 @@ export const FIRST_VIGNETTES: readonly CapsuleSource[] = [
     detail: 'Publie le bento d’une édition : sa vignette est pour toi.',
   },
 ];
+
+/**
+ * Une édition a sa vignette : une boîte d'éditions est dans l'album, même si sa
+ * seule vignette est encore une silhouette datée. Sans elle, publier le bento
+ * d'une édition ne donne rien : l'app n'en parle donc pas.
+ */
+export function editionsGiveVignettes(catalogue: readonly CatalogueSeries[] | null): boolean {
+  return (catalogue ?? []).some(
+    (s) => s.kind === 'edition' && !s.retired && s.vignettes.length > 0,
+  );
+}
+
+/** D'où viennent les capsules, aujourd'hui : l'édition et la série quand elles en donnent. */
+export function capsuleSources(
+  catalogue: readonly CatalogueSeries[] | null,
+  streakOn: boolean,
+): readonly CapsuleSource[] {
+  const editions = editionsGiveVignettes(catalogue);
+  const sources = CAPSULE_SOURCES.filter((s) => s.origin !== 'edition' || editions);
+  return streakOn ? [...sources, STREAK_SOURCE] : sources;
+}
+
+/** Comment viennent les premières vignettes, aujourd'hui. */
+export function firstVignettes(
+  catalogue: readonly CatalogueSeries[] | null,
+): readonly CapsuleSource[] {
+  const editions = editionsGiveVignettes(catalogue);
+  return FIRST_VIGNETTES.filter((s) => s.origin !== 'edition' || editions);
+}
 
 /** Le lien et la feuille des chances détaillées (k08, v07). */
 export const ODDS_LINK = 'Ce que contient une capsule';

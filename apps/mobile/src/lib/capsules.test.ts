@@ -22,6 +22,7 @@ import {
   openingHeading,
   wrapAccessibilityLabel,
   capsuleRowLabel,
+  capsuleSources,
   capsulesSummary,
   capsuleToast,
   collectionTabLabel,
@@ -30,6 +31,8 @@ import {
   orderCapsules,
   vignetteInCapsules,
   drawSentence,
+  editionsGiveVignettes,
+  firstVignettes,
   freshCapsules,
   isRandomCapsule,
   ofEdition,
@@ -787,6 +790,40 @@ describe('les éditions (lot 5)', () => {
     // Dimanche 23 h 30 UTC, lundi 0 h 30 à Paris.
     assert.equal(upcomingEditionName('2027-01-17T23:30:00Z'), 'Édition du lundi 18 janvier');
     assert.equal(upcomingEditionName('demain'), null);
+  });
+
+  it('sans boîte d’éditions, l’app ne promet ni capsule ni vignette d’édition', () => {
+    const origins = (list: readonly { origin: string }[]) => list.map((s) => s.origin);
+    const popys = parseAppCatalogue([row({ series_size: 1 })]);
+    assert.equal(popys.length, 1);
+    for (const catalogue of [null, [], popys]) {
+      assert.equal(editionsGiveVignettes(catalogue), false);
+      assert.deepEqual(origins(capsuleSources(catalogue, false)), ['week', 'achievement']);
+      assert.deepEqual(origins(capsuleSources(catalogue, true)), ['week', 'achievement', 'streak']);
+      assert.deepEqual(origins(firstVignettes(catalogue)), ['week', 'achievement']);
+    }
+  });
+
+  it('une boîte d’éditions publiée, même à venir : les deux lignes reviennent', () => {
+    const origins = (list: readonly { origin: string }[]) => list.map((s) => s.origin);
+    const popys = row({ series_size: 1 });
+    const upcoming = parseAppCatalogue([
+      popys,
+      { ...box()[1]!, number: 1, series_size: 1, vignette_id: 'v-18-janvier' },
+    ]);
+    assert.equal(upcoming.length, 2);
+    for (const catalogue of [parseAppCatalogue([popys, ...box()]), upcoming]) {
+      assert.equal(editionsGiveVignettes(catalogue), true);
+      assert.deepEqual(origins(capsuleSources(catalogue, true)), [
+        'week',
+        'achievement',
+        'edition',
+        'streak',
+      ]);
+      assert.deepEqual(origins(firstVignettes(catalogue)), ['week', 'achievement', 'edition']);
+    }
+    const retired = upcoming.map((s) => ({ ...s, retired: true }));
+    assert.equal(editionsGiveVignettes(retired), false);
   });
 
   it('sans date lisible, ou sans silhouette à écrire, la boîte se saute comme avant', () => {
