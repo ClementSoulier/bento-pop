@@ -1,7 +1,10 @@
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { MobileConfigClient, type MobileConfigRow } from './MobileConfigClient';
+import { QuizSwitch } from './QuizSwitch';
 import { requireAdmin } from '@/lib/auth';
+import { QuizNotMigrated, loadQuizEnabled, loadThemes } from '@/lib/quiz-data';
+import type { MobileClient } from '@/lib/collection';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +35,7 @@ export default async function MobileConfigPage() {
     );
   }
 
+  const quiz = await loadQuizSwitch(mobile);
   const { data } = await mobile
     .from('app_config')
     .select(
@@ -57,7 +61,21 @@ export default async function MobileConfigPage() {
       crumbs="Configuration · App mobile"
       title="App mobile"
     >
-      <MobileConfigClient config={config} />
+      <div className="flex flex-col gap-6">
+        <QuizSwitch enabled={quiz.enabled} openThemes={quiz.openThemes} />
+        <MobileConfigClient config={config} />
+      </div>
     </PageShell>
   );
+}
+
+/** L'interrupteur des quiz ; avant leur migration, la base ne l'a pas (58, D19). */
+async function loadQuizSwitch(mobile: MobileClient) {
+  try {
+    const [enabled, themes] = await Promise.all([loadQuizEnabled(mobile), loadThemes(mobile)]);
+    return { enabled, openThemes: themes.filter((t) => t.open).length };
+  } catch (error) {
+    if (!(error instanceof QuizNotMigrated)) throw error;
+    return { enabled: null, openThemes: 0 };
+  }
 }

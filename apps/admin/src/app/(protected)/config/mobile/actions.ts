@@ -71,3 +71,26 @@ export async function updateMobileConfig(input: MobileConfigPayload): Promise<Ac
   await logAdminAction(admin, { action: 'reglages.app', details: { cles } });
   return { ok: true };
 }
+
+/** Allume ou éteint les quiz dans l'app, chantier 58 (D19). */
+export async function setQuizSwitchAction(enabled: boolean): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsed = z.boolean().safeParse(enabled);
+  if (!parsed.success) return { ok: false, error: 'Réglage inconnu.' };
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: 'Projet mobile non configuré côté BO.' };
+
+  const { error } = await mobile
+    .from('app_config')
+    .update({ quiz_enabled: parsed.data })
+    .eq('id', 1);
+  if (error) return { ok: false, error: error.message };
+
+  await logAdminAction(admin, {
+    action: 'reglages.app',
+    details: { cles: ['quiz_enabled'], valeur: parsed.data },
+  });
+  revalidatePath('/config/mobile');
+  revalidatePath('/quiz', 'layout');
+  return { ok: true };
+}

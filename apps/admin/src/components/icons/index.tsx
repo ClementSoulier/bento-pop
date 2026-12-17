@@ -29,6 +29,15 @@ export const DashboardIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+/** Chantier 57 : une bulle qui pose une question. */
+export const QuizIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 4V17h-1A2.5 2.5 0 0 1 4 14.5z" />
+    <path d="M9.8 7.8a2.3 2.3 0 0 1 4.4.9c0 1.5-2.2 1.7-2.2 3" />
+    <path d="M12 13.9v.1" />
+  </Svg>
+);
+
 export const MenuIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <path d="M4 6h16M4 12h16M4 18h16" />
