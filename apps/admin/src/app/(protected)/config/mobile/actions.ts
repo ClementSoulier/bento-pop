@@ -94,3 +94,26 @@ export async function setQuizSwitchAction(enabled: boolean): Promise<ActionResul
   revalidatePath('/quiz', 'layout');
   return { ok: true };
 }
+
+/** Allume ou éteint la série dans l'app, chantier 59 (§6). La base protège la journée. */
+export async function setStreakSwitchAction(enabled: boolean): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsed = z.boolean().safeParse(enabled);
+  if (!parsed.success) return { ok: false, error: 'Réglage inconnu.' };
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: 'Projet mobile non configuré côté BO.' };
+
+  const { error } = await mobile
+    .from('app_config')
+    .update({ streak_enabled: parsed.data })
+    .eq('id', 1);
+  if (error) return { ok: false, error: error.message };
+
+  await logAdminAction(admin, {
+    action: 'reglages.app',
+    details: { cles: ['streak_enabled'], valeur: parsed.data },
+  });
+  revalidatePath('/config/mobile');
+  revalidatePath('/quiz', 'layout');
+  return { ok: true };
+}

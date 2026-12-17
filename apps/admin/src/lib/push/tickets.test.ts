@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { readReceipts, readTickets } from './tickets';
+import { maybeSent, readReceipts, readTickets } from './tickets';
 
 describe('la lecture des tickets, juste après l’envoi', () => {
   const envoyes = [{ tokenId: 'a' }, { tokenId: 'b' }, { tokenId: 'c' }];
@@ -12,6 +12,7 @@ describe('la lecture des tickets, juste après l’envoi', () => {
       revoke: [],
       errors: [],
       unreachable: false,
+      notSent: [],
     });
   });
 
@@ -54,6 +55,16 @@ describe('la lecture des tickets, juste après l’envoi', () => {
     assert.deepEqual(lecture.errors, ['RequestFailed : fetch failed']);
   });
 
+  it('réécrire à qui rien n’est parti, jamais dans le doute', () => {
+    const echec = (doute: boolean) => ({
+      status: 'error' as const,
+      message: 'fetch failed',
+      details: { error: 'RequestFailed', maybeSent: doute },
+    });
+    const lecture = readTickets(envoyes, [{ status: 'ok', id: 't-a' }, echec(true), echec(false)]);
+    assert.deepEqual(lecture.notSent, ['c']);
+  });
+
   it('un ticket manquant est une erreur, pas un succès', () => {
     const lecture = readTickets(envoyes, [{ status: 'ok', id: 't-a' }]);
     assert.equal(lecture.accepted.length, 1);
@@ -62,6 +73,39 @@ describe('la lecture des tickets, juste après l’envoi', () => {
 
   it('rien d’envoyé, rien d’injoignable', () => {
     assert.equal(readTickets([], []).unreachable, false);
+  });
+});
+
+describe('une requête échouée a-t-elle pu partir ?', () => {
+  const panne = (cause: object) => Object.assign(new TypeError('fetch failed'), { cause });
+  const reponse = (statusCode: number) => Object.assign(new Error('Expo'), { statusCode });
+
+  it('non : connexion jamais ouverte, ou refus d’Expo', () => {
+    for (const erreur of [
+      panne({ code: 'ENOTFOUND', syscall: 'getaddrinfo' }),
+      panne({ code: 'ECONNREFUSED', syscall: 'connect' }),
+      panne({ code: 'ETIMEDOUT', syscall: 'connect' }),
+      panne({ code: 'UND_ERR_CONNECT_TIMEOUT' }),
+      reponse(401),
+      reponse(429),
+      reponse(503),
+    ]) {
+      assert.equal(maybeSent(erreur), false, JSON.stringify(erreur));
+    }
+  });
+
+  it('peut-être : la réponse s’est perdue', () => {
+    for (const erreur of [
+      panne({ code: 'UND_ERR_SOCKET' }),
+      panne({ code: 'ECONNRESET', syscall: 'read' }),
+      panne({ code: 'UND_ERR_HEADERS_TIMEOUT' }),
+      reponse(200),
+      reponse(502),
+      new Error('autre'),
+      'texte',
+    ]) {
+      assert.equal(maybeSent(erreur), true, String(erreur));
+    }
   });
 });
 

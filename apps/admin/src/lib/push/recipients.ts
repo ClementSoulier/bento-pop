@@ -3,7 +3,8 @@ import type { PushSocialSort } from '@bento-pop/supabase-mobile/types';
 
 /**
  * Qui reçoit une notification. Chantier 17, §6.5 et D6 à D8 ; chantier 40,
- * §5.3 et D26 pour les push sociaux ; chantier 42, §7.2 et D2 pour les succès.
+ * §5.3 et D26 pour les push sociaux ; chantier 42, §7.2 et D2 pour les succès ;
+ * chantier 59, §4.3 pour le rappel du soir.
  *
  * La requête qui lit les appareils filtre déjà de la même façon : cette
  * fonction est la règle, écrite une fois et testée, et elle garde l'envoi
@@ -28,6 +29,8 @@ export type PushTokenRow = {
   achievements: boolean;
   /** Chantier 47 (T9) : « Échanges », allumé par défaut. */
   trades: boolean;
+  /** Chantier 59 : « Ma série », le rappel du soir. Éteint tant qu'on ne l'a pas accepté. */
+  streak: boolean;
   last_seen_at: string;
   revoked_at: string | null;
 };
@@ -97,7 +100,9 @@ export type PushAudience =
    * L'annonce d'une série (§6.9 du 44) : les appareils qui acceptent les
    * nouveautés, d'un compte dont l'app montre la collection.
    */
-  | { kind: 'collection_series'; appVersions: ReadonlyMap<string, string | null> };
+  | { kind: 'collection_series'; appVersions: ReadonlyMap<string, string | null> }
+  /** Les appareils où celui qui n'a pas encore joué ce soir a accepté le rappel (chantier 59). */
+  | { kind: 'streak_reminder'; userId: string };
 
 export function selectRecipients(
   audience: PushAudience,
@@ -121,6 +126,8 @@ export function selectRecipients(
     } else if (audience.kind === 'collection_series') {
       if (!t.editorial || !isCollectionAppVersion(audience.appVersions.get(t.user_id)))
         return false;
+    } else if (audience.kind === 'streak_reminder') {
+      if (t.user_id !== audience.userId || !t.streak) return false;
     } else if (!t.editorial) {
       return false;
     }

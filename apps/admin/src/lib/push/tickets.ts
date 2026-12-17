@@ -11,7 +11,12 @@
 /** Les formes d'`expo-server-sdk`, réduites à ce qu'on lit. */
 export type PushTicket =
   | { status: 'ok'; id: string }
-  | { status: 'error'; message: string; details?: { error?: string } };
+  | {
+      status: 'error';
+      message: string;
+      /** `maybeSent` : la requête a échoué sans qu'on sache si Expo l'a reçue (chantier 59). */
+      details?: { error?: string; maybeSent?: boolean };
+    };
 
 export type PushReceipt =
   | { status: 'ok' }
@@ -23,6 +28,31 @@ export type PushReceipt =
  * d'Expo attend un jeton qu'on n'a pas (D17).
  */
 export const REQUEST_FAILED = 'RequestFailed';
+
+/** La connexion ne s'est pas ouverte : rien n'a pu partir. */
+const NOT_CONNECTED = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+/**
+ * La requête a échoué : Expo a-t-il pu la recevoir quand même ? Non si la connexion ne
+ * s'est pas ouverte, ou s'il a répondu qu'il n'en voulait pas (4xx, 503). Dans le doute,
+ * oui : la réponse a pu se perdre après l'envoi (502, connexion coupée). Chantier 59.
+ */
+export function maybeSent(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return true;
+  const { statusCode, code, syscall, cause } = error as Record<string, unknown>;
+  if (typeof statusCode === 'number') {
+    return statusCode !== 503 && (statusCode < 400 || statusCode >= 500);
+  }
+  if (syscall === 'connect' || (typeof code === 'string' && NOT_CONNECTED.has(code))) return false;
+  return cause === undefined ? true : maybeSent(cause);
+}
 
 /** L'appareil ne recevra plus rien : on cesse de lui écrire (D7). */
 export const DEVICE_NOT_REGISTERED = 'DeviceNotRegistered';
@@ -38,6 +68,8 @@ export type TicketsReading = {
   errors: string[];
   /** Vrai quand aucune requête n'a abouti : Expo était injoignable. */
   unreachable: boolean;
+  /** Les appareils à qui rien n'est parti, c'est sûr : on peut leur réécrire (chantier 59). */
+  notSent: string[];
 };
 
 function errorCode(answer: { message: string; details?: { error?: string } }): string {
@@ -53,7 +85,13 @@ function explain(answer: { message: string; details?: { error?: string } }): str
  * comme une erreur : Expo en rend un par message, ou rien n'est fiable.
  */
 export function readTickets(sent: SentTo[], tickets: PushTicket[]): TicketsReading {
-  const reading: TicketsReading = { accepted: [], revoke: [], errors: [], unreachable: false };
+  const reading: TicketsReading = {
+    accepted: [],
+    revoke: [],
+    errors: [],
+    unreachable: false,
+    notSent: [],
+  };
   let requestFailures = 0;
 
   sent.forEach((message, index) => {
@@ -70,7 +108,10 @@ export function readTickets(sent: SentTo[], tickets: PushTicket[]): TicketsReadi
     if (code === DEVICE_NOT_REGISTERED) {
       reading.revoke.push(message.tokenId);
     } else {
-      if (code === REQUEST_FAILED) requestFailures += 1;
+      if (code === REQUEST_FAILED) {
+        requestFailures += 1;
+        if (!ticket.details?.maybeSent) reading.notSent.push(message.tokenId);
+      }
       reading.errors.push(explain(ticket));
     }
   });

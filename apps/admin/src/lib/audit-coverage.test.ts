@@ -256,6 +256,9 @@ const EXPECTED: Expected[] = [
   { file: 'quiz/themes/actions.ts', fn: 'setThemeOpenAction', action: 'quiz.theme_ferme' },
   { file: 'quiz/themes/actions.ts', fn: 'sortThemesAction', action: 'quiz.themes_ranges' },
   { file: 'config/mobile/actions.ts', fn: 'setQuizSwitchAction', action: 'reglages.app' },
+  // Chantier 59 : les journées protégées et l'interrupteur de la série
+  { file: 'quiz/series/actions.ts', fn: 'protectDayAction', action: 'quiz.journee_protegee' },
+  { file: 'config/mobile/actions.ts', fn: 'setStreakSwitchAction', action: 'reglages.app' },
   // Réglages
   { file: 'config/actions.ts', fn: 'updateSettings', action: 'reglages.site' },
   { file: 'config/mobile/actions.ts', fn: 'updateMobileConfig', action: 'reglages.app' },
@@ -314,7 +317,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 95);
+  assert.equal(EXPECTED.length, 97);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

@@ -49,6 +49,7 @@ import {
 
 export const CAPSULE_ORIGIN_LABELS: Record<CapsuleOrigin, string> = {
   week: 'La semaine',
+  streak: 'La série de jours',
   achievement: 'Un succès',
   edition: 'Une édition',
   gift: 'Offerte',
@@ -360,6 +361,8 @@ export type AccountCapsule = {
   editionId: number | null;
   editionTitle: string | null;
   giftReason: string | null;
+  /** Chantier 59 : la boîte de sept jours qu'elle récompense, 0 pour le troisième jour. */
+  streakBox: number | null;
   /** Ce qu'elle a donné à l'ouverture. */
   gave: {
     vignetteId: string;
@@ -390,6 +393,9 @@ export function capsuleReason(c: AccountCapsule): string {
       return `Succès « ${c.achievementTitle ?? c.achievementKey ?? '?'} »`;
     case 'edition':
       return `Édition « ${c.editionTitle ?? `n° ${c.editionId ?? '?'}`} »`;
+    case 'streak':
+      // Les boîtes se comptent depuis toujours : la 5e peut venir d'une série de sept jours.
+      return c.streakBox ? `Boîte pleine n° ${c.streakBox}` : 'Trois jours d’affilée';
     case 'gift':
       // La provenance dit déjà « Offerte » : le motif seul.
       return c.giftReason ?? 'Sans motif';
@@ -555,7 +561,13 @@ export async function loadCapsuleActivity(
         .range(from, to),
     'lecture des capsules',
   );
-  const waiting: Record<CapsuleOrigin, number> = { week: 0, achievement: 0, edition: 0, gift: 0 };
+  const waiting: Record<CapsuleOrigin, number> = {
+    week: 0,
+    streak: 0,
+    achievement: 0,
+    edition: 0,
+    gift: 0,
+  };
   for (const origin of CAPSULE_ORIGINS) {
     const { count, error } = await db
       .from('capsules')
@@ -579,9 +591,8 @@ export async function loadAccountCapsules(
 ): Promise<AccountCapsule[]> {
   const { data, error } = await db
     .from('capsules')
-    .select(
-      'id, origin, week_start, week_trigger, achievement_key, edition_id, gift_reason, granted_at, opened_at, copy_id',
-    )
+    // La ligne entière : `streak_box` (59) manque tant que sa migration n'est pas jouée.
+    .select('*')
     .eq('user_id', userId)
     .order('granted_at', { ascending: false })
     .order('id');
@@ -649,6 +660,7 @@ export async function loadAccountCapsules(
     editionId: r.edition_id,
     editionTitle: r.edition_id !== null ? (editions.get(r.edition_id) ?? null) : null,
     giftReason: r.gift_reason,
+    streakBox: r.streak_box ?? null,
     gave: r.copy_id ? (gave.get(r.copy_id) ?? null) : null,
   }));
 }

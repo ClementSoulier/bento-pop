@@ -19,6 +19,8 @@ type MobileClient = SupabaseClient<Database>;
 
 const PAGE = 1000;
 const BATCH = 100;
+/** La passerelle ne connaît pas la fonction : sa migration n'est pas jouée. */
+const FUNCTION_MISSING = 'PGRST202';
 /** De quoi relire 3 000 accusés par battement, 864 000 par jour. */
 const MAX_TICKETS_PER_TICK = 3 * PAGE;
 
@@ -27,12 +29,13 @@ const MAX_TICKETS_PER_TICK = 3 * PAGE;
  * réglage « Échanges » du chantier 47, n'existe pas tant que sa migration
  * n'est pas jouée : la nommer ferait échouer la lecture, donc **tous** les
  * push, alors que le back-office peut être redéployé avant elle. Absente,
- * elle vaut son défaut, allumée.
+ * elle vaut son défaut, allumée. Pareil pour `streak`, le rappel du soir du
+ * chantier 59, éteint par défaut.
  */
 const TOKEN_COLUMNS = '*';
 
 function tokenRows(rows: PushTokenRow[] | null): PushTokenRow[] {
-  return (rows ?? []).map((row) => ({ ...row, trades: row.trades ?? true }));
+  return (rows ?? []).map((row) => ({ ...row, trades: row.trades ?? true, streak: row.streak ?? false }));
 }
 
 function fail(what: string, error: { message: string } | null): void {
@@ -401,6 +404,23 @@ export function createSupabasePushStore(db: MobileClient): PushStore {
           .in('id', part)
           .is('skipped', null);
         fail('gestes sociaux rendus', error);
+      }
+    },
+
+    // ── Chantier 59 ─────────────────────────────────────────────────────
+
+    async takeStreakReminders() {
+      const { data, error } = await db.rpc('streak_reminders_take', {});
+      // Le back-office peut être redéployé avant la migration : pas encore de rappel.
+      if (error?.code === FUNCTION_MISSING) return [];
+      fail('rappels du soir à envoyer', error);
+      return (data ?? []).map((r) => ({ userId: r.user_id, streak: r.streak }));
+    },
+
+    async releaseStreakReminders(userIds) {
+      for (const part of batches([...new Set(userIds)], PAGE)) {
+        const { error } = await db.rpc('streak_reminders_release', { p_users: part });
+        fail('rappels du soir rendus', error);
       }
     },
   };
