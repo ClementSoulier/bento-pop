@@ -10,6 +10,7 @@ import {
   parseInvitationKey,
   readInvitation,
 } from '@/lib/invitation';
+import { revokeAllConnections } from '@/lib/mcp/store';
 import { passwordProblem } from '@/lib/password-rules';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createServerClient } from '@/lib/supabase/server';
@@ -85,6 +86,10 @@ export async function chooseInvitationPassword(key: string, password: string): P
     app_metadata: { [INVITATION_KEY]: null },
   });
   if (error) return { ok: false, error: `Mot de passe refusé : ${error.message}` };
+  // Un nouveau mot de passe ferme les sessions du compte : les Claude branchés aussi.
+  await revokeAllConnections(user.id).catch((e: unknown) =>
+    console.error('[invitation] Claude non coupé :', e),
+  );
 
   const email = user.email ?? '';
   await logAdminAction(

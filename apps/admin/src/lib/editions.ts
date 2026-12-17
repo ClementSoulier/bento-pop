@@ -571,10 +571,15 @@ export async function deleteEdition(client: MobileClient, id: number): Promise<R
     };
   }
 
-  const cases = await client.from('bento_categories').delete().eq('edition_id', id);
-  if (cases.error) return { ok: false, error: cases.error.message };
-
+  // Ses cases partent avec elle, par la base. Les effacer d'abord les perdait quand
+  // l'édition était ensuite gardée par sa vignette : programmée, mais sans questions.
   const { error } = await client.from('editions').delete().eq('id', id);
+  if (error?.code === '23503') {
+    return {
+      ok: false,
+      error: 'Retire d’abord sa vignette. Si des capsules en sont déjà parties, l’édition ne se supprime plus.',
+    };
+  }
   if (error) return { ok: false, error: error.message };
   return { ok: true };
 }

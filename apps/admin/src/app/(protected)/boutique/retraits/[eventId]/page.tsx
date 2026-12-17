@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { ShopOrderStatus } from '@bento-pop/supabase/types';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createServerClient } from '@/lib/supabase/server';
 import { formatEuros } from '@/lib/shop/money';
 import { ORDER_STATUS_LABELS, formatPickupDate } from '@/lib/shop/orders';
 import { HandButton, PrintButton } from './PickupControls';
+import { loadPickups } from './load';
 import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -13,16 +13,6 @@ export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Params = Promise<{ eventId: string }>;
-
-type Row = {
-  id: string;
-  number: string;
-  status: ShopOrderStatus;
-  name: string | null;
-  phone: string | null;
-  total_cents: number;
-  shop_order_items: Array<{ product_name: string; variant_label: string; quantity: number }>;
-};
 
 /**
  * Les colis à remettre sur un événement (docs/BOUTIQUE.md §6) : une liste à
@@ -34,19 +24,8 @@ export default async function PickupListPage({ params }: { params: Params }) {
   await requireAdmin();
   const { eventId } = await params;
   if (!UUID.test(eventId)) notFound();
-  const supabase = await createServerClient();
-  const [eventRes, ordersRes] = await Promise.all([
-    supabase.from('landing_events').select('id, title, date, place, stand').eq('id', eventId).maybeSingle(),
-    supabase
-      .from('shop_orders')
-      .select('id, number, status, name, phone, total_cents, shop_order_items(product_name, variant_label, quantity)')
-      .eq('pickup_event_id', eventId)
-      .in('status', ['paid', 'ready', 'handed'])
-      .order('name', { ascending: true }),
-  ]);
-  const event = eventRes.data as unknown as { title: string; date: string; place: string; stand: string } | null;
+  const { event, rows } = await loadPickups(await createServerClient(), eventId);
   if (!event) notFound();
-  const rows = (ordersRes.data ?? []) as unknown as Row[];
   const toPrepare = rows.filter((r) => r.status === 'paid').length;
   const handed = rows.filter((r) => r.status === 'handed').length;
 

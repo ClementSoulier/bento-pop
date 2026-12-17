@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { Field, FormGrid, Modal } from '@/components/Modal';
 import { StatusBadge, type StatusKind } from '@/components/StatusBadge';
 import { PencilIcon, PlusIcon, TrashIcon } from '@/components/icons';
+import { isoToDatetimeLocal } from '@/lib/episodes/format';
 import { formatNumber } from '@/lib/format';
 import { clsx } from '@/lib/clsx';
 import { archivePoll, deletePoll, publishPoll, savePoll, type PollFormPayload } from './actions';
@@ -180,7 +181,7 @@ function PollEditor({
         { id: 'a', label: '' },
         { id: 'b', label: '' },
       ],
-      ends_at: poll?.ends_at?.slice(0, 16) ?? '',
+      ends_at: isoToDatetimeLocal(poll?.ends_at),
     },
   });
   const { fields, append, remove } = useFieldArray({ name: 'options', control });

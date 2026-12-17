@@ -1,3 +1,13 @@
+/** L'en-tête où le middleware range la page demandée, pour `requireAdmin()`. */
+export const RETURN_PATH_HEADER = 'x-bo-page';
+
+/** `/login` ou `/securite`, avec la page où revenir ensuite. Les autres n'y reviennent pas. */
+export function withNext(target: string, requested: string | null): string {
+  const next = safeNextPath(requested);
+  if (next === '/' || (target !== '/login' && target !== '/securite')) return target;
+  return `${target}?next=${encodeURIComponent(next)}`;
+}
+
 /**
  * Où renvoyer après la connexion : un chemin du back-office, rien d'autre.
  *
@@ -17,7 +27,8 @@ export function safeNextPath(raw: string | null | undefined): string {
   const base = 'https://admin.invalid';
   try {
     const url = new URL(raw, base);
-    if (url.origin !== base) return '/';
+    // « /.//hote » se résout en « //hote » : la même tromperie, après coup.
+    if (url.origin !== base || url.pathname.startsWith('//')) return '/';
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return '/';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { EMPTY_PRODUCT_DOC, validateProductDoc } from './description';
+import { EMPTY_PRODUCT_DOC, productDocFromText, productDocToText, validateProductDoc } from './description';
 
 const p = (...content: unknown[]) => ({ type: 'paragraph', content });
 const t = (text: string, marks?: unknown[]) => (marks ? { type: 'text', text, marks } : { type: 'text', text });
@@ -53,4 +53,23 @@ test('un document mal formé ou trop gros est refusé', () => {
   assert.equal(validateProductDoc({ type: 'doc', content: [p({ type: 'text' })] }).ok, false);
   const big = { type: 'doc', content: [p(t('x'.repeat(60_000)))] };
   assert.equal(validateProductDoc(big).ok, false);
+});
+
+test('une description écrite par Claude devient un document permis, et se relit pareil', () => {
+  const text = [
+    'T-shirt **100 % coton** *bio*,\ncoupe droite.',
+    '- Lavage à 30 °C\n- Voir [l’émission](/emissions/s2-e1)',
+    '1. Choisis ta taille\n2. ***Vérifie*** le guide',
+    '3 * 4 * 5 ne change rien.',
+  ].join('\n\n');
+  const doc = productDocFromText(text);
+  assert.deepEqual(validateProductDoc(doc), { ok: true, doc });
+  assert.deepEqual(doc.content?.map((n) => n.type), ['paragraph', 'bulletList', 'orderedList', 'paragraph']);
+  assert.deepEqual(doc.content?.[0]?.content?.slice(0, 2), [t('T-shirt '), t('100 % coton', [{ type: 'bold' }])]);
+  assert.equal(productDocToText(doc), text);
+  assert.deepEqual(productDocFromText('  \n'), EMPTY_PRODUCT_DOC);
+});
+
+test('un lien dangereux écrit par Claude est refusé aussi', () => {
+  assert.equal(validateProductDoc(productDocFromText('[clic](javascript:alert)')).ok, false);
 });

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { AddBentoForm } from './AddBentoForm';
+import { loadBentoSheet, type ItemStatus } from '../load';
 import { publicBentoPath, publicBentoUrl } from '@/lib/bento-url';
 import Link from 'next/link';
 import { PageShell } from '@/components/AppShell/PageShell';
@@ -32,50 +33,9 @@ export default async function AdminBentoDetailPage({ params }: { params: Params 
     );
   }
 
-  const { data: bento } = await mobile
-    .from('bentos')
-    .select('id, user_id, slug, is_primary, published_at, created_at, is_featured')
-    .eq('id', id)
-    .maybeSingle();
-  if (!bento) notFound();
-
-  const [{ data: user }, { data: bentoItems }, { data: categories }] = await Promise.all([
-    mobile.from('users').select('pseudo, display_name').eq('id', bento.user_id).maybeSingle(),
-    mobile.from('bento_items').select('category_id, item_id, added_at').eq('bento_id', id),
-    mobile.from('bento_categories').select('id, label_fr, display_order'),
-  ]);
-
-  const itemIds = [...new Set((bentoItems ?? []).map((bi) => bi.item_id))];
-  const { data: items } = itemIds.length
-    ? await mobile
-        .from('items')
-        .select('id, title, subtitle, year, image_url, status')
-        .in('id', itemIds)
-    : { data: [] as ItemLite[] };
-  const itemById = new Map((items ?? []).map((it) => [it.id, it as ItemLite]));
-  const catById = new Map(
-    (categories ?? []).map((c) => [c.id, { label: c.label_fr, order: c.display_order }]),
-  );
-
-  const rows: BentoCaseRow[] = (bentoItems ?? [])
-    .map((bi) => {
-      const it = itemById.get(bi.item_id);
-      const cat = catById.get(bi.category_id);
-      return {
-        categoryLabel: cat?.label ?? '?',
-        categoryOrder: cat?.order ?? 99,
-        itemId: bi.item_id,
-        title: it?.title ?? '(item introuvable)',
-        subtitle: it?.subtitle ?? null,
-        year: it?.year ?? null,
-        hasImage: Boolean(it?.image_url),
-        status: (it?.status ?? 'rejected') as ItemStatus,
-      };
-    })
-    .sort((a, b) => a.categoryOrder - b.categoryOrder);
-
-  const pseudo = user?.pseudo ?? '(supprimé)';
-  const published = Boolean(bento.published_at);
+  const sheet = await loadBentoSheet(mobile, id);
+  if (!sheet) notFound();
+  const { bento, pseudo, published, rows } = sheet;
 
   return (
     <PageShell
@@ -180,26 +140,6 @@ export default async function AdminBentoDetailPage({ params }: { params: Params 
     </PageShell>
   );
 }
-
-type ItemStatus = 'draft' | 'pending' | 'validated' | 'rejected' | 'merged';
-type ItemLite = {
-  id: string;
-  title: string;
-  subtitle: string | null;
-  year: number | null;
-  image_url: string | null;
-  status: ItemStatus;
-};
-type BentoCaseRow = {
-  categoryLabel: string;
-  categoryOrder: number;
-  itemId: string;
-  title: string;
-  subtitle: string | null;
-  year: number | null;
-  hasImage: boolean;
-  status: ItemStatus;
-};
 
 const STATUS_META: Record<ItemStatus, { label: string; cls: string }> = {
   validated: { label: 'validé', cls: 'bg-bento-yellow text-bento-ink' },

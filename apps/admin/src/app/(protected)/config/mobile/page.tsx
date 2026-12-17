@@ -1,6 +1,7 @@
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
-import { MobileConfigClient, type MobileConfigRow } from './MobileConfigClient';
+import { MobileConfigClient } from './MobileConfigClient';
+import { loadMobileConfig } from './load';
 import { QuizSwitch } from './QuizSwitch';
 import { StreakSwitch } from './StreakSwitch';
 import { requireAdmin } from '@/lib/auth';
@@ -9,16 +10,6 @@ import { loadStreakEnabled } from '@/lib/streaks';
 import type { MobileClient } from '@/lib/collection';
 
 export const dynamic = 'force-dynamic';
-
-const FALLBACK: MobileConfigRow = {
-  maintenanceMode: false,
-  maintenanceTitle: 'On revient vite',
-  maintenanceMessage: 'Mon Bento Pop est en maintenance, on revient dans quelques minutes.',
-  iosMinVersion: '0.0.1',
-  iosLatestVersion: '0.0.1',
-  androidMinVersion: null,
-  androidLatestVersion: null,
-};
 
 export default async function MobileConfigPage() {
   // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
@@ -37,26 +28,11 @@ export default async function MobileConfigPage() {
     );
   }
 
-  const [quiz, streak] = await Promise.all([loadQuizSwitch(mobile), loadStreakEnabled(mobile)]);
-  const { data } = await mobile
-    .from('app_config')
-    .select(
-      'maintenance_mode, maintenance_title, maintenance_message, ios_min_version, ios_latest_version, android_min_version, android_latest_version',
-    )
-    .eq('id', 1)
-    .maybeSingle();
-
-  const config: MobileConfigRow = data
-    ? {
-        maintenanceMode: data.maintenance_mode,
-        maintenanceTitle: data.maintenance_title,
-        maintenanceMessage: data.maintenance_message,
-        iosMinVersion: data.ios_min_version,
-        iosLatestVersion: data.ios_latest_version,
-        androidMinVersion: data.android_min_version,
-        androidLatestVersion: data.android_latest_version,
-      }
-    : FALLBACK;
+  const [quiz, streak, config] = await Promise.all([
+    loadQuizSwitch(mobile),
+    loadStreakEnabled(mobile),
+    loadMobileConfig(mobile),
+  ]);
 
   return (
     <PageShell crumbs="Configuration · App mobile" title="App mobile">

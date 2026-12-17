@@ -1,6 +1,7 @@
 import { PageShell } from '@/components/AppShell/PageShell';
 import { createMobileClient } from '@/lib/supabase/mobile';
-import { BentosClient, type BentoRow } from './BentosClient';
+import { BentosClient } from './BentosClient';
+import { loadPublishedBentos } from './load';
 import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -29,38 +30,7 @@ export default async function BentosPage() {
     );
   }
 
-  // 1. Fetch bentos publiés
-  const { data: bentos } = await mobile
-    .from('bentos')
-    .select('id, user_id, slug, is_primary, is_featured, featured_order, published_at, updated_at')
-    .not('published_at', 'is', null)
-    .order('is_featured', { ascending: false })
-    .order('featured_order', { ascending: true, nullsFirst: false })
-    .order('published_at', { ascending: false });
-
-  const userIds = (bentos ?? []).map((b) => b.user_id);
-  // 2. Fetch profils correspondants
-  const { data: users } = userIds.length
-    ? await mobile.from('users').select('id, pseudo, display_name').in('id', userIds)
-    : { data: [] as { id: string; pseudo: string; display_name: string | null }[] };
-
-  const usersById = new Map((users ?? []).map((u) => [u.id, u]));
-
-  const rows: BentoRow[] = (bentos ?? []).map((b) => {
-    const u = usersById.get(b.user_id);
-    return {
-      id: b.id,
-      userId: b.user_id,
-      slug: b.slug,
-      isPrimary: b.is_primary,
-      pseudo: u?.pseudo ?? '(supprimé)',
-      displayName: u?.display_name ?? null,
-      isFeatured: b.is_featured,
-      featuredOrder: b.featured_order,
-      publishedAt: b.published_at!,
-    };
-  });
-
+  const rows = await loadPublishedBentos(mobile);
   const featuredCount = rows.filter((r) => r.isFeatured).length;
 
   return (

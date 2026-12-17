@@ -300,6 +300,14 @@ const EXPECTED: Expected[] = [
   },
   { file: 'polls/actions.ts', fn: 'deletePoll', action: 'contenu.supprime', type: 'sondage' },
   { file: 'team/actions.ts', fn: 'deleteMember', action: 'contenu.supprime', type: 'membre' },
+  // Chantier 66 : l'accès de Claude
+  { file: 'acces-claude/actions.ts', fn: 'cutConnection', action: 'claude_acces.coupe' },
+  { file: 'acces-claude/actions.ts', fn: 'setClaudeAccess', action: 'claude_acces.interrupteur' },
+  {
+    file: '../oauth/authorize/actions.ts',
+    fn: 'answerAuthorization',
+    action: 'claude_acces.branche',
+  },
 ];
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -326,7 +334,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 105);
+  assert.equal(EXPECTED.length, 108);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

@@ -1,30 +1,16 @@
 import Link from 'next/link';
-import type { ShopDelivery, ShopOrderStatus } from '@bento-pop/supabase/types';
+import type { ShopOrderStatus } from '@bento-pop/supabase/types';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { StatusBadge } from '@/components/StatusBadge';
 import { createServerClient } from '@/lib/supabase/server';
 import { formatEuros } from '@/lib/shop/money';
 import { ORDER_BADGE } from '@/lib/shop/order-badges';
-import { ORDER_STATUS_LABELS, ORDER_VIEWS, deliveryLabel, orderView, type PickupSnapshot } from '@/lib/shop/orders';
+import { ORDER_STATUS_LABELS, ORDER_VIEWS, deliveryLabel, orderView } from '@/lib/shop/orders';
 import { clsx } from '@/lib/clsx';
 import { requireAdmin } from '@/lib/auth';
+import { loadOrders } from './load';
 
 export const dynamic = 'force-dynamic';
-
-type Row = {
-  id: string;
-  number: string;
-  status: ShopOrderStatus;
-  delivery: ShopDelivery;
-  name: string | null;
-  email: string | null;
-  total_cents: number;
-  paid_at: string | null;
-  pickup_event_id: string | null;
-  pickup_snapshot: PickupSnapshot | null;
-  mail_error: string | null;
-  shop_order_items: Array<{ quantity: number }>;
-};
 
 const DATE = new Intl.DateTimeFormat('fr-FR', {
   day: '2-digit',
@@ -47,47 +33,12 @@ export default async function ShopOrdersPage({ searchParams }: { searchParams: S
   const params = await searchParams;
   const view = orderView(params.vue);
   const eventId = params.evenement && /^[0-9a-f-]{36}$/i.test(params.evenement) ? params.evenement : null;
-  const supabase = await createServerClient();
-
-  let query = supabase
-    .from('shop_orders')
-    .select(
-      'id, number, status, delivery, name, email, total_cents, paid_at, pickup_event_id, pickup_snapshot, mail_error, shop_order_items(quantity)',
-    )
-    .in('status', [...view.statuses])
-    .order('paid_at', { ascending: view.value === 'a-preparer' });
-  if (eventId) query = query.eq('pickup_event_id', eventId);
-
-  const [ordersRes, countsRes, pickupsRes, withdrawalsRes] = await Promise.all([
-    query,
-    supabase.from('shop_orders').select('status').in('status', ['paid', 'shipped', 'ready', 'handed', 'refunded']),
-    supabase
-      .from('shop_orders')
-      .select('pickup_event_id, pickup_snapshot')
-      .eq('delivery', 'pickup')
-      .in('status', ['paid', 'ready'])
-      .not('pickup_event_id', 'is', null),
-    // Les rétractations à traiter (D21), rattachées ou non à une commande.
-    supabase.from('shop_withdrawals').select('order_id').is('handled_at', null),
-  ]);
-  const openWithdrawals = (withdrawalsRes.data ?? []) as unknown as Array<{ order_id: string | null }>;
-  const withdrawnOrders = new Set(openWithdrawals.map((w) => w.order_id).filter(Boolean));
-
-  const rows = (ordersRes.data ?? []) as unknown as Row[];
-  const statuses = ((countsRes.data ?? []) as unknown as Array<{ status: ShopOrderStatus }>).map((r) => r.status);
+  const { rows, statuses, pickups, openWithdrawals, withdrawnOrders } = await loadOrders(
+    await createServerClient(),
+    view,
+    eventId,
+  );
   const countOf = (list: readonly ShopOrderStatus[]) => statuses.filter((s) => list.includes(s)).length;
-
-  // Les événements qui ont des colis à remettre, pour la liste imprimable.
-  const pickups = new Map<string, { title: string; date: string; count: number }>();
-  for (const r of (pickupsRes.data ?? []) as unknown as Array<{ pickup_event_id: string; pickup_snapshot: PickupSnapshot | null }>) {
-    const entry = pickups.get(r.pickup_event_id) ?? {
-      title: r.pickup_snapshot?.title ?? 'Événement',
-      date: r.pickup_snapshot?.date ?? '',
-      count: 0,
-    };
-    entry.count += 1;
-    pickups.set(r.pickup_event_id, entry);
-  }
 
   const href = (vue: string) => `/boutique/commandes?vue=${vue}${eventId ? `&evenement=${eventId}` : ''}`;
 

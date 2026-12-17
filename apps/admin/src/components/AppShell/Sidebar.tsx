@@ -24,6 +24,7 @@ import {
   MicIcon,
   PlayIcon,
   PollIcon,
+  PlugIcon,
   QuizIcon,
   SettingsIcon,
   ShopIcon,
@@ -66,6 +67,7 @@ const ICONS: Record<NavId, (p: SVGProps<SVGSVGElement>) => ReactElement> = {
   collection: StickerIcon,
   'config-app': SettingsIcon,
   accounts: KeyIcon,
+  claude: PlugIcon,
   journal: ArticleIcon,
 };
 

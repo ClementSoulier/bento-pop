@@ -24,6 +24,9 @@ const rel = (f: string) => relative(SRC, f);
 /** Les routes appelées par `pg_net` avec leur jeton porteur, sans session : elles vérifient le jeton. */
 const TOKEN_ROUTES = new Set(['lib/push/runtime.ts']);
 
+/** Les outils de Claude : la personne est vérifiée avec le jeton, puis portée par le contexte. */
+const GUARD = /await requireAdmin\(\)|if \(!mcpActor\(\)\) throw/;
+
 test('chaque page protégée appelle requireAdmin', () => {
   // `(impression)` : hors du gabarit du back-office, mais des codes en clair (chantier 46).
   const pages = all.filter(
@@ -43,9 +46,7 @@ test('chaque fichier qui lit le projet mobile en clé de service vérifie l’ac
   );
   assert.ok(users.length > 10, `fichiers trouvés : ${users.length}`);
   const missing = users
-    .filter(
-      (f) => !TOKEN_ROUTES.has(rel(f)) && !/await requireAdmin\(\)/.test(readFileSync(f, 'utf8')),
-    )
+    .filter((f) => !TOKEN_ROUTES.has(rel(f)) && !GUARD.test(readFileSync(f, 'utf8')))
     .map(rel);
   assert.deepEqual(missing, []);
 });

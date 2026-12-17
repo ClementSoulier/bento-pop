@@ -30,6 +30,7 @@ export type NavId =
   | 'collection'
   | 'config-app'
   | 'accounts'
+  | 'claude'
   | 'journal';
 
 export type NavItem = { id: NavId; href: string; label: string };
@@ -84,6 +85,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     label: 'Système',
     items: [
       { id: 'accounts', href: '/comptes', label: 'Comptes admin' },
+      { id: 'claude', href: '/acces-claude', label: 'Accès Claude' },
       { id: 'journal', href: '/journal', label: 'Journal' },
     ],
   },

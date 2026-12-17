@@ -23,6 +23,7 @@
     "@bento-pop/supabase-mobile": "workspace:*",
     "@bento-pop/ui": "workspace:*",
     "@hookform/resolvers": "^3.10.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@radix-ui/react-dialog": "^1.1.4",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.47.10",
@@ -39,7 +40,9 @@
     "react-dom": "^19.2.6",
     "react-easy-crop": "^5.4.1",
     "react-hook-form": "^7.54.2",
-    "zod": "^3.24.1"
+    "sharp": "^0.35.6",
+    "zod": "^3.24.1",
+    "zod4": "npm:zod@^4.6.7"
   },
   "devDependencies": {
     "@bento-pop/eslint-config": "workspace:*",
