@@ -12,6 +12,7 @@ import {
   unusablePassword,
   type InvitationKind,
 } from '@/lib/invitation';
+import { revokeAllConnections } from '@/lib/mcp/store';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { accountStatus, canManageAccounts, revokeProblem } from '@/lib/team-accounts';
 
@@ -179,7 +180,8 @@ export async function issueAccessLink(input: { userId: string }): Promise<Issued
  * Retire l'accès, tout de suite : chaque page et chaque règle de la base relit
  * `admin_users`. Le mot de passe est ensuite remplacé par un autre que personne
  * ne connaît, ce qui ferme toutes les sessions du compte : un accès rétabli plus
- * tard ne ranime ni une ancienne session ni un ancien mot de passe.
+ * tard ne ranime ni une ancienne session, ni un ancien mot de passe, ni un Claude
+ * branché avant.
  *
  * Le compte lui-même reste, pour pouvoir être rétabli.
  */
@@ -216,6 +218,13 @@ export async function revokeTeamAccount(input: {
     password: unusablePassword(),
     app_metadata: { [INVITATION_KEY]: null },
   });
+  const claudeCut = await revokeAllConnections(userId).then(
+    () => true,
+    (e: unknown) => {
+      console.error('[comptes] Claude non coupé après révocation :', e);
+      return false;
+    },
+  );
   revalidatePath('/comptes');
   if (closeError) {
     console.error('[comptes] sessions non fermées après révocation :', closeError.message);
@@ -223,6 +232,13 @@ export async function revokeTeamAccount(input: {
       ok: true,
       warning:
         'L’accès est coupé, mais l’ancien mot de passe du compte n’a pas pu être effacé. Le compte ne voit plus rien du back-office.',
+    };
+  }
+  if (!claudeCut) {
+    return {
+      ok: true,
+      warning:
+        'L’accès est coupé, mais le Claude de ce compte est resté branché : il ne peut rien faire pour l’instant, et il repartirait si tu rétablissais l’accès.',
     };
   }
   return { ok: true };

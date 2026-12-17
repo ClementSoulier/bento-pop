@@ -29,7 +29,7 @@ const memberSchema = z.object({
 
 export type MemberFormPayload = z.infer<typeof memberSchema>;
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
 function revalidate() {
   revalidatePath('/');
@@ -58,12 +58,13 @@ export async function saveMember(input: MemberFormPayload): Promise<ActionResult
     x_url: parsed.data.x_url || null,
     website_url: parsed.data.website_url || null,
   };
-  const { error } = parsed.data.id
+  const { data, error } = parsed.data.id
     ? await supabase.from('landing_team').update(row as never).eq('id', parsed.data.id)
-    : await supabase.from('landing_team').insert(row as never);
+    : await supabase.from('landing_team').insert(row as never).select('id').single();
   if (error) return { ok: false, error: error.message };
   revalidate();
-  return { ok: true };
+  const id = parsed.data.id ?? (data as { id: string } | null)?.id;
+  return { ok: true, id };
 }
 
 export async function deleteMember(id: string): Promise<ActionResult> {

@@ -18,7 +18,7 @@ import {
   checkSchedule,
   renderIssue,
 } from '@/lib/newsletter/issue';
-import { BACK_TO_DRAFT, ISSUE_COLUMNS, refreshIssue, type IssueRow } from '@/lib/newsletter/issues';
+import { BACK_TO_DRAFT, refreshIssue, type IssueRow } from '@/lib/newsletter/issues';
 import { loadSubscribers } from '@/lib/newsletter/load-subscribers';
 import {
   newsletterResendFromEnv,
@@ -27,6 +27,7 @@ import {
 } from '@/lib/newsletter/resend';
 import { syncSegment } from '@/lib/newsletter/sync';
 import { createServerClient } from '@/lib/supabase/server';
+import { loadIssue } from './load';
 
 /*
  * Les numéros de la newsletter (docs/NEWSLETTER-ENVOI.md) : enregistrer un
@@ -64,11 +65,6 @@ function landingUrl(): string {
 function revalidate(id?: string) {
   revalidatePath('/newsletter/numeros');
   if (id) revalidatePath(`/newsletter/numeros/${id}`);
-}
-
-async function loadIssue(supabase: Client, id: string): Promise<IssueRow | null> {
-  const { data } = await supabase.from('newsletter_issues').select(ISSUE_COLUMNS).eq('id', id).maybeSingle();
-  return (data as unknown as IssueRow | null) ?? null;
 }
 
 function firstBlockingError(issue: IssueRow): string | null {

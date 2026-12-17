@@ -9,6 +9,7 @@ import { ISSUE_SUMMARY_COLUMNS, refreshIssue, type IssueSummary } from '@/lib/ne
 import { newsletterResendFromEnv } from '@/lib/newsletter/resend';
 import { createServerClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth';
+import { loadIssues } from './load';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,15 +25,10 @@ export default async function IssuesPage() {
   // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
   await requireAdmin();
   const supabase = await createServerClient();
-  const { data, error } = await supabase
-    .from('newsletter_issues')
-    .select(ISSUE_SUMMARY_COLUMNS)
-    .order('created_at', { ascending: false });
+  const { issues: rows, error } = await loadIssues(supabase);
   const nr = newsletterResendFromEnv();
   const issues = await Promise.all(
-    ((data ?? []) as unknown as IssueSummary[]).map((row) =>
-      refreshIssue(supabase, nr, row, ISSUE_SUMMARY_COLUMNS),
-    ),
+    rows.map((row) => refreshIssue(supabase, nr, row, ISSUE_SUMMARY_COLUMNS)),
   );
 
   return (
@@ -49,7 +45,7 @@ export default async function IssuesPage() {
       <NewsletterTabs active="numeros" />
       {error ? (
         <div role="alert" className="admin-card mb-5 border-l-4 border-l-bento-red p-4 text-[13px]">
-          Les numéros n’ont pas pu être lus : {error.message}
+          Les numéros n’ont pas pu être lus : {error}
         </div>
       ) : null}
       {!nr ? (

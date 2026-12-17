@@ -366,8 +366,8 @@ describe('prendre une question', () => {
       movedSentences(
         [
           move({}),
-          move({ question: null, undated: true }),
-          move({ question: null, step: null, name: 'Les capes' }),
+          move({ id: 'c', question: null, undated: true }),
+          move({ id: 'd', question: null, step: null, name: 'Les capes' }),
         ],
         'Cinéma',
       ),
@@ -377,6 +377,14 @@ describe('prendre une question', () => {
         'Le brouillon «\u00a0Les capes\u00a0» de «\u00a0Emojis\u00a0» a une place vide.',
       ],
     );
+  });
+
+  it('raconte une seule fois une étape bougée plusieurs fois', () => {
+    const gone = move({ question: null, undated: true });
+    assert.deepEqual(movedSentences([gone, move({ id: 'c' }), gone, move({ id: 'c' })], 'Cinéma'), [
+      'L’étape 6 de «\u00a0Emojis\u00a0» est redevenue un brouillon\u00a0: il lui manque 2 questions.',
+      'L’étape 6 de «\u00a0Emojis\u00a0» a reçu 2 autres questions.',
+    ]);
   });
 
   it('ne s’annule que si les mêmes questions font le chemin inverse', () => {

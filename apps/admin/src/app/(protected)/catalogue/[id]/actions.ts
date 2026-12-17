@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
-import { changeItemType, validateDrafts } from '@/lib/catalogue-types';
+import { changeItemType, createDraft, validateDrafts } from '@/lib/catalogue-types';
 import { ABOUT_MAX, tidyAbout } from '@/lib/item-about';
 import { createMobileClient } from '@/lib/supabase/mobile';
 import { STORAGE_CACHE_CONTROL } from '@/lib/storage';
@@ -271,30 +271,11 @@ export async function createDraftItem(input: { typeKey: string; title: string })
   const mobile = createMobileClient();
   if (!mobile) throw new Error('Supabase mobile non configuré');
 
-  const { data: type } = await mobile
-    .from('item_types')
-    .select('id')
-    .eq('key', parsed.data.typeKey)
-    .maybeSingle();
-  if (!type) throw new Error('Type inconnu');
-
-  // Trigger SQL : le service-role garde le statut posé pour external_source='admin'.
-  const { data, error } = await mobile
-    .from('items')
-    .insert({
-      type_id: type.id,
-      category_id: null,
-      external_source: 'admin',
-      title: parsed.data.title,
-      status: 'draft',
-      validated_by: admin.userId,
-    })
-    .select('id')
-    .single();
-  if (error || !data) throw new Error(`Insert item : ${error?.message ?? 'inconnu'}`);
+  const res = await createDraft(mobile, parsed.data, admin.userId);
+  if (!res.ok) throw new Error(res.error);
 
   revalidatePath('/catalogue');
-  redirect(`/catalogue/${data.id}`);
+  redirect(`/catalogue/${res.value}`);
 }
 
 /**

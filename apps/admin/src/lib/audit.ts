@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Json } from '@bento-pop/supabase/types';
 import type { AdminSession } from '@/lib/access';
+import { mcpActor } from '@/lib/mcp/actor';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
@@ -118,7 +119,13 @@ export type AuditAction =
   | 'reglages.site'
   | 'reglages.app'
   // Suppressions de contenus
-  | 'contenu.supprime';
+  | 'contenu.supprime'
+  // Chantier 66 : Claude branché, coupé, et l'interrupteur général
+  | 'claude_acces.branche'
+  | 'claude_acces.coupe'
+  | 'claude_acces.interrupteur'
+  // Un geste de Claude que son écran ne journalise pas : `claude.<outil>`
+  | `claude.${string}`;
 
 export type AuditEntry = {
   action: AuditAction;
@@ -134,12 +141,16 @@ export async function logAdminAction(admin: AdminSession, entry: AuditEntry): Pr
     console.error(`[journal] clé de service absente : « ${entry.action} » non journalisée.`);
     return;
   }
+  // Un geste fait par Claude porte la même ligne que le même geste à l'écran, marquée.
+  const actor = mcpActor();
+  if (actor) actor.journaled += 1;
+  const via = actor ? { via: actor.human ? 'claude, validé au back-office' : 'claude' } : {};
   const { error } = await client.from('admin_audit_log').insert({
     actor_id: admin.userId,
     actor_email: admin.email,
     action: entry.action,
     target: entry.target ?? null,
-    details: entry.details ?? {},
+    details: { ...entry.details, ...via },
   });
   if (error) console.error(`[journal] « ${entry.action} » non journalisée :`, error.message);
 }

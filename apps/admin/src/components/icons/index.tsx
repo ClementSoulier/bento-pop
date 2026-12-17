@@ -101,6 +101,12 @@ export const KeyIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+export const PlugIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5" />
+  </Svg>
+);
+
 export const EyeIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

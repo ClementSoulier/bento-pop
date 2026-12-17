@@ -22,7 +22,10 @@ const pollSchema = z.object({
 
 export type PollFormPayload = z.infer<typeof pollSchema>;
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult =
+  | { ok: true; id?: string; /** Articles de résultats publiés à la clôture. */ articles?: string[] }
+  /** `done` : le sondage est bien clos, seul l'article de résultats a échoué. */
+  | { ok: false; error: string; done?: true };
 
 function revalidate() {
   revalidatePath('/');
@@ -49,12 +52,13 @@ export async function savePoll(input: PollFormPayload): Promise<ActionResult> {
     ends_at: parsed.data.ends_at,
   };
 
-  const { error } = parsed.data.id
+  const { data, error } = parsed.data.id
     ? await supabase.from('landing_vote_weeks').update(row as never).eq('id', parsed.data.id)
-    : await supabase.from('landing_vote_weeks').insert(row as never);
+    : await supabase.from('landing_vote_weeks').insert(row as never).select('id').single();
   if (error) return { ok: false, error: error.message };
   revalidate();
-  return { ok: true };
+  const id = parsed.data.id ?? (data as { id: string } | null)?.id;
+  return { ok: true, id };
 }
 
 /**
@@ -108,12 +112,17 @@ async function closeResults(
   weekIds: string[],
 ): Promise<ActionResult> {
   const failures: string[] = [];
+  const articles: string[] = [];
   for (const weekId of weekIds) {
-    const failure = resultsFailureMessage(await publishPollResults(supabase, weekId));
+    const outcome = await publishPollResults(supabase, weekId);
+    const failure = resultsFailureMessage(outcome);
     if (failure) failures.push(failure);
+    if (outcome.status === 'published') articles.push(outcome.slug);
   }
   if (weekIds.length > 0) revalidatePath('/blog');
-  return failures.length > 0 ? { ok: false, error: failures.join('\n') } : { ok: true };
+  return failures.length > 0
+    ? { ok: false, error: failures.join('\n'), done: true }
+    : { ok: true, articles };
 }
 
 export async function deletePoll(id: string): Promise<ActionResult> {

@@ -12,14 +12,13 @@ import {
   fairDays,
   loadFair,
   standLink,
-  type AgendaRow,
 } from '@/lib/fairs';
 import { createMobileClient } from '@/lib/supabase/mobile';
-import { createServerClient } from '@/lib/supabase/server';
 import { loadCards, type FairCard } from '@/lib/fair-cards';
 import { CollectionTabs } from '../../CollectionTabs';
 import { NotConfigured } from '../../Notices';
 import { FairsNotReady } from '../NotReady';
+import { loadAgenda } from '../load';
 import { CardsCard } from './CardsCard';
 import { FairSheet } from './FairSheet';
 import { StandCard } from './StandCard';
@@ -27,17 +26,6 @@ import { StandCard } from './StandCard';
 export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** L'agenda du site, pour remplir la fiche. Illisible, la fiche se tape à la main. */
-async function loadAgenda(): Promise<AgendaRow[]> {
-  const site = await createServerClient();
-  const { data, error } = await site
-    .from('landing_events')
-    .select('id, date, title, place, stand')
-    .order('date', { ascending: false })
-    .limit(200);
-  return error ? [] : ((data ?? []) as AgendaRow[]);
-}
 
 /** Un salon, chantier 46 (§6) : l'écran du stand, la fiche, les stocks et le suivi. */
 export default async function FairPage({ params }: { params: Promise<{ id: string }> }) {

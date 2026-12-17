@@ -3,68 +3,26 @@ import { Suspense } from 'react';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { PushHealthCard } from '@/components/PushHealthCard';
 import { StatusBadge } from '@/components/StatusBadge';
-import { createServerClient } from '@/lib/supabase/server';
 import { formatDateBlock, formatNumber } from '@/lib/format';
 import { ChevronRightIcon } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
+import { loadDashboard } from './load';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
   // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
   await requireAdmin();
-  const supabase = await createServerClient();
-
-  // Listings limités pour la home (plus de détails dans /events et /polls).
-  const [eventsRes, pollsRes, voteResults, subscribersRes, linksRes, showEpisodesRes, podcastEpisodesRes] =
-    await Promise.all([
-      supabase
-        .from('landing_events')
-        .select('id, date, title, status')
-        .order('date', { ascending: true })
-        .limit(5),
-      supabase
-        .from('landing_vote_weeks')
-        .select('id, week_tag, question, is_current, ends_at')
-        .order('starts_at', { ascending: false })
-        .limit(5),
-      supabase.from('landing_vote_results').select('option_id, votes'),
-      // Les inscrits confirmés seulement (docs/NEWSLETTER.md, D9).
-      supabase
-        .from('landing_newsletter_subscribers')
-        .select('id', { count: 'exact', head: true })
-        .not('confirmed_at', 'is', null),
-      supabase.from('landing_links').select('id, enabled', { count: 'exact' }),
-      supabase
-        .from('landing_show_episodes')
-        .select('id, slug, title, season, episode_number, status, published_at')
-        .order('season', { ascending: false })
-        .order('episode_number', { ascending: false, nullsFirst: false })
-        .order('published_at', { ascending: false, nullsFirst: false })
-        .limit(5),
-      supabase
-        .from('landing_podcast_episodes')
-        .select('id, slug, title, season, episode_number, status, published_at')
-        .order('season', { ascending: false })
-        .order('episode_number', { ascending: false, nullsFirst: false })
-        .order('published_at', { ascending: false, nullsFirst: false })
-        .limit(5),
-    ]);
-
-  const totalVotes = (voteResults.data ?? []).reduce(
-    (sum, r) => sum + ((r as unknown as { votes: number }).votes ?? 0),
-    0,
-  );
-  const linksTotal = linksRes.count ?? 0;
-  const linksEnabled = (linksRes.data ?? []).filter((l) => (l as unknown as { enabled: boolean }).enabled).length;
+  const { events, upcoming, polls, totalVotes, subscribers, linksTotal, linksEnabled, showEpisodes, podcastEpisodes } =
+    await loadDashboard();
 
   return (
     <PageShell crumbs="Bento Pop · accueil" title="Dashboard">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Événements à venir" value={(eventsRes.data ?? []).filter((e) => (e as unknown as { status: string }).status === 'soon').length} hint="dans l'agenda" />
-        <StatCard label="Sondages actifs" value={(pollsRes.data ?? []).filter((p) => (p as unknown as { is_current: boolean }).is_current).length} hint={`${formatNumber(totalVotes)} votes cumulés`} />
+        <StatCard label="Événements à venir" value={upcoming} hint="dans l'agenda" />
+        <StatCard label="Sondages actifs" value={polls.filter((p) => p.is_current).length} hint={`${formatNumber(totalVotes)} votes cumulés`} />
         <StatCard label="Liens" value={linksEnabled} hint={`${linksTotal - linksEnabled} désactivés`} />
-        <StatCard label="Newsletter" value={subscribersRes.count ?? 0} hint="adresses inscrites" />
+        <StatCard label="Newsletter" value={subscribers} hint="adresses inscrites" />
       </div>
 
       {/* L'app mobile : la santé des notifications push (chantier 17, D19). */}
@@ -76,20 +34,19 @@ export default async function DashboardPage() {
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <Card title="Émissions récentes" link={{ label: 'Voir tout', href: '/emissions' }}>
-          <EpisodeList rows={showEpisodesRes.data ?? []} basePath="/emissions" />
+          <EpisodeList rows={showEpisodes} basePath="/emissions" />
         </Card>
 
         <Card title="Podcasts récents" link={{ label: 'Voir tout', href: '/podcasts' }}>
-          <EpisodeList rows={podcastEpisodesRes.data ?? []} basePath="/podcasts" />
+          <EpisodeList rows={podcastEpisodes} basePath="/podcasts" />
         </Card>
 
         <Card title="Prochains événements" link={{ label: 'Voir tout', href: '/events' }}>
           <div className="flex flex-col">
-            {(eventsRes.data ?? []).length === 0 ? (
-              <Empty>Aucun événement.</Empty>
+            {events.length === 0 ? (
+              <Empty>Aucun événement à venir.</Empty>
             ) : (
-              (eventsRes.data ?? []).map((e) => {
-                const ev = e as unknown as { id: string; date: string; title: string; status: 'live' | 'soon' | 'done' };
+              events.map((ev) => {
                 const d = formatDateBlock(ev.date);
                 return (
                   <Link
@@ -112,11 +69,10 @@ export default async function DashboardPage() {
 
         <Card title="Sondages" link={{ label: 'Voir tout', href: '/polls' }}>
           <div className="flex flex-col">
-            {(pollsRes.data ?? []).length === 0 ? (
+            {polls.length === 0 ? (
               <Empty>Aucun sondage.</Empty>
             ) : (
-              (pollsRes.data ?? []).map((p) => {
-                const poll = p as unknown as { id: string; week_tag: string; question: string; is_current: boolean };
+              polls.map((poll) => {
                 return (
                   <Link
                     key={poll.id}

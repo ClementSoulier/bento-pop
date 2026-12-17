@@ -4,17 +4,16 @@ import { WithdrawalHandledButton } from '@/components/shop/WithdrawalHandledButt
 import { createServerClient } from '@/lib/supabase/server';
 import { ORDER_STATUS_LABELS } from '@/lib/shop/orders';
 import {
-  WITHDRAWAL_SELECT,
   WITHDRAWAL_VIEWS,
   ackState,
   formatWithdrawalDate,
   replyMailto,
   withdrawalScopeLabel,
   withdrawalView,
-  type WithdrawalRow,
 } from '@/lib/shop/withdrawals';
 import { clsx } from '@/lib/clsx';
 import { requireAdmin } from '@/lib/auth';
+import { loadWithdrawals } from './load';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,19 +28,7 @@ export default async function ShopWithdrawalsPage({ searchParams }: { searchPara
   // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
   await requireAdmin();
   const view = withdrawalView((await searchParams).vue);
-  const supabase = await createServerClient();
-  let query = supabase
-    .from('shop_withdrawals')
-    .select(`${WITHDRAWAL_SELECT}, shop_orders(number, status)`)
-    .order('submitted_at', { ascending: false })
-    .limit(200);
-  if (view === 'a-traiter') query = query.is('handled_at', null);
-  const [rowsRes, openRes] = await Promise.all([
-    query,
-    supabase.from('shop_withdrawals').select('id', { count: 'exact', head: true }).is('handled_at', null),
-  ]);
-  const rows = (rowsRes.data ?? []) as unknown as WithdrawalRow[];
-  const open = openRes.count ?? 0;
+  const { rows, open } = await loadWithdrawals(await createServerClient(), view);
 
   return (
     <PageShell

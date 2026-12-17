@@ -1,21 +1,11 @@
 import type { Json } from '@bento-pop/supabase/types';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { requireAdmin } from '@/lib/auth';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { createServerClient } from '@/lib/supabase/server';
+import { loadJournal } from './load';
 
 export const dynamic = 'force-dynamic';
 
 const LIMIT = 200;
-
-type AuditRow = {
-  id: number;
-  created_at: string;
-  actor_email: string;
-  action: string;
-  target: string | null;
-  details: Json;
-};
 
 const PARIS_DATE_TIME = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'short',
@@ -23,34 +13,16 @@ const PARIS_DATE_TIME = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris',
 });
 
-/** Les détails en JSON sur une ligne ; rien quand il n'y en a pas. */
+/** Les détails en JSON sur une ligne, sans la marque de Claude ; rien quand il n'y en a pas. */
 function compactDetails(details: Json): string {
   if (details === null) return '';
-  if (typeof details === 'object' && !Array.isArray(details) && Object.keys(details).length === 0) {
-    return '';
-  }
-  return JSON.stringify(details);
+  if (typeof details !== 'object' || Array.isArray(details)) return JSON.stringify(details);
+  const { via: _via, ...rest } = details;
+  return Object.keys(rest).length === 0 ? '' : JSON.stringify(rest);
 }
 
-/**
- * L'adresse des comptes du back-office visés par une ligne « acces.* ». Le
- * journal ne garde que leur identifiant (aucune adresse n'y entre comme cible) :
- * elle se relit ici, et disparaît avec le compte.
- */
-async function accountEmails(rows: AuditRow[]): Promise<Map<string, string>> {
-  const client = createAdminClient();
-  const ids = new Set(
-    rows.flatMap((row) => (row.action.startsWith('acces.') && row.target ? [row.target] : [])),
-  );
-  if (!client || ids.size === 0) return new Map();
-  const found = await Promise.all(
-    [...ids].map(async (id) => {
-      const { data } = await client.auth.admin.getUserById(id);
-      return [id, data.user?.email ?? ''] as const;
-    }),
-  );
-  return new Map(found.filter(([, email]) => email !== ''));
-}
+const byClaude = (details: Json) =>
+  details !== null && typeof details === 'object' && !Array.isArray(details) && 'via' in details;
 
 /**
  * Le journal des actions sensibles du back-office (`admin_audit_log`, écrit par
@@ -60,15 +32,7 @@ async function accountEmails(rows: AuditRow[]): Promise<Map<string, string>> {
 export default async function JournalPage() {
   // Chaque page vérifie l'accès elle-même, sans compter sur le layout.
   await requireAdmin();
-  const supabase = await createServerClient();
-  const { data, error } = await supabase
-    .from('admin_audit_log')
-    .select('id, created_at, actor_email, action, target, details')
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(LIMIT);
-  const rows = (error ? [] : (data ?? [])) as unknown as AuditRow[];
-  const emails = await accountEmails(rows);
+  const { rows, emails, error } = await loadJournal({ limit: LIMIT });
 
   return (
     <PageShell
@@ -78,8 +42,8 @@ export default async function JournalPage() {
       <p className="mb-4 max-w-[80ch] text-[12px] text-admin-muted">
         Les actions sensibles du back-office, les {LIMIT} plus récentes d’abord : comptes admin
         créés ou révoqués, comptes de l’app supprimés ou modérés, commandes et rétractations, envois
-        de la newsletter, réglages, suppressions de contenus. Une action n’y entre qu’une fois
-        réussie, et le journal ne se modifie pas.
+        de la newsletter, réglages, suppressions de contenus, et tout ce que Claude a changé pour
+        quelqu’un. Une action n’y entre qu’une fois réussie, et le journal ne se modifie pas.
       </p>
 
       {error ? (
@@ -116,7 +80,12 @@ export default async function JournalPage() {
                         {PARIS_DATE_TIME.format(new Date(row.created_at))}
                       </time>
                     </td>
-                    <td className="px-4 py-3 break-all">{row.actor_email}</td>
+                    <td className="px-4 py-3 break-all">
+                      {row.actor_email}
+                      {byClaude(row.details) ? (
+                        <span className="block text-[11px] text-admin-muted">avec Claude</span>
+                      ) : null}
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-[12px] font-semibold">
                       {row.action}
                     </td>

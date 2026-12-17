@@ -27,7 +27,7 @@ const eventSchema = z.object({
 
 export type EventFormPayload = z.input<typeof eventSchema>;
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
 function revalidate() {
   revalidatePath('/');
@@ -54,13 +54,14 @@ export async function saveEvent(input: EventFormPayload): Promise<ActionResult> 
     shop_pickup: parsed.data.shop_pickup,
   };
 
-  const { error } = parsed.data.id
+  const { data, error } = parsed.data.id
     ? await supabase.from('landing_events').update(row as never).eq('id', parsed.data.id)
-    : await supabase.from('landing_events').insert(row as never);
+    : await supabase.from('landing_events').insert(row as never).select('id').single();
 
   if (error) return { ok: false, error: error.message };
   revalidate();
-  return { ok: true };
+  const id = parsed.data.id ?? (data as { id: string } | null)?.id;
+  return { ok: true, id };
 }
 
 export async function deleteEvent(id: string): Promise<ActionResult> {

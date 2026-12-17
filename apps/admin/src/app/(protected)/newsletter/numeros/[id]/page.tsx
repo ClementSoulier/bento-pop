@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/AppShell/PageShell';
 import { requireAdmin } from '@/lib/auth';
-import { ISSUE_COLUMNS, refreshIssue, type IssueRow } from '@/lib/newsletter/issues';
+import { refreshIssue, type IssueRow } from '@/lib/newsletter/issues';
 import { newsletterResendFromEnv } from '@/lib/newsletter/resend';
 import { createServerClient } from '@/lib/supabase/server';
+import { countConfirmed, loadIssue } from '../load';
 import { IssueEditor } from './IssueEditor';
 
 export const dynamic = 'force-dynamic';
@@ -24,16 +25,12 @@ export default async function IssuePage({ params }: { params: Params }) {
 
   let issue: IssueRow | null = null;
   if (!isNew) {
-    const { data } = await supabase.from('newsletter_issues').select(ISSUE_COLUMNS).eq('id', id).maybeSingle();
-    if (!data) notFound();
-    issue = await refreshIssue(supabase, nr, data as unknown as IssueRow);
+    const row = await loadIssue(supabase, id);
+    if (!row) notFound();
+    issue = await refreshIssue(supabase, nr, row);
   }
 
-  // Les inscrits confirmés seulement : une demande en attente ne reçoit rien (D9 de NEWSLETTER.md).
-  const { count } = await supabase
-    .from('landing_newsletter_subscribers')
-    .select('id', { count: 'exact', head: true })
-    .not('confirmed_at', 'is', null);
+  const subscribers = await countConfirmed(supabase);
 
   const landingUrl = (process.env.LANDING_URL || 'https://bento-pop.com').replace(/\/+$/, '');
 
@@ -52,7 +49,7 @@ export default async function IssuePage({ params }: { params: Params }) {
         issue={issue}
         defaultTestEmail={session.email}
         configured={nr !== null}
-        subscribers={count ?? 0}
+        subscribers={subscribers}
         testUnsubscribeUrl={`${landingUrl}/confidentialite#newsletter`}
       />
     </PageShell>

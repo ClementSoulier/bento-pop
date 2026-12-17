@@ -620,6 +620,56 @@ export type ShopAdminSaveResult = {
   archived: string[];
 };
 
+/** Chantier 66 : le back-office depuis Claude. Serveur du back-office seulement. */
+type McpConnectionFields = {
+  id: string;
+  user_id: string;
+  client_id: string;
+  client_name: string;
+  can_write: boolean;
+  created_at: string;
+  activated_at: string | null;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
+type McpTokenFields = {
+  hash: string;
+  connection_id: string;
+  kind: 'code' | 'access' | 'refresh' | 'upload';
+  data: Json;
+  created_at: string;
+  expires_at: string;
+};
+
+type McpRequestFields = {
+  id: string;
+  connection_id: string;
+  user_id: string;
+  kind: 'oui' | 'clic';
+  tool: string;
+  args: Json;
+  title: string;
+  preview: Json;
+  code_hash: string | null;
+  status: 'pending' | 'running' | 'done' | 'refused' | 'failed';
+  result: string | null;
+  created_at: string;
+  expires_at: string;
+  settled_at: string | null;
+};
+
+type McpCallFields = {
+  id: number;
+  created_at: string;
+  connection_id: string | null;
+  tool: string;
+  status: 'ok' | 'refused' | 'error' | 'asked';
+  duration_ms: number;
+};
+
+type McpSettingsFields = { id: number; enabled: boolean; updated_at: string };
+
 export type Database = {
   public: {
     Tables: {
@@ -636,6 +686,42 @@ export type Database = {
           Partial<Pick<AdminAuditLogFields, 'target' | 'details'>>;
         // Refusé par la base (`admin_audit_log_append_only`) : déclaré pour la forme.
         Update: Partial<AdminAuditLogFields>;
+        Relationships: [];
+      };
+      mcp_settings: {
+        Row: McpSettingsFields;
+        Insert: Partial<McpSettingsFields>;
+        Update: Partial<McpSettingsFields>;
+        Relationships: [];
+      };
+      mcp_connections: {
+        Row: McpConnectionFields;
+        Insert: Pick<McpConnectionFields, 'user_id' | 'client_id' | 'client_name'> &
+          Partial<McpConnectionFields>;
+        Update: Partial<McpConnectionFields>;
+        Relationships: [];
+      };
+      mcp_tokens: {
+        Row: McpTokenFields;
+        Insert: Omit<McpTokenFields, 'data' | 'created_at'> &
+          Partial<Pick<McpTokenFields, 'data' | 'created_at'>>;
+        Update: Partial<McpTokenFields>;
+        Relationships: [];
+      };
+      mcp_requests: {
+        Row: McpRequestFields;
+        Insert: Pick<
+          McpRequestFields,
+          'connection_id' | 'user_id' | 'kind' | 'tool' | 'args' | 'title' | 'expires_at'
+        > &
+          Partial<McpRequestFields>;
+        Update: Partial<McpRequestFields>;
+        Relationships: [];
+      };
+      mcp_calls: {
+        Row: McpCallFields;
+        Insert: Pick<McpCallFields, 'tool' | 'status'> & Partial<McpCallFields>;
+        Update: Partial<McpCallFields>;
         Relationships: [];
       };
       landing_vote_weeks: {
@@ -1000,6 +1086,11 @@ export type Database = {
       is_admin: {
         Args: { uid?: string };
         Returns: boolean;
+      };
+      // Chantier 66 : service-role seulement (back-office).
+      mcp_cleanup: {
+        Args: Record<string, never>;
+        Returns: undefined;
       };
       newsletter_record_event: {
         Args: {

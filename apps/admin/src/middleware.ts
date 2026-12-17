@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { isMcpMachinePath } from '@/lib/mcp/paths';
+import { RETURN_PATH_HEADER, safeNextPath } from '@/lib/next-path';
 import { isPushWebhookPath } from '@/lib/push/paths';
 import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
 
@@ -22,6 +24,13 @@ export async function middleware(request: NextRequest) {
   // session : sans cette sortie, elles seraient renvoyées vers /login. Chacune
   // vérifie elle-même son jeton porteur. Chantier 17.
   if (isPushWebhookPath(request.nextUrl.pathname)) return NextResponse.next();
+  // Claude, lui, porte le jeton de sa connexion (chantier 66).
+  if (isMcpMachinePath(request.nextUrl.pathname)) return NextResponse.next();
+
+  // La page demandée, paramètres compris : `requireAdmin()` y ramène après la
+  // double authentification, comme /login après le mot de passe.
+  const requested = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+  request.headers.set(RETURN_PATH_HEADER, requested);
 
   let supabaseResponse = NextResponse.next({ request });
 
@@ -53,7 +62,8 @@ export async function middleware(request: NextRequest) {
   if (!user && !isLogin && pathname !== '/invitation') {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
-    loginUrl.searchParams.set('next', pathname);
+    loginUrl.search = '';
+    loginUrl.searchParams.set('next', requested);
     const redirect = NextResponse.redirect(loginUrl);
     // Préserve les cookies déjà posés par supabase pour ne pas invalider
     // un éventuel refresh token tout frais.
@@ -64,10 +74,8 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && isLogin) {
-    const home = request.nextUrl.clone();
-    home.pathname = '/';
-    home.searchParams.delete('next');
-    const redirect = NextResponse.redirect(home);
+    const next = safeNextPath(request.nextUrl.searchParams.get('next'));
+    const redirect = NextResponse.redirect(new URL(next, request.nextUrl));
     supabaseResponse.cookies.getAll().forEach((c) => {
       redirect.cookies.set(c.name, c.value, c);
     });
@@ -78,5 +86,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: '/((?!_next/static|_next/image|favicon.ico).*)',
+  // Le dépôt d'image de Claude Code n'y passe pas : le middleware coupe les corps à 10 Mo.
+  // Sa route ne connaît que le lien à usage unique, jamais la session.
+  matcher: '/((?!_next/static|_next/image|favicon.ico|mcp/depot/).*)',
 };

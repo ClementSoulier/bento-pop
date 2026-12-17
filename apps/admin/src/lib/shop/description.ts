@@ -6,7 +6,7 @@
  * L'éditeur du BO ne charge que ces extensions (`components/shop/DescriptionEditor`),
  * et le serveur refuse tout document qui sort de la liste.
  */
-import { isSafeHref, type BlogDoc, type BlogNode } from '../blog/document';
+import { isSafeHref, type BlogDoc, type BlogMark, type BlogNode } from '../blog/document';
 
 export type ProductDoc = BlogDoc;
 
@@ -75,4 +75,69 @@ function checkNode(node: BlogNode, parent: string | null, depth: number): string
     if (error) return error;
   }
   return null;
+}
+
+/**
+ * La description écrite par Claude (chantier 66) : paragraphes séparés par une ligne
+ * vide, listes « - » ou « 1. », **gras**, *italique*, [lien](adresse).
+ */
+export function productDocFromText(text: string): ProductDoc {
+  const content: BlogNode[] = [];
+  let open = null as BlogNode | null;
+  for (const line of text.split(/\r?\n/)) {
+    const item = /^\s*(?:([-*•])|\d+[.)])\s+(.+)$/.exec(line);
+    if (item) {
+      const type = item[1] ? 'bulletList' : 'orderedList';
+      if (open?.type !== type) content.push((open = { type, content: [] }));
+      open.content!.push({ type: 'listItem', content: [{ type: 'paragraph', content: inline(item[2]!.trim()) }] });
+    } else if (!line.trim()) {
+      open = null;
+    } else if (open?.type === 'paragraph') {
+      open.content!.push({ type: 'hardBreak' }, ...inline(line.trim()));
+    } else {
+      content.push((open = { type: 'paragraph', content: inline(line.trim()) }));
+    }
+  }
+  return { type: 'doc', content };
+}
+
+const INLINE = /\*\*(\S(?:.*?\S)?)\*\*(?!\*)|\*(\S(?:.*?\S)?)\*|\[([^\]]+)\]\(([^)\s]+)\)/;
+
+function inline(text: string, marks: BlogMark[] = []): BlogNode[] {
+  const found = INLINE.exec(text);
+  if (!found) return text ? [{ type: 'text', text, ...(marks.length ? { marks } : {}) }] : [];
+  const [whole, bold, italic, label, href] = found;
+  const mark: BlogMark = bold ? { type: 'bold' } : italic ? { type: 'italic' } : { type: 'link', attrs: { href } };
+  return [
+    ...inline(text.slice(0, found.index), marks),
+    ...inline((bold ?? italic ?? label)!, [...marks, mark]),
+    ...inline(text.slice(found.index + whole.length), marks),
+  ];
+}
+
+/** L'inverse, pour relire une description avant de la retoucher. */
+export function productDocToText(doc: ProductDoc): string {
+  return (doc.content ?? []).map((node) => blockText(node)).join('\n\n');
+}
+
+function blockText(node: BlogNode, indent = ''): string {
+  if (node.type === 'paragraph') {
+    return (node.content ?? []).map(inlineText).join('').replace(/\n/g, `\n${indent}`);
+  }
+  return (node.content ?? [])
+    .map((item, i) => {
+      const bullet = node.type === 'orderedList' ? `${i + 1}. ` : '- ';
+      const blocks = (item.content ?? []).map((child) => blockText(child, `${indent}  `));
+      return `${indent}${bullet}${blocks.join('\n')}`;
+    })
+    .join('\n');
+}
+
+function inlineText(node: BlogNode): string {
+  if (node.type === 'hardBreak') return '\n';
+  return (node.marks ?? []).reduceRight(
+    (text, mark) =>
+      mark.type === 'bold' ? `**${text}**` : mark.type === 'italic' ? `*${text}*` : `[${text}](${String(mark.attrs?.href)})`,
+    node.text ?? '',
+  );
 }

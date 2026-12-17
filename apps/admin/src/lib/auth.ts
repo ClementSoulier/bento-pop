@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -11,6 +12,8 @@ import {
   type AdminSession,
   type RoleLookup,
 } from '@/lib/access';
+import { mcpActor } from '@/lib/mcp/actor';
+import { RETURN_PATH_HEADER, withNext } from '@/lib/next-path';
 
 export type { AccessState, AdminSession };
 
@@ -64,6 +67,8 @@ export const getAccessState = cache(async (): Promise<AccessState> => {
 
 /** La session admin, ou `null` si la personne n'est pas connectée ou pas admin. */
 export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
+  const actor = mcpActor();
+  if (actor) return actor.session;
   const state = await getAccessState();
   return state.kind === 'admin' ? state.session : null;
 });
@@ -73,9 +78,19 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
  * compte connecté qui n'est pas dans `admin_users`, /securite pour un compte
  * d'équipe sans double authentification. À appeler en tête de chaque
  * Server Component de page protégée et de chaque action serveur.
+ *
+ * Appelé par Claude (chantier 66), rend la personne dont le jeton vient d'être
+ * vérifié par `app/mcp/route.ts`. La page demandée, paramètres compris, suit la
+ * personne à travers la connexion : sans cela, la page « Autoriser Claude » se
+ * perdait dès que la session avait expiré.
  */
 export async function requireAdmin(): Promise<AdminSession> {
+  const actor = mcpActor();
+  if (actor) return actor.session;
   const state = await getAccessState();
-  if (state.kind !== 'admin') redirect(deniedRedirect(state) ?? '/login');
+  if (state.kind !== 'admin') {
+    const target = deniedRedirect(state) ?? '/login';
+    redirect(withNext(target, (await headers()).get(RETURN_PATH_HEADER)));
+  }
   return state.session;
 }

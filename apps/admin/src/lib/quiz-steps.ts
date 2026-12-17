@@ -314,11 +314,17 @@ export function placeSentence(
 
 /** Ce qu'un changement a bougé ailleurs, une phrase par étape. */
 export function movedSentences(moved: readonly QuizStepMove[], theme: string): string[] {
-  return moved.map((m) => {
-    const name = placeName({ ...m, state: 'planned' }, theme);
+  const steps = new Map<string, QuizStepMove[]>();
+  for (const m of moved) steps.set(m.id, [...(steps.get(m.id) ?? []), m]);
+  return [...steps.values()].map((moves) => {
+    const name = placeName({ ...moves[0]!, state: 'planned' }, theme);
     const start = name.charAt(0).toUpperCase() + name.slice(1);
-    if (m.undated) return `${start} est redevenue un brouillon\u00a0: il lui manque une question.`;
-    return m.question ? `${start} a reçu une autre question.` : `${start} a une place vide.`;
+    const empty = moves.filter((m) => m.question === null).length;
+    if (moves.some((m) => m.undated)) {
+      return `${start} est redevenue un brouillon\u00a0: il lui manque ${empty > 1 ? `${empty} questions` : 'une question'}.`;
+    }
+    if (empty > 0) return `${start} a ${empty > 1 ? `${empty} places vides` : 'une place vide'}.`;
+    return `${start} a reçu ${moves.length > 1 ? `${moves.length} autres questions` : 'une autre question'}.`;
   });
 }
 

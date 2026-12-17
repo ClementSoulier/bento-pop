@@ -342,3 +342,34 @@ export async function caseKeyForType(
   return (data?.key as CategoryKey | undefined) ?? null;
 }
 
+/**
+ * Crée un brouillon de l'équipe dans un type, actif ou non. Sans case
+ * d'origine : le type suffit depuis le chantier 15.
+ */
+export async function createDraft(
+  client: MobileClient,
+  input: { typeKey: string; title: string },
+  adminUserId: string,
+): Promise<Result<string>> {
+  const { data: type } = await client
+    .from('item_types')
+    .select('id')
+    .eq('key', input.typeKey)
+    .maybeSingle();
+  if (!type) return { ok: false, error: 'Type inconnu' };
+  // Trigger SQL : le service-role garde le statut posé pour external_source='admin'.
+  const { data, error } = await client
+    .from('items')
+    .insert({
+      type_id: type.id,
+      category_id: null,
+      external_source: 'admin',
+      title: input.title,
+      status: 'draft',
+      validated_by: adminUserId,
+    })
+    .select('id')
+    .single();
+  if (error || !data) return { ok: false, error: `Insert item : ${error?.message ?? 'inconnu'}` };
+  return { ok: true, value: data.id };
+}
