@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHasGuestBadge } from '@/components/guest/use-guest-badges';
 import { AppState, View, useWindowDimensions } from 'react-native';
-import { useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { TilePulse } from '@/components/bento/TilePulse';
 import { BentoSelector } from '@/components/compose/BentoSelector';
 import { useToast } from '@/components/primitives';
@@ -14,6 +14,7 @@ import {
   Progress,
   Screen,
   StatusPill,
+  StreakPill,
   Text,
   TopBar,
   composePlateScale,
@@ -23,6 +24,8 @@ import {
 import { KEEP_CLEAR, useScreenWidth } from '@/design/structure/column';
 import { ScrollView } from '@/design/structure/scroll';
 import { celebrateNewAchievements } from '@/components/achievements/celebrate';
+import { announceStreak } from '@/components/streak/streak-moments';
+import { useStreak } from '@/components/streak/use-streak';
 import {
   announceNewCapsules,
   openCapsuleScreen,
@@ -54,6 +57,8 @@ import { useCaseSearch } from '@/lib/case-search';
 import { type Edition, loadReleasedEditions } from '@/lib/editions';
 import { bentoName } from '@/lib/own-bento';
 import { composeCta } from '@/lib/compose-cta';
+import { streakBadge } from '@/lib/streak';
+import { TAB_HREFS } from '@/lib/tab-routes';
 import { composerSlots } from '@/lib/compose-slots';
 import {
   markNoLongerHolds,
@@ -439,7 +444,11 @@ export default function ComposeTab() {
       // toast suit celui de la publication, et la feuille de l'accord. Chantier
       // 44 (k01) : puis celui d'une capsule, de la semaine, d'un succès ou de
       // l'édition.
-      void celebrateNewAchievements().then(announceNewCapsules);
+      // Chantier 59 : l'édition en cours fait avancer la série, un message court avant eux.
+      const edition = current?.editionId ? bentoName(current) : null;
+      void (edition ? announceStreak(edition) : Promise.resolve())
+        .then(celebrateNewAchievements)
+        .then(announceNewCapsules);
     } catch (e) {
       errorFeedback();
       console.warn('[compose] publication', e);
@@ -495,6 +504,7 @@ export default function ComposeTab() {
           plateWidth: screenWidth - 2 * size['screen-margin'],
         });
 
+  const { streak } = useStreak();
   const nomDuBento = current ? bentoName(current) : 'Mon bento';
 
   return (
@@ -517,6 +527,14 @@ export default function ComposeTab() {
           eyebrow={pseudo ? `@${pseudo}` : undefined}
           eyebrowGuest={ownGuest}
           title={nomDuBento}
+          aside={
+            streak ? (
+              <StreakPill
+                badge={streakBadge(streak)}
+                onPress={() => router.navigate(TAB_HREFS.quiz)}
+              />
+            ) : undefined
+          }
         />
         <View style={{ paddingHorizontal: size['screen-margin'], paddingBottom: 12, gap: 14 }}>
           {/* Tant que la première lecture n'a pas répondu, la ligne garde sa place

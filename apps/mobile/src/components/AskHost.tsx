@@ -83,6 +83,7 @@ export function AskHost() {
           key={current.id}
           visible={answered?.id !== current.id}
           mood={(current.mood ?? 'content') as Mood}
+          icon={current.icon}
           title={current.title}
           message={current.message}
           primary={current.primary}

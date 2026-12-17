@@ -38,6 +38,7 @@ const GESTURE_ICONS: Record<AchievementGesture, IconName> = {
   propose: 'plus-circle',
   share: 'share-fat',
   table: 'bowl-steam',
+  quiz: 'lightbulb',
 };
 
 /**
@@ -98,10 +99,7 @@ export function AchievementSheet({
     onClose();
     if (findNext.current) return;
     if (kind === 'share') onShare?.();
-    else
-      router.navigate(
-        TAB_HREFS[kind === 'compose' ? 'compose' : kind === 'propose' ? 'trouver' : 'table'],
-      );
+    else router.navigate(TAB_HREFS[kind === 'propose' ? 'trouver' : kind]);
   };
 
   return (

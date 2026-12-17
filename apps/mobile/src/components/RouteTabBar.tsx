@@ -10,6 +10,7 @@ import {
 import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { useQuizEnabled } from '@/components/quiz/use-quiz';
+import { useStreakDot } from '@/components/streak/use-streak';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
 import { selectionFeedback } from '@/lib/haptics';
 import { TAB_HREFS, originTab } from '@/lib/tab-routes';
@@ -34,6 +35,7 @@ export function RouteTabBar({ fallback }: { fallback?: TabKey } = {}) {
   const quizOn = useQuizEnabled();
   const notifications = useNotificationBadge();
   const capsules = useWaitingCapsules();
+  const quizWaits = useStreakDot();
   const pseudo = useSession((s) => s.profile?.pseudo);
   const avatar = useSession((s) => s.profile?.avatar);
   const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
@@ -50,6 +52,7 @@ export function RouteTabBar({ fallback }: { fallback?: TabKey } = {}) {
         tabs={tabs}
         notifs={notifications}
         capsules={capsules}
+        quizWaits={quizWaits}
         mood={popy}
         color={popyTint(popy)}
         onSelect={(tab) => {

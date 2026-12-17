@@ -28,6 +28,7 @@ import {
   STICKER_RISE,
   Screen,
   StatusPill,
+  StreakRow,
   Text,
   TopBar,
   popyTint,
@@ -87,6 +88,10 @@ import { WhySection } from '@/components/whys/WhySection';
 import { ItemSheet, useItemSheet } from '@/components/bento/ItemSheet';
 import { AchievementSection } from '@/components/achievements/AchievementSection';
 import { CollectionSection } from '@/components/collection/CollectionSection';
+import { openMyStreak } from '@/components/streak/streak-moments';
+import { useAccountStreak } from '@/components/streak/use-streak';
+import { profileStreak } from '@/lib/streak';
+import { STREAK_QUERY_ROOT } from '@/lib/streak-actions';
 import { useAccountChoice } from '@/state/account-choice';
 
 /** En route, `/u/<pseudo>`, ou dans l'onglet Profil pour son propre compte. */
@@ -104,6 +109,7 @@ const PROFILE_ROOTS = [
   BENTO_VISITS_QUERY_ROOT,
   BENTO_MATCHES_QUERY_ROOT,
   FOLLOW_SUMMARY_ROOT,
+  STREAK_QUERY_ROOT,
 ];
 
 /** Au-delà, le pseudo est passé sous la barre : elle le prend pour titre (`r02`). */
@@ -787,6 +793,10 @@ function FoundPage({
     onPress: () => void Linking.openURL(socialProfileUrl(network, handle)),
   }));
 
+  // Chantier 59 (D8) : sa série et son record, à partir de trois jours.
+  const account = useAccountStreak(ownerId);
+  const streak = account ? profileStreak(account, isOwn) : null;
+
   const popy = popyKeyFor(bento.pseudo, bento.avatar);
   // Une édition dit déjà son titre devant la date : l'étiquette le tait.
   const sticker = stickerFor(bento, { edition: false });
@@ -807,6 +817,11 @@ function FoundPage({
         layout={pair === null ? 'centered' : 'row'}
         trailing={trailing}
       />
+      {streak ? (
+        <View style={{ marginTop: 14 }}>
+          <StreakRow {...streak} onPress={isOwn ? openMyStreak : undefined} />
+        </View>
+      ) : null}
       <BentoStrip
         bentos={bentos}
         shownId={bento.id}

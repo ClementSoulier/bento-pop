@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { refreshStreak } from '@/components/streak/streak-moments';
 import { accountErrorMessage } from '@/lib/account';
 import {
   QUIZ_QUERY_ROOT,
@@ -74,6 +75,8 @@ export function useQuizGame(wanted: QuizWanted) {
   // La page Quiz et les thèmes relisent leur avancée : à la fin, et en partant.
   const refreshHome = useCallback(() => {
     void client.invalidateQueries({ queryKey: [QUIZ_QUERY_ROOT, 'home'] });
+    // Un quiz fini fait avancer la série (chantier 59).
+    refreshStreak();
   }, [client]);
 
   const setGame = (game: QuizGame, sending: QuizSending | null = null) =>

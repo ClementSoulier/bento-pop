@@ -57,6 +57,9 @@ export function tabBarHeight(insetBottom: number): number {
   return size.tabbar + border.hairline + inset;
 }
 
+/** Ce que dit le point de l'onglet Quiz (chantier 59, R33). */
+export const QUIZ_DOT_LABEL = 'ta boîte attend sa bouchée';
+
 /**
  * Ce que le lecteur d'écran entend d'un onglet : « La table, onglet 1 sur 5 » ;
  * Notifs avec le nombre de nouveautés, « Notifications, 2 nouvelles, onglet 4
@@ -68,10 +71,15 @@ export function tabAccessibilityLabel(
   total: number,
   notifications = 0,
   capsules = 0,
+  quizWaits = false,
 ): string {
   if (key === 'notifs') return notificationsTabLabel(notifications, position, total);
   // Chantier 44 : le point d'une capsule qui attend se dit avec l'onglet.
   if (key === 'collection') return collectionTabLabel(capsules, position, total);
   const label = TABS.find((tab) => tab.key === key)?.label ?? key;
+  // Chantier 59 : le point de la boîte qui attend, de même.
+  if (key === 'quiz' && quizWaits) {
+    return `${label}, ${QUIZ_DOT_LABEL}, onglet ${position} sur ${total}`;
+  }
   return `${label}, onglet ${position} sur ${total}`;
 }

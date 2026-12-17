@@ -9,6 +9,7 @@ import {
 import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { useQuizEnabled } from '@/components/quiz/use-quiz';
+import { useStreakDot } from '@/components/streak/use-streak';
 import {
   Avatar,
   Badge,
@@ -23,7 +24,7 @@ import {
   type IconName,
   type TabKey,
 } from '@/design';
-import { TABS } from '@/design/structure/tab-items';
+import { QUIZ_DOT_LABEL, TABS } from '@/design/structure/tab-items';
 import { NAV_ICONS_WIDTH, NAV_NAMES_WIDTH } from '@/design/structure/wide-rules';
 import { capsuleDotLabel } from '@/lib/capsules';
 import { notificationsLabel } from '@/lib/notifications';
@@ -50,6 +51,7 @@ export function SideNav({ names }: { names: boolean }) {
   const quizOn = useQuizEnabled();
   const notifications = useNotificationBadge();
   const capsules = useWaitingCapsules();
+  const quizWaits = useStreakDot();
   const profile = useSession((s) => s.profile);
   const popy = profile?.pseudo ? popyKeyFor(profile.pseudo, profile.avatar) : 'content';
   const onTabs = segments[0] === '(tabs)';
@@ -104,12 +106,14 @@ export function SideNav({ names }: { names: boolean }) {
               ? notificationsLabel(notifications)
               : tab.key === 'collection' && capsules > 0
                 ? `Collection, ${capsuleDotLabel(capsules)}`
-                : tab.label
+                : tab.key === 'quiz' && quizWaits
+                  ? `Quiz, ${QUIZ_DOT_LABEL}`
+                  : tab.label
           }
           icon={tab.icon}
           on={tab.key === active}
           count={tab.key === 'notifs' ? notifications : 0}
-          dot={tab.key === 'collection' && capsules > 0}
+          dot={(tab.key === 'collection' && capsules > 0) || (tab.key === 'quiz' && quizWaits)}
           avatar={
             tab.key === 'profil' ? (
               <Avatar mood={popy} color={popyTint(popy)} size={26} />

@@ -9,6 +9,7 @@ import {
   CAPSULE_LOOKS,
   CAPSULE_SOURCES,
   FIRST_VIGNETTES,
+  STREAK_SOURCE,
   capsuleCardModel,
   capsuleOdds,
   capsuleReason,
@@ -18,11 +19,13 @@ import {
   isRandomCapsule,
   ODDS_LINK,
   type CapsuleOdd,
+  type CapsuleSource,
 } from '@/lib/capsules';
 import { CODES_SOURCE } from '@/lib/codes';
 import type { Album } from '@/lib/collection';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useIsOffline } from '@/lib/use-is-offline';
+import { useStreakEnabled } from '@/components/streak/use-streak';
 import { markCapsulesSeen, openCapsuleScreen, useMyCapsules } from './use-capsules';
 import { useCapsulesOpen, useCodesOpen } from './use-collection';
 
@@ -224,6 +227,7 @@ export function CapsuleOddsSheet({
   odds: readonly CapsuleOdd[];
   onClose: () => void;
 }) {
+  const streakOn = useStreakEnabled();
   const notes = catalogue ? capsuleReportNotes(catalogue) : [];
   return (
     <Sheet visible={visible} onClose={onClose} title={ODDS_LINK} height="large">
@@ -243,7 +247,7 @@ export function CapsuleOddsSheet({
           <Text variant="title-3" accessibilityRole="header">
             D’où viennent les capsules
           </Text>
-          <SourceList items={CAPSULE_SOURCES} />
+          <SourceList items={streakOn ? [...CAPSULE_SOURCES, STREAK_SOURCE] : CAPSULE_SOURCES} />
         </View>
       </ScrollView>
     </Sheet>
@@ -273,12 +277,13 @@ function FirstVignettesCard() {
   );
 }
 
-type SourceOrigin = 'week' | 'achievement' | 'edition' | 'code';
+type SourceOrigin = CapsuleSource['origin'] | 'code';
 
 const SOURCE_ICONS: Readonly<Record<SourceOrigin, IconName>> = {
   week: 'calendar-blank',
   achievement: 'trophy',
   edition: 'star',
+  streak: 'bowl-steam',
   code: 'television-simple',
 };
 

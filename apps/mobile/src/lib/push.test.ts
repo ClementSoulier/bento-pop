@@ -13,6 +13,7 @@ import {
   PUSH_REFRESH_INTERVAL_MS,
   apnsSandboxOverride,
   coalescePushRefresh,
+  QUIZ_TAB,
   isSocialTarget,
   notificationSection,
   parsePushOfferSnooze,
@@ -524,6 +525,16 @@ describe('socialPushRoute (chantier 40, D15)', () => {
   });
 });
 
+describe('le rappel de la série (chantier 59, D12)', () => {
+  it('ouvre l’onglet Quiz, avec ou sans profil', () => {
+    const target = pushTargetFromData({ type: 'streak_reminder' });
+    assert.deepEqual(target, { kind: 'streak' });
+    assert.ok(target && isSocialTarget(target));
+    assert.equal(socialPushRoute(target, { id: ITEM, pseudo: 'lea' }), QUIZ_TAB);
+    assert.equal(socialPushRoute(target, null), QUIZ_TAB);
+  });
+});
+
 describe('le bento publié par la validation (chantier 18)', () => {
   const BENTO = '0f1e2d3c-4b5a-4968-8778-a1b2c3d4e5f6';
 
@@ -669,40 +680,42 @@ describe('notificationSection', () => {
     social_following: true,
     achievements: false,
     trades: true,
+    streak: false,
   };
 
   it('jamais demandée : on propose d’activer', () => {
     assert.deepEqual(
-      notificationSection({ permission: { granted: false, canAskAgain: true }, device: null, channels: sans, tradesOpen: true }),
+      notificationSection({ permission: { granted: false, canAskAgain: true }, device: null, channels: sans, tradesOpen: true, streakOpen: true }),
       { state: 'ask' },
     );
   });
 
   it('refusée pour de bon : on renvoie aux réglages du téléphone', () => {
     assert.deepEqual(
-      notificationSection({ permission: { granted: false, canAskAgain: false }, device: reglages, channels: sans, tradesOpen: true }),
+      notificationSection({ permission: { granted: false, canAskAgain: false }, device: reglages, channels: sans, tradesOpen: true, streakOpen: true }),
       { state: 'blocked' },
     );
   });
 
   it('accordée sans appareil enregistré : indisponible, pas deux interrupteurs inertes', () => {
     assert.deepEqual(
-      notificationSection({ permission: { granted: true, canAskAgain: true }, device: null, channels: sans, tradesOpen: true }),
+      notificationSection({ permission: { granted: true, canAskAgain: true }, device: null, channels: sans, tradesOpen: true, streakOpen: true }),
       { state: 'unavailable' },
     );
   });
 
-  it('accordée : les huit interrupteurs, et le canal qu’Android a coupé', () => {
+  it('accordée : les neuf interrupteurs, et le canal qu’Android a coupé', () => {
     assert.deepEqual(
       notificationSection({
         permission: { granted: true, canAskAgain: false },
         device: reglages,
         channels: { ...sans, editions: true, comments: true, achievements: true },
         tradesOpen: true,
+        streakOpen: true,
       }),
       {
         state: 'ready',
-        lines: ['items', 'editions', 'followers', 'likes', 'comments', 'following', 'achievements', 'trades'],
+        lines: ['items', 'editions', 'followers', 'likes', 'comments', 'following', 'achievements', 'trades', 'streak'],
         items: { on: true, blockedBySystem: false },
         editions: { on: false, blockedBySystem: true },
         followers: { on: true, blockedBySystem: false },
@@ -711,6 +724,7 @@ describe('notificationSection', () => {
         following: { on: true, blockedBySystem: false },
         achievements: { on: false, blockedBySystem: true },
         trades: { on: true, blockedBySystem: false },
+        streak: { on: false, blockedBySystem: false },
       },
     );
   });
@@ -718,9 +732,10 @@ describe('notificationSection', () => {
   it('une base sans « Succès » (D12 du 42) : les six du 40, la ligne cachée', () => {
     const section = notificationSection({
       permission: { granted: true, canAskAgain: true },
-      device: { ...reglages, achievements: null, trades: null },
+      device: { ...reglages, achievements: null, trades: null, streak: null },
       channels: sans,
       tradesOpen: true,
+      streakOpen: true,
     });
     assert.equal(section.state, 'ready');
     if (section.state !== 'ready') return;
@@ -735,10 +750,27 @@ describe('notificationSection', () => {
         device: { ...reglages, trades },
         channels: sans,
         tradesOpen,
+        streakOpen: true,
       });
       return section.state === 'ready' && section.lines.includes('trades');
     };
     assert.equal(montre(true, true), true);
+    assert.equal(montre(false, true), true);
+    assert.equal(montre(true, false), false);
+    assert.equal(montre(null, true), false);
+  });
+
+  it('« Ma série » (D12 du 59) : seulement la série allumée, et si la base la connaît', () => {
+    const montre = (streak: boolean | null, streakOpen: boolean) => {
+      const section = notificationSection({
+        permission: { granted: true, canAskAgain: true },
+        device: { ...reglages, streak },
+        channels: sans,
+        tradesOpen: true,
+        streakOpen,
+      });
+      return section.state === 'ready' && section.lines.includes('streak');
+    };
     assert.equal(montre(false, true), true);
     assert.equal(montre(true, false), false);
     assert.equal(montre(null, true), false);
@@ -754,6 +786,7 @@ describe('notificationSection', () => {
         device: seule,
         channels: sans,
         tradesOpen: true,
+        streakOpen: true,
       });
       assert.equal(section.state, 'ready');
       if (section.state !== 'ready') continue;
@@ -765,8 +798,8 @@ describe('notificationSection', () => {
 });
 
 /** Chantier 40 (D3, D6) : les quatre lignes, et leurs canaux Android ; le 42 en ajoute une (D2). */
-describe('les lignes des réglages (chantiers 40, 42 et 47)', () => {
-  it('les deux du 17, les quatre du 40, « Succès » puis « Échanges », dans l’ordre des spécifications', () => {
+describe('les lignes des réglages (chantiers 40, 42, 47 et 59)', () => {
+  it('les deux du 17, les quatre du 40, « Succès », « Échanges » puis « Ma série », dans l’ordre des spécifications', () => {
     assert.deepEqual(NOTIFICATION_LINES, [
       'items',
       'editions',
@@ -776,10 +809,11 @@ describe('les lignes des réglages (chantiers 40, 42 et 47)', () => {
       'following',
       'achievements',
       'trades',
+      'streak',
     ]);
     assert.deepEqual(
       NOTIFICATION_LINES.map((line) => LINE_TEXT[line].title),
-      ['Mes items', 'Les éditions', 'Abonnés', 'J’aime', 'Commentaires', 'Comptes suivis', 'Succès', 'Échanges'],
+      ['Mes items', 'Les éditions', 'Abonnés', 'J’aime', 'Commentaires', 'Comptes suivis', 'Succès', 'Échanges', 'Ma série'],
     );
   });
 
@@ -810,6 +844,7 @@ describe('les lignes des réglages (chantiers 40, 42 et 47)', () => {
       following: 'social_following',
       achievements: 'achievements',
       trades: 'trades',
+      streak: 'streak',
     });
   });
 

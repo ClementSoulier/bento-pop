@@ -13,15 +13,16 @@ import { resizedTextStyle } from '../type';
 import { QuizBite } from './QuizBite';
 import { quizLook } from './quiz-look';
 
-type Action = { label: string; onPress: () => void };
+/** `loading` : ce qui vient ensuite se décide encore. */
+export type SceneAction = { label: string; onPress: () => void; loading?: boolean };
 
 export type QuizSceneProps = {
   picture: ReactNode;
   title: string;
   message?: string;
   children?: ReactNode;
-  action: Action;
-  secondary?: Action;
+  action: SceneAction;
+  secondary?: SceneAction;
   titleRef?: Ref<View>;
 };
 
@@ -38,7 +39,6 @@ export function QuizScene({
   secondary,
   titleRef,
 }: QuizSceneProps) {
-  const insets = useSafeAreaInsets();
   return (
     <>
       <ScrollView
@@ -73,26 +73,40 @@ export function QuizScene({
         ) : null}
         {children}
       </ScrollView>
-      <View
-        style={{
-          paddingTop: 8,
-          paddingHorizontal: 16,
-          paddingBottom: Math.max(insets.bottom, 12) + (secondary ? 0 : 12),
-          gap: 4,
-        }}
-      >
-        <Button block label={action.label} onPress={action.onPress} />
-        {secondary ? (
-          <Button
-            variant="tertiary"
-            size="md"
-            label={secondary.label}
-            onPress={secondary.onPress}
-            style={{ alignSelf: 'center' }}
-          />
-        ) : null}
-      </View>
+      <SceneActions action={action} secondary={secondary} />
     </>
+  );
+}
+
+/** Les boutons d'un écran de passage, en bas : ce qui vient ensuite, et l'autre choix. */
+export function SceneActions({
+  action,
+  secondary,
+}: {
+  action: SceneAction;
+  secondary?: SceneAction;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        paddingTop: 8,
+        paddingHorizontal: 16,
+        paddingBottom: Math.max(insets.bottom, 12) + (secondary ? 0 : 12),
+        gap: 4,
+      }}
+    >
+      <Button block label={action.label} loading={action.loading} onPress={action.onPress} />
+      {secondary ? (
+        <Button
+          variant="tertiary"
+          size="md"
+          label={secondary.label}
+          onPress={secondary.onPress}
+          style={{ alignSelf: 'center' }}
+        />
+      ) : null}
+    </View>
   );
 }
 

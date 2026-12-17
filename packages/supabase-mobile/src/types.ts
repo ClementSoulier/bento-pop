@@ -199,7 +199,9 @@ export type AchievementCounter =
   | 'distinct_vignettes'
   | 'complete_boxes'
   /** Chantier 47 (T12) : les échanges faits, à distance et en vrai. */
-  | 'trades';
+  | 'trades'
+  /** Chantier 59 (D9) : la plus longue série, muette tant qu'elle est éteinte. */
+  | 'streak_days';
 
 /** Les neuf Popys d'une médaille, les fichiers de `packages/brand/assets/mascot`. */
 export type AchievementPopy =
@@ -313,7 +315,7 @@ export type CollectionCatalogueRow = {
 };
 
 /** Chantier 44 (§6.1) : d'où vient une capsule. */
-export type CapsuleOrigin = 'week' | 'achievement' | 'edition' | 'gift';
+export type CapsuleOrigin = 'week' | 'achievement' | 'edition' | 'gift' | 'streak';
 
 /** Chantier 44 (D6) : le geste qui a donné la capsule de la semaine. */
 export type CapsuleWeekTrigger = 'publish' | 'retouch' | 'comment' | 'item';
@@ -336,6 +338,8 @@ export type MyCapsuleRow = {
   edition_released_at: string | null;
   /** La vignette que donnera la capsule d'une édition, sans hasard. */
   edition_vignette_id: string | null;
+  /** Chantier 59 : la boîte de la série qui l'a donnée ; 0 pour celle du 3e jour. */
+  streak_box: number | null;
 };
 
 /** La capsule de la semaine en cours, `my_capsule_week`, chantier 44 (k09). */
@@ -580,6 +584,37 @@ export type MemberStreakRow = {
   current_days: number;
   best_days: number;
 };
+
+/** Les séries en totaux, `admin_streak_overview`, chantier 59 (§6). */
+export type StreakOverview = {
+  open: boolean;
+  /** Aujourd'hui, heure de Paris. */
+  today: string;
+  /** Les membres qui ont au moins un jour joué. */
+  players: number;
+  running: number;
+  three: number;
+  seven: number;
+  thirty: number;
+  longest: number;
+  best: number;
+  /** Arrêtées à trois jours, faute de compte gardé (D1). */
+  waiting: number;
+  jokers_yesterday: number;
+  played_today: number;
+  played_yesterday: number;
+  /** Les membres qui ont accepté le rappel. */
+  reminders_on: number;
+  /** Le dernier soir : combien de rappels, et combien ont fait jouer. */
+  reminders: { day: string; sent: number; played: number } | null;
+  /** Les douze dernières journées protégées ; `reason` nulle : l'interrupteur a bougé. */
+  protected: Array<{ first_day: string; last_day: string | null; reason: string | null }>;
+};
+
+export type StreakProtectError =
+  | 'streak_day_out_of_range'
+  | 'streak_reason_needed'
+  | 'streak_day_already_protected';
 
 /** Où en est une question de la réserve, chantier 57 (D12). */
 export type QuizStatus = 'to_check' | 'doubt' | 'ready' | 'discarded';
@@ -1287,6 +1322,8 @@ export type Database = {
           follow_approval: boolean;
           /** Chantier 25 (D3, D8) : « Afficher mes réseaux », allumé par défaut. */
           social_visible: boolean;
+          /** Chantier 59 (R11) : « Afficher ma série », allumé par défaut. */
+          streak_visible: boolean;
           /**
            * Le tampon d'invité, posé depuis cette date ; `null`, pas de tampon.
            * Posé par la base à la naissance d'un profil invité, gardé à la
@@ -1320,6 +1357,8 @@ export type Database = {
           /** Même règle, chantier 23 (D3). */
           follow_approval?: boolean;
           social_visible?: boolean;
+          /** Même règle, chantier 59 (R11). */
+          streak_visible?: boolean;
           /** Chantier 35 : au rôle de service seul, aucun droit des clients. */
           guest_badge_at?: string | null;
         };
@@ -1697,6 +1736,11 @@ export type Database = {
            * d'avant, et la base refuse de jouer. Chantier 58, D19.
            */
           quiz_enabled: boolean;
+          /**
+           * La série, éteinte par défaut ; ne compte que les quiz allumés. Éteinte,
+           * aucune journée ne se perd. Chantier 59, D4.
+           */
+          streak_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -1721,6 +1765,7 @@ export type Database = {
           trades_enabled?: boolean;
           likers_enabled?: boolean;
           quiz_enabled?: boolean;
+          streak_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -2070,6 +2115,8 @@ export type Database = {
           edition_id: number | null;
           /** Le motif d'une capsule offerte, 200 signes au plus ; jamais montré au compte. */
           gift_reason: string | null;
+          /** Chantier 59 : la boîte de la série ; 0 pour celle du 3e jour. */
+          streak_box: number | null;
           granted_at: string;
           opened_at: string | null;
           copy_id: string | null;
@@ -2083,6 +2130,7 @@ export type Database = {
           achievement_key?: string | null;
           edition_id?: number | null;
           gift_reason?: string | null;
+          streak_box?: number | null;
           granted_at?: string;
           opened_at?: string | null;
           copy_id?: string | null;
@@ -2338,6 +2386,8 @@ export type Database = {
           achievements: boolean;
           /** Chantier 47 (T9) : les échanges de vignettes. Allumé par défaut. */
           trades: boolean;
+          /** Chantier 59 (D12) : le rappel du soir. Éteint tant qu'il n'est pas accepté. */
+          streak: boolean;
           created_at: string;
           last_seen_at: string;
           revoked_at: string | null;
@@ -2355,10 +2405,11 @@ export type Database = {
           social_following?: boolean;
           achievements?: boolean;
           trades?: boolean;
+          streak?: boolean;
           last_seen_at?: string;
           revoked_at?: string | null;
         };
-        /** Le client ne peut modifier que ses huit interrupteurs. */
+        /** Le client ne peut modifier que ses neuf interrupteurs. */
         Update: Partial<Database['public']['Tables']['push_tokens']['Insert']>;
         Relationships: [];
       };
@@ -2371,7 +2422,13 @@ export type Database = {
           id: string;
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | 'collection_series';
+          kind:
+            | 'item_moderated'
+            | 'edition_released'
+            | 'social'
+            | 'achievement'
+            | 'collection_series'
+            | 'streak_reminder';
           /** L'item proposé dont la modération a été notifiée. */
           item_id: string | null;
           /** L'édition annoncée. */
@@ -2386,7 +2443,13 @@ export type Database = {
         Insert: {
           ticket_id: string;
           token_id: string;
-          kind: 'item_moderated' | 'edition_released' | 'social' | 'achievement' | 'collection_series';
+          kind:
+            | 'item_moderated'
+            | 'edition_released'
+            | 'social'
+            | 'achievement'
+            | 'collection_series'
+            | 'streak_reminder';
           item_id?: string | null;
           edition_id?: number | null;
           social_event_id?: string | null;
@@ -2413,6 +2476,7 @@ export type Database = {
             | 'social'
             | 'achievement'
             | 'collection_series'
+            | 'streak_reminder'
             | null;
           last_error_at: string | null;
           last_error: string | null;
@@ -2427,6 +2491,7 @@ export type Database = {
             | 'social'
             | 'achievement'
             | 'collection_series'
+            | 'streak_reminder'
             | null;
           last_error_at?: string | null;
           last_error?: string | null;
@@ -3471,7 +3536,64 @@ export type Database = {
             note: string | null;
             created_at: string;
           }>;
+          /** Chantier 59 (§7) : les jours joués, et ce qu'ils donnent ; absent sans série. */
+          streak?: {
+            streak: number;
+            best: number;
+            jokers: number;
+            boxes: number;
+            reminded_on: string | null;
+            days: Array<{ day: string; source: 'quiz' | 'edition' }>;
+          };
         };
+      };
+      /**
+       * Chantier 59 (§5.3) : la série du compte connecté. Rattrape d'abord un quiz
+       * fini aujourd'hui et pas encore compté. `{ open: false }` éteinte,
+       * `{ member: false }` sans pseudo. Lue par `parseStreak` de l'app.
+       */
+      my_streak: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      /** Chantier 59 (§4.4) : un mois de « Ma série ». Lu par `parseStreakMonth` de l'app. */
+      my_streak_month: {
+        Args: { p_month: string };
+        Returns: unknown;
+      };
+      /**
+       * Chantier 59 (D8) : la série et le record d'un profil. Aucune ligne : masqués,
+       * trop courts, bloqués, ou série éteinte.
+       */
+      account_streak: {
+        Args: { p_user: string };
+        Returns: Array<{ streak: number; best: number }>;
+      };
+      /**
+       * Chantier 59 (R12) : qui prévenir ce soir, entre 19 h et 21 h à Paris, et le
+       * noter. Une seconde demande ne rend personne. Service-role seulement.
+       */
+      streak_reminders_take: {
+        Args: { p_limit?: number };
+        Returns: Array<{ user_id: string; streak: number }>;
+      };
+      /** Chantier 59 : les rappels pris et jamais partis, à reprendre plus tard. Service-role. */
+      streak_reminders_release: {
+        Args: { p_users: string[] };
+        Returns: void;
+      };
+      /** Chantier 59 (§6) : des totaux, jamais une liste. Service-role seulement. */
+      admin_streak_overview: {
+        Args: Record<string, never>;
+        Returns: StreakOverview;
+      };
+      /**
+       * Chantier 59 (D4) : protège un jour passé, trente au plus. Rend un refus en
+       * clair, `{ error: 'streak_…' }`. Service-role seulement.
+       */
+      admin_protect_day: {
+        Args: { p_day: string; p_reason: string };
+        Returns: { ok: true } | { error: StreakProtectError };
       };
       /**
        * Chantier 57 : créer, corriger, trancher ou écarter une question. Lève

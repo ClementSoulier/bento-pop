@@ -67,6 +67,7 @@ function capsule(over: Partial<MyCapsule> = {}): MyCapsule {
     editionId: null,
     editionTitle: null,
     editionVignetteId: null,
+    streakBox: null,
     ...over,
   };
 }

@@ -29,6 +29,7 @@ const config: AppConfig = {
   tradesEnabled: true,
   likersEnabled: true,
   quizEnabled: true,
+  streakEnabled: true,
 };
 
 /** La configuration gardée sur le téléphone (chantier 43, D13). */
@@ -53,6 +54,7 @@ describe('la dernière configuration connue', () => {
       tradesEnabled: _t,
       likersEnabled: _l,
       quizEnabled: _z,
+      streakEnabled: _s,
       ...older
     } = config;
     const back = parseStoredAppConfig(JSON.stringify(older));
@@ -62,6 +64,7 @@ describe('la dernière configuration connue', () => {
     assert.equal(back?.tradesEnabled, false);
     assert.equal(back?.likersEnabled, false);
     assert.equal(back?.quizEnabled, false);
+    assert.equal(back?.streakEnabled, false);
     assert.equal(back?.guestClaimsEnabled, false);
     assert.equal(back?.whysEnabled, false);
     assert.equal(back?.notificationsEnabled, false);

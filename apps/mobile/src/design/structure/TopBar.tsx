@@ -47,6 +47,8 @@ export type TopBarProps = {
   closeLabel?: string;
   /** Deux au plus ; une troisième passe dans le menu `dots-three`. */
   actions?: TopBarAction[];
+  /** À droite du grand titre, à la place des actions : la série, dans Compose (chantier 59). */
+  aside?: ReactNode;
   /** Un filet en bas, quand le contenu défile dessous. */
   border?: boolean;
   /**
@@ -79,6 +81,7 @@ export function TopBar({
   onClose,
   closeLabel = 'Fermer',
   actions: wanted = [],
+  aside,
   border,
   transparent,
   children,
@@ -91,7 +94,7 @@ export function TopBar({
   const actions = logoHere ? wanted : wanted.filter((a) => !('kind' in a && a.kind === 'label'));
   // Dès 130 %, les actions du grand titre passent dessous : à côté, elles lui
   // laissaient si peu de place qu'Android coupait « neuf » en deux à 200 %.
-  const stacked = reachesWrapScale(fontScale) && actions.length > 0;
+  const stacked = reachesWrapScale(fontScale) && (actions.length > 0 || Boolean(aside));
   const pillBelow = stacked && actions.some((a) => 'kind' in a && a.kind === 'pill');
   const lead = onBack ? (
     <IconButton icon="caret-left" label={backLabel} onPress={onBack} />
@@ -171,7 +174,7 @@ export function TopBar({
               </Text>
             ) : null}
           </View>
-          {trail}
+          {aside ? <View style={{ marginRight: 8 }}>{aside}</View> : trail}
         </View>
         {children}
       </View>

@@ -22,6 +22,8 @@ import { useWaitingCapsules } from '@/components/collection/use-capsules';
 import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { useQuizEnabled } from '@/components/quiz/use-quiz';
 import { UpdateNotice } from '@/components/UpdateNotice';
+import { StreakNews } from '@/components/streak/StreakNews';
+import { useStreakDot } from '@/components/streak/use-streak';
 import { MiniPlayer } from '@/components/podcast/MiniPlayer';
 import { webOr } from '@/lib/on-web';
 import { selectionFeedback } from '@/lib/haptics';
@@ -59,6 +61,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
       <UpdateNotice />
+      <StreakNews />
       <SafeAreaProvider style={{ flex: 1 }}>
         <Tabs
           initialRouteName="compose"
@@ -104,6 +107,7 @@ function AppTabBar({ state, navigation, tabs }: BottomTabBarProps & { tabs: read
   const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
   const notifications = useNotificationBadge();
   const capsules = useWaitingCapsules();
+  const quizWaits = useStreakDot();
   const pseudo = useSession((s) => s.profile?.pseudo);
   const avatar = useSession((s) => s.profile?.avatar);
   const popy = pseudo ? popyKeyFor(pseudo, avatar) : 'content';
@@ -119,6 +123,7 @@ function AppTabBar({ state, navigation, tabs }: BottomTabBarProps & { tabs: read
           tabs={tabs}
           notifs={notifications}
           capsules={capsules}
+          quizWaits={quizWaits}
           mood={popy}
           color={popyTint(popy)}
           onSelect={(tab) => {

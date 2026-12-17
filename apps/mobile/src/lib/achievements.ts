@@ -345,7 +345,7 @@ export function achievementProgress(
  * compteur, fixé dans le code. Aucun pour l'ancienneté, ni pour un compteur
  * que cette version ne connaît pas.
  */
-export type AchievementGesture = 'compose' | 'propose' | 'share' | 'table';
+export type AchievementGesture = 'compose' | 'propose' | 'share' | 'table' | 'quiz';
 
 const GESTURES: Readonly<Record<AchievementCounter, AchievementGesture | null>> = {
   bentos_published: 'compose',
@@ -359,6 +359,7 @@ const GESTURES: Readonly<Record<AchievementCounter, AchievementGesture | null>> 
   distinct_vignettes: null,
   complete_boxes: null,
   trades: null,
+  streak_days: 'quiz',
 };
 
 /** Le bouton du geste, « Proposer un item », ou `null`. */

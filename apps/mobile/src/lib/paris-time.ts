@@ -32,6 +32,30 @@ export function parisDayNumber(ms: number): number {
   return Math.floor(parisCalendar(ms).getTime() / DAY_MS);
 }
 
+/** Combien de temps, à l'instant `ms`, avant le prochain minuit de Paris ; jamais 0. */
+export function msToParisMidnight(ms: number): number {
+  // L'heure change à 2 h ou 3 h du matin, jamais avant minuit, sauf le jour même.
+  const guess = (parisDayNumber(ms) + 1) * DAY_MS - parisOffsetMs(ms);
+  return (parisDayNumber(ms) + 1) * DAY_MS - parisOffsetMs(guess) - ms;
+}
+
+/** Les téléphones ouverts à minuit ne demandent pas tous à la même seconde. */
+const LATE_MS = 1_000;
+const SPREAD_MS = 4_000;
+
+/**
+ * Chaque minuit de Paris, l'app restée ouverte : le quiz du jour et la boîte changent
+ * sous les yeux de qui les attend (chantiers 58 et 59). En fond, c'est le retour au
+ * premier plan qui les relit.
+ */
+export function everyParisMidnight(refresh: () => void): void {
+  const wait = msToParisMidnight(Date.now()) + LATE_MS + Math.random() * SPREAD_MS;
+  setTimeout(() => {
+    refresh();
+    everyParisMidnight(refresh);
+  }, wait);
+}
+
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'] as const;
 const MONTHS = [
   'janvier',

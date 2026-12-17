@@ -8,6 +8,7 @@ import { useCollectionEnabled } from '@/components/collection/use-collection';
 import { useFindIsPage, useOpenFind } from '@/components/search/use-open-find';
 import { notificationsLabel } from '@/lib/notifications';
 import { tableCoachmark, type TableCoachmark } from '@/lib/table-coachmark';
+import { useAsk } from '@/state/ask';
 import { useNotificationBadge, useNotificationsEnabled } from './use-notifications';
 
 /**
@@ -98,11 +99,15 @@ export function useTableBell(): {
   const [bellSeen, dismissBell] = useSeenOnce(BELL_COACHMARK_KEY, bellOn);
   const [loupeSeen, dismissLoupe] = useSeenOnce(LOUPE_COACHMARK_KEY, loupeOn);
 
-  const coachmark = tableCoachmark(
-    { on: bellOn, seen: bellSeen },
-    { on: loupeOn, seen: loupeSeen },
-    bellShownThisRun,
-  );
+  // Une feuille de demande ouverte (« Ton joker a servi hier », chantier 59) : elle attend.
+  const asking = useAsk((s) => s.shown);
+  const coachmark = asking
+    ? null
+    : tableCoachmark(
+        { on: bellOn, seen: bellSeen },
+        { on: loupeOn, seen: loupeSeen },
+        bellShownThisRun,
+      );
   useEffect(() => {
     if (coachmark === 'bell') bellShownThisRun = true;
   }, [coachmark]);

@@ -248,11 +248,13 @@ export type PushTarget =
    * Chantier 47 (x09) : un échange proposé, accepté, refusé ou expiré. Le tap
    * ouvre cet échange, comme la ligne de Notifs.
    */
-  | { kind: 'trade'; tradeId: string };
+  | { kind: 'trade'; tradeId: string }
+  /** Chantier 59 (D12) : le rappel du soir de la série. Le tap ouvre l'onglet Quiz. */
+  | { kind: 'streak' };
 
 /** Ce que le composer suit lui-même (chantier 17) ; le reste, la racine l'ouvre (D15 du 40). */
 export type ComposerPushTarget = Extract<PushTarget, { kind: 'item' | 'edition' | 'ready-bento' }>;
-/** Ce que la racine ouvre : les sortes sociales du 40, le succès du 42, la série du 44, l'échange du 47. */
+/** Ce que la racine ouvre : les sortes sociales du 40, le succès du 42, la série du 44, l'échange du 47, le rappel du 59. */
 export type SocialPushTarget = Exclude<PushTarget, ComposerPushTarget>;
 
 export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
@@ -262,7 +264,8 @@ export function isSocialTarget(target: PushTarget): target is SocialPushTarget {
     target.kind === 'comments' ||
     target.kind === 'achievement' ||
     target.kind === 'series' ||
-    target.kind === 'trade'
+    target.kind === 'trade' ||
+    target.kind === 'streak'
   );
 }
 
@@ -348,6 +351,9 @@ export function pushTargetFromData(data: unknown): PushTarget | null {
     return isUuid(d.tradeId) ? { kind: 'trade', tradeId: d.tradeId } : null;
   }
 
+  // Chantier 59 (§4.3) : `{type: 'streak_reminder'}`.
+  if (d.type === 'streak_reminder') return { kind: 'streak' };
+
   return null;
 }
 
@@ -361,10 +367,13 @@ export type SocialPushRoute =
   | { pathname: '/trades/[tradeId]'; params: { tradeId: string } }
   | `/u/${string}`
   /** L'onglet Profil, où l'on va plutôt qu'on ne l'empile (`router.navigate`). */
-  | typeof PROFILE_TAB;
+  | typeof PROFILE_TAB
+  /** Chantier 59 : l'onglet Quiz, de même. */
+  | typeof QUIZ_TAB;
 
 /** Son profil : l'onglet, le même que celui qu'on touche en bas de l'écran. */
 export const PROFILE_TAB = '/(tabs)/profile';
+export const QUIZ_TAB = '/(tabs)/quiz';
 
 /**
  * La page qu'ouvre le tap d'une sorte sociale (D15), les mêmes que les lignes
@@ -402,6 +411,9 @@ export function socialPushRoute(
     // base ne le rend qu'à ses deux participants.
     case 'trade':
       return { pathname: '/trades/[tradeId]', params: { tradeId: target.tradeId } };
+    // Chantier 59 : sa boîte et le quiz du jour sont en tête de l'onglet.
+    case 'streak':
+      return QUIZ_TAB;
   }
 }
 
@@ -490,7 +502,8 @@ export function planItemTarget(
 /**
  * Les réglages de cet appareil, tels que la base les garde (D8) : « Mes
  * items » et « Les éditions » depuis le 17, les quatre sortes sociales depuis
- * le 40 (D3), « Succès » depuis le 42 (D2), « Échanges » depuis le 47 (T9).
+ * le 40 (D3), « Succès » depuis le 42 (D2), « Échanges » depuis le 47 (T9), le
+ * rappel de la série depuis le 59 (D12), seul éteint tant qu'on ne l'a pas accepté.
  */
 export type DeviceSettings = {
   transactional: boolean;
@@ -503,6 +516,8 @@ export type DeviceSettings = {
   achievements: boolean | null;
   /** De même pour les échanges : `null`, la ligne ne se montre pas. */
   trades: boolean | null;
+  /** De même pour le rappel de la série. */
+  streak: boolean | null;
 };
 
 /**
@@ -517,9 +532,10 @@ export type NotificationLine =
   | 'comments'
   | 'following'
   | 'achievements'
-  | 'trades';
+  | 'trades'
+  | 'streak';
 
-/** Dans l'ordre de la section : les deux du 17, les quatre du 40 (§5.4), celle du 42 (D2), celle du 47 (T9). */
+/** Dans l'ordre de la section : les deux du 17, les quatre du 40 (§5.4), celle du 42 (D2), celle du 47 (T9), celle du 59 (D12). */
 export const NOTIFICATION_LINES: readonly NotificationLine[] = [
   'items',
   'editions',
@@ -529,6 +545,7 @@ export const NOTIFICATION_LINES: readonly NotificationLine[] = [
   'following',
   'achievements',
   'trades',
+  'streak',
 ];
 
 /** La colonne de `push_tokens` que règle chaque ligne. */
@@ -541,6 +558,7 @@ export const LINE_SETTING: Record<NotificationLine, keyof DeviceSettings> = {
   following: 'social_following',
   achievements: 'achievements',
   trades: 'trades',
+  streak: 'streak',
 };
 
 /**
@@ -557,6 +575,7 @@ export const LINE_TEXT: Record<NotificationLine, { title: string; help: string }
   following: { title: 'Comptes suivis', help: 'Quand un compte que tu suis publie un bento.' },
   achievements: { title: 'Succès', help: 'Quand tu débloques un succès.' },
   trades: { title: 'Échanges', help: 'Quand on te propose un échange, ou qu’on répond au tien.' },
+  streak: { title: 'Ma série', help: 'Le soir vers 19\u00a0h, si tu n’as pas encore joué.' },
 };
 
 /** Android laisse couper un canal depuis ses propres réglages (§1.4). */
@@ -571,6 +590,7 @@ export const NO_CHANNEL_BLOCKS: ChannelBlocks = {
   following: false,
   achievements: false,
   trades: false,
+  streak: false,
 };
 
 export type NotificationToggle = { on: boolean; blockedBySystem: boolean };
@@ -586,8 +606,8 @@ export type NotificationSection =
       state: 'ready';
       /**
        * Les lignes à montrer, dans l'ordre : « Succès » seulement si la base le
-       * connaît (D12), « Échanges » seulement l'échange ouvert, sinon on réglerait
-       * ce qu'on ne voit nulle part.
+       * connaît (D12), « Échanges » seulement l'échange ouvert, « Ma série » la série
+       * allumée, sinon on réglerait ce qu'on ne voit nulle part.
        */
       lines: readonly NotificationLine[];
     } & Record<NotificationLine, NotificationToggle>);
@@ -603,6 +623,8 @@ export function notificationSection(input: {
   channels: ChannelBlocks;
   /** L'échange est ouvert sur ce téléphone (chantier 47, T4). */
   tradesOpen: boolean;
+  /** La série est allumée (chantier 59). */
+  streakOpen: boolean;
 }): NotificationSection {
   if (!input.permission.granted) {
     return { state: input.permission.canAskAgain ? 'ask' : 'blocked' };
@@ -616,7 +638,10 @@ export function notificationSection(input: {
   return {
     state: 'ready',
     lines: NOTIFICATION_LINES.filter(
-      (line) => device[LINE_SETTING[line]] !== null && (line !== 'trades' || input.tradesOpen),
+      (line) =>
+        device[LINE_SETTING[line]] !== null &&
+        (line !== 'trades' || input.tradesOpen) &&
+        (line !== 'streak' || input.streakOpen),
     ),
     items: toggle('items'),
     editions: toggle('editions'),
@@ -626,6 +651,7 @@ export function notificationSection(input: {
     following: toggle('following'),
     achievements: toggle('achievements'),
     trades: toggle('trades'),
+    streak: toggle('streak'),
   };
 }
 
