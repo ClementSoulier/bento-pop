@@ -44,6 +44,7 @@ import { EVENT_PHASE_LABELS, eventDatesLine, eventPhase, eventPlaceLine } from '
 import { boxSummaryLine, closesNow, type AlbumBox } from '@/lib/collection';
 import { COLLECTION_QUERY_ROOT, markVignettesSeen } from '@/lib/collection-actions';
 import { lightFeedback, likeFeedback, successFeedback } from '@/lib/haptics';
+import { offerStoreReview } from '@/lib/store-review';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useSession } from '@/state/session';
 import { supabase } from '@/supabase/client';
@@ -265,6 +266,8 @@ function SeriesBox({
     successFeedback();
     // Collectionneur, puis la capsule de ce succès (chantier 44).
     void celebrateUnlocked([FIRST_COMPLETE_BOX]).then(announceNewCapsules);
+    // Chantier 64 : la note de l'app, au retour sur un onglet.
+    void offerStoreReview();
   };
 
   useEffect(() => {
