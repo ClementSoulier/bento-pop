@@ -96,6 +96,11 @@ La base pèse 29 Mo, sur les 500 du plan gratuit.
 D1, D2, D11 et D14 sont tranchées par Clément le 16 décembre 2026. Les autres sont
 prises à l'option recommandée, **à relire**.
 
+**Changé le 17 décembre par le [chantier 65](./UX-65-LES-ETAPES-DES-QUIZ.md)**, avant que
+personne n'ait joué : une étape a huit questions fixes, les mêmes pour tout le monde, choisies
+au back-office et sorties à une date. D3 et D4 ne valent plus ; de D5, « Rejouer » repose les
+mêmes questions. Les thèmes s'ouvrent eux aussi à une date (D2).
+
 ### 3.1 Les thèmes
 
 | N°  | Décision                                                                                                                                                                                                                                       |

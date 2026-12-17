@@ -194,13 +194,14 @@ effet, l'app se tait jusqu'au retour du membre.
 
 M = quelques jours ; L = plus long, ou beaucoup à relire.
 
-| #      | Chantier                                                                                                                                                                                                | Effort | Dépend de      | Ce que voit un membre            |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------- | -------------------------------- |
-| **57** | **La réserve de questions** : la base, les étiquettes, la reprise d'Anjou Pop Corner, la vérification par Claude, la page du back-office où Clément tranche les douteuses, les premières œuvres écrites | L      | la 2.5 envoyée | rien                             |
-| **58** | **Les quiz** : leur place dans l'app, l'écran de jeu, les erreurs rejouées, le quiz du jour composé tout seul, les thèmes et leurs étapes, les sons, « Signaler cette question »                        | L      | 57             | éteint jusqu'au 59               |
-| **59** | **La série** : les jours, les jokers, le compte au 3e jour, les capsules, les succès, le rappel du soir, le profil                                                                                      | M      | 58             | **les deux s'allument ensemble** |
-| **60** | **Le quiz de ton bento** : proposé d'après ses cases, depuis la fiche d'une case, et sur le bento des autres                                                                                            | M      | 58             | une nouveauté par quinzaine      |
-| **61** | **Le quiz d'un épisode ou d'un article** : sur sa page, préparé avec l'épisode                                                                                                                          | M      | 58             | fait écouter l'émission          |
+| #      | Chantier                                                                                                                                                                                                | Effort | Dépend de      | Ce que voit un membre                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------- | -------------------------------------------- |
+| **57** | **La réserve de questions** : la base, les étiquettes, la reprise d'Anjou Pop Corner, la vérification par Claude, la page du back-office où Clément tranche les douteuses, les premières œuvres écrites | L      | la 2.5 envoyée | rien                                         |
+| **58** | **Les quiz** : leur place dans l'app, l'écran de jeu, les erreurs rejouées, le quiz du jour composé tout seul, les thèmes et leurs étapes, les sons, « Signaler cette question »                        | L      | 57             | éteint jusqu'au 59                           |
+| **59** | **La série** : les jours, les jokers, le compte au 3e jour, les capsules, les succès, le rappel du soir, le profil                                                                                      | M      | 58             | **les deux s'allument ensemble**             |
+| **60** | **Le quiz de ton bento** : proposé d'après ses cases, depuis la fiche d'une case, et sur le bento des autres                                                                                            | M      | 58             | une nouveauté par quinzaine                  |
+| **61** | **Le quiz d'un épisode ou d'un article** : sur sa page, préparé avec l'épisode                                                                                                                          | M      | 58             | fait écouter l'émission                      |
+| **65** | **Les étapes des quiz** : huit questions fixes, un nom, une date de sortie ; construire et programmer au back-office ([plan](./UX-65-LES-ETAPES-DES-QUIZ.md))                                           | M      | 58             | à mettre en service avant d'allumer les quiz |
 
 **Le 58 et le 59 s'allument ensemble.** Des quiz sans série donnent de quoi rester,
 pas de quoi revenir ; une série sans quiz n'aurait que l'édition du lundi.
@@ -305,23 +306,23 @@ huit inscrits par semaine, une personne déplace une ligne.
 
 ### 10.2 Prises à l'option recommandée, validées le 16 décembre 2026
 
-| N°  | Décision                                                                                                                                | Pourquoi                                                      |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| D17 | Un quiz compte **huit questions**                                                                                                       | Deux minutes, et un chiffre qui remplit bien la barre du haut |
-| D18 | **Le quiz du jour se compose tout seul**, dans plusieurs rayons, du facile au difficile ; l'équipe peut imposer le sien une date donnée | Aucun jour vide, rien à préparer                              |
-| D19 | **Capsule au 3e jour puis tous les sept jours** (§5.2)                                                                                  | La première arrive quand on demande l'adresse                 |
-| D20 | **Succès à 7, 30 et 100 jours**                                                                                                         | Le système de succès existe, il donne déjà une capsule        |
-| D21 | **Un jour sauvé par un joker ne fait pas monter la série**                                                                              | Le chiffre reste un nombre de jours joués                     |
-| D22 | **Passer minuit** : tolérance d'une demi-heure (§5.1)                                                                                   | Perdre une série pour deux minutes serait injuste             |
-| D23 | **La boîte de sept jours** : chaque jour remplit une case, la septième donne la capsule                                                 | La série devient un bento, pas une flamme empruntée           |
-| D24 | **Toucher une proposition répond tout de suite**, sans bouton « Vérifier »                                                              | Un geste de moins par question                                |
-| D25 | **Une phrase après chaque réponse** quand il y en a une                                                                                 | C'est là qu'on apprend ; elle n'est pas obligatoire           |
-| D26 | **Les étapes d'un thème s'ouvrent dans l'ordre**, huit questions chacune, niveau par niveau (D41)                                       | On sait toujours où reprendre                                 |
-| D27 | **Une question déjà réussie revient après 60 jours** au plus tôt, une ratée après 3                                                     | Assez pour l'avoir oubliée                                    |
-| D28 | **« Signaler cette question »** sous chaque réponse, avec le motif : réponse fausse, énoncé, etc. (§8)                                  | Les membres trouveront ce que la relecture a laissé           |
-| D29 | **Le quiz d'une œuvre s'ouvre à partir de huit questions prêtes**                                                                       | Sinon il n'apparaît nulle part                                |
-| D30 | **Deux tables à la série** : les jours validés et l'état (série, record, jokers), jamais `member_days`                                  | D19 du 56 : une statistique s'efface, une promesse non        |
-| D31 | **Deux interrupteurs** au back-office : les quiz, la série                                                                              | Comme la collection : fusionné éteint, allumé sans build      |
+| N°  | Décision                                                                                                                                                          | Pourquoi                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| D17 | Un quiz compte **huit questions**                                                                                                                                 | Deux minutes, et un chiffre qui remplit bien la barre du haut |
+| D18 | **Le quiz du jour se compose tout seul**, dans plusieurs rayons, du facile au difficile ; l'équipe peut imposer le sien une date donnée                           | Aucun jour vide, rien à préparer                              |
+| D19 | **Capsule au 3e jour puis tous les sept jours** (§5.2)                                                                                                            | La première arrive quand on demande l'adresse                 |
+| D20 | **Succès à 7, 30 et 100 jours**                                                                                                                                   | Le système de succès existe, il donne déjà une capsule        |
+| D21 | **Un jour sauvé par un joker ne fait pas monter la série**                                                                                                        | Le chiffre reste un nombre de jours joués                     |
+| D22 | **Passer minuit** : tolérance d'une demi-heure (§5.1)                                                                                                             | Perdre une série pour deux minutes serait injuste             |
+| D23 | **La boîte de sept jours** : chaque jour remplit une case, la septième donne la capsule                                                                           | La série devient un bento, pas une flamme empruntée           |
+| D24 | **Toucher une proposition répond tout de suite**, sans bouton « Vérifier »                                                                                        | Un geste de moins par question                                |
+| D25 | **Une phrase après chaque réponse** quand il y en a une                                                                                                           | C'est là qu'on apprend ; elle n'est pas obligatoire           |
+| D26 | **Les étapes d'un thème s'ouvrent dans l'ordre**, huit questions chacune, niveau par niveau (D41). Fixes et datées depuis le [65](./UX-65-LES-ETAPES-DES-QUIZ.md) | On sait toujours où reprendre                                 |
+| D27 | **Une question déjà réussie revient après 60 jours** au plus tôt, une ratée après 3. Ne vaut plus pour les étapes, fixes depuis le 65                             | Assez pour l'avoir oubliée                                    |
+| D28 | **« Signaler cette question »** sous chaque réponse, avec le motif : réponse fausse, énoncé, etc. (§8)                                                            | Les membres trouveront ce que la relecture a laissé           |
+| D29 | **Le quiz d'une œuvre s'ouvre à partir de huit questions prêtes**                                                                                                 | Sinon il n'apparaît nulle part                                |
+| D30 | **Deux tables à la série** : les jours validés et l'état (série, record, jokers), jamais `member_days`                                                            | D19 du 56 : une statistique s'efface, une promesse non        |
+| D31 | **Deux interrupteurs** au back-office : les quiz, la série                                                                                                        | Comme la collection : fusionné éteint, allumé sans build      |
 
 ### 10.3 Arbitrées par Clément le 16 décembre 2026
 
