@@ -326,3 +326,20 @@ Choisies par Clément le 15 décembre 2026 :
   sur une pile locale au niveau de la production, puis les contrôles de la
   récupération, des codes d'invité, des codes, des capsules et de la
   collection : aucun échec.
+
+## Le compte des examinateurs (17 décembre 2026)
+
+Google a refusé la 2.5.0 le 17 décembre, faute de compte de démonstration :
+« J'ai déjà un compte » demande un code reçu par mail, que son examinateur ne
+peut pas lire. Le mode d'emploi « No login is needed » ne suffit pas.
+
+- **Un compte, un code qui ne change pas.** La migration
+  `20261221100000_compte_des_examinateurs.sql` remplace, pour les seuls comptes
+  inscrits, le code tiré par un code choisi. L'app ne change pas.
+- **Rien dans le dépôt, qui est public :** ni l'adresse, ni le code. Les deux
+  sont dans la Play Console, « Informations de connexion ».
+- **Poser ou changer le code :** éditeur SQL de « My Bento Pop »,
+  `select public.set_review_code('<adresse>', '<6 chiffres>');`. Le code dépend
+  de l'adresse : la changer oblige à le reposer.
+- **Ne jamais supprimer ce compte ni son code :** Google s'en sert à chaque
+  mise à jour.
