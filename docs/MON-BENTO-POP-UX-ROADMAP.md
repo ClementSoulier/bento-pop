@@ -7,9 +7,8 @@
 
 ## Où on en est
 
-57 chantiers, 44 livrés. Les deux stores servent la **2.0.0** depuis le
-6 décembre ; la version web est en ligne depuis le 15 décembre sur
-<https://app.bento-pop.com>.
+Les deux stores servent la **2.5.0** depuis le 18 décembre 2026 ; la version web
+est en ligne depuis le 15 décembre sur <https://app.bento-pop.com>.
 
 **Tout le code de la 2.5 est écrit, recetté et fusionné.** Il ne reste que la
 sortie elle-même, puis un chantier à mettre en service, le premier de la v3, et
@@ -17,14 +16,18 @@ deux à ouvrir.
 
 | Où | Version | Depuis |
 | --- | --- | --- |
-| App Store | 2.0.0 (build 21) | 6 décembre 2026 |
-| Google Play | 2.0.0 (build 19) | 6 décembre 2026 |
+| App Store | 2.5.0 (build 25) | 18 décembre 2026 |
+| Google Play | 2.5.0 (build 23) | 18 décembre 2026 |
 | Version web | `main` | à chaque fusion |
-| `main` pour les téléphones | 2.0.0 tant que `app.json` ne dit pas 2.5.0 | |
+| `main` pour les téléphones | 2.5.0, par mise à jour à distance | |
 
 ## Ce qui reste, dans l'ordre
 
 ### 1. Sortir la 2.5 (chantier 49)
+
+**Faite.** Servie par l'App Store et Google Play le 18 décembre 2026 ; le jour J
+(§7 de [`UX-49-SORTIE-2-5.md`](./UX-49-SORTIE-2-5.md)) a été joué le matin même.
+Ce qui suit dit ce qu'elle a apporté.
 
 **Envoi visé : le vendredi 18 décembre, ou le lundi 21**, sinon le 4 janvier. Le
 plan, étape par étape, est dans
@@ -194,12 +197,12 @@ Depuis, `main` n'apporte rien de visible à une 2.0.0.
 | 46 | Les événements | éteint, après la 2.5 | [#187](https://github.com/ClementSoulier/bento-pop/pull/187) | [spec](./UX-46-EVENEMENTS.md) |
 | 47 | L'échange | éteint, après la 2.5 | [#188](https://github.com/ClementSoulier/bento-pop/pull/188) | [spec](./UX-47-ECHANGE.md) |
 | 48 | La collection sur le web | éteint, 2.5 | [#183](https://github.com/ClementSoulier/bento-pop/pull/183), [#190](https://github.com/ClementSoulier/bento-pop/pull/190) | [spec](./UX-48-WEB.md) |
-| 49 | La sortie de la 2.5 | **en cours** | [#184](https://github.com/ClementSoulier/bento-pop/pull/184) | [spec](./UX-49-SORTIE-2-5.md) |
+| 49 | La sortie de la 2.5 | livré, 18 décembre 2026 | [#184](https://github.com/ClementSoulier/bento-pop/pull/184), [#226](https://github.com/ClementSoulier/bento-pop/pull/226) | [spec](./UX-49-SORTIE-2-5.md) |
 | 50 | Récupérer un compte perdu avec un code de l'équipe | livré | [#180](https://github.com/ClementSoulier/bento-pop/pull/180) | [spec](./UX-50-RECUPERER-UN-COMPTE.md) |
 | 51 | Mon Bento Pop en version web, ordinateur et téléphone | livré | [#197](https://github.com/ClementSoulier/bento-pop/pull/197), [#204](https://github.com/ClementSoulier/bento-pop/pull/204), [#209](https://github.com/ClementSoulier/bento-pop/pull/209), [#210](https://github.com/ClementSoulier/bento-pop/pull/210) | [spec](./UX-51-VERSION-WEB.md) |
 | 52 | Mon Bento Pop sur tablette, iPad et Android | **à faire** |  |  |
 | 53 | En savoir plus sur une case | livré | [#198](https://github.com/ClementSoulier/bento-pop/pull/198), [#202](https://github.com/ClementSoulier/bento-pop/pull/202) | [spec](./UX-53-SAVOIR-PLUS-CASE.md) |
-| 54 | Voir qui a aimé son bento | éteint, 2.5 | [#199](https://github.com/ClementSoulier/bento-pop/pull/199), [#200](https://github.com/ClementSoulier/bento-pop/pull/200) | [spec](./UX-54-QUI-A-AIME.md) |
+| 54 | Voir qui a aimé son bento | livré, allumé le 18 décembre 2026 | [#199](https://github.com/ClementSoulier/bento-pop/pull/199), [#200](https://github.com/ClementSoulier/bento-pop/pull/200) | [spec](./UX-54-QUI-A-AIME.md) |
 | 55 | Le thème sombre, dans l'app et sa version web | sur le web, 2.5 pour les téléphones | [#211](https://github.com/ClementSoulier/bento-pop/pull/211) | [spec](./UX-55-THEME-SOMBRE.md) |
 | 56 | Mesurer le retour : la page « Fréquentation » du back-office | **à mettre en service**, après l'envoi de la 2.5 | [#214](https://github.com/ClementSoulier/bento-pop/pull/214) | [spec](./UX-56-MESURER-LE-RETOUR.md) |
 
