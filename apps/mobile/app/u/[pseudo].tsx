@@ -25,6 +25,7 @@ import {
   EmptyState,
   PostPlate,
   ProfileHeader,
+  QuizInvite,
   STICKER_RISE,
   Screen,
   StatusPill,
@@ -86,6 +87,9 @@ import { redirectPath, resolvePseudoQueryOptions } from '@/lib/pseudo-redirect';
 import { accountBentoTitle } from '@/lib/feed';
 import { WhySection } from '@/components/whys/WhySection';
 import { ItemSheet, useItemSheet } from '@/components/bento/ItemSheet';
+import { playBentoQuiz } from '@/components/quiz/open-quiz';
+import { useQuizBento } from '@/components/quiz/use-quiz';
+import { bentoInvite } from '@/lib/quiz-works';
 import { AchievementSection } from '@/components/achievements/AchievementSection';
 import { CollectionSection } from '@/components/collection/CollectionSection';
 import { openMyStreak } from '@/components/streak/streak-moments';
@@ -797,6 +801,9 @@ function FoundPage({
   const account = useAccountStreak(ownerId);
   const streak = account ? profileStreak(account, isOwn) : null;
 
+  // Chantier 60 : huit questions sur ses cases. Le sien se joue depuis l'onglet Quiz.
+  const quiz = useQuizBento(bento.id, !isOwn);
+
   const popy = popyKeyFor(bento.pseudo, bento.avatar);
   // Une édition dit déjà son titre devant la date : l'étiquette le tait.
   const sticker = stickerFor(bento, { edition: false });
@@ -837,6 +844,20 @@ function FoundPage({
       <View style={{ marginTop: 10 }}>
         <ActionBar heart={heart} bubble={bubble} onLike={onLike} onComment={onComment} />
       </View>
+      {quiz ? (
+        <View style={{ marginTop: 12 }}>
+          <QuizInvite
+            tint="yolk"
+            title="Le quiz de son bento"
+            message={bentoInvite(quiz)}
+            action={{
+              label: quiz.answered === null ? 'Jouer' : 'Reprendre',
+              accessibilityLabel: `${quiz.answered === null ? 'Jouer au' : 'Reprendre le'} quiz du bento de ${bento.pseudo}`,
+              onPress: () => playBentoQuiz(bento.id),
+            }}
+          />
+        </View>
+      ) : null}
     </>
   );
   const more = (

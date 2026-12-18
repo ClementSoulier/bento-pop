@@ -21,7 +21,6 @@ import {
 } from '@/design';
 import { useNavShape, useScreenWidth } from '@/design/structure/column';
 import { ScrollView } from '@/design/structure/scroll';
-import type { QuizWanted } from '@/lib/quiz-actions';
 import {
   againMessage,
   currentQuestion,
@@ -31,6 +30,7 @@ import {
   verdictScroll,
   verdictTitle,
   type QuizGame,
+  type QuizWanted,
 } from '@/lib/quiz-game';
 import { TAB_HREFS } from '@/lib/tab-routes';
 import { useQuizReported } from '@/state/quiz-reported';

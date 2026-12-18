@@ -872,6 +872,78 @@ export type QuizStepMove = {
   undated: boolean;
 };
 
+/** Une fiche du catalogue et ses questions, pour la ranger dans une œuvre, chantier 60. */
+export type QuizWorkItemJson = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  year: number | null;
+  type: string | null;
+  image: string | null;
+  status: string;
+  /** Les prêtes, sans celles que son titre trahit. */
+  questions: number;
+  /** Combien l'ont dans un bento. */
+  members: number;
+};
+
+type QuizWorkFigures = {
+  /** Quelqu'un a commencé une étape. */
+  played: boolean;
+  /** Combien en ont fini une, et leur premier score en moyenne, sur huit. */
+  players: number;
+  average: number | null;
+};
+
+/** Toutes les œuvres, `admin_quiz_works`, chantier 60. */
+export type QuizWorksJson = {
+  open: boolean;
+  works: Array<
+    QuizWorkFigures & {
+      id: string;
+      name: string;
+      revision: number;
+      hidden_at: string | null;
+      image: string | null;
+      items: number;
+      questions: number;
+      steps: number;
+      members: number;
+    }
+  >;
+  /** Quarante au plus : celles qui ont huit questions d'abord, puis les plus mises. */
+  almost: QuizWorkItemJson[];
+};
+
+/** Une œuvre, ses fiches et ses étapes, `admin_quiz_work`, chantier 60. */
+export type QuizWorkJson = QuizWorkFigures & {
+  id: string;
+  name: string;
+  revision: number;
+  hidden_at: string | null;
+  /** La fiche qui prête son image. */
+  cover: string | null;
+  items: QuizWorkItemJson[];
+  questions: number;
+  /** Celles qui ne sont dans aucune étape : à huit, une étape de plus se fait. */
+  free: number;
+  steps: Array<
+    QuizWorkFigures & {
+      id: string;
+      step: number;
+      repaired_at: string | null;
+      questions: Array<{
+        id: string;
+        prompt: string;
+        emojis: string | null;
+        good: string;
+        level: QuizLevel;
+        status: QuizStatus;
+      }>;
+    }
+  >;
+};
+
 /** Pourquoi un membre signale une question, chantier 58 (D14). */
 export type QuizReportReason = 'wrong_answer' | 'two_answers' | 'unclear' | 'other';
 
@@ -1866,6 +1938,11 @@ export type Database = {
            * aucune journée ne se perd. Chantier 59, D4.
            */
           streak_enabled: boolean;
+          /**
+           * Le quiz d'une œuvre et celui d'un bento, éteints par défaut ; ne comptent
+           * que les quiz allumés. Chantier 60, D10.
+           */
+          quiz_works_enabled: boolean;
           updated_at: string;
         };
         Insert: {
@@ -1891,6 +1968,7 @@ export type Database = {
           likers_enabled?: boolean;
           quiz_enabled?: boolean;
           streak_enabled?: boolean;
+          quiz_works_enabled?: boolean;
         };
         Update: Partial<Database['public']['Tables']['app_config']['Insert']>;
         Relationships: [];
@@ -3638,6 +3716,30 @@ export type Database = {
         Returns: unknown;
       };
       /**
+       * Chantier 60 : les œuvres qui ont un quiz, son avancée, et le mélange de son
+       * bento. Répond même sans compte ; `{ open: false }` éteint. Lue par
+       * `parseQuizWorks` de l'app.
+       */
+      quiz_works_home: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      /** Chantier 60 : la carte « Le quiz de son bento » ; `null` sans de quoi en faire un. */
+      quiz_bento: {
+        Args: { p_bento: string };
+        Returns: unknown;
+      };
+      /** Chantier 60 : une étape d'une œuvre, neuve ou à reprendre. Comme `quiz_start`. */
+      quiz_work_start: {
+        Args: { p_work: string; p_step: number };
+        Returns: unknown;
+      };
+      /** Chantier 60 : huit questions tirées parmi les cases d'un bento. Comme `quiz_start`. */
+      quiz_bento_start: {
+        Args: { p_bento: string };
+        Returns: unknown;
+      };
+      /**
        * Chantier 58 (D12) : corrige une réponse. La même envoyée deux fois rend le
        * même verdict et ne compte qu'une fois. `{ changed: true, run }` quand la
        * question a changé entre-temps. Lue par `parseQuizVerdict` de l'app.
@@ -3664,11 +3766,13 @@ export type Database = {
         Args: Record<string, never>;
         Returns: {
           runs: Array<{
-            kind: 'daily' | 'theme';
+            kind: 'daily' | 'theme' | 'work' | 'bento';
             day: string | null;
             theme: string | null;
             level: QuizLevel | null;
             step: number | null;
+            /** Chantier 60 : le nom de l'œuvre, pour une de ses étapes. */
+            work?: string | null;
             started_at: string;
             finished_at: string | null;
             score: number | null;
@@ -3884,6 +3988,38 @@ export type Database = {
       admin_quiz_releases_shift: {
         Args: { p_weeks: number; p_by: string };
         Returns: number;
+      };
+      /** Chantier 60 : les œuvres, et les fiches qui ont presque de quoi en faire une. */
+      admin_quiz_works: {
+        Args: Record<string, never>;
+        Returns: QuizWorksJson;
+      };
+      /** Chantier 60 : `null` si elle n'existe pas. */
+      admin_quiz_work: {
+        Args: { p_id: string };
+        Returns: QuizWorkJson | null;
+      };
+      /**
+       * Chantier 60 : une œuvre neuve (`p_id` nul), ou la changer. Lève
+       * `quiz_work_changed`, `quiz_work_empty`, `quiz_work_item_unknown`,
+       * `quiz_work_item_taken` (l'autre œuvre dans `detail`), et les contraintes
+       * `quiz_work_name` et `quiz_works_name`.
+       */
+      admin_quiz_work_save: {
+        Args: {
+          p_id: string | null;
+          p_revision: number | null;
+          p_name: string;
+          p_items: string[];
+          p_cover: string | null;
+          p_by: string;
+        };
+        Returns: QuizWorkJson;
+      };
+      /** Chantier 60 : masquer ou remontrer. Lève `quiz_work_changed`. */
+      admin_quiz_work_hide: {
+        Args: { p_id: string; p_revision: number; p_hidden: boolean; p_by: string };
+        Returns: QuizWorkJson;
       };
       /** Chantier 58 : toutes les clés, dans le nouvel ordre. */
       admin_quiz_themes_sort: {

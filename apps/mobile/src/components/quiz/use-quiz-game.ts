@@ -8,7 +8,6 @@ import {
   answerQuiz,
   reviewQuiz,
   startQuiz,
-  type QuizWanted,
 } from '@/lib/quiz-actions';
 import {
   adoptRun,
@@ -21,6 +20,7 @@ import {
   startAgain,
   type QuizGame,
   type QuizRefusal,
+  type QuizWanted,
 } from '@/lib/quiz-game';
 import { useIsOffline } from '@/lib/use-is-offline';
 import { NoAccountError, needAccount } from '@/state/need-account';

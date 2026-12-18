@@ -109,6 +109,12 @@ export type AppConfig = {
    * base d'avant la migration.
    */
   streakEnabled: boolean;
+  /**
+   * Chantier 60 (D10) : allumé, et les quiz aussi, l'app montre le quiz d'une œuvre
+   * et celui d'un bento ; éteint, rien n'en parle. Faux sur une base d'avant la
+   * migration.
+   */
+  quizWorksEnabled: boolean;
 };
 
 /**
@@ -133,7 +139,7 @@ const CONFIG_COLUMNS =
 
 /**
  * Les interrupteurs venus après la 2.0.0, du plus ancien au plus récent : ceux
- * du chantier 35, du 43, du 44, du 45, du 47, du 54, du 58, puis du 59.
+ * du chantier 35, du 43, du 44, du 45, du 47, du 54, du 58, du 59, puis du 60.
  */
 const LATER_COLUMNS = [
   'guest_claims_enabled',
@@ -144,6 +150,7 @@ const LATER_COLUMNS = [
   'likers_enabled',
   'quiz_enabled',
   'streak_enabled',
+  'quiz_works_enabled',
 ] as const;
 
 export async function fetchAppConfig(): Promise<AppConfig | null> {
@@ -156,10 +163,18 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
   // sans celle que la base nomme, et elle seule : les migrations ne se jouent
   // pas toujours dans l'ordre (celle du 58 passe en production avant le 54).
   let later: readonly string[] = LATER_COLUMNS;
-  let result = await withTimeout(fetcher([CONFIG_COLUMNS, ...later].join(', ')), FETCH_TIMEOUT_MS, null);
+  let result = await withTimeout(
+    fetcher([CONFIG_COLUMNS, ...later].join(', ')),
+    FETCH_TIMEOUT_MS,
+    null,
+  );
   while (result?.error?.code === '42703' && later.length > 0) {
     later = withoutMissingColumn(later, result.error.message);
-    result = await withTimeout(fetcher([CONFIG_COLUMNS, ...later].join(', ')), FETCH_TIMEOUT_MS, null);
+    result = await withTimeout(
+      fetcher([CONFIG_COLUMNS, ...later].join(', ')),
+      FETCH_TIMEOUT_MS,
+      null,
+    );
   }
   if (!result || result.error || !result.data) return null;
 
@@ -186,6 +201,7 @@ export async function fetchAppConfig(): Promise<AppConfig | null> {
     likersEnabled: r.likers_enabled ?? false,
     quizEnabled: r.quiz_enabled ?? false,
     streakEnabled: r.streak_enabled ?? false,
+    quizWorksEnabled: r.quiz_works_enabled ?? false,
   };
 }
 

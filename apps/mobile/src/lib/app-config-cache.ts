@@ -55,6 +55,7 @@ const DEFAULTS: AppConfig = {
   likersEnabled: false,
   quizEnabled: false,
   streakEnabled: false,
+  quizWorksEnabled: false,
 };
 
 export function serializeAppConfig(config: AppConfig): string {

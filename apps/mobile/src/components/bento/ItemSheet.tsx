@@ -7,6 +7,7 @@ import {
   Avatar,
   Icon,
   ItemHero,
+  QuizInvite,
   Sheet,
   Tag,
   Text,
@@ -16,6 +17,9 @@ import {
   onSheet,
   useTheme,
 } from '@/design';
+import { openQuizWork } from '@/components/quiz/open-quiz';
+import { shelfOf } from '@/components/quiz/shelf';
+import { useWorksOnABento } from '@/components/quiz/use-quiz';
 import { useOpenFind } from '@/components/search/use-open-find';
 import { selectionFeedback } from '@/lib/haptics';
 import { itemBentosQueryOptions, otherBentos, type ItemBento } from '@/lib/item-bentos';
@@ -32,6 +36,7 @@ import {
   sheetWhyTitle,
 } from '@/lib/item-sheet';
 import type { PublicBento, PublicTile } from '@/lib/public-bento';
+import { workInvite, workOfItem, type QuizWork } from '@/lib/quiz-works';
 import { sharedItemQuery } from '@/lib/search';
 import { whyLines, type WhyLine } from '@/lib/whys';
 import { useAppStatus } from '@/state/app-status';
@@ -62,7 +67,7 @@ export function useItemSheet() {
  * En savoir plus sur une case (chantier 53, `docs/UX-53-SAVOIR-PLUS-CASE.md`) :
  * ce que la case coupe, en entier, et les deux phrases de l'équipe, arrivées avec
  * la page. Seul « Dans 9 autres bentos » se lit à l'ouverture ; s'il ne vient pas,
- * la feuille se suffit.
+ * la feuille se suffit. Quand l'œuvre a un quiz, une ligne y mène (chantier 60).
  */
 export function ItemSheet({
   bento,
@@ -99,17 +104,24 @@ export function ItemSheet({
     [rows, bento.id, blocked, viewer],
   );
 
+  const works = useWorksOnABento();
+  const quiz = workOfItem(works, tile?.itemId);
+
   // Trouver s'ouvre une fois la feuille redescendue : en s'ouvrant, il referme la
-  // page qui la porte, et la feuille disparaîtrait d'un coup.
-  const search = useRef<string | null>(null);
+  // page qui la porte, et la feuille disparaîtrait d'un coup. Le quiz aussi, qui
+  // s'ouvrirait dessous.
+  const after = useRef<(() => void) | null>(null);
   const openFind = useOpenFind();
   const inTabs = useSegments()[0] === '(tabs)';
   const onHidden = () => {
-    const q = search.current;
-    search.current = null;
-    if (!q) return;
-    useSearchRequest.getState().request(q);
-    openFind(!inTabs);
+    const go = after.current;
+    after.current = null;
+    go?.();
+  };
+  const leaveFor = (go: () => void) => {
+    selectionFeedback();
+    after.current = go;
+    onClose();
   };
 
   return (
@@ -125,10 +137,14 @@ export function ItemSheet({
       others={others}
       onOthers={() => {
         if (!tile) return;
-        selectionFeedback();
-        search.current = sharedItemQuery(tile);
-        onClose();
+        const q = sharedItemQuery(tile);
+        leaveFor(() => {
+          useSearchRequest.getState().request(q);
+          openFind(!inTabs);
+        });
       }}
+      quiz={quiz}
+      onQuiz={() => quiz && leaveFor(() => openQuizWork(quiz.id))}
     />
   );
 }
@@ -146,6 +162,8 @@ export function ItemSheetView({
   why,
   others,
   onOthers,
+  quiz,
+  onQuiz,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -161,6 +179,9 @@ export function ItemSheetView({
   why?: Pick<WhyLine, 'body' | 'hidden' | 'hiddenReason'>;
   others: { bentos: readonly Pick<ItemBento, 'bentoId' | 'pseudo' | 'avatar'>[]; capped: boolean };
   onOthers: () => void;
+  /** Le quiz de son œuvre, quand elle en a un. */
+  quiz?: Pick<QuizWork, 'name' | 'shelf' | 'steps' | 'done'> | null;
+  onQuiz?: () => void;
 }) {
   const { colors, radius } = onSheet(useTheme());
   const fontScale = useFontScale();
@@ -244,6 +265,18 @@ export function ItemSheetView({
               </Text>
             ) : null}
           </View>
+        ) : null}
+        {quiz && onQuiz ? (
+          <QuizInvite
+            {...shelfOf(quiz.shelf)}
+            title={`Le quiz ${quiz.name}`}
+            message={workInvite(quiz)}
+            action={{
+              label: 'Jouer',
+              accessibilityLabel: `Jouer au quiz ${quiz.name}`,
+              onPress: onQuiz,
+            }}
+          />
         ) : null}
         {othersLabel ? (
           <Pressable

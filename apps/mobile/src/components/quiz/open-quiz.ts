@@ -16,6 +16,21 @@ export function playQuizStep(theme: string, level: QuizHeat, step: number): void
   });
 }
 
+/** La page d'une œuvre : son chemin, et de quoi jouer (60). */
+export function openQuizWork(id: string): void {
+  router.push({ pathname: '/quiz/work/[id]', params: { id } });
+}
+
+/** Une étape d'une œuvre. */
+export function playWorkStep(work: string, step: number): void {
+  router.push({ pathname: '/quiz/play', params: { work, step: String(step) } });
+}
+
+/** Huit questions sur les cases d'un bento, le sien ou celui d'un autre. */
+export function playBentoQuiz(bento: string): void {
+  router.push({ pathname: '/quiz/play', params: { bento } });
+}
+
 /** Les réponses d'une partie. */
 export function reviewQuizRun(run: string): void {
   router.push({ pathname: '/quiz/review/[run]', params: { run } });

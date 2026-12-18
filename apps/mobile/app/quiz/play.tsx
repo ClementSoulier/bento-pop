@@ -9,20 +9,22 @@ import { TAB_HREFS } from '@/lib/tab-routes';
 
 /**
  * Une partie de quiz, chantier 58 : `/quiz/play` pour le quiz du jour, avec
- * `theme`, `level` et `step` pour une étape.
+ * `theme`, `level` et `step` pour une étape, `work` et `step` pour celle d'une œuvre,
+ * `bento` pour les cases d'un bento (60). `turn` en relance une neuve.
  *
  * Quiz éteints, rien ne part : ni question, ni compte créé pour elle. Éteints pendant
  * qu'on joue, c'est la base qui le dit, à la réponse suivante.
  */
 export default function QuizPlayScreen() {
-  const wanted = wantedQuiz(useLocalSearchParams());
+  const params = useLocalSearchParams();
+  const wanted = wantedQuiz(params);
   const enabled = useQuizEnabled();
   const [opened, setOpened] = useState(enabled);
   useEffect(() => {
     if (enabled) setOpened(true);
   }, [enabled]);
 
-  if (opened) return <QuizPlay key={JSON.stringify(wanted)} wanted={wanted} />;
+  if (opened) return <QuizPlay key={JSON.stringify([wanted, params.turn])} wanted={wanted} />;
   return (
     <Screen column="feed">
       <TopBar

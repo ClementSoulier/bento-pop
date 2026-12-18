@@ -409,9 +409,23 @@ const REFUSALS: readonly [string, string][] = [
   ['quiz_step_question_off', 'Une de ces questions n’est plus prête, ou plus de ce thème.'],
   ['quiz_question_online', 'Cette question est déjà en ligne dans une autre étape.'],
   ['quiz_step_name', 'Le nom tient en 40 signes.'],
+  [
+    'quiz_work_changed',
+    'Cette œuvre vient de changer. La voici telle qu’elle est, rien n’a été écrasé.',
+  ],
+  ['quiz_work_unknown', 'Cette œuvre n’existe plus.'],
+  ['quiz_work_empty', 'Choisis au moins une fiche du catalogue.'],
+  ['quiz_work_item_unknown', 'Une de ces fiches n’est plus au catalogue. Recharge la page.'],
+  ['quiz_work_cover_outside', 'L’image vient d’une des fiches de l’œuvre.'],
+  ['quiz_works_name', 'Une œuvre porte déjà ce nom.'],
+  ['quiz_work_name', 'Donne-lui un nom, de 40 signes au plus.'],
 ];
 
-export function quizRefusal(error: { code?: string; message: string }): QuizRefusal {
+export function quizRefusal(error: {
+  code?: string;
+  message: string;
+  details?: string | null;
+}): QuizRefusal {
   if (error.message.includes('quiz_question_changed')) {
     return {
       stale: true,
@@ -420,6 +434,10 @@ export function quizRefusal(error: { code?: string; message: string }): QuizRefu
   }
   if (error.message.includes('quiz_question_not_found')) {
     return { stale: true, error: 'Cette question n’existe plus.' };
+  }
+  if (error.message.includes('quiz_work_item_taken')) {
+    const other = error.details ? `«\u00a0${error.details}\u00a0»` : 'une autre œuvre';
+    return { error: `Une de ces fiches est déjà rangée dans ${other}. Retire-la là-bas d’abord.` };
   }
   const known = REFUSALS.find(([name]) => error.message.includes(name));
   return { error: known?.[1] ?? `La base a refusé : ${error.message}` };

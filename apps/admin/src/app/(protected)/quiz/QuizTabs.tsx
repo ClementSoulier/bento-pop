@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { clsx } from '@/lib/clsx';
 
-export type QuizTab = 'decide' | 'review' | 'reserve' | 'day' | 'themes' | 'streaks';
+export type QuizTab = 'decide' | 'review' | 'reserve' | 'day' | 'themes' | 'works' | 'streaks';
 
-/** Les six onglets. Au téléphone ils défilent, et celui qu'on lit reste en vue. */
+/** Les sept onglets. Au téléphone ils défilent, et celui qu'on lit reste en vue. */
 export function QuizTabs({
   current,
   toDecide,
@@ -32,6 +32,7 @@ export function QuizTabs({
     { id: 'reserve', href: '/quiz/reserve', label: 'La réserve', count: total },
     { id: 'day', href: '/quiz/jour', label: 'Quiz du jour' },
     { id: 'themes', href: '/quiz/themes', label: 'Thèmes' },
+    { id: 'works', href: '/quiz/oeuvres', label: 'Œuvres' },
     { id: 'streaks', href: '/quiz/series', label: 'Séries' },
   ];
   return (

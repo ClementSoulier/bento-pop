@@ -21,6 +21,7 @@ import {
 } from './quiz';
 import type { QuizDayJson, QuizLevelGapJson } from './quiz-days';
 import type { QuizBoardJson, QuizStepJson, QuizThemeJson } from './quiz-steps';
+import type { QuizWorkJson, QuizWorksJson } from './quiz-works';
 
 /**
  * Le back-office est déployé avant ses deux migrations,
@@ -336,6 +337,38 @@ export async function loadQuizEnabled(db: MobileClient): Promise<boolean | null>
     .maybeSingle();
   if (error && !isMissing(error)) fail('Lecture de l’interrupteur des quiz', error);
   return data?.quiz_enabled ?? null;
+}
+
+// ─── Les œuvres qui ont leur quiz (60) ───────────────────────────────────
+
+export async function loadQuizWorks(db: MobileClient): Promise<QuizWorksJson> {
+  const { data, error } = await db.rpc('admin_quiz_works', {});
+  if (error) fail('Lecture des œuvres', error);
+  return data;
+}
+
+export async function loadQuizWork(db: MobileClient, id: string): Promise<QuizWorkJson | null> {
+  const { data, error } = await db.rpc('admin_quiz_work', { p_id: id });
+  if (error) fail('Lecture de l’œuvre', error);
+  return data;
+}
+
+/** Le nom de chaque sorte de fiche : « film » s'écrit « Film ». */
+export async function loadTypeLabels(db: MobileClient): Promise<Map<string, string>> {
+  const { data, error } = await db.from('item_types').select('key, label_fr');
+  if (error) fail('Lecture des types de fiche', error);
+  return new Map(data.map((t) => [t.key, t.label_fr]));
+}
+
+/** L'interrupteur des œuvres ; `null` si la base ne l'a pas encore (60, D14). */
+export async function loadQuizWorksEnabled(db: MobileClient): Promise<boolean | null> {
+  const { data, error } = await db
+    .from('app_config')
+    .select('quiz_works_enabled')
+    .eq('id', 1)
+    .maybeSingle();
+  if (error && !isMissing(error)) fail('Lecture de l’interrupteur des œuvres', error);
+  return data?.quiz_works_enabled ?? null;
 }
 
 // ─── Les œuvres du catalogue ─────────────────────────────────────────────

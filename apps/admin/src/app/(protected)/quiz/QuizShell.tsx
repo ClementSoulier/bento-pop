@@ -5,8 +5,8 @@ import { toDecide, type QuizFigures } from '@/lib/quiz';
 import { QuizTabs, type QuizTab } from './QuizTabs';
 
 /**
- * Le cadre des pages « Quiz », chantiers 57 (§4), 58 et 59 (§6) : le fil, le titre, et
- * les six onglets en haut à droite. Sans `'use client'` : les deux files s'en servent
+ * Le cadre des pages « Quiz », chantiers 57 (§4), 58 et 59 (§6), 60 (§7) : le fil, le
+ * titre, et les sept onglets en haut à droite. Sans `'use client'` : les deux files s'en servent
  * aussi, pour que leur compteur baisse au même rythme qu'elles.
  */
 export function QuizShell({
@@ -87,6 +87,31 @@ export function StepsSoon() {
       la migration{' '}
       <code className="break-words font-mono">20261220100000_les_etapes_des_quiz.sql</code> est
       jouée.
+    </p>
+  );
+}
+
+/** Les étapes sont en service, mais pas encore les œuvres (60). */
+export function WorksSoon() {
+  return (
+    <p className="admin-card p-6 text-[14px] text-admin-muted">
+      Pas encore en service : la base de l’app n’a pas encore les œuvres. L’onglet s’ouvre dès que
+      la migration{' '}
+      <code className="break-words font-mono">20261223100000_le_quiz_d_une_oeuvre.sql</code> est
+      jouée.
+    </p>
+  );
+}
+
+/** Les œuvres se rangent avant d'être allumées (60, D14). */
+export function WorksOff() {
+  return (
+    <p className="admin-card px-4 py-3 text-[13px] text-admin-ink-2">
+      Les quiz des œuvres sont éteints dans l’app : range-les ici, personne ne les voit encore.{' '}
+      <Link href="/config/mobile" className="underline underline-offset-2">
+        L’interrupteur
+      </Link>{' '}
+      est dans la configuration de l’app.
     </p>
   );
 }

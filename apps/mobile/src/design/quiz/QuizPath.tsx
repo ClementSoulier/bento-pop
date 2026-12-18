@@ -40,6 +40,7 @@ export function QuizPath({
           key={step.step}
           step={step}
           last={index === steps.length - 1}
+          above={index === 0 ? null : steps[index - 1]!.state === 'done'}
           tint={tint}
           onPlay={() => onPlay(step.step)}
           onTop={step.state === 'open' ? onOpenStep : undefined}
@@ -52,17 +53,19 @@ export function QuizPath({
 function Row({
   step,
   last,
+  above,
   tint,
   onPlay,
   onTop,
 }: {
   step: QuizStep;
   last: boolean;
+  /** L'étape d'avant est-elle finie ? `null` sur la première. */
+  above: boolean | null;
   tint: QuizTint | null;
   onPlay: () => void;
   onTop?: (y: number) => void;
 }) {
-  const { colors, palette, scheme } = useTheme();
   // Dès 130 %, le bouton passe sous son étape : à côté, il ne laissait au texte que
   // la largeur d'un mot.
   const below = reachesWrapScale(useFontScale());
@@ -96,24 +99,10 @@ function Row({
       onLayout={onTop ? (event) => onTop(event.nativeEvent.layout.y) : undefined}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 88 }}
     >
-      {/* Le trait jusqu'à l'étape suivante, dont la tuile le recouvre. */}
-      {last ? null : (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: (TILE - 4) / 2,
-            top: '50%',
-            bottom: '-50%',
-            width: 4,
-            backgroundColor: reached
-              ? scheme === 'dark'
-                ? palette['yolk-300']
-                : palette['nori-900']
-              : colors['border-default'],
-          }}
-        />
-      )}
+      {/* Le trait entre deux étapes, une moitié chacune : en texte agrandi, elles n'ont
+          pas la même hauteur, et d'un seul tenant il manquait la tuile ou la dépassait. */}
+      {above === null ? null : <Stem reached={above} half="top" />}
+      {last ? null : <Stem reached={reached} half="bottom" />}
       <Tile step={step} tint={tint} />
       <View style={{ flex: 1, paddingVertical: 10, gap: below ? 6 : 0 }}>
         <View accessible accessibilityLabel={stepLabel(step)} style={{ gap: 2 }}>
@@ -128,6 +117,28 @@ function Row({
       </View>
       {below ? null : action}
     </View>
+  );
+}
+
+/** Une moitié du trait, sous la tuile de son étape. */
+function Stem({ reached, half }: { reached: boolean; half: 'top' | 'bottom' }) {
+  const { colors, palette, scheme } = useTheme();
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: (TILE - 4) / 2,
+        top: half === 'top' ? 0 : '50%',
+        bottom: half === 'top' ? '50%' : 0,
+        width: 4,
+        backgroundColor: reached
+          ? scheme === 'dark'
+            ? palette['yolk-300']
+            : palette['nori-900']
+          : colors['border-default'],
+      }}
+    />
   );
 }
 
