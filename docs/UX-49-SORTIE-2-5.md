@@ -317,6 +317,24 @@ Choisies par Clément le 15 décembre 2026 :
 - **Reste vrai** : un aperçu déjà posté dans une conversation reste chez
   Discord ou WhatsApp, qui en gardent leur propre copie.
 
+### Lot 3, le jour J (12 décembre 2026)
+
+Sur `feat/ux-49-jour-j`, posée sur cette branche. **À ne fusionner que quand
+les deux stores servent la 2.5** (D4) : plus tôt, un iPhone resté en 2.0.0
+quitterait la page du site pour une app qui ne sait pas quoi en faire.
+
+- **Le fichier d'association** d'iOS déclare `/u/*`, `/vignette/*`,
+  `/echange/*` et, depuis le 18 décembre, `/quiz*` (le score partagé du 58), lus
+  dans `lib/app-links.ts` du site ; un test compare cette liste aux filtres
+  Android d'`app.json`.
+- **La page d'une vignette** a « Ouvrir dans l'app » en haut, comme celle
+  d'un compte, et son adresse dans la bannière de Safari. Le code n'est que
+  là : ni dans le titre, ni dans l'aperçu.
+- **Vérifié** : lint, types, 411 tests, e2e 114 sur 114. Vu sur l'iPhone SE
+  du simulateur : Safari, « Ouvrir dans l'app », la feuille du code dans
+  l'app. **Pas vu** : la bannière de Safari et le lien `https` lui-même, qui
+  demandent une app installée depuis le store et le vrai domaine (§8).
+
 ### La mise en service (13 décembre 2026)
 
 - **`main` reporté**, avec le 48 fusionné (PR #183) et la récupération d'un

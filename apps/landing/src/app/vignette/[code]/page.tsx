@@ -6,7 +6,7 @@ import { BentoPageShell } from '@/components/bento/BentoPageShell';
 import { StoreBadges } from '@/components/StoreBadges';
 import { AnonymousBack, Step } from '@/components/vignette/AppInvite';
 import { CopyCodeButton } from '@/components/vignette/CopyCodeButton';
-import { IOS_APP_ID } from '@/lib/bento/stores';
+import { appVignetteLink, smartAppBanner } from '@/lib/bento/stores';
 import { pageCode, storeChoice } from '@/lib/vignette/page';
 import styles from './page.module.css';
 
@@ -14,7 +14,8 @@ import styles from './page.module.css';
  * La page d'une vignette, `bento-pop.com/vignette/<code>`, chantier 48 (w03,
  * §7 de `docs/UX-48-WEB.md`) : ce que voit qui scanne le QR d'une carte ou
  * suit le lien d'une vidéo sans avoir l'app (2.5). Avec l'app, le lien
- * l'ouvre directement, dès le chantier 49 sur iPhone.
+ * l'ouvre directement ; « Ouvrir dans l'app » et la bannière de Safari
+ * rattrapent les navigateurs intégrés, qui gardent les liens (chantier 49).
  *
  * Elle ne lit pas la base (D1) : un dos anonyme, « Une vignette t'attend »,
  * les trois étapes et le code en grand. Rendue à chaque visite, pour lire
@@ -22,12 +23,14 @@ import styles from './page.module.css';
  * ça ne coûte rien. Jamais indexée.
  */
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://bento-pop.com';
+
 type PageProps = { params: Promise<{ code: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { code } = await params;
-  if (!pageCode(code))
-    return { title: 'Vignette introuvable', robots: { index: false, follow: false } };
+  const { code: raw } = await params;
+  const code = pageCode(raw);
+  if (!code) return { title: 'Vignette introuvable', robots: { index: false, follow: false } };
   return {
     // Jamais le code dans le titre ni l'aperçu : un lien partagé ne le
     // montre qu'à qui l'ouvre.
@@ -35,9 +38,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description:
       'Une vignette à garder dans l’app Mon Bento Pop : installe l’app, garde ton compte et saisis le code.',
     robots: { index: false, follow: false },
-    // La bannière de Safari ouvre l'app sans adresse : la 2.0.0 ne connaît
-    // pas encore `/vignette/…` (D11).
-    other: { 'apple-itunes-app': `app-id=${IOS_APP_ID}` },
+    // La bannière de Safari ouvre l'app sur ce code.
+    other: { 'apple-itunes-app': smartAppBanner(`${SITE_URL}/vignette/${code.code}`) },
   };
 }
 
@@ -48,7 +50,7 @@ export default async function VignettePage({ params }: PageProps) {
   const stores = storeChoice((await headers()).get('user-agent'));
 
   return (
-    <BentoPageShell>
+    <BentoPageShell appLink={appVignetteLink(code.code)}>
       <div className="mx-auto w-full max-w-[560px]">
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
           <AnonymousBack />

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { IOS_LINK_PATHS } from '@/lib/app-links';
 
 // `force-dynamic` : on lit APPLE_TEAM_ID à chaque requête (pas figé au build),
 // pour pouvoir provisionner la var côté hébergeur sans redéployer la landing.
@@ -9,8 +10,8 @@ export const dynamic = 'force-dynamic';
  *
  * Servi à `https://bento-pop.com/.well-known/apple-app-site-association`
  * SANS extension `.json`, avec content-type `application/json`. Le file
- * est fetché par iOS au moment de l'install de l'app pour autoriser
- * `https://bento-pop.com/u/*` à ouvrir l'app au lieu du navigateur.
+ * est fetché par iOS au moment de l'install de l'app pour autoriser les
+ * adresses de `lib/app-links.ts` à ouvrir l'app au lieu du navigateur.
  *
  * Format docs : https://developer.apple.com/documentation/xcode/supporting-associated-domains
  *
@@ -31,7 +32,7 @@ export function GET() {
           details: [
             {
               appID: appId,
-              paths: ['/u/*'],
+              paths: IOS_LINK_PATHS,
             },
           ],
         },
