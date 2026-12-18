@@ -366,6 +366,10 @@ plusieurs semaines (§3.1).
 Revenir en arrière : la même ligne avec `false`. La liste se ferme, rien ne se
 perd.
 
+**Fait le 18 décembre 2026**, la 2.5 étant servie par les deux stores : migration
+jouée, `check-likers.mjs` rejoué juste avant sur une pile locale (aucun échec),
+interrupteur allumé.
+
 ## 12. Ce qui doit changer dans la roadmap
 
 Plus rien : la roadmap a été refaite le 15 décembre 2026. Le code est déjà dans

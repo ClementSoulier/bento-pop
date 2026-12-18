@@ -224,6 +224,12 @@ brouillon.
 | 11  | Relire un lien `/vignette/…` sur un iPhone et un Android                                                 | Clément             | Apple garde l'ancien fichier jusqu'à un jour                                                                     |
 | 12  | Annoncer la sortie                                                                                       | Clément             |                                                                                                                  |
 
+**Le 18 décembre 2026 au matin**, l'App Store servant la 2.5.0 depuis 4 h 34 et
+Google Play aussi, les lignes 8 à 10 sont faites : `feat/ux-49-jour-j` reprise sur
+`main` avec `/quiz*` pour iOS (PR #226), `latest_version` à 2.5.0 des deux côtés
+(versions minimales laissées à 2.0.0), migration du 54 jouée et « Qui a aimé »
+allumé. Restent les lignes 11 et 12, à Clément.
+
 **Si un défaut apparaît en ligne** : l'interrupteur de la collection éteint
 tout, téléphones et web, sans build. Les vignettes gagnées restent.
 

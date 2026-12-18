@@ -194,9 +194,13 @@ Feldup n'ont besoin que d'une question.
 
 ## 10. État
 
-**Codé et recetté le 17 décembre 2026, sur le Mac seulement.** Rien n'est fusionné, rien n'est en
-production, aucun téléphone n'a rien reçu. Les trois pièces sont là : la base, l'app et le
-back-office, outils de Claude compris.
+**En service depuis le 18 décembre 2026 au matin**, la 2.5 étant servie par les deux stores :
+PR #225 fusionnée, migration jouée en production (les 29 fonctions identiques à celles du banc),
+36 œuvres rangées, dix contrôles bons, mise à jour à distance envoyée aux téléphones en 2.5.0
+(paquet essayé avant sur un iPhone simulé, empreintes identiques une fois en ligne), puis
+interrupteur allumé.
+
+Codé et recetté le 17 décembre, sur le Mac :
 
 | Contrôle                                                    | Résultat                                           |
 | ----------------------------------------------------------- | -------------------------------------------------- |
@@ -210,9 +214,8 @@ back-office, outils de Claude compris.
 | Sombre, texte à 200 %, hors ligne, image absente            | corrects                                           |
 | Mise en service répétée sur une base neuve                  | 0,1 s de migration, 1,3 s de rangement             |
 
-En production, lu sans rien écrire : les 132 fiches des 36 œuvres existent, 33 œuvres seront
-jouables et porteront 57 étapes. Amixem, Titanic et Hans Zimmer attendront une ou deux
-questions de plus.
+En production : 132 fiches, 36 œuvres, 33 jouables, 57 étapes. Amixem, Titanic et Hans Zimmer
+attendent une ou deux questions de plus.
 
 La recette a trouvé et corrigé trois défauts d'affichage : le retour s'écrivait sur la puce de
 l'œuvre en défilant, le trait entre deux étapes manquait son but en texte agrandi (thèmes
