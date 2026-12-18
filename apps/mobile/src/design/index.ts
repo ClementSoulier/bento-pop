@@ -233,6 +233,17 @@ export { QuizHeatPicker, type QuizHeatOption } from './quiz/QuizHeatPicker';
 export { QuizPanel, type QuizPanelProps } from './quiz/QuizPanel';
 export { QuizPath } from './quiz/QuizPath';
 export { QuizNextTheme, QuizThemeGrid, type QuizThemeCardItem } from './quiz/QuizThemeCard';
+export {
+  QuizInvite,
+  QuizMixCard,
+  QuizWorkCard,
+  QuizWorkGrid,
+  QuizWorkHero,
+  WORK_HERO_AIR,
+  WORK_CARD,
+  type QuizInviteProps,
+  type QuizWorkCardItem,
+} from './quiz/QuizWork';
 export { StreakBox, type StreakBoxProps } from './streak/StreakBox';
 export { StreakCalendar } from './streak/StreakCalendar';
 export {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Button,
@@ -20,6 +20,7 @@ import { offerNotifications } from '@/lib/push-runtime';
 import { homeThemes, type QuizTheme } from '@/lib/quiz';
 import { quizRunKey, type QuizRunReply } from '@/lib/quiz-actions';
 import { quizResult, shareMessage, stepEnd, type QuizRun } from '@/lib/quiz-game';
+import { nextWork, workEnd, type QuizWorks } from '@/lib/quiz-works';
 import { shareText } from '@/lib/share';
 import { isStreakRun, playedToday, streakStory } from '@/lib/streak';
 import { TAB_HREFS } from '@/lib/tab-routes';
@@ -27,7 +28,8 @@ import { useQuizHeat } from '@/state/quiz-heat';
 import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 import { reviewQuizRun } from './open-quiz';
-import { useQuizHome } from './use-quiz';
+import { shelfOf } from './shelf';
+import { useQuizHome, useQuizWorks } from './use-quiz';
 import { useQuizKeys } from './use-quiz-keys';
 
 /** Au-delà, la fin du quiz n'attend plus de savoir si la série a avancé. */
@@ -38,7 +40,7 @@ const COPIED = 'Score copié. Tu peux le coller où tu veux.';
 /**
  * La fin d'une partie, chantier 58 (§4) : le score du premier coup, ce qui vient
  * ensuite, et de quoi revoir les réponses. Le quiz du jour se partage (D11) ; une
- * étape ouvre la suivante.
+ * étape ouvre la suivante, d'un thème ou d'une œuvre ; un bento se rejoue (60).
  *
  * Quand la partie vient de gagner la journée, la suite passe par l'écran « Ta série »
  * (chantier 59, §4.2) ; sans pseudo, le quiz du jour invite à commencer la sienne (D6).
@@ -80,6 +82,8 @@ export function QuizFinished({
   };
 
   const daily = run.kind === 'daily';
+  const { home: works } = useQuizWorks({ wanted: run.kind === 'work' });
+  const { turn } = useLocalSearchParams<{ turn?: string }>();
   const { reply, streak, isFetching } = useStreak();
   const [late, setLate] = useState(false);
   useEffect(() => {
@@ -109,10 +113,16 @@ export function QuizFinished({
     fresh && !won && !late && isFetching && (streak ? !playedToday(streak) : reply === null);
   const invited = fresh && daily && reply?.open === true && !reply.member;
   const theme = themes.find((t) => t.key === run.theme);
-  const step = daily ? null : stepScene(run, theme, result.score, onClose);
-  const onward = daily
-    ? dailyOnward(themes, onClose)
-    : (step?.action ?? { label: '', onPress: onClose });
+  const work = works?.open ? works.works.find((w) => w.id === run.work?.id) : undefined;
+  const scene: EndScene =
+    run.kind === 'daily'
+      ? { message: '', action: dailyOnward(themes, onClose) }
+      : run.kind === 'bento'
+        ? bentoScene(turn, onClose)
+        : run.kind === 'work'
+          ? workScene(run, works, result, onClose)
+          : stepScene(run, theme, result.score, onClose);
+  const onward = scene.action;
   const action = won
     ? { label: 'Voir ma série', onPress: () => setShowStreak(true) }
     : invited
@@ -139,22 +149,25 @@ export function QuizFinished({
       <TopBar transparent onClose={onClose} closeLabel="Quitter le quiz" />
       <QuizScene
         picture={
-          daily ? (
+          daily || run.kind === 'bento' ? (
             <Popy mood="content" size={132} wiggle />
           ) : (
-            <QuizTile tint={theme?.tint ?? null} step={run.step ?? 1} />
+            <QuizTile
+              tint={run.kind === 'work' ? shelfOf(work?.shelf ?? null).tint : (theme?.tint ?? null)}
+              step={run.step ?? 1}
+            />
           )
         }
         title={result.title}
         titleRef={titleRef}
         action={action}
-        secondary={step ? step.secondary : { label: 'Revoir les réponses', onPress: review }}
+        secondary={daily ? { label: 'Revoir les réponses', onPress: review } : scene.secondary}
       >
         <QuizScore
           score={result.score}
           total={result.total}
           cases={result.cases}
-          line={step?.message || result.line}
+          line={scene.message || result.line}
         />
         <View style={{ marginTop: 20 }}>
           {message ? (
@@ -181,8 +194,12 @@ export function QuizFinished({
   );
 }
 
+type EndAction = { label: string; onPress: () => void };
+/** Ce que dit la fin, ce qui vient ensuite, et l'autre choix. */
+type EndScene = { message: string; action: EndAction; secondary?: EndAction };
+
 /** Après le quiz du jour : le thème qu'on joue, ou le premier. */
-function dailyOnward(themes: readonly QuizTheme[], onClose: () => void) {
+function dailyOnward(themes: readonly QuizTheme[], onClose: () => void): EndAction {
   const theme = homeThemes(themes)[0];
   if (!theme) return { label: 'Revenir aux quiz', onPress: onClose };
   return {
@@ -192,7 +209,12 @@ function dailyOnward(themes: readonly QuizTheme[], onClose: () => void) {
 }
 
 /** Après une étape : celle qu'elle ouvre, ou le jour de la suite, et le retour au thème. */
-function stepScene(run: QuizRun, theme: QuizTheme | undefined, score: number, onClose: () => void) {
+function stepScene(
+  run: QuizRun,
+  theme: QuizTheme | undefined,
+  score: number,
+  onClose: () => void,
+): EndScene {
   const back = {
     label: 'Retour au thème',
     onPress: () => {
@@ -203,9 +225,9 @@ function stepScene(run: QuizRun, theme: QuizTheme | undefined, score: number, on
     },
   };
   const { level, step, name } = run;
-  if (!theme || !level || !step) return { message: '', action: back, secondary: undefined };
+  if (!theme || !level || !step) return { message: '', action: back };
   const { message, next } = stepEnd(theme, { level, step, name }, score);
-  if (!next) return { message, action: back, secondary: undefined };
+  if (!next) return { message, action: back };
   return {
     message,
     action: {
@@ -221,5 +243,61 @@ function stepScene(run: QuizRun, theme: QuizTheme | undefined, score: number, on
       },
     },
     secondary: back,
+  };
+}
+
+/** Après une étape d'une œuvre : la suivante, et la dernière finie, une autre des siennes. */
+function workScene(
+  run: QuizRun,
+  home: QuizWorks | null,
+  result: { score: number; line: string },
+  onClose: () => void,
+): EndScene {
+  const id = run.work?.id;
+  const work = home?.open ? home.works.find((w) => w.id === id) : undefined;
+  const back = {
+    label: 'Retour à l’œuvre',
+    onPress: () => {
+      if (router.canGoBack()) onClose();
+      else if (id) router.replace({ pathname: '/quiz/work/[id]', params: { id } });
+      else router.replace(TAB_HREFS.quiz);
+    },
+  };
+  if (!work || !home || !run.step) return { message: '', action: back };
+  const { message, next } = workEnd(work, run.step, result.score, result.line);
+  if (next !== null) {
+    return {
+      message,
+      action: {
+        label: `Étape ${next}`,
+        onPress: () => router.setParams({ work: work.id, step: String(next) }),
+      },
+      secondary: back,
+    };
+  }
+  const other = nextWork(home, work.id);
+  if (!other) return { message, action: back };
+  return {
+    message,
+    action: {
+      label: `Continuer avec ${other.name}`,
+      onPress: () => router.replace({ pathname: '/quiz/work/[id]', params: { id: other.id } }),
+    },
+    secondary: back,
+  };
+}
+
+/** Après le quiz d'un bento : huit autres questions, d'abord celles qu'on n'a jamais vues. */
+function bentoScene(turn: string | undefined, onClose: () => void): EndScene {
+  return {
+    message: '',
+    action: {
+      label: 'Encore une partie',
+      onPress: () => router.setParams({ turn: String((Number(turn) || 0) + 1) }),
+    },
+    secondary: {
+      label: 'Retour',
+      onPress: () => (router.canGoBack() ? onClose() : router.replace(TAB_HREFS.quiz)),
+    },
   };
 }

@@ -11,6 +11,7 @@ import { setTradesSwitchAction } from '@/app/(protected)/collection/echanges/act
 import { setAchievementsSwitchAction } from '@/app/(protected)/collection/succes/actions';
 import {
   setQuizSwitchAction,
+  setQuizWorksSwitchAction,
   setStreakSwitchAction,
   updateMobileConfig,
 } from '@/app/(protected)/config/mobile/actions';
@@ -20,7 +21,7 @@ import { loadCapsulesEnabled } from '@/lib/capsules';
 import type { MobileClient } from '@/lib/catalogue-types';
 import { loadCodesEnabled } from '@/lib/codes';
 import { loadCollectionEnabled } from '@/lib/collection';
-import { loadQuizEnabled } from '@/lib/quiz-data';
+import { loadQuizEnabled, loadQuizWorksEnabled } from '@/lib/quiz-data';
 import { loadStreakEnabled } from '@/lib/streaks';
 import { createServerClient } from '@/lib/supabase/server';
 import { loadTradesEnabled } from '@/lib/trades';
@@ -92,6 +93,14 @@ const SWITCHES = {
     set: setQuizSwitchAction,
     on: 'Tous les membres voient l’onglet Quiz à leur prochaine ouverture.',
     off: 'L’onglet Quiz disparaît de tous les téléphones. Les parties ne sont pas perdues.',
+  },
+  oeuvres: {
+    label: 'Les quiz des œuvres',
+    load: loadQuizWorksEnabled,
+    set: setQuizWorksSwitchAction,
+    on: 'Le quiz de chaque œuvre et celui d’un bento se jouent depuis l’onglet Quiz, une case ou un bento.',
+    off: 'Les quiz des œuvres et des bentos disparaissent de l’app. Les étapes finies ne sont pas perdues.',
+    needs: 'quiz',
   },
   serie: {
     label: 'La série de jours',
@@ -165,7 +174,7 @@ const interrupteur = defineTool({
   name: 'interrupteur',
   title: 'Allumer ou éteindre une fonction',
   description:
-    'Allume ou éteint une fonction pour tout le monde : collection, capsules, codes, échanges, succès, quiz, série, boutique.',
+    'Allume ou éteint une fonction pour tout le monde : collection, capsules, codes, échanges, succès, quiz, quiz des œuvres, série, boutique.',
   level: 'yes',
   input: z.strictObject({ quoi: z.enum(SWITCH_IDS), allumer: z.boolean() }),
   covers: [
@@ -175,6 +184,7 @@ const interrupteur = defineTool({
     'collection/echanges/actions.ts#setTradesSwitchAction',
     'collection/succes/actions.ts#setAchievementsSwitchAction',
     'config/mobile/actions.ts#setQuizSwitchAction',
+    'config/mobile/actions.ts#setQuizWorksSwitchAction',
     'config/mobile/actions.ts#setStreakSwitchAction',
     'boutique/actions.ts#saveShopSettings',
   ],

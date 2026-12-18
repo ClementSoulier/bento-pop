@@ -1,10 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import {
-  RefreshControl,
-  View,
-  type LayoutChangeEvent,
-  type ScrollView as RNScrollView,
-} from 'react-native';
+import { useState } from 'react';
+import { RefreshControl, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -24,6 +19,7 @@ import { tableSideInset } from '@/components/feed';
 import { QuizFailed, QuizLoading, QuizPaused } from '@/components/quiz/QuizStates';
 import { playQuizStep } from '@/components/quiz/open-quiz';
 import { useQuizHome } from '@/components/quiz/use-quiz';
+import { useRevealStep } from '@/components/quiz/use-reveal-step';
 import {
   HEAT_LABELS,
   levelLabel,
@@ -98,7 +94,7 @@ function ThemePath({
   // L'étape qui vient de sortir passe avant le piment laissé la dernière fois (65).
   const [news, setNews] = useState(() => theme.levels.find((l) => l.fresh)?.level);
   const level = openingLevel(theme, news ?? here, last ?? undefined);
-  const reveal = useReveal();
+  const reveal = useRevealStep();
   const halfName = HALF_NAME * useFontScale();
   const [nameGone, setNameGone] = useState(false);
 
@@ -156,37 +152,4 @@ function ThemePath({
       </ScrollView>
     </Screen>
   );
-}
-
-/** Au-dessus de l'étape à jouer, celle qu'on vient de finir reste en vue. */
-const ABOVE = 108;
-/** Une étape, et un peu de la suivante. */
-const ROOM = 128;
-
-/**
- * À l'arrivée, l'étape à jouer se met en vue si elle est plus bas que l'écran. Une
- * seule fois : ensuite, c'est le lecteur qui défile.
- */
-function useReveal() {
-  const scroll = useRef<RNScrollView>(null);
-  const at = useRef<{ frame?: number; path?: number; step?: number; done?: boolean }>({});
-  const settle = useCallback((part: { frame?: number; path?: number; step?: number }) => {
-    const a = Object.assign(at.current, part);
-    if (a.done || a.frame === undefined || a.path === undefined || a.step === undefined) return;
-    a.done = true;
-    const y = a.path + a.step;
-    if (y + ROOM > a.frame) scroll.current?.scrollTo({ y: y - ABOVE, animated: false });
-  }, []);
-  return {
-    scroll,
-    onFrame: useCallback(
-      (e: LayoutChangeEvent) => settle({ frame: e.nativeEvent.layout.height }),
-      [settle],
-    ),
-    onPath: useCallback(
-      (e: LayoutChangeEvent) => settle({ path: e.nativeEvent.layout.y }),
-      [settle],
-    ),
-    onStep: useCallback((step: number) => settle({ step }), [settle]),
-  };
 }

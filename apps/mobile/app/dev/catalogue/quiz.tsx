@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { Image, View, useWindowDimensions } from 'react-native';
 import { CataloguePage, Specimen } from '@/components/dev/CataloguePage';
 import { themeCards } from '@/components/quiz/theme-cards';
 import {
@@ -11,13 +11,20 @@ import {
   QuizDayCard,
   QuizGameBar,
   QuizHeatPicker,
+  QuizInvite,
+  QuizMixCard,
   QuizNextTheme,
   QuizPanel,
   QuizPath,
   QuizScore,
   QuizThemeGrid,
   QuizTile,
+  QuizWorkCard,
+  QuizWorkGrid,
+  QuizWorkHero,
+  popyImage,
   type QuizPanelProps,
+  type QuizWorkCardItem,
 } from '@/design';
 import {
   HEAT_LABELS,
@@ -73,6 +80,20 @@ const THEMES: QuizTheme[] = [
   levels: LEVELS,
   // Sur une teinte, et sur l'angle noir.
   fresh: t.key === 'cinema' || t.kind === 'angle',
+}));
+
+/** Des œuvres inventées : un long nom, un accent en tête, sans image, et sans couleur à elle. */
+const WORKS: QuizWorkCardItem[] = [
+  { name: 'Popy', kind: 'Série', category: 'series' as const, done: 1, image: true },
+  { name: 'Été du bento', kind: 'Film', category: 'film' as const, done: 3, image: true },
+  { name: 'Le Seigneur des onigiris', kind: 'Manga', category: 'artist' as const, done: 0 },
+  { name: 'Super Baguettes', kind: 'Jeu', category: null, done: 2 },
+].map(({ image, ...work }, i) => ({
+  ...work,
+  id: String(i),
+  image: image ? Image.resolveAssetSource(popyImage('content')).uri : null,
+  steps: 3,
+  progress: work.done === 0 ? '3 étapes' : `${work.done} finies sur 3`,
 }));
 
 /** Des questions inventées : celles de la réserve n'entrent pas dans le dépôt (57-D18). */
@@ -157,6 +178,48 @@ export default function CatalogueQuiz() {
           icon="cassette-tape"
           message={nextThemeMessage({ day: '2027-01-14' })}
         />
+      </Specimen>
+      <Specimen name="QuizWorkCard" style={{ flexDirection: 'row', gap: 10 }}>
+        <QuizMixCard width={168} progress="8 questions, 5 œuvres" onPress={nothing} />
+        {WORKS.slice(0, 1).map((work) => (
+          <QuizWorkCard key={work.id} work={work} width={148} onPress={nothing} />
+        ))}
+      </Specimen>
+      <Specimen name="QuizMixCard" style={{ flexDirection: 'row' }}>
+        <QuizMixCard width={168} progress="Question 4 sur 8" gauge={38} onPress={nothing} />
+      </Specimen>
+      <Specimen name="QuizWorkGrid">
+        <QuizWorkGrid works={WORKS} width={inner} onOpen={nothing} />
+      </Specimen>
+      <Specimen name="QuizInvite">
+        <QuizInvite
+          tint="shiso"
+          icon="television-simple"
+          title="Le quiz Popy"
+          message="3 étapes de 8 questions"
+          action={{ label: 'Jouer', accessibilityLabel: 'Jouer au quiz Popy', onPress: nothing }}
+        />
+        <QuizInvite
+          tint="yolk"
+          title="Le quiz de son bento"
+          message="Question 4 sur 8"
+          action={{ label: 'Reprendre', accessibilityLabel: 'Reprendre', onPress: nothing }}
+        />
+      </Specimen>
+      <Specimen name="QuizWorkHero" bleed>
+        {WORKS.slice(1, 3).map((work) => (
+          <View key={work.id} style={{ overflow: 'hidden' }}>
+            <QuizWorkHero
+              image={work.image}
+              category={work.category}
+              kind={work.kind}
+              title={work.name}
+              progress="1 étape finie sur 3 · chez 12 membres"
+              width={inner + 32}
+              onNameBottom={nothing}
+            />
+          </View>
+        ))}
       </Specimen>
       <Specimen name="QuizBanner" bleed>
         {THEMES.map((theme) => (

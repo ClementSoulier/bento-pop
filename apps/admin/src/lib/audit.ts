@@ -113,6 +113,11 @@ export type AuditAction =
   | 'quiz.etape_programmee'
   | 'quiz.etape_supprimee'
   | 'quiz.sorties_decalees'
+  // Chantier 60 : les œuvres qui ont leur quiz
+  | 'quiz.oeuvre_creee'
+  | 'quiz.oeuvre_modifiee'
+  | 'quiz.oeuvre_masquee'
+  | 'quiz.oeuvre_remontree'
   // Chantier 59 : une journée protégée, sans effet sur les séries
   | 'quiz.journee_protegee'
   // Réglages

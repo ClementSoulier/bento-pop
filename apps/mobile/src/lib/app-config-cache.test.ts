@@ -30,6 +30,7 @@ const config: AppConfig = {
   likersEnabled: true,
   quizEnabled: true,
   streakEnabled: true,
+  quizWorksEnabled: true,
 };
 
 /** La configuration gardée sur le téléphone (chantier 43, D13). */

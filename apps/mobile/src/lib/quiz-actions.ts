@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/supabase/types';
 import { withAbortTimeout } from './abort-timeout';
 import { isMissingFunction } from './achievement-actions';
-import { parseQuizHome, type QuizHeat, type QuizHome } from './quiz';
+import { parseQuizHome, type QuizHome } from './quiz';
 import {
   parseQuizRun,
   parseQuizVerdict,
@@ -11,7 +11,9 @@ import {
   type QuizReportCode,
   type QuizRun,
   type QuizVerdict,
+  type QuizWanted,
 } from './quiz-game';
+import { parseQuizBento, parseQuizWorks, type QuizBento, type QuizWorks } from './quiz-works';
 
 /**
  * Les appels des quiz, chantier 58 (§5.2 de `docs/UX-58-LES-QUIZ.md`). Le client
@@ -44,15 +46,41 @@ export async function fetchQuizHome(client: QuizClient): Promise<QuizHome> {
   return home;
 }
 
+// ─── Les œuvres et les bentos (chantier 60) ────────────────────────────────
+
+/** Sous `home` : ce qui relit la page Quiz après une partie relit aussi les œuvres. */
+export const quizWorksKey = (userId: string | null) =>
+  [QUIZ_QUERY_ROOT, 'home', 'works', userId ?? 'personne'] as const;
+
+export const quizBentoKey = (userId: string | null, bento: string) =>
+  [QUIZ_QUERY_ROOT, 'home', 'bento', userId ?? 'personne', bento] as const;
+
+/** Les œuvres qui ont un quiz, son avancée, et le mélange de son bento. */
+export async function fetchQuizWorks(client: QuizClient): Promise<QuizWorks> {
+  const { data, error } = await client.rpc('quiz_works_home');
+  if (error) {
+    if (isMissingFunction(error)) return { open: false };
+    throw new Error(error.message);
+  }
+  const works = parseQuizWorks(data);
+  if (!works) throw new Error('quiz_works_unreadable');
+  return works;
+}
+
+/** « Le quiz de son bento » ; rien quand ses cases n'ont pas de quoi en faire un. */
+export async function fetchQuizBento(client: QuizClient, bento: string): Promise<QuizBento | null> {
+  const { data, error } = await client.rpc('quiz_bento', { p_bento: bento });
+  if (error) {
+    if (isMissingFunction(error)) return null;
+    throw new Error(error.message);
+  }
+  return parseQuizBento(data);
+}
+
 // ─── Jouer ─────────────────────────────────────────────────────────────────
 
 /** Au-delà, on n'attend plus : la réponse est gardée et repart (D13). */
 const CALL_TIMEOUT_MS = 8_000;
-
-/** La partie voulue : le quiz du jour, ou une étape d'un thème à un piment donné. */
-export type QuizWanted =
-  | { kind: 'daily' }
-  | { kind: 'theme'; theme: string; level: QuizHeat; step: number };
 
 /**
  * Un appel qui n'a pas abouti. `reached` : le serveur a répondu, mais mal ; sinon
@@ -95,16 +123,25 @@ function readRun(data: unknown): QuizRunReply {
 
 /** Une partie neuve, ou celle qu'on avait laissée. La redemander ne change rien. */
 export async function startQuiz(client: QuizClient, wanted: QuizWanted): Promise<QuizRunReply> {
-  const args =
-    wanted.kind === 'daily'
-      ? { p_kind: 'daily' as const }
-      : {
-          p_kind: 'theme' as const,
-          p_theme: wanted.theme,
-          p_level: wanted.level,
-          p_step: wanted.step,
-        };
-  return readRun(await call((signal) => client.rpc('quiz_start', args).abortSignal(signal)));
+  return readRun(
+    await call((signal) => {
+      switch (wanted.kind) {
+        case 'daily':
+          return client.rpc('quiz_start', { p_kind: 'daily' }).abortSignal(signal);
+        case 'theme': {
+          const { theme, level, step } = wanted;
+          const args = { p_kind: 'theme' as const, p_theme: theme, p_level: level, p_step: step };
+          return client.rpc('quiz_start', args).abortSignal(signal);
+        }
+        case 'work': {
+          const args = { p_work: wanted.work, p_step: wanted.step };
+          return client.rpc('quiz_work_start', args).abortSignal(signal);
+        }
+        case 'bento':
+          return client.rpc('quiz_bento_start', { p_bento: wanted.bento }).abortSignal(signal);
+      }
+    }),
+  );
 }
 
 /** Une de ses parties et ses réponses, pour les revoir. */

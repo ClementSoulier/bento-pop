@@ -3,9 +3,16 @@ import { createMobileClient } from '@/lib/supabase/mobile';
 import { MobileConfigClient } from './MobileConfigClient';
 import { loadMobileConfig } from './load';
 import { QuizSwitch } from './QuizSwitch';
+import { QuizWorksSwitch } from './QuizWorksSwitch';
 import { StreakSwitch } from './StreakSwitch';
 import { requireAdmin } from '@/lib/auth';
-import { QuizNotMigrated, loadBoard, loadQuizEnabled } from '@/lib/quiz-data';
+import {
+  QuizNotMigrated,
+  loadBoard,
+  loadQuizEnabled,
+  loadQuizWorks,
+  loadQuizWorksEnabled,
+} from '@/lib/quiz-data';
 import { loadStreakEnabled } from '@/lib/streaks';
 import type { MobileClient } from '@/lib/collection';
 
@@ -28,8 +35,9 @@ export default async function MobileConfigPage() {
     );
   }
 
-  const [quiz, streak, config] = await Promise.all([
+  const [quiz, works, streak, config] = await Promise.all([
     loadQuizSwitch(mobile),
+    loadWorksSwitch(mobile),
     loadStreakEnabled(mobile),
     loadMobileConfig(mobile),
   ]);
@@ -38,6 +46,11 @@ export default async function MobileConfigPage() {
     <PageShell crumbs="Configuration · App mobile" title="App mobile">
       <div className="flex flex-col gap-6">
         <QuizSwitch enabled={quiz.enabled} openThemes={quiz.openThemes} />
+        <QuizWorksSwitch
+          enabled={works.enabled}
+          quizEnabled={quiz.enabled === true}
+          playable={works.playable}
+        />
         <StreakSwitch enabled={streak} quizEnabled={quiz.enabled === true} />
         <MobileConfigClient config={config} />
       </div>
@@ -56,5 +69,19 @@ async function loadQuizSwitch(mobile: MobileClient) {
   } catch (error) {
     if (!(error instanceof QuizNotMigrated)) throw error;
     return { enabled: null, openThemes: 0 };
+  }
+}
+
+/** L'interrupteur des œuvres (60, D14), et combien l'app en montrera. */
+async function loadWorksSwitch(mobile: MobileClient) {
+  try {
+    const [enabled, { works }] = await Promise.all([
+      loadQuizWorksEnabled(mobile),
+      loadQuizWorks(mobile),
+    ]);
+    return { enabled, playable: works.filter((w) => !w.hidden_at && w.steps > 0).length };
+  } catch (error) {
+    if (!(error instanceof QuizNotMigrated)) throw error;
+    return { enabled: null, playable: 0 };
   }
 }

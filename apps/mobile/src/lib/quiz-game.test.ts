@@ -59,6 +59,8 @@ const run = (over: Partial<QuizRun> = {}, total = 8): QuizRun => ({
   level: null,
   step: null,
   name: null,
+  work: null,
+  bento: null,
   finished: false,
   score: null,
   questions: Array.from({ length: total }, (_, i) => question(i + 1)),
@@ -409,6 +411,35 @@ describe('ce qui se dit', () => {
     assert.equal(quizResult(done(all)).title, `Quiz du jour fini${NBSP}!`);
     assert.equal(quizResult(done(all, step)).title, `Étape 4, sans faute${NBSP}!`);
     assert.equal(quizResult(done([...all.slice(1), false], step)).title, `Étape 4 finie${NBSP}!`);
+    const work = {
+      ...step,
+      kind: 'work' as const,
+      work: { id: 'w', name: 'Breaking Bad' },
+      step: 2,
+    };
+    assert.equal(quizResult(done(all, work)).title, `Breaking Bad, étape 2, sans faute${NBSP}!`);
+    assert.equal(
+      quizResult(done([...all.slice(1), false], work)).title,
+      `Breaking Bad, étape 2 finie${NBSP}!`,
+    );
+    const bento = (mine: boolean, pseudo: string | null) => ({
+      ...step,
+      kind: 'bento' as const,
+      bento: { id: 'b', mine, pseudo },
+    });
+    assert.equal(
+      quizResult(done([...all.slice(1), false], bento(true, 'lea'))).title,
+      `Le quiz de ton bento, fini${NBSP}!`,
+    );
+    assert.equal(
+      quizResult(done(all, bento(false, 'lea'))).title,
+      `Le quiz de @lea, sans faute${NBSP}!`,
+    );
+    // Le bento supprimé depuis : la partie se relit quand même.
+    assert.equal(
+      quizResult(done([...all.slice(1), false], { ...bento(false, null), bento: null })).title,
+      `Le quiz du bento, fini${NBSP}!`,
+    );
     assert.equal(
       quizResult(done([true, ...Array<boolean>(7).fill(false)])).line,
       'Une du premier coup, sept rattrapées.',
@@ -435,7 +466,9 @@ describe('ce qui se dit', () => {
     );
     assert.ok(!/juste|inventée/i.test(message ?? ''));
     assert.ok(shareMessage({ ...daily, day: '2027-01-01' })?.includes('du 1er janvier'));
-    assert.equal(shareMessage({ ...daily, kind: 'theme' }), null);
+    for (const kind of ['theme', 'work', 'bento'] as const) {
+      assert.equal(shareMessage({ ...daily, kind }), null, kind);
+    }
   });
 
   it('les réponses à revoir : les ratées d’abord, rien de ce qu’on n’a pas joué', () => {
@@ -592,6 +625,13 @@ describe('l’écran de la question', () => {
       const wanted = wantedQuiz({ theme: 'cinema', level: bad, step: bad });
       assert.deepEqual(wanted, { kind: 'theme', theme: 'cinema', level: 1, step: 1 }, bad);
     }
+    const id = '35bda5b2-0000-4000-8000-000000000001';
+    assert.deepEqual(wantedQuiz({ work: id, step: '3' }), { kind: 'work', work: id, step: 3 });
+    assert.deepEqual(wantedQuiz({ work: id }), { kind: 'work', work: id, step: 1 });
+    assert.deepEqual(wantedQuiz({ bento: id }), { kind: 'bento', bento: id });
+    // Un lien abîmé ne part pas en erreur dans la base : le quiz du jour.
+    assert.deepEqual(wantedQuiz({ work: 'breaking-bad' }), { kind: 'daily' });
+    assert.deepEqual(wantedQuiz({ bento: [id, id] }), { kind: 'daily' });
   });
 
   it('compte les dessins d’une suite d’emojis', () => {

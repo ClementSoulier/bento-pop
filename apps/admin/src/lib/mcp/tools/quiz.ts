@@ -16,6 +16,7 @@ import {
   searchStepChoicesAction,
 } from '@/app/(protected)/quiz/etapes/actions';
 import { saveDayAction, searchChoicesAction } from '@/app/(protected)/quiz/jour/actions';
+import { hideWorkAction, saveWorkAction } from '@/app/(protected)/quiz/oeuvres/actions';
 import { protectDayAction } from '@/app/(protected)/quiz/series/actions';
 import {
   setThemeOpenAction,
@@ -54,11 +55,15 @@ import {
   loadLevelGaps,
   loadQuestion,
   loadQuizEnabled,
+  loadQuizWork,
+  loadQuizWorks,
+  loadQuizWorksEnabled,
   loadReserve,
   loadStep,
   loadTheme,
   loadToDecide,
   loadToReview,
+  loadTypeLabels,
 } from '@/lib/quiz-data';
 import {
   choiceWarnings,
@@ -77,6 +82,7 @@ import {
   movedSentences,
   onMoment,
   placeSentence,
+  playersText,
   releaseText,
   stepAlert,
   stepDetail,
@@ -86,6 +92,19 @@ import {
   type QuizBoardJson,
   type QuizStepJson,
 } from '@/lib/quiz-steps';
+import {
+  WORK_ITEMS_MAX,
+  WORK_NAME_MAX,
+  coverOf,
+  itemFigures,
+  itemOf,
+  membersText,
+  workPlayers,
+  workShort,
+  workState,
+  worksSummary,
+  type QuizWorkJson,
+} from '@/lib/quiz-works';
 import {
   PROTECT_REASON_MAX,
   loadStreakOverview,
@@ -432,6 +451,107 @@ function stepText(step: QuizStepJson): string {
           .join(' | '),
       { empty: 'Aucune.' },
     )}`,
+  ].join('\n\n');
+}
+
+async function workOf(wanted: string): Promise<QuizWorkJson> {
+  const db = mobileDb();
+  const { works } = await read(loadQuizWorks(db));
+  const found = works.find((w) => w.id === wanted || plain(w.name) === plain(wanted));
+  const work = found && (await read(loadQuizWork(db, found.id)));
+  if (!work) {
+    throw new ToolError(
+      `Œuvre introuvable : ${quoted(wanted)}. oeuvres_quiz sans rien les liste toutes.`,
+    );
+  }
+  return work;
+}
+
+const oeuvresQuiz = defineTool({
+  name: 'oeuvres_quiz',
+  title: 'Voir les œuvres qui ont leur quiz',
+  description:
+    'Sans rien : toutes les œuvres (Breaking Bad, Harry Potter…), leurs étapes, leurs joueurs, et les fiches du catalogue qui ont presque de quoi en faire une. Avec oeuvre : ses fiches et ses étapes, question par question.',
+  level: 'read',
+  input: z.strictObject({
+    oeuvre: z.string().trim().min(1).max(60).optional().describe('Nom ou identifiant'),
+  }),
+  async run({ oeuvre }) {
+    if (oeuvre) return workText(await workOf(oeuvre));
+    const db = mobileDb();
+    const [{ works, almost }, enabled, types] = await read(
+      Promise.all([loadQuizWorks(db), loadQuizWorksEnabled(db), loadTypeLabels(db)]),
+    );
+    return [
+      `Dans l’app : ${enabled ? 'allumés' : 'éteints, les membres ne les voient pas'}\n${worksSummary(works)}`,
+      `Œuvres\n${list(
+        works,
+        (w) =>
+          [
+            w.name,
+            workState(w).label,
+            `${count(w.steps, 'étape')}, ${count(w.questions, 'question prête', 'questions prêtes')}`,
+            workShort(w),
+            `${count(w.items, 'fiche')}, ${membersText(w.members)}`,
+            workPlayers(w),
+            w.id,
+          ]
+            .filter(Boolean)
+            .join(' | '),
+        { empty: 'Aucune.', max: 200 },
+      )}`,
+      `Fiches qui ont des questions et ne sont dans aucune œuvre\n${list(
+        almost.map((i) => itemOf(i, types)),
+        (i) => [i.title, i.detail, itemFigures(i), i.id].filter(Boolean).join(' | '),
+        { empty: 'Aucune.' },
+      )}`,
+    ].join('\n\n');
+  },
+});
+
+/** Une œuvre, ses fiches et ses étapes. */
+async function workText(work: QuizWorkJson): Promise<string> {
+  const types = await read(loadTypeLabels(mobileDb()));
+  const cover = coverOf({ items: work.items.map((i) => i.id), cover: work.cover });
+  return [
+    fields([
+      ['Œuvre', work.name],
+      ['État', workState({ hidden_at: work.hidden_at, steps: work.steps.length }).label],
+      ['Questions', `${work.questions} prêtes. ${freeSentence(work.free)}`],
+      ['Joueurs', work.steps.length > 0 ? playersText(work) : null],
+      ['Identifiant', work.id],
+    ]),
+    `Fiches\n${list(
+      work.items,
+      (raw) => {
+        const item = itemOf(raw, types);
+        return [
+          item.title,
+          item.detail,
+          itemFigures(item),
+          item.id === cover && 'prête son image',
+          !item.validated && 'n’est plus au catalogue',
+          item.id,
+        ]
+          .filter(Boolean)
+          .join(' | ');
+      },
+      { empty: 'Aucune.' },
+    )}`,
+    ...work.steps.map(
+      (s) =>
+        `Étape ${s.step} | ${playersText(s)}\n${list(s.questions, (q) =>
+          [
+            titleOf(q),
+            `réponse ${quoted(q.good)}`,
+            levelName(q.level),
+            q.status !== 'ready' && `PAS PRÊTE : ${STATUS_LABELS[q.status]}`,
+            q.id,
+          ]
+            .filter(Boolean)
+            .join(' | '),
+        )}`,
+    ),
   ].join('\n\n');
 }
 
@@ -945,6 +1065,81 @@ const enregistrerEtape = defineTool({
   },
 });
 
+const enregistrerOeuvre = defineTool({
+  name: 'enregistrer_oeuvre_quiz',
+  title: 'Ranger des fiches dans une œuvre de quiz',
+  description:
+    'Crée une œuvre qui a son quiz, ou change celle de oeuvre : nom, fiches du catalogue, image, visible ou masquée. Réunis les fiches d’un même univers : un livre et son film. Les étapes se font toutes seules, huit questions à la fois ; celles qu’on a jouées ne bougent plus.',
+  level: 'write',
+  input: z.strictObject({
+    oeuvre: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .optional()
+      .describe('Nom ou identifiant de l’œuvre à changer. Absent : une nouvelle'),
+    nom: z.string().trim().min(1).max(WORK_NAME_MAX).optional().describe('Son nom dans l’app'),
+    fiches: z
+      .array(z.guid())
+      .min(1)
+      .max(WORK_ITEMS_MAX)
+      .optional()
+      .describe('La liste complète des fiches du catalogue, trouvées avec catalogue'),
+    image: id('de la fiche qui prête son image').optional(),
+    masquee: z.boolean().optional().describe('true : elle quitte l’app. false : elle y revient'),
+  }),
+  covers: ['quiz/oeuvres/actions.ts#saveWorkAction', 'quiz/oeuvres/actions.ts#hideWorkAction'],
+  async run({ oeuvre, nom, fiches, image, masquee }) {
+    const before = oeuvre ? await workOf(oeuvre) : null;
+    if (before) needOne({ nom, fiches, image, masquee });
+    else if (!nom || !fiches) throw new ToolError('Une nouvelle œuvre demande nom et fiches.');
+
+    const held = before?.items.map((i) => i.id) ?? [];
+    const items = fiches ?? held;
+    if (new Set(items).size !== items.length) {
+      throw new ToolError('Une fiche est donnée deux fois.');
+    }
+    if (image && !items.includes(image)) {
+      throw new ToolError('L’image vient d’une des fiches de l’œuvre.');
+    }
+    const name = nom ?? before?.name ?? '';
+    const cover = coverOf({ items, cover: image ?? before?.cover ?? null });
+    const sameItems = held.length === items.length && items.every((i) => held.includes(i));
+    const said: string[] = [];
+    let current = before && { id: before.id, revision: before.revision };
+    if (
+      !before ||
+      name !== before.name ||
+      !sameItems ||
+      cover !== coverOf({ items: held, cover: before.cover })
+    ) {
+      current = must(
+        await saveWorkAction({
+          id: before?.id ?? null,
+          revision: before?.revision ?? null,
+          name,
+          items,
+          cover,
+        }),
+      );
+      said.push(before ? 'Œuvre changée.' : 'Œuvre créée.');
+    }
+    if (current && masquee !== undefined && masquee !== Boolean(before?.hidden_at)) {
+      must(await hideWorkAction({ ...current, hidden: masquee }));
+      said.push(masquee ? 'Elle a quitté l’app.' : 'Elle est de retour dans l’app.');
+    }
+    if (!current || said.length === 0) {
+      return { text: 'Rien n’a changé : l’œuvre était déjà comme ça.', unchanged: true };
+    }
+    return {
+      text: [...said, '', await workText(await workOf(current.id))].join('\n'),
+      target: name,
+      details: { oeuvre: current.id },
+    };
+  },
+});
+
 const reglerThemes = defineTool({
   name: 'regler_themes_quiz',
   title: 'Ouvrir, fermer ou ranger les thèmes de quiz',
@@ -1122,12 +1317,14 @@ export const QUIZ_TOOLS: readonly ToolDef[] = [
   quiz,
   questionsQuiz,
   etapesQuiz,
+  oeuvresQuiz,
   quizDuJour,
   choixQuiz,
   seriesQuiz,
   enregistrerQuestion,
   trancherQuestions,
   enregistrerEtape,
+  enregistrerOeuvre,
   reglerThemes,
   choisirQuizDuJour,
   protegerJournee,

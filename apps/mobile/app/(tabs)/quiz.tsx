@@ -8,7 +8,8 @@ import { tableSideInset } from '@/components/feed';
 import { QuizFailed, QuizLoading, QuizPaused } from '@/components/quiz/QuizStates';
 import { playDailyQuiz } from '@/components/quiz/open-quiz';
 import { themeCards } from '@/components/quiz/theme-cards';
-import { useQuizEnabled, useQuizHome } from '@/components/quiz/use-quiz';
+import { useQuizEnabled, useQuizHome, useQuizWorks } from '@/components/quiz/use-quiz';
+import { WorksShelf, WorksShelfLoading } from '@/components/quiz/WorksShelf';
 import { StreakHead } from '@/components/streak/StreakHead';
 import { refreshStreak } from '@/components/streak/streak-moments';
 import {
@@ -29,9 +30,9 @@ const THEMES_SHOWN = 4;
 const SHELVES = QUIZ_SHELVES.map(({ key, tint }) => ({ key, tint, icon: quizThemeIcon(key) }));
 
 /**
- * L'onglet Quiz, chantier 58 (§4), à la place de Trouver : le quiz du jour, puis
- * quatre thèmes, le dernier joué en tête. Tout le monde y joue, même sans compte
- * (D15).
+ * L'onglet Quiz, chantier 58 (§4), à la place de Trouver : le quiz du jour, les œuvres
+ * de son bento (60), puis quatre thèmes, le dernier joué en tête. Tout le monde y joue,
+ * même sans compte (D15).
  *
  * Les quiz éteints pendant qu'il est à l'écran, La table le remplace : son onglet a
  * quitté la barre.
@@ -43,9 +44,11 @@ export default function QuizTab() {
   const enabled = useQuizEnabled();
   const focused = useIsFocused();
   const { home, isLoading, isError, refetch } = useQuizHome();
+  // Sans réponse, la page se passe de ses œuvres : le quiz du jour et les thèmes suffisent.
+  const works = useQuizWorks();
   const pull = usePulledRefresh(() => {
     refreshStreak();
-    return refetch();
+    return Promise.all([refetch(), works.refetch()]);
   });
 
   useEffect(() => {
@@ -70,6 +73,11 @@ export default function QuizTab() {
           <View style={{ paddingTop: 4, paddingHorizontal: side, gap: 24 }}>
             <StreakHead finishedToday={home.daily.finished} />
             <DayCard daily={home.daily} />
+            {works.home ? (
+              <WorksShelf home={works.home} side={side} />
+            ) : works.isLoading ? (
+              <WorksShelfLoading side={side} />
+            ) : null}
             {home.themes.length > 0 ? (
               <Themes themes={home.themes} more={home.next !== null} width={width - 2 * side} />
             ) : null}

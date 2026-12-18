@@ -36,13 +36,17 @@ export type QuizQuestion = {
 
 export type QuizRun = {
   id: string;
-  kind: 'daily' | 'theme';
+  /** `work` : une étape d'une œuvre ; `bento` : huit questions sur ses cases (60). */
+  kind: 'daily' | 'theme' | 'work' | 'bento';
   day: string | null;
   theme: string | null;
   level: QuizHeat | null;
   step: number | null;
   /** Le nom de l'étape, quand elle en a un (65). */
   name: string | null;
+  work: { id: string; name: string } | null;
+  /** De qui est le bento ; nul quand il a été supprimé depuis. */
+  bento: { id: string; mine: boolean; pseudo: string | null } | null;
   finished: boolean;
   score: number | null;
   questions: QuizQuestion[];
@@ -53,6 +57,8 @@ export const QUIZ_REFUSALS = [
   'quiz_closed',
   'quiz_step_locked',
   'quiz_theme_closed',
+  'quiz_work_closed',
+  'quiz_bento_closed',
   'quiz_empty',
   'quiz_run_not_found',
   'quiz_report_unseen',
@@ -109,6 +115,21 @@ function parseQuestion(row: unknown): QuizQuestion | null {
   };
 }
 
+const RUN_KINDS = ['daily', 'theme', 'work', 'bento'] as const;
+
+function parseWork(raw: unknown): QuizRun['work'] {
+  if (!isRow(raw)) return null;
+  const id = text(raw.id);
+  const name = text(raw.name);
+  return id && name ? { id, name } : null;
+}
+
+function parseBento(raw: unknown): QuizRun['bento'] {
+  if (!isRow(raw)) return null;
+  const id = text(raw.id);
+  return id ? { id, mine: raw.mine === true, pseudo: text(raw.pseudo) } : null;
+}
+
 /** Une partie, contrôlée. Une seule question illisible, et elle ne se joue pas. */
 export function parseQuizRun(raw: unknown): QuizRun | null {
   const run = isRow(raw) ? raw.run : null;
@@ -119,12 +140,14 @@ export function parseQuizRun(raw: unknown): QuizRun | null {
   const level = run.level;
   return {
     id,
-    kind: run.kind === 'daily' ? 'daily' : 'theme',
+    kind: RUN_KINDS.find((kind) => kind === run.kind) ?? 'theme',
     day: text(run.day),
     theme: text(run.theme),
     level: level === 1 || level === 2 || level === 3 ? level : null,
     step: whole(run.step),
     name: text(run.name),
+    work: parseWork(run.work),
+    bento: parseBento(run.bento),
     finished: run.finished === true,
     score: whole(run.score),
     questions: questions as QuizQuestion[],
@@ -347,15 +370,27 @@ export function quizResult(run: QuizRun): QuizResult {
   const total = cases.length;
   const perfect = score === total;
   return {
-    title:
-      run.kind === 'daily'
-        ? 'Quiz du jour fini !'
-        : `Étape ${run.step ?? 1}${perfect ? ', sans faute !' : ' finie !'}`,
+    title: resultTitle(run, perfect),
     score,
     total,
     cases,
     line: resultLine(score, total),
   };
+}
+
+function resultTitle(run: QuizRun, perfect: boolean): string {
+  if (run.kind === 'daily') return 'Quiz du jour fini\u00a0!';
+  if (run.kind === 'bento') {
+    return `${bentoQuizName(run.bento)}${perfect ? ', sans faute\u00a0!' : ', fini\u00a0!'}`;
+  }
+  const step = `tape ${run.step ?? 1}${perfect ? ', sans faute\u00a0!' : ' finie\u00a0!'}`;
+  return run.work ? `${run.work.name}, é${step}` : `É${step}`;
+}
+
+/** « Le quiz de ton bento », « Le quiz de @lea », et sans lui, « Le quiz du bento ». */
+function bentoQuizName(bento: QuizRun['bento']): string {
+  if (bento?.mine) return 'Le quiz de ton bento';
+  return bento?.pseudo ? `Le quiz de @${bento.pseudo}` : 'Le quiz du bento';
 }
 
 function resultLine(score: number, total: number): string {
@@ -456,6 +491,10 @@ export function refusalMessage(refusal: QuizRefusal): {
       return { message: 'Cette étape n’est pas encore ouverte.', retry: false };
     case 'quiz_theme_closed':
       return { message: 'Ce thème n’est pas ouvert.', retry: false };
+    case 'quiz_work_closed':
+      return { message: 'Cette œuvre n’a pas de quiz pour le moment.', retry: false };
+    case 'quiz_bento_closed':
+      return { message: 'Ce bento n’a pas de quiz pour le moment.', retry: false };
     case 'quiz_run_not_found':
       return { message: 'On ne retrouve plus cette partie.', retry: true };
     default:
@@ -583,25 +622,39 @@ export function answerLabel(
   return state === 'wrong' ? `${place}, ta réponse, fausse` : place;
 }
 
+/** La partie voulue : le quiz du jour, une étape d'un thème ou d'une œuvre, un bento. */
+export type QuizWanted =
+  | { kind: 'daily' }
+  | { kind: 'theme'; theme: string; level: QuizHeat; step: number }
+  | { kind: 'work'; work: string; step: number }
+  | { kind: 'bento'; bento: string };
+
+type Param = string | string[] | undefined;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const uuidOf = (param: Param) => (typeof param === 'string' && UUID.test(param) ? param : null);
+
 /**
- * La partie demandée par l'adresse : sans thème, le quiz du jour. Un niveau ou une
- * étape illisibles ouvrent les premiers ; la base refuse ce qui n'est pas ouvert.
+ * La partie demandée par l'adresse : sans thème, ni œuvre, ni bento, le quiz du jour.
+ * Un niveau ou une étape illisibles ouvrent les premiers ; la base refuse ce qui n'est
+ * pas ouvert.
  */
 export function wantedQuiz(params: {
-  theme?: string | string[];
-  level?: string | string[];
-  step?: string | string[];
-}): { kind: 'daily' } | { kind: 'theme'; theme: string; level: QuizHeat; step: number } {
+  theme?: Param;
+  level?: Param;
+  step?: Param;
+  work?: Param;
+  bento?: Param;
+}): QuizWanted {
   const { theme } = params;
+  const asked = Number(params.step);
+  const step = Number.isInteger(asked) && asked > 0 ? asked : 1;
+  const work = uuidOf(params.work);
+  if (work) return { kind: 'work', work, step };
+  const bento = uuidOf(params.bento);
+  if (bento) return { kind: 'bento', bento };
   if (typeof theme !== 'string' || !theme) return { kind: 'daily' };
   const level = Number(params.level);
-  const step = Number(params.step);
-  return {
-    kind: 'theme',
-    theme,
-    level: level === 2 || level === 3 ? level : 1,
-    step: Number.isInteger(step) && step > 0 ? step : 1,
-  };
+  return { kind: 'theme', theme, level: level === 2 || level === 3 ? level : 1, step };
 }
 
 // ─── Signaler ──────────────────────────────────────────────────────────────

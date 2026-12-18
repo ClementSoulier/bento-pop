@@ -72,11 +72,19 @@ export type BentoTileProps = {
   /** Celle que cherche le panneau à côté : remplie, elle prend un cerne. */
   active?: boolean;
   onPress?: () => void;
+  /** Ce que fait le toucher, quand la case n'ouvre pas sa fiche. */
+  hint?: string;
+  /** Où l'on en est, en pour cent : une barre au bas de la case, sous son texte (60). */
+  gauge?: number;
   /** Dans un plateau, la hauteur de sa rangée. Seule, la case prend ses proportions. */
   minHeight?: number;
   /** Dans un plateau, sa largeur, que le titre mesure. Seule, la case la lit à sa mise en page. */
   width?: number;
 };
+
+/** La barre d'une case, et son écart avec le texte. */
+const GAUGE = 6;
+const GAUGE_GAP = 8;
 
 /**
  * Une case du bento (chantiers 31 et 32). Vide, des pointillés, un « + » sur son
@@ -209,6 +217,8 @@ function FilledTile({
   stamp,
   active,
   onPress,
+  hint,
+  gauge,
   minHeight,
   width: givenWidth,
 }: BentoTileProps & { item: BentoTileItem }) {
@@ -227,6 +237,8 @@ function FilledTile({
   const [laid, setLaid] = useState<{ width: number; height: number }>();
   const width = givenWidth ?? laid?.width ?? 0;
   const height = laid?.height ?? minHeight ?? 0;
+  // Le texte s'arrête au-dessus de la barre : sa place se retire avant de le mesurer.
+  const gaugeRoom = gauge === undefined ? 0 : GAUGE + GAUGE_GAP;
 
   const puce = tagType(fontScale);
   const questionFit =
@@ -261,7 +273,7 @@ function FilledTile({
     width,
     // La rangée posée tombe sur un pixel entier, parfois juste sous sa hauteur : le
     // titre ne doit pas changer de taille pour ça, d'un téléphone à l'autre.
-    height: Math.max(height, minHeight ?? 0),
+    height: Math.max(height, minHeight ?? 0) - gaugeRoom,
     tile: size,
     density,
     fontScale,
@@ -413,6 +425,26 @@ function FilledTile({
             {item.credit}
           </Text>
         ) : null}
+        {gauge === undefined ? null : (
+          <View
+            style={{
+              height: GAUGE,
+              marginTop: GAUGE_GAP,
+              borderRadius: GAUGE / 2,
+              overflow: 'hidden',
+              backgroundColor: hasImage ? 'rgba(255,255,255,0.28)' : 'rgba(14,14,14,0.16)',
+            }}
+          >
+            <View
+              style={{
+                width: `${gauge}%`,
+                height: '100%',
+                borderRadius: GAUGE / 2,
+                backgroundColor: palette[hasImage ? 'yolk-300' : 'nori-900'],
+              }}
+            />
+          </View>
+        )}
       </View>
     </>
   );
@@ -420,7 +452,7 @@ function FilledTile({
   const frame = [
     minHeight === undefined
       ? { aspectRatio: TILE_RATIO[size] }
-      : { flex: 1, minHeight: Math.max(minHeight, fit.minHeight) },
+      : { flex: 1, minHeight: Math.max(minHeight, fit.minHeight + gaugeRoom) },
     {
       overflow: 'hidden',
       borderRadius: measures.radius,
@@ -451,7 +483,7 @@ function FilledTile({
       accessibilityLabel={a11y}
       // Dans Compose, la toucher la change ; sur un bento publié, elle ouvre sa
       // fiche (chantier 53).
-      accessibilityHint={mode === 'view' ? TILE_VIEW_HINT : 'Modifie cette case du bento'}
+      accessibilityHint={hint ?? (mode === 'view' ? TILE_VIEW_HINT : 'Modifie cette case du bento')}
       onPress={onPress}
       onLayout={onLayout}
       style={frame}

@@ -265,6 +265,12 @@ const EXPECTED: Expected[] = [
   { file: 'quiz/etapes/actions.ts', fn: 'nameStepAction', action: 'quiz.etape_nommee' },
   { file: 'quiz/etapes/actions.ts', fn: 'releaseStepAction', action: 'quiz.etape_programmee' },
   { file: 'quiz/etapes/actions.ts', fn: 'deleteStepAction', action: 'quiz.etape_supprimee' },
+  // Chantier 60 : les œuvres qui ont leur quiz, et leur interrupteur
+  { file: 'quiz/oeuvres/actions.ts', fn: 'saveWorkAction', action: 'quiz.oeuvre_creee' },
+  { file: 'quiz/oeuvres/actions.ts', fn: 'saveWorkAction', action: 'quiz.oeuvre_modifiee' },
+  { file: 'quiz/oeuvres/actions.ts', fn: 'hideWorkAction', action: 'quiz.oeuvre_masquee' },
+  { file: 'quiz/oeuvres/actions.ts', fn: 'hideWorkAction', action: 'quiz.oeuvre_remontree' },
+  { file: 'config/mobile/actions.ts', fn: 'setQuizWorksSwitchAction', action: 'reglages.app' },
   // Chantier 59 : les journées protégées et l'interrupteur de la série
   { file: 'quiz/series/actions.ts', fn: 'protectDayAction', action: 'quiz.journee_protegee' },
   { file: 'config/mobile/actions.ts', fn: 'setStreakSwitchAction', action: 'reglages.app' },
@@ -334,7 +340,7 @@ function auditCalls(text: string): string[] {
 }
 
 test('chaque action sensible écrit au journal', () => {
-  assert.equal(EXPECTED.length, 108);
+  assert.equal(EXPECTED.length, 113);
   const failures = EXPECTED.flatMap(({ file, fn, action, type }) => {
     const body = functionBody(file, fn);
     if (body === null) return [`${file} : fonction ${fn} introuvable`];

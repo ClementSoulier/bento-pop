@@ -117,3 +117,26 @@ export async function setStreakSwitchAction(enabled: boolean): Promise<ActionRes
   revalidatePath('/quiz', 'layout');
   return { ok: true };
 }
+
+/** Allume ou éteint le quiz d'une œuvre et celui d'un bento, chantier 60 (D14). */
+export async function setQuizWorksSwitchAction(enabled: boolean): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const parsed = z.boolean().safeParse(enabled);
+  if (!parsed.success) return { ok: false, error: 'Réglage inconnu.' };
+  const mobile = createMobileClient();
+  if (!mobile) return { ok: false, error: 'Projet mobile non configuré côté BO.' };
+
+  const { error } = await mobile
+    .from('app_config')
+    .update({ quiz_works_enabled: parsed.data })
+    .eq('id', 1);
+  if (error) return { ok: false, error: error.message };
+
+  await logAdminAction(admin, {
+    action: 'reglages.app',
+    details: { cles: ['quiz_works_enabled'], valeur: parsed.data },
+  });
+  revalidatePath('/config/mobile');
+  revalidatePath('/quiz', 'layout');
+  return { ok: true };
+}
