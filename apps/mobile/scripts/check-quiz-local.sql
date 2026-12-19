@@ -28,7 +28,8 @@
 --   7. ce qui suit le compte : l'onglet, l'export, la suppression, un compte
 --      récupéré, la fréquentation, le récap Discord (§5.4, §7) ;
 --   8. le back-office (§6) ;
---   9. les droits.
+--   9. les droits ;
+--  10. le cosplay reste dans son thème (retour d'un joueur, 18/12/2026).
 
 begin;
 
@@ -1651,6 +1652,39 @@ select pg_temp.expect('avec un compte, par l''API : la réserve et les parties r
   and pg_temp.attempt('select public.quiz_day_ready(current_date)') like 'permission denied%'
   and pg_temp.attempt('select public.quiz_run_json(gen_random_uuid())') like 'permission denied%') \g /dev/null
 reset role;
+
+-- ─── 10. Le cosplay dans son thème ───────────────────────────────────────
+
+do $$
+declare
+  v_all     uuid[] := array(select q.id from public.quiz_questions q where q.status = 'ready');
+  v_cosplay uuid;
+  v_manga   uuid;
+begin
+  -- Rien d'autre dans la réserve : chaque tirage n'a que ces deux-là.
+  perform pg_temp.retire(v_all);
+  v_cosplay := (pg_temp.seed(array['cosplay', 'manga_anime'], 1, 1))[1];
+
+  perform pg_temp.expect('le cosplay est une étiquette à part',
+    (select apart from public.quiz_tags where key = 'cosplay')
+    and not exists (select 1 from public.quiz_tags where apart and key <> 'cosplay'));
+  perform pg_temp.expect('une question de cosplay reste à part, hors de son thème',
+    public.quiz_kept_apart(v_cosplay, 'manga_anime') and public.quiz_kept_apart(v_cosplay, null)
+    and not public.quiz_kept_apart(v_cosplay, 'cosplay'));
+
+  perform pg_temp.expect('le quiz du jour ne tire pas le cosplay sous Manga et animé',
+    public.quiz_pick('manga_anime', 1, '2029-03-01', '{}') is null);
+  perform pg_temp.expect('une étape de Manga et animé non plus',
+    public.quiz_step_pick('manga_anime', 1, '{}') is null);
+  perform pg_temp.expect('une étape de Cosplay, si',
+    public.quiz_step_pick('cosplay', 1, '{}') = v_cosplay);
+
+  v_manga := (pg_temp.seed(array['manga_anime'], 1, 1))[1];
+  perform pg_temp.expect('une question de manga, elle, sort dans les deux',
+    public.quiz_pick('manga_anime', 1, '2029-03-01', '{}') = v_manga
+    and public.quiz_step_pick('manga_anime', 1, '{}') = v_manga
+    and not public.quiz_kept_apart(v_manga, null));
+end $$;
 
 -- ─── Le décompte ─────────────────────────────────────────────────────────
 

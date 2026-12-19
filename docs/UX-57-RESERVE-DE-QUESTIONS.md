@@ -98,13 +98,13 @@ les questions, les réponses, les catégories et leur lien.
 
 ### 3.2 Le rangement
 
-| N°  | Décision                                                                                                                                                                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D7  | **Sept rayons** : Jeux vidéo, Cinéma, Séries et télé, Manga et animé, Musique, Livres et BD, Internet. Une question en a un au moins, plusieurs si c'est vrai.          |
-| D8  | **Des angles à part**, facultatifs : Emojis, Résumé absurde, Qui a dit ?, Années 80 et 90, Frissons, Voix françaises, Cosplay. Un angle peut faire un thème à lui seul. |
-| D9  | **Une œuvre est une fiche du catalogue**, jamais un mot tapé. C'est ce lien qui donnera le quiz Breaking Bad à qui l'a dans son bento (R9).                             |
-| D10 | **Quand deux fiches sont fusionnées, leurs questions suivent** la fiche gardée, toutes seules.                                                                          |
-| D11 | **Les 50 questions de cosplay vont au rayon Manga et animé**, avec leur angle : c'est là que se trouvent ceux qui en font.                                              |
+| N°  | Décision                                                                                                                                                                                                                                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D7  | **Sept rayons** : Jeux vidéo, Cinéma, Séries et télé, Manga et animé, Musique, Livres et BD, Internet. Une question en a un au moins, plusieurs si c'est vrai.                                                                                                                                                                                                                  |
+| D8  | **Des angles à part**, facultatifs : Emojis, Résumé absurde, Qui a dit ?, Années 80 et 90, Frissons, Voix françaises, Cosplay. Un angle peut faire un thème à lui seul.                                                                                                                                                                                                         |
+| D9  | **Une œuvre est une fiche du catalogue**, jamais un mot tapé. C'est ce lien qui donnera le quiz Breaking Bad à qui l'a dans son bento (R9).                                                                                                                                                                                                                                     |
+| D10 | **Quand deux fiches sont fusionnées, leurs questions suivent** la fiche gardée, toutes seules.                                                                                                                                                                                                                                                                                  |
+| D11 | **Les 50 questions de cosplay vont au rayon Manga et animé**, avec leur angle : c'est là que se trouvent ceux qui en font. Révisée le 19/12/2026, après un retour de joueur : elles gardent ce rayon, mais l'angle Cosplay est **à part** (`quiz_tags.apart`), et elles ne sortent plus que dans le thème Cosplay, ni dans le quiz du jour ni dans les étapes d'un autre thème. |
 
 ### 3.3 La vérification
 
